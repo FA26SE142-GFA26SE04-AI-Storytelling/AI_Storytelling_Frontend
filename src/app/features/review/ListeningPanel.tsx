@@ -65,7 +65,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
             </button>}
       </div>
       {listening.issues.length > 0 && (
-        <div className="notice warn li-issues" role="status">
+        <div className="notice warn li-issues" role="status" data-inline-notice>
           <span className="li-issue-msg"><CircleAlert className="ic" />Chưa thể xác nhận: nội dung truyện đã đổi hoặc tương tác chưa đạt yêu cầu. Hãy sinh lại các loại dưới đây.</span>
           {canRegenerate && fixes.length > 0 && (
             <div className="row li-fixes">
@@ -79,7 +79,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
         </div>
       )}
       {listening.shortfallReason && (
-        <div className="notice" role="status">
+        <div className="notice" role="status" data-inline-notice>
           <CircleAlert className="ic" /> Lưu ý về bộ tương tác: {listening.shortfallReason}
         </div>
       )}
