@@ -153,7 +153,9 @@ export const aiStoryCreationService = {
   confirmPackage: (id: number, input: { versionId: number; operationId: string }, signal?: AbortSignal) =>
     request<D.ConfirmStoryPackageResponseDto | D.ContentGenerationProgressDto>(`${review(id)}/confirm-package`, 'POST', input, signal),
   updateListeningInteraction: (id: number, interactionId: number, input: D.UpdateListeningInteractionRequestDto, signal?: AbortSignal) => request<D.ListeningReviewDto>(`${review(id)}/listening/${interactionId}`, 'PUT', input, signal),
-  regenerateListening: (id: number, type: string, signal?: AbortSignal) => request<D.CreateProposalResponseDto>(`${review(id)}/listening/${type}/ai/regenerate`, 'POST', undefined, signal),
+  /** targetAge: chỉ sinh lại bộ của tuổi đó (bỏ trống thì backend lấy tuổi đầu của dải tuổi truyện). */
+  regenerateListening: (id: number, type: string, targetAge?: number | null, signal?: AbortSignal) =>
+    request<D.CreateProposalResponseDto>(`${review(id)}/listening/${encodeURIComponent(type)}/ai/regenerate${targetAge != null ? `?targetAge=${targetAge}` : ''}`, 'POST', undefined, signal),
   completeListening: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/listening/complete`, 'POST', undefined, signal),
   completeStoryReview: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/story/complete`, 'POST', undefined, signal),
   completeReview: (id: number, artifact: D.ReviewArtifact, signal?: AbortSignal) => request<boolean>(`${review(id)}/${artifact}/complete`, 'POST', undefined, signal),

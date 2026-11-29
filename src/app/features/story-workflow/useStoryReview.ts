@@ -121,8 +121,8 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   /** Sinh lại một loại tương tác khi nghe (loại bị lỗi thời hoặc thiếu); ra đề xuất để xem trước rồi mới áp dụng. */
-  const regenerateListening = (type: string) =>
-    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, signal));
+  const regenerateListening = (type: string, targetAge?: number | null) =>
+    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, targetAge, signal));
 
   const reviseStory = (selection: PartialEditRequestDto['selection'], instruction: string) =>
     askAi('AI đang viết lại đoạn đã chọn…', signal => api.partialEditStory(storyId, { versionId: bundle!.story.versionId, selection, instruction }, signal));

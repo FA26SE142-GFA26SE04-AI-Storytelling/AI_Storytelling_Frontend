@@ -1,13 +1,32 @@
 "use client";
 
 import { ArrowRight, Check, Sparkles, X } from "lucide-react";
-import type { AIProposalDto } from "@/app/types/aiStory";
+import { LISTENING_TYPE_LABELS, type AIProposalDto, type ListeningInteractionDto, type ListeningOptionDto } from "@/app/types/aiStory";
 import { artifactProposalItems, storyProposalView } from "@/app/features/story-workflow/revisionIntents";
 import { countWords } from "@/app/features/story-workflow/storySelection";
 import { usePop } from "@/app/lib/motion";
 import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
+import ListeningItemDetails from "./ListeningItemDetails";
 
 type Props = { proposal: AIProposalDto; busy: boolean; onApply: () => void; onDiscard: () => void };
+
+/** Bản nháp tương tác trong đề xuất AI (ListeningInteractionDraft): thứ tự / quan hệ còn là chuỗi JSON. */
+type ListeningDraft = Partial<Omit<ListeningInteractionDto, "options">> & {
+  acceptedOrdersJson?: string | null; relationsJson?: string | null; options?: Partial<ListeningOptionDto>[];
+};
+const parseJson = (s: string | null | undefined): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+function draftToItem(d: ListeningDraft, i: number, type: string): ListeningInteractionDto {
+  const relations = (parseJson(d.relationsJson) as { edges?: ListeningInteractionDto["relations"] } | null)?.edges ?? null;
+  return {
+    anchorBlockId: "", anchorOffset: 0, kind: null, prompt: null, sourceQuote: null, characterName: null, hiddenWord: null, hint: null,
+    revealBlockId: null, explanation: null, matchFeedback: null, noMatchFeedback: null, waitFeedback: null, ...d,
+    id: -(i + 1), type: d.type ?? type, isStale: false,
+    acceptedOrders: parseJson(d.acceptedOrdersJson) as number[][] | null, relations,
+    options: (d.options ?? []).map((o, j) => ({
+      feedback: null, isMatch: false, correctOrder: null, blockId: null, sourceQuote: null, imageDescription: null, text: "", ...o, id: j + 1, sortOrder: j,
+    })),
+  };
+}
 
 /** Đề xuất của AI chỉ là bản xem trước: chưa có gì thay đổi cho tới khi bấm Áp dụng. */
 export default function ProposalCard({ proposal, busy, onApply, onDiscard }: Props) {
@@ -16,7 +35,9 @@ export default function ProposalCard({ proposal, busy, onApply, onDiscard }: Pro
   const kind = proposal.artifactType as ArtifactKind;
   const artifact = story ? null : artifactProposalItems(proposal);
   const listening = proposal.artifactType.startsWith("listening:");
-  const listeningItems = listening && artifact ? (artifact.after as { prompt?: string | null }[]) : [];
+  const listeningType = proposal.artifactType.slice("listening:".length);
+  const listeningItems = listening && artifact ? (artifact.after as ListeningDraft[]).map((d, i) => draftToItem(d, i, listeningType)) : [];
+  const listeningAge = listeningItems[0]?.targetAge;
 
   return (
     <div ref={ref} className="proposal" role="region" aria-label="Đề xuất của AI">
@@ -27,8 +48,10 @@ export default function ProposalCard({ proposal, busy, onApply, onDiscard }: Pro
       </div>
       {listening ? (
         <div className="proposal-body">
-          <p className="notice">{listeningItems.length} tương tác mới sẽ thay các tương tác cùng loại hiện tại.</p>
-          <ol className="art-list">{listeningItems.map((it, i) => <li key={i}>{it.prompt || `Tương tác ${i + 1}`}</li>)}</ol>
+          <p className="notice">
+            <b>{LISTENING_TYPE_LABELS[listeningType] ?? listeningType}{listeningAge != null && ` · Tuổi ${listeningAge}`}</b>: {listeningItems.length} tương tác mới sẽ thay các tương tác cùng loại hiện tại.
+          </p>
+          {listeningItems.map((it) => <ListeningItemDetails key={it.id} item={it} />)}
         </div>
       ) : story ? (
         <>

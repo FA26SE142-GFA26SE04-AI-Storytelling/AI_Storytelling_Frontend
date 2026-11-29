@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ListeningPanel from '@/app/features/review/ListeningPanel';
+import ListeningItemDetails, { letterUnits } from '@/app/features/review/ListeningItemDetails';
+import ProposalCard from '@/app/features/review/ProposalCard';
+import { listeningOptionRole, type AIProposalDto, type ListeningInteractionDto, type ListeningOptionDto, type ListeningReviewDto } from '@/app/types/aiStory';
+
+const opt = (id: number, patch: Partial<ListeningOptionDto> = {}): ListeningOptionDto => ({
+  id, sortOrder: id, text: `Thẻ ${id}`, feedback: null, isMatch: false, correctOrder: null, blockId: null, sourceQuote: null, imageDescription: null, ...patch,
+});
+const item = (id: number, type: string, patch: Partial<ListeningInteractionDto> = {}): ListeningInteractionDto => ({
+  id, type, anchorBlockId: 'b1', anchorOffset: 0, kind: null, prompt: null, sourceQuote: null, characterName: null, hiddenWord: null, hint: null,
+  revealBlockId: null, explanation: null, matchFeedback: null, noMatchFeedback: null, waitFeedback: null, isStale: false, options: [], ...patch,
+});
+
+describe('letterUnits (khớp VietnameseLetterUnits.Split)', () => {
+  it('chữ ghép là một ô, "gi" chỉ ghép khi sau là nguyên âm', () => {
+    expect(letterUnits('Nghé')).toEqual(['Ngh', 'é']);
+    expect(letterUnits('Thỏ Bông')).toEqual(['Th', 'ỏ', ' ', 'B', 'ô', 'ng']);
+    expect(letterUnits('Giang')).toEqual(['Gi', 'a', 'ng']);
+    expect(letterUnits('gì')).toEqual(['g', 'ì']);
+  });
+});
+
+describe('listeningOptionRole', () => {
+  it('đổi số (GET review) và tên (đề xuất AI) về cùng một dạng', () => {
+    expect(listeningOptionRole(3)).toBe('Clue');
+    expect(listeningOptionRole('Node')).toBe('Node');
+    expect(listeningOptionRole(undefined)).toBe('None');
+  });
+});
+
+describe('ListeningItemDetails', () => {
+  it('hiện tên khuyết chữ, manh mối, cặp nhân quả và bản đồ quan hệ, không hiện JSON', () => {
+    const html = renderToStaticMarkup(<>
+      <ListeningItemDetails item={item(1, 'CharacterLetter', { characterName: 'Thỏ', blankIndex: 0, options: [opt(1, { text: 'th', isMatch: true })] })} />
+      <ListeningItemDetails item={item(2, 'InferenceQuestion', { prompt: 'Vì sao?', options: [opt(1, { text: 'Vì sợ', isMatch: true }), opt(2, { text: 'run rẩy', role: 3 })] })} />
+      <ListeningItemDetails item={item(3, 'CauseEffect', { options: [opt(1, { text: 'Thỏ chạy', role: 1, correctOrder: 1 }), opt(2, { text: 'Sói tới', role: 2, correctOrder: 1 })] })} />
+      <ListeningItemDetails item={item(4, 'RelationshipMap', {
+        relations: [{ from: 0, to: 1, accepted: [0], evidence: 'Thỏ đưa cà rốt', explanation: 'Thỏ giúp Rùa' }],
+        options: [opt(1, { text: 'Thỏ', role: 4 }), opt(2, { text: 'Rùa', role: 4 }), opt(3, { text: 'giúp đỡ', role: 5 })],
+      })} />
+      <ListeningItemDetails item={item(5, 'PictureSearch', { targetLabel: 'nón đỏ', hasValidHotspot: false })} />
+    </>);
+    expect(html).toContain('class="blank"');
+    expect(html).toContain('Manh mối');
+    expect(html).toContain('run rẩy');
+    expect(html).toMatch(/Vì<\/small>Sói tới/);
+    expect(html).toContain('giúp đỡ');
+    expect(html).toContain('Chưa có vị trí vật trong tranh');
+    expect(html).not.toContain('{&quot;');
+  });
+});
+
+describe('ProposalCard (đề xuất sinh lại tương tác khi nghe)', () => {
+  it('đọc bản nháp có role dạng tên và acceptedOrdersJson, hiện tên loại + tuổi', () => {
+    const html = renderToStaticMarkup(<ProposalCard busy={false} onApply={vi.fn()} onDiscard={vi.fn()} proposal={{
+      proposalId: 'p1', requestedByUserId: 1, storyId: 1, storyVersionId: 2, artifactType: 'listening:SentenceBuilder', operationType: 'regenerate',
+      originalContent: {}, status: 'pending', createdAt: '', expiresAt: '',
+      suggestedContent: { items: [{ targetAge: 7, type: 'SentenceBuilder', sourceQuote: 'Con thỏ chạy nhanh.', acceptedOrdersJson: '[[2,1]]',
+        options: [{ text: 'Con thỏ', correctOrder: 1, role: 'None' }, { text: 'chạy nhanh', correctOrder: 2, role: 'None' }] }] },
+    } as AIProposalDto} />);
+    expect(html).toContain('Ghép từ thành câu');
+    expect(html).toContain('Tuổi 7');
+    expect(html).toContain('chạy nhanh Con thỏ');
+  });
+});
+
+describe('ListeningPanel', () => {
+  const base: ListeningReviewDto = {
+    storyId: 1, versionId: 2, required: true, reviewed: false, items: [], issues: [],
+    plan: [{ targetAge: 6, type: 'WhoSaidIt', count: 1, zones: [] }, { targetAge: 7, type: 'TrueFalse', count: 1, zones: [] }],
+  };
+
+  it('chia tab theo tuổi khi có ageSets, nút sinh lại kèm tuổi của loại bị lỗi', () => {
+    const six = item(1, 'WhoSaidIt', { targetAge: 6, sourceQuote: 'Tớ đói quá!', options: [opt(1, { text: 'Gấu', isMatch: true })] });
+    const seven = item(2, 'TrueFalse', { targetAge: 7 });
+    const html = renderToStaticMarkup(<ListeningPanel
+      listening={{ ...base, items: [six, seven], ageSets: [{ targetAge: 6, items: [six] }, { targetAge: 7, items: [seven] }],
+        issues: [{ code: 'STALE', type: 'TrueFalse', itemIndex: 0, field: null }] }}
+      busy={false} canConfirm canRegenerate onConfirm={vi.fn()} onRegenerate={vi.fn()} />);
+    expect(html).toContain('Tuổi 6');
+    expect(html).toContain('Tuổi 7');
+    expect(html).toContain('Chạm vào nhân vật nói câu đó');
+    expect(html).toContain('Tuổi 7: Phân biệt đúng sai');
+  });
+
+  it('backend cũ (không ageSets) vẫn hiện danh sách items, không có tab tuổi', () => {
+    const html = renderToStaticMarkup(<ListeningPanel
+      listening={{ ...base, plan: [{ type: 'FillBlank', count: 1, zones: [] }], items: [item(1, 'FillBlank', { hiddenWord: 'cháo' })] }}
+      busy={false} canConfirm canRegenerate={false} onConfirm={vi.fn()} onRegenerate={vi.fn()} />);
+    expect(html).not.toContain('Tuổi');
+    expect(html).toContain('Điền từ còn thiếu');
+    expect(html).toContain('cháo');
+    expect(html).not.toContain('Sinh lại');
+  });
+});

@@ -209,11 +209,11 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
 
     const listeningOpts = changeTargetOptions(publicStoryItem, 'listening');
     expect(listeningOpts.map(o => o.id)).toEqual([501, 502, 503]);
-    expect(listeningOpts[0].label).toContain('Câu hỏi giữa truyện');
+    expect(listeningOpts[0].label).toContain('Điểm dừng hỏi bé');
     expect(listeningOpts[0].label).toContain('Bạn nhỏ cảm thấy thế nào');
-    expect(listeningOpts[1].label).toContain('Điền từ');
+    expect(listeningOpts[1].label).toContain('Điền từ còn thiếu');
     expect(listeningOpts[1].label).toContain('Cậu mang cháo lên bàn cho bà.');
-    expect(listeningOpts[2].label).toBe('Đoán tranh #3');
+    expect(listeningOpts[2].label).toBe('Đoán tiếp bằng tranh #3');
 
     expect(buildChangeRequestPayload(publicStoryItem, 'listening', '502', 'Sửa từ ẩn')).toEqual({
       ok: true,

@@ -1,74 +1,104 @@
 "use client";
 
+import { useState } from "react";
 import { Check, CircleAlert, Headphones, WandSparkles } from "lucide-react";
-import type { ListeningInteractionDto, ListeningReviewDto } from "@/app/types/aiStory";
+import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type ListeningReviewDto } from "@/app/types/aiStory";
+import ListeningItemDetails, { checkpointKindLabel } from "./ListeningItemDetails";
 
-const TYPE_LABEL: Record<string, string> = {
-  Checkpoint: "Điểm dừng hỏi bé",
-  RolePlay: "Nhập vai",
-  FillBlank: "Điền từ còn thiếu",
-  EventOrdering: "Sắp xếp sự kiện",
-  PicturePrediction: "Đoán tranh",
-};
+type Age = number | null;
+const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
+const ageKey = (a: Age | undefined) => a ?? null;
 
-function Interaction({ item }: { item: ListeningInteractionDto }) {
-  const ordered = item.type === "EventOrdering";
-  const options = [...item.options].sort((a, b) => (ordered ? (a.correctOrder ?? 99) - (b.correctOrder ?? 99) : a.sortOrder - b.sortOrder));
+/** Một loại tương tác trong bộ của một tuổi: tiêu đề, nút sinh lại riêng loại đó và nội dung soạn sẵn. */
+function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate }: {
+  type: string; items: ListeningInteractionDto[]; needsFix: boolean; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
+}) {
+  const kind = type === "Checkpoint" ? checkpointKindLabel(items[0]?.kind ?? null) : null;
   return (
-    <li>
-      <div className="row">
-        <b className="grow">{item.prompt || (item.characterName ? `Nhập vai: ${item.characterName}` : TYPE_LABEL[item.type] ?? item.type)}</b>
-        <span className="pill draft">{TYPE_LABEL[item.type] ?? item.type}</span>
-        {item.isStale && <span className="pill wait">Lỗi thời</span>}
+    <li className={`li-type${needsFix ? " bad" : ""}`}>
+      <div className="row li-type-h">
+        <b className="grow">{typeLabel(type)}</b>
+        {kind && <span className="pill draft">{kind}</span>}
+        {needsFix && <span className="pill wait"><CircleAlert className="ic" />Cần sinh lại</span>}
+        {canRegenerate && (
+          <button className="btn btn-s" disabled={busy} onClick={onRegenerate} title={`Sinh lại "${typeLabel(type)}"`}>
+            <WandSparkles className="ic" />Sinh lại
+          </button>
+        )}
       </div>
-      {item.sourceQuote && <p className="sub">“{item.sourceQuote}”</p>}
-      {item.hiddenWord && <p className="sub">Từ cần điền: <b>{item.hiddenWord}</b>{item.hint ? ` · Gợi ý: ${item.hint}` : ""}</p>}
-      {options.length > 0 && (
-        <ul className="choices">
-          {options.map((o, i) => (
-            <li key={o.id} className={o.isMatch ? "right" : ""}>
-              {o.isMatch && <Check />}
-              {ordered && o.correctOrder !== null ? `${o.correctOrder}. ` : ""}{o.text || o.imageDescription || `Lựa chọn ${i + 1}`}
-            </li>
-          ))}
-        </ul>
-      )}
-      {item.explanation && <p className="sub">Giải thích: {item.explanation}</p>}
+      {items.length === 0
+        ? <p className="sub">Chưa có tương tác loại này.</p>
+        : items.map((it) => <ListeningItemDetails key={it.id} item={it} />)}
     </li>
   );
 }
 
-/** Tab "Khi nghe": xem các tương tác trong lúc nghe truyện, rồi xác nhận (backend yêu cầu bước này trước khi duyệt). */
-export default function ListeningPanel({ listening, busy, canConfirm, onConfirm, onRegenerate }: {
-  listening: ListeningReviewDto; busy: boolean; canConfirm: boolean; onConfirm: () => void; onRegenerate: (type: string) => void;
+/** Tab "Khi nghe": xem bộ tương tác lúc nghe của từng tuổi, sinh lại từng loại, rồi xác nhận (backend yêu cầu trước khi duyệt). */
+export default function ListeningPanel({ listening, busy, canConfirm, canRegenerate, onConfirm, onRegenerate }: {
+  listening: ListeningReviewDto; busy: boolean; canConfirm: boolean; canRegenerate: boolean;
+  onConfirm: () => void; onRegenerate: (type: string, targetAge: Age) => void;
 }) {
-  // Loại có vấn đề (lỗi thời, thiếu, sai luật): backend chỉ cho xác nhận sau khi sinh lại từng loại này.
+  // Backend cũ chưa có ageSets: một nhóm duy nhất, không chia tuổi.
+  const groups = listening.ageSets?.length ? listening.ageSets : [{ targetAge: null as Age, items: listening.items }];
+  const [picked, setPicked] = useState<Age>(groups[0].targetAge);
+  const group = groups.find((g) => g.targetAge === picked) ?? groups[0];
+  const planFor = (age: Age) => listening.plan.filter((p) => ageKey(p.targetAge) === age);
+  // Loại có lỗi (lỗi thời, thiếu, sai luật) chưa kèm tuổi: tra tuổi qua kế hoạch (mỗi tuổi có bộ loại riêng).
   const badTypes = [...new Set(listening.issues.map((x) => x.type).filter((t): t is string => !!t))];
+  const fixes = badTypes.flatMap((type) => {
+    const ages = listening.plan.filter((p) => p.type === type).map((p) => ageKey(p.targetAge));
+    return (ages.length ? [...new Set(ages)] : [null]).map((targetAge) => ({ type, targetAge }));
+  });
+  const needsFix = (type: string, age: Age, items: ListeningInteractionDto[]) =>
+    items.some((i) => i.isStale) || fixes.some((f) => f.type === type && (f.targetAge === age || f.targetAge === null));
+  const types = [...new Set([...planFor(group.targetAge).map((p) => p.type), ...group.items.map((i) => i.type)])];
+  const ofType = (type: string) => group.items.filter((i) => i.type === type);
+
   return (
-    <article className="sheet">
+    <article className="sheet li-panel">
       <div className="row">
         <h3 className="display grow" style={{ margin: 0 }}>Tương tác khi nghe</h3>
         {listening.reviewed
           ? <span className="pill ai"><Check className="ic" />Đã xác nhận</span>
           : <button className="btn btn-ok" disabled={busy || !canConfirm || listening.issues.length > 0} onClick={onConfirm}>
-              <Headphones className="ic" />Xác nhận tương tác khi nghe
+              <Headphones className="ic" />Xác nhận
             </button>}
       </div>
       {listening.issues.length > 0 && (
-        <div className="notice err" role="status">
-          <CircleAlert className="ic" /> Chưa thể xác nhận: nội dung truyện đã đổi hoặc tương tác chưa đạt luật. Hãy sinh lại các loại bên dưới rồi xác nhận.
-          <div className="row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-            {badTypes.map((t) => (
-              <button key={t} className="btn btn-s" disabled={busy} onClick={() => onRegenerate(t)}>
-                <WandSparkles className="ic" />Sinh lại: {TYPE_LABEL[t] ?? t}
-              </button>
-            ))}
-          </div>
+        <div className="notice warn li-issues" role="status">
+          <span className="li-issue-msg"><CircleAlert className="ic" />Chưa thể xác nhận: nội dung truyện đã đổi hoặc tương tác chưa đạt yêu cầu. Hãy sinh lại các loại dưới đây.</span>
+          {canRegenerate && fixes.length > 0 && (
+            <div className="row li-fixes">
+              {fixes.map((f) => (
+                <button key={`${f.type}-${f.targetAge}`} className="btn btn-s" disabled={busy} onClick={() => onRegenerate(f.type, f.targetAge)}>
+                  <WandSparkles className="ic" />{f.targetAge !== null && groups.length > 1 ? `Tuổi ${f.targetAge}: ` : ""}{typeLabel(f.type)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
-      {listening.items.length === 0
+      {groups.length > 1 && (
+        <div className="seg li-ages" role="tablist" aria-label="Chọn tuổi">
+          {groups.map((g) => {
+            const bad = [...new Set([...planFor(g.targetAge).map((p) => p.type), ...g.items.map((i) => i.type)])]
+              .some((t) => needsFix(t, g.targetAge, g.items.filter((i) => i.type === t)));
+            return (
+              <button key={String(g.targetAge)} role="tab" aria-selected={g === group} className={g === group ? "on" : ""} onClick={() => setPicked(g.targetAge)}>
+                Tuổi {g.targetAge}<span className="pill draft">{g.items.length}</span>{bad && <CircleAlert className="ic li-bad" aria-label="Cần sinh lại" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {types.length === 0
         ? <p className="sub">Chưa có tương tác nào.</p>
-        : <ol className="art-list quiz-list">{listening.items.map((it) => <Interaction key={it.id} item={it} />)}</ol>}
+        : <ol key={String(group.targetAge)} className="li-types">
+            {types.map((t) => (
+              <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))}
+                canRegenerate={canRegenerate} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
+            ))}
+          </ol>}
     </article>
   );
 }
