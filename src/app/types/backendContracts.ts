@@ -2127,6 +2127,7 @@ export interface SubscriptionPlanDto {
   'lockedReason': string | null;
   'audience'?: string;
   'submitCredits'?: number;
+  'benefits'?: PlanBenefitsInput | null;
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */

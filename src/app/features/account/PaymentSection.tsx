@@ -17,10 +17,22 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
+const unlimitedLibrary = 'Đọc không giới hạn thư viện công khai';
+
+function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: string): string[] {
+  if (!benefits) return [fallbackLibrary, 'Tối đa 4 hồ sơ bé'];
+
+  const limit = benefits.weeklyNewLibraryStories;
+  return [
+    limit === null ? unlimitedLibrary : `${limit} truyện thư viện mới mỗi chu kỳ`,
+    `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
+  ];
+}
+
 /** Quyền lợi của từng loại gói theo tài liệu cam kết (F-03). */
 const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
-  Reading: () => ['Đọc không giới hạn thư viện công khai', 'Tối đa 4 hồ sơ bé', 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
-  Creative: (p) => ['Mọi quyền lợi của Gói Đọc', `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
+  Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
+  Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
   AddOn: (p) => [`Thêm ${p.aiCredits} lượt tạo truyện AI`, 'Chỉ mua khi đang có gói', 'Hết hạn cùng chu kỳ gói hiện tại'],
   CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Dùng sau khi hết hạn mức tháng'],
   Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
