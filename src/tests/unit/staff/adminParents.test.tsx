@@ -175,6 +175,27 @@ it("admin parents shows rule-aware limit and cycle column", async () => {
   expect(cycleTable).toBeDefined();
 });
 
+it("admin parents shows Opens as reads in usage and cycle history", async () => {
+  const currentCycle = { ...detail.currentCycle, libraryLimitRule: "Opens" as const, newLibraryStoriesLimit: 60 };
+  service.get.mockResolvedValue(ok({
+    ...detail,
+    currentCycle,
+    libraryStories: { ...detail.libraryStories, rule: "Opens" as const, used: 12, limit: 60 },
+    cycleHistory: [currentCycle],
+  }));
+
+  const render = await openDetail();
+  const tree = render();
+  const cycleTable = find(tree, (type, props) => {
+    if (typeof type !== "function" || props.cycles?.length !== 1) return false;
+    const table = (type as (props: Props) => ReactNode)(props);
+    expect(find(table, (tag, cell) => tag === "td" && content(cell.children) === "60 lượt đọc")).toBeDefined();
+    return true;
+  });
+  expect(cycleTable).toBeDefined();
+  expect(content(tree)).toContain("Lượt đọc thư viện: 12/60 trong chu kỳ · làm mới ngày 01/12/2026");
+});
+
 it("lock requires a reason and sends it", async () => {
   const render = await openDetail();
   await button(render(), "Khóa tài khoản")?.onClick?.();
