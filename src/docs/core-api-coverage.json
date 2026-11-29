@@ -6251,6 +6251,90 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/admin/parents",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "List",
+    "controllerLine": 15,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/parents",
+        "service": "adminParentService",
+        "operation": "list",
+        "file": "app/services/adminParentService.ts",
+        "line": 11,
+        "callers": [
+          "app/features/staff/AdminParents.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/parents/{parentUserId}",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Get",
+    "controllerLine": 23,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/parents/{}",
+        "service": "adminParentService",
+        "operation": "get",
+        "file": "app/services/adminParentService.ts",
+        "line": 13,
+        "callers": [
+          "app/features/staff/AdminParents.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parents/{parentUserId}/lock",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Lock",
+    "controllerLine": 30,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parents/{}/lock",
+        "service": "adminParentService",
+        "operation": "lock",
+        "file": "app/services/adminParentService.ts",
+        "line": 15,
+        "callers": [
+          "app/features/staff/AdminParents.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parents/{parentUserId}/unlock",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Unlock",
+    "controllerLine": 38,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parents/{}/unlock",
+        "service": "adminParentService",
+        "operation": "unlock",
+        "file": "app/services/adminParentService.ts",
+        "line": 17,
+        "callers": [
+          "app/features/staff/AdminParents.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/parent/stories/{storyId}/assistance-tasks",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",

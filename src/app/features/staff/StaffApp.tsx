@@ -37,6 +37,7 @@ import { CreatorStatistics } from "./CreatorStatistics";
 import ModeratorStatistics from "./ModeratorStatistics";
 import { AdminStaff } from "./AdminPeople";
 import { AdminCreators } from "./AdminCreators";
+import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
@@ -90,6 +91,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "staff", label: "Tài khoản vận hành", icon: Shield, view: AdminStaff },
     { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions, hint: "Xem và bật/tắt quyền của các role người lớn" },
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
+    { id: "parents", label: "Tài khoản phụ huynh", icon: Users, view: AdminParents },
     { id: "audit", label: "Nhật ký thao tác", icon: ScrollText, view: AdminAuditLog, hint: "Nhật ký thao tác nhạy cảm của toàn hệ thống" },
     { id: "business", label: "Báo cáo nghiệp vụ", icon: ChartColumn, view: AdminBusinessReport },
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
@@ -134,7 +136,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
 const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
-    { label: "Người dùng", icon: Users, items: ["staff", "creators", "permissions", "audit"] },
+    { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
     { label: "Tài chính", icon: WalletCards, items: ["business", "payments", "plans", "quota"] },
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
   ],
