@@ -50,6 +50,19 @@
 .lr-answers li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); animation: rm-step-in .25s ease-out both; }
 .lr-q { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
 .lr-a { font-size: var(--fs-md); }
+/* Tương tác khi nghe (SessionListening): mỗi tương tác một thẻ có viền, nhấn vàng bên trái. */
+.lr-listen li { gap: 8px; border: 1px solid var(--line-2); border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.lr-listen-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lr-listen-h > b { font-size: var(--fs-md); margin-right: auto; }
+.lr-listen-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: var(--fs-sm); }
+.lr-listen-row > span:first-child { color: var(--muted); font-weight: 700; }
+.lr-listen-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lr-listen .lr-listen-cards li { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; font-size: var(--fs-sm); animation: none; }
+.lr-listen-cards li > span:first-child { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.lr-listen-kept { flex-basis: 100%; margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.lr-listen .lr-listen-kept li { display: list-item; padding: 0; border: 0; background: none; animation: none; }
+.lr-listen-voice { width: fit-content; }
+.lr-listen-voice .ic { width: 13px; height: 13px; }
 .lr-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lr-flags li { display: flex; align-items: flex-start; gap: 12px; padding: 8px; border-left: 4px solid transparent; border-radius: 12px; font-size: var(--fs-sm); }
 .lr-flags img { width: 72px; aspect-ratio: 4 / 3; border-radius: 10px; object-fit: cover; flex: none; }

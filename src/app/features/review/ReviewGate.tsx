@@ -156,7 +156,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
             </article>
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || !!proposal || editing} canConfirm={!!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
-              onConfirm={() => void r.confirmListening()} onRegenerate={(t) => void r.regenerateListening(t)} />
+              canRegenerate={summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : (
             <article className="sheet">
               <div className="row">

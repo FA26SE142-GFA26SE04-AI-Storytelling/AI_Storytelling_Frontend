@@ -380,8 +380,11 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
       </div>
     </div>}
     {ask&&!r.done&&<KidInteraction key={ask.scene.interaction!.id} interaction={ask.scene.interaction!} busy={r.busy}
-      onSubmit={body=>r.attempt(ask.scene.interaction!.id,body)}
-      onSteps={body=>r.steps(ask.scene.interaction!.id,body)}
+      voiceOn={voiceOn} sceneImageUrl={scenePictures(ask.scene).at(-1)?.url??null}
+      onPractice={(audio,lineId)=>r.readAloudPractice(ask.scene.interaction!.id,audio,lineId)}
+      onSteps={body=>r.listeningSteps(ask.scene.interaction!.id,body)}
+      onFreeAnswer={audio=>r.freeAnswer(ask.scene.interaction!.id,audio)}
+      onSubmit={(body,onInvalid)=>r.attempt(ask.scene.interaction!.id,body,onInvalid)}
       onReplay={i=>{setAsk(null);void r.save(i+1);}}
       onContinue={resume=>{const next=ask.then;setAsk(null);next(resume);}}/>}
     {r.done&&<FinishPopup reader={r}/>}

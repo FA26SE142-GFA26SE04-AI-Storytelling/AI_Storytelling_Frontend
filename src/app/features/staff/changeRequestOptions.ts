@@ -1,12 +1,5 @@
 import type * as B from '@/app/types/backendContracts';
-
-export const LISTENING_TYPE_LABELS: Record<string, string> = {
-  Checkpoint: 'Câu hỏi giữa truyện',
-  RolePlay: 'Nhập vai',
-  FillBlank: 'Điền từ',
-  EventOrdering: 'Sắp xếp sự kiện',
-  PicturePrediction: 'Đoán tranh',
-};
+import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
 
 export type ChangeReviewItem =
   | { kind: 'PublicStoryReview'; data: B.PublicReviewPackageDto }

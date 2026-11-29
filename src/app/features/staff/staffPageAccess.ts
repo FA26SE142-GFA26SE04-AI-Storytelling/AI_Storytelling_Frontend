@@ -18,6 +18,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     staff: ['staff.account.manage'],
     permissions: ['permission.manage'],
     creators: [['creator.account.manage', 'creator.application.review', 'creator.payout.manage']],
+    parents: [['parent.account.manage']],
     audit: ['audit.view'],
     business: ['report.business.view'],
     payments: ['payment.manage'],
@@ -51,8 +52,9 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
   },
 };
 
-/** `granted` null: chưa tải được quyền (hoặc backend cũ) thì hiện đủ, để API tự chặn. */
+/** `granted` null: các trang hiện có vẫn dùng cơ chế dự phòng của API. */
 export function canOpenPage(role: StaffRole, pageId: string, granted: { has(code: string): boolean } | null): boolean {
+  if (pageId === 'parents' && (role !== 'Administrator' || !granted)) return false;
   if (!granted) return true;
   return (PAGE_REQUIREMENTS[role][pageId] ?? []).every((need) =>
     typeof need === 'string' ? granted.has(need) : need.some((code) => granted.has(code)));

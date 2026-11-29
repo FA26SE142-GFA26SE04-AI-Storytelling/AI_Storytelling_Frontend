@@ -15,7 +15,8 @@ export function validStoryPayload(path: string, value: unknown): boolean {
     typeof data.required === 'boolean' && typeof data.reviewed === 'boolean' &&
     Array.isArray(data.plan) && data.plan.every(item => item && typeof item.type === 'string' && Number.isInteger(item.count) && item.count >= 0) &&
     Array.isArray(data.items) && data.items.every(item => item && positiveId(item.id) && typeof item.type === 'string' &&
-      typeof item.isStale === 'boolean' && Array.isArray(item.options)) && Array.isArray(data.issues);
+      typeof item.isStale === 'boolean' && Array.isArray(item.options)) && Array.isArray(data.issues) &&
+    (data.ageSets === undefined || Array.isArray(data.ageSets) && data.ageSets.every(set => set && Number.isInteger(set.targetAge) && Array.isArray(set.items)));
   if (path.endsWith('/review/confirm-package')) return !!data && positiveId(data.storyId) &&
     (positiveId(data.versionId) && ['Approved', 'MediaProcessing'].includes(String(data.status)) && typeof data.confirmedAt === 'string' ||
       data.storyStatus === 'OutlineReview' && typeof data.currentStep === 'string' && typeof data.isComplete === 'boolean');

@@ -72,11 +72,11 @@ describe("KidInteraction question and instruction audio", () => {
       hint: null, instruction: "Em hãy chạm vào các thẻ theo đúng thứ tự chuyện xảy ra trong truyện nhé!",
       options: imageUrls.map((url, i) => card(i + 1, `Sự kiện ${i + 1}`, url)) });
     const withPics = ordering(["https://cdn.test/scene-1.png", null]);
-    expect(withPics).toContain("kid-answer-grid pics");
-    expect(withPics.match(/class="kid-answer pic"/g)).toHaveLength(2);
+    expect(withPics).toContain("kid-slots pics");
+    expect(withPics.match(/class="kid-card pic"/g)).toHaveLength(2);
+    expect(withPics.match(/class="kid-slot"/g)).toHaveLength(2);
     expect(withPics).toContain("https://cdn.test/scene-1.png");
-    expect(withPics.match(/class="kid-answer-listen"/g)).toHaveLength(2);
-    expect(ordering([null, null])).not.toContain("kid-answer pic");
+    expect(ordering([null, null])).not.toContain("kid-card pic");
   });
 
   it("offers the hint audio for FillBlank when it exists", () => {

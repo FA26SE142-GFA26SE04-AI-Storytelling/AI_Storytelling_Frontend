@@ -292,30 +292,63 @@ export interface ApplyDiscardResponseDto { success: boolean; message: string }
 
 
 /** Tương tác khi nghe (GET /review/listening). `required` = false thì truyện không có tương tác nào. */
-export type ListeningType = 'Checkpoint' | 'RolePlay' | 'FillBlank' | 'EventOrdering' | 'PicturePrediction';
+export type ListeningType = 'Checkpoint' | 'RolePlay' | 'FillBlank' | 'EventOrdering' | 'PicturePrediction' | 'ReadAloud'
+  | 'CharacterLetter' | 'WhoSaidIt' | 'PictureSearch' | 'TrueFalse' | 'FollowAction' | 'SentenceBuilder' | 'AlternateReading'
+  | 'InferenceQuestion' | 'CauseEffect' | 'SceneTitle' | 'ThoughtBubble' | 'CharacterTrial' | 'FindWrongDetail'
+  | 'RelationshipMap' | 'StoryEditor' | 'WhatIf';
+/** Tên tiếng Việt của từng loại tương tác lúc nghe; mọi màn (duyệt, kiểm duyệt, yêu cầu sửa) dùng chung. */
+export const LISTENING_TYPE_LABELS: Record<string, string> = {
+  Checkpoint: 'Điểm dừng hỏi bé', RolePlay: 'Nói theo nhân vật', FillBlank: 'Điền từ còn thiếu',
+  EventOrdering: 'Sắp xếp thẻ tranh', PicturePrediction: 'Đoán tiếp bằng tranh', ReadAloud: 'Đọc to',
+  CharacterLetter: 'Tên nhân vật và chữ cái', WhoSaidIt: 'Chạm vào nhân vật nói câu đó',
+  PictureSearch: 'Tìm chi tiết trong tranh', TrueFalse: 'Phân biệt đúng sai', FollowAction: 'Làm theo hành động nhân vật',
+  SentenceBuilder: 'Ghép từ thành câu', AlternateReading: 'Đọc luân phiên', InferenceQuestion: 'Suy luận từ chi tiết',
+  CauseEffect: 'Nối nguyên nhân và kết quả', SceneTitle: 'Đặt tên cho cảnh', ThoughtBubble: 'Bong bóng suy nghĩ',
+  CharacterTrial: 'Phiên tòa nhân vật', FindWrongDetail: 'Tìm chi tiết vô lý', RelationshipMap: 'Bản đồ quan hệ',
+  StoryEditor: 'Biên tập viên nhí', WhatIf: 'Nếu… thì…',
+};
+/** Backend trả role của lựa chọn là số (0–5) ở GET review, là tên ở đề xuất AI. */
+export type ListeningOptionRole = 'None' | 'Item' | 'Target' | 'Clue' | 'Node' | 'Card';
+const OPTION_ROLES: ListeningOptionRole[] = ['None', 'Item', 'Target', 'Clue', 'Node', 'Card'];
+export const listeningOptionRole = (role: ListeningOptionRole | number | null | undefined): ListeningOptionRole =>
+  typeof role === 'number' ? OPTION_ROLES[role] ?? 'None' : role ?? 'None';
 export interface ListeningOptionDto {
   id: number; sortOrder: number; text: string; feedback: string | null; isMatch: boolean;
   correctOrder: number | null; blockId: string | null; sourceQuote: string | null; imageDescription: string | null;
+  counterpoint?: string | null; role?: ListeningOptionRole | number; speaker?: string | null; emotion?: string | null;
 }
+export interface ListeningHotspotDto { assetId: number; x: number; y: number; w: number; h: number }
+/** Bản đồ quan hệ: from/to là vị trí nhân vật (thẻ Node), accepted là vị trí thẻ quan hệ (Card) được chấp nhận. */
+export interface ListeningRelationDto { from: number; to: number; accepted: number[]; evidence: string; explanation: string }
 export interface ListeningInteractionDto {
-  id: number; targetAge?: number | null; type: ListeningType | string; anchorBlockId: string; anchorOffset: number; kind: string | null;
+  id: number; type: ListeningType | string; anchorBlockId: string; anchorOffset: number; kind: string | null;
   prompt: string | null; sourceQuote: string | null; characterName: string | null; hiddenWord: string | null; hint: string | null;
   revealBlockId: string | null; explanation: string | null; matchFeedback: string | null; noMatchFeedback: string | null;
   waitFeedback: string | null; isStale: boolean; options: ListeningOptionDto[];
+  targetAge?: number | null; blankIndex?: number | null; targetLabel?: string | null;
+  hotspot?: ListeningHotspotDto | null; hasValidHotspot?: boolean;
+  /** Ghép từ thành câu: mỗi thứ tự là danh sách correctOrder (từ 1) của các thẻ. */
+  acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
 }
 export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null }
 export interface ListeningReviewDto {
   storyId: number; versionId: number; required: boolean; reviewed: boolean;
   plan: { targetAge?: number | null; type: ListeningType | string; count: number; zones: string[][] }[];
   items: ListeningInteractionDto[];
-  /** Cùng nội dung với `items` nhưng đã nhóm theo tuổi đích. */
+  /** Bộ tương tác riêng từng tuổi (6–9); backend cũ không có thì dùng `items`. */
   ageSets?: { targetAge: number; items: ListeningInteractionDto[] }[];
   /** Lý do bộ tương tác ít hơn 5 (truyện ngắn, thiếu thoại hoặc nhân vật); null khi đủ. */
   shortfallReason?: string | null;
   issues: ListeningIssueDto[];
 }
 export interface UpdateListeningInteractionRequestDto {
-  versionId: number; prompt?: string | null; hint?: string | null; explanation?: string | null;
+  versionId: number; blankIndex?: number | null; characterName?: string | null; sourceQuote?: string | null;
+  prompt?: string | null; targetLabel?: string | null; acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
+  hiddenWord?: string | null; hint?: string | null; explanation?: string | null;
   matchFeedback?: string | null; noMatchFeedback?: string | null; waitFeedback?: string | null;
-  options?: { id: number; text?: string | null; feedback?: string | null }[];
+  options?: {
+    id: number; text?: string | null; feedback?: string | null; counterpoint?: string | null; imageDescription?: string | null;
+    /** Số 0–5 (backend không nhận tên enum ở đây). */
+    role?: number | null; isMatch?: boolean | null; speaker?: string | null; emotion?: string | null;
+  }[];
 }

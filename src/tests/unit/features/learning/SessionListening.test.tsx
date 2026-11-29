@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SessionListening } from '@/app/features/learning/SessionListening';
+import { listeningOutcome } from '@/app/features/learning/listeningLabels';
+import type { ParentListeningChoice, ParentListeningFeedback } from '@/app/types/childReading';
+
+const at = '2026-11-27T08:00:00Z';
+const choice = (text: string | null, isMatch: boolean | null, extra: Partial<ParentListeningChoice> = {}): ParentListeningChoice =>
+  ({ selectedOptionId: 1, answerText: text, isMatch, answeredAt: at, ...extra });
+const fb = (over: Partial<ParentListeningFeedback>): ParentListeningFeedback => ({
+  interactionId: 1, targetAge: 6, type: 'Checkpoint', prompt: null, choiceCount: 0, graded: false,
+  choices: [], taps: [], verdict: null, reasonText: null, freeText: null, hasFreeVoice: false,
+  placements: [], keptSentences: [], steps: {}, wordStatuses: [], unclearWords: [], speaker: null, lines: [],
+  ...over,
+});
+const html = (items: ParentListeningFeedback[]) => renderToStaticMarkup(<SessionListening items={items} />);
+
+describe('listeningOutcome', () => {
+  it('đúng ngay / đúng ở lần 2 / đã xem đáp án', () => {
+    expect(listeningOutcome([choice('a', true)])?.text).toBe('Đúng ngay');
+    expect(listeningOutcome([choice('a', false), choice('b', true)])?.text).toBe('Đúng ở lần 2');
+    expect(listeningOutcome([choice('a', false), choice('b', false)])?.text).toBe('Đã xem đáp án');
+    expect(listeningOutcome([])).toBeNull();
+  });
+});
+
+describe('SessionListening', () => {
+  it('không có tương tác thì không hiện gì', () => {
+    expect(html([])).toBe('');
+  });
+
+  it('loại có chấm: tên loại, câu hỏi, con chọn, số lần thử, kết quả', () => {
+    const out = html([fb({ type: 'Checkpoint', prompt: 'Ai đang khóc?', graded: true, choiceCount: 2,
+      choices: [choice('Thỏ', false), choice('Gấu', true)] })]);
+    expect(out).toContain('Điểm dừng nghĩa đen');
+    expect(out).toContain('Ai đang khóc?');
+    expect(out).toContain('“Thỏ”');
+    expect(out).toContain('“Gấu”');
+    expect(out).toContain('2 lần thử');
+    expect(out).toContain('Đúng ở lần 2');
+  });
+
+  it('graded=false: không hiện kết quả đúng/sai', () => {
+    const out = html([fb({ type: 'PicturePrediction', graded: false, choiceCount: 1, choices: [choice('Tranh 1', null)] })]);
+    expect(out).toContain('Đoán tiếp bằng tranh');
+    expect(out).toContain('Không chấm');
+    expect(out).not.toMatch(/Đúng ngay|Đúng ở lần|Đã xem đáp án/);
+  });
+
+  it('không hiện JSON thô của PictureSearch/RelationshipMap', () => {
+    const out = html([
+      fb({ interactionId: 2, type: 'PictureSearch', graded: true, choiceCount: 1, choices: [choice('{"x":0.1,"y":0.2}', true, { selectedOptionId: null })] }),
+      fb({ interactionId: 3, type: 'RelationshipMap', graded: true, choiceCount: 1, choices: [choice('[{"EdgeIndex":0}]', false, { selectedOptionId: null })],
+        placements: [{ edgeIndex: 0, cardOptionId: 9, cardText: 'giúp đỡ', matched: true }] }),
+    ]);
+    expect(out).not.toContain('{&quot;');
+    expect(out).not.toContain('[{');
+    expect(out).toContain('Đường nối 1');
+    expect(out).toContain('giúp đỡ');
+    expect(out).toContain('Phù hợp');
+  });
+
+  it('phân biệt đúng sai: chấm theo từng câu', () => {
+    const out = html([fb({ type: 'TrueFalse', graded: true, choiceCount: 3, choices: [
+      choice('Thỏ đội nón xanh', true, { selectedOptionId: 5, truth: false }),
+      choice('Gấu ngủ trưa', false, { selectedOptionId: 6, truth: false }),
+      choice('Gấu ngủ trưa', true, { selectedOptionId: 6, truth: true }),
+    ] })]);
+    expect(out).toContain('Thỏ đội nón xanh');
+    expect(out).toContain('Con chọn ✗ Sai');
+    expect(out).toContain('Đúng ngay');
+    expect(out).toContain('Đúng ở lần 2');
+  });
+
+  it('chữ cái: bước đọc âm/vẽ; đọc rõ/chưa rõ', () => {
+    const out = html([fb({ type: 'CharacterLetter', graded: true, choiceCount: 1, choices: [choice('B', true)],
+      steps: { sound: 'tried', trace: 'skipped' }, wordStatuses: ['Good', 'Retry'], unclearWords: ['bé'] })]);
+    expect(out).toContain('Đọc âm: Đã thử');
+    expect(out).toContain('Vẽ chữ: Bỏ qua');
+    expect(out).toContain('1/2 chữ đọc rõ');
+    expect(out).toContain('bé');
+  });
+
+  it('đọc luân phiên: vai con đóng và từng lượt', () => {
+    const out = html([fb({ type: 'AlternateReading', targetAge: 8, choiceCount: 1, choices: [choice('Thỏ', null, { selectedOptionId: null })],
+      speaker: 'Thỏ', lines: [{ optionId: 3, text: 'Chào bạn Gấu', wordStatuses: ['Good', 'Good', 'Retry'], unclearWords: ['Gấu'], recordedAt: at }] })]);
+    expect(out).toContain('Con đóng vai');
+    expect(out).toContain('Chào bạn Gấu');
+    expect(out).toContain('2/3 chữ đọc rõ');
+    expect(out).not.toContain('Không chấm');
+  });
+
+  it('phiên tòa, biên tập viên nhí, nếu… thì…', () => {
+    const out = html([
+      fb({ interactionId: 1, type: 'CharacterTrial', targetAge: 9, choiceCount: 1, choices: [choice('{"verdict":"notYet"}', null, { selectedOptionId: null })],
+        verdict: 'couldBeBetter', reasonText: 'Vì bạn ấy vội', freeText: 'Nên hỏi mẹ', hasFreeVoice: true }),
+      fb({ interactionId: 2, type: 'StoryEditor', targetAge: 9, graded: true, choiceCount: 1, choices: [choice(null, true, { selectedOptionId: null })],
+        keptSentences: ['Câu một.', 'Câu hai.'] }),
+      fb({ interactionId: 3, type: 'WhatIf', targetAge: 9, choiceCount: 1, choices: [choice(null, null, { selectedOptionId: null })], freeText: 'Thỏ sẽ lạc' }),
+    ]);
+    expect(out).toContain('Có thể làm tốt hơn');
+    expect(out).toContain('Vì bạn ấy vội');
+    expect(out).toContain('Nên hỏi mẹ');
+    expect(out).toContain('Con có nói lời giải thích riêng');
+    expect(out).not.toContain('verdict');
+    expect(out).toContain('Câu hai.');
+    expect(out).toContain('Nếu… thì…');
+    expect(out).toContain('Thỏ sẽ lạc');
+  });
+});

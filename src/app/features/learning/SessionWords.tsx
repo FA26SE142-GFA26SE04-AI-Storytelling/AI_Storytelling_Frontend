@@ -1,11 +1,13 @@
 import { BookMarked, MessageCircleHeart } from "lucide-react";
 import type { ParentReadingFeedbackItem } from "@/app/types/childReading";
+import { SessionListening } from "./SessionListening";
 
 export function SessionWords({ item }: { item: ParentReadingFeedbackItem }) {
   const words = item.wordsCollected ?? [];
   const answers = item.conversationAnswers ?? [];
+  const listening = item.listeningInteractions ?? [];
 
-  if (words.length === 0 && answers.length === 0) return null;
+  if (words.length === 0 && answers.length === 0 && listening.length === 0) return null;
 
   return (
     <>
@@ -42,6 +44,8 @@ export function SessionWords({ item }: { item: ParentReadingFeedbackItem }) {
           </ul>
         </div>
       )}
+
+      <SessionListening items={listening} />
     </>
   );
 }

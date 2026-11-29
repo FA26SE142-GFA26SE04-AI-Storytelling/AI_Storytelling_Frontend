@@ -7,7 +7,7 @@ import { readingLevelBadgeText } from '@/app/lib/guardian';
 import ModerationEvidence, { ModerationFlagHeader } from './ModerationEvidence';
 import { formatFlagName } from './moderationFlagDisplay';
 import { CreatorOutlineStrip, ManuscriptCard } from './ModerationInspectionPrimitives';
-import { LISTENING_TYPE_LABELS } from './changeRequestOptions';
+import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
 
 /** Dấu ! báo mục còn thiếu; rê chuột để xem lý do. */
 export const Warn = ({ why }: { why: string }) => <span className="st-warn" role="img" aria-label={why} title={why}>!</span>;
