@@ -78,6 +78,11 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
           )}
         </div>
       )}
+      {listening.shortfallReason && (
+        <div className="notice" role="status">
+          <CircleAlert className="ic" /> Bộ tương tác chưa đủ 5. {listening.shortfallReason}
+        </div>
+      )}
       {groups.length > 1 && (
         <div className="seg li-ages" role="tablist" aria-label="Chọn tuổi">
           {groups.map((g) => {

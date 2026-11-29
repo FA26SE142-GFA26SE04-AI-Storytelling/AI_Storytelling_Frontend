@@ -20,7 +20,6 @@ export default function OrderBoard({ kit, cards, slots, onSlots, locked, state, 
     onDrop: (id, key) => onSlots(placeCard(slots, id, Number(key))),
     onTap: id => {
       if (slots.includes(id)) { onSlots(slots.map(v => v === id ? null : v)); return true; }
-      void kit.play([{ url: byId(id)?.audioUrl, id }]);
       const free = slots.indexOf(null);
       if (free >= 0) onSlots(placeCard(slots, id, free));
       return true;

@@ -337,6 +337,8 @@ export interface ListeningReviewDto {
   items: ListeningInteractionDto[];
   /** Bộ tương tác riêng từng tuổi (6–9); backend cũ không có thì dùng `items`. */
   ageSets?: { targetAge: number; items: ListeningInteractionDto[] }[];
+  /** Lý do bộ tương tác ít hơn 5 (truyện ngắn, thiếu thoại hoặc nhân vật); null khi đủ. */
+  shortfallReason?: string | null;
   issues: ListeningIssueDto[];
 }
 export interface UpdateListeningInteractionRequestDto {

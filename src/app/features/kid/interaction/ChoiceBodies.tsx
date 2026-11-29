@@ -37,7 +37,8 @@ function ChoiceBody({ kit }: BodyProps) {
 
   const pick = async (o: InteractionOption, el: HTMLElement) => {
     setChosen(o.id);
-    const r = await kit.submit({ optionId: o.id }, { lead: [{ url: o.audioUrl, id: o.id }], after: res => [{ url: res.explanationAudioUrl }] });
+    // Chọn xong không đọc lại đáp án để tiếng phản hồi không bị cắt; muốn nghe thì bấm nút loa của thẻ.
+    const r = await kit.submit({ optionId: o.id }, { after: res => [{ url: res.explanationAudioUrl }] });
     if (!r) { setChosen(null); return; }
     if (r.clueSpans?.length) setClues(r.clueSpans);
     if (r.explanation) setExplain({ text: r.explanation, audio: r.explanationAudioUrl ?? null });
