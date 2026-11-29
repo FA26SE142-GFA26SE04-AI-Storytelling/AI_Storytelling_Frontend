@@ -81,7 +81,7 @@ describe('ListeningPanel', () => {
       busy={false} canConfirm canRegenerate onConfirm={vi.fn()} onRegenerate={vi.fn()} />);
     expect(html).toContain('Tuổi 6');
     expect(html).toContain('Tuổi 7');
-    expect(html).toContain('Chạm vào nhân vật nói câu đó');
+    expect(html).toContain('Ai đã nói câu này');
     expect(html).toContain('Tuổi 7: Phân biệt đúng sai');
   });
 

@@ -299,13 +299,13 @@ export type ListeningType = 'Checkpoint' | 'RolePlay' | 'FillBlank' | 'EventOrde
   | 'LogicPuzzle' | 'CompareTable' | 'ProblemPlan' | 'ConsequenceChain' | 'ParallelTracks';
 /** Tên tiếng Việt của từng loại tương tác lúc nghe; mọi màn (duyệt, kiểm duyệt, yêu cầu sửa) dùng chung. */
 export const LISTENING_TYPE_LABELS: Record<string, string> = {
-  Checkpoint: 'Điểm dừng hỏi bé', RolePlay: 'Nói theo nhân vật', FillBlank: 'Điền từ còn thiếu',
+  Checkpoint: 'Điểm dừng hỏi bé', RolePlay: 'Nhập vai', FillBlank: 'Điền từ còn thiếu',
   EventOrdering: 'Sắp xếp thẻ tranh', PicturePrediction: 'Đoán tiếp bằng tranh', ReadAloud: 'Đọc to',
-  CharacterLetter: 'Tên nhân vật và chữ cái', WhoSaidIt: 'Chạm vào nhân vật nói câu đó',
-  PictureSearch: 'Tìm chi tiết trong tranh', TrueFalse: 'Phân biệt đúng sai', FollowAction: 'Làm theo hành động nhân vật',
+  CharacterLetter: 'Chữ cái trong tên nhân vật', WhoSaidIt: 'Ai đã nói câu này',
+  PictureSearch: 'Tìm chi tiết trong tranh', TrueFalse: 'Phân biệt đúng sai', FollowAction: 'Làm theo lời kể',
   SentenceBuilder: 'Ghép từ thành câu', AlternateReading: 'Đọc luân phiên', InferenceQuestion: 'Suy luận từ chi tiết',
   CauseEffect: 'Nối nguyên nhân và kết quả', SceneTitle: 'Đặt tên cho cảnh', ThoughtBubble: 'Bong bóng suy nghĩ',
-  CharacterTrial: 'Phiên tòa nhân vật', FindWrongDetail: 'Tìm chi tiết vô lý', RelationshipMap: 'Bản đồ quan hệ',
+  CharacterTrial: 'Phiên tòa nhân vật', FindWrongDetail: 'Tìm chi tiết vô lý', RelationshipMap: 'Sơ đồ quan hệ nhân vật',
   StoryEditor: 'Biên tập viên nhí', WhatIf: 'Nếu… thì…',
   LogicPuzzle: 'Câu đố logic', CompareTable: 'Bảng so sánh giống và khác', ProblemPlan: 'Lập kế hoạch giải quyết vấn đề',
   ConsequenceChain: 'Khám phá chuỗi hệ quả', ParallelTracks: 'Ghép các tuyến truyện',
