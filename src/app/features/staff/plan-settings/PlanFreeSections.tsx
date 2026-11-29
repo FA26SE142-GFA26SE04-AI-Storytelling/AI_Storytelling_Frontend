@@ -83,6 +83,7 @@ export default function PlanFreeSections({ draft, onChange }: PlanFreeSectionsPr
               required
             />
           )}
+          <small>Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.</small>
         </div>
 
         {/* Cho phép sao chép lộ trình mẫu */}

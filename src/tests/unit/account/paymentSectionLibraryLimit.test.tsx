@@ -222,6 +222,31 @@ describe('PaymentSection library limit', () => {
     expect(text).not.toContain('Đã dùng hết lượt đọc thư viện.');
   });
 
+  it.each([
+    ['Opens', 'Đã dùng hết lượt đọc thư viện. Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.'],
+    ['Reads', 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'],
+  ] as const)('shows the exhausted hint for %s', async (libraryLimitRule, hint) => {
+    const text = allText(await renderQuota({
+      ...baseQuota,
+      benefits: { ...benefits, libraryLimitRule },
+      newLibraryStoriesUsed: 24,
+    }));
+
+    expect(text).toContain(hint);
+    expect(text).toContain('Lượt đọc thư viện: 24/24 trong chu kỳ');
+  });
+
+  it('shows the Opens wording on the Reading card', async () => {
+    host.plans.mockResolvedValue({
+      success: true,
+      data: [{ ...readingPlan, benefits: { ...planBenefits, libraryLimitRule: 'Opens' } }],
+    });
+
+    expect(allText(await renderQuota(baseQuota))).toContain(
+      '24 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)',
+    );
+  });
+
   it('keeps new-story wording for NewStories rule', async () => {
     const legacyBenefits = { ...benefits, libraryLimitRule: 'NewStories' as const };
     const text = allText(await renderQuota({ ...baseQuota, benefits: legacyBenefits, newLibraryStoriesUsed: 5 }));
@@ -233,14 +258,14 @@ describe('PaymentSection library limit', () => {
       success: true,
       data: [{ ...readingPlan, benefits: { ...planBenefits, weeklyNewLibraryStories: 60 } }],
     });
-    expect(allText(await renderQuota(baseQuota))).toContain('60 lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)');
+    expect(allText(await renderQuota(baseQuota))).toContain('60 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)');
   });
 
   it('shows the configured cycle library limit on the Reading card', async () => {
     host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, benefits: planBenefits }] });
     const text = allText(await renderQuota(baseQuota));
 
-    expect(text).toContain('24 lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)');
+    expect(text).toContain('24 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)');
     expect(text).not.toContain('Đọc không giới hạn thư viện công khai');
   });
 

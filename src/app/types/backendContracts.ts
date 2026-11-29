@@ -1328,7 +1328,7 @@ export interface ParentAccountDetailDto extends ParentAccountDto {
   lockedAt: string | null;
 }
 
-export type LibraryLimitRule = 'NewStories' | 'Reads';
+export type LibraryLimitRule = 'NewStories' | 'Reads' | 'Opens';
 
 export interface ParentLibraryStoriesDto {
   limit: number | null;
