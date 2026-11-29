@@ -1301,6 +1301,65 @@ export interface PartialEditRequestDto {
 export type PasswordPolicy = Record<string, never>;
 
 export type PaymentStatus = 'Pending' | 'Paid' | 'Expired' | 'MismatchAmount';
+
+export interface ParentAccountDto {
+  id: number;
+  username: string;
+  fullName: string;
+  email: string;
+  status: string;
+  createdAt: string;
+  lastLoginAt: string | null;
+  currentPlanType: string;
+  currentPlanName: string;
+  currentCycleEndAt: string | null;
+  childProfileCount: number;
+}
+
+export interface ParentAccountDetailDto extends ParentAccountDto {
+  activeChildProfileCount: number;
+  currentCycle: ParentCycleDto | null;
+  upcomingCycles: ParentCycleDto[];
+  cycleHistory: ParentCycleDto[];
+  libraryStories: ParentLibraryStoriesDto;
+  aiCredits: MyQuotaDto;
+  recentPayments: ParentPaymentDto[];
+  lockReason: string | null;
+  lockedAt: string | null;
+}
+
+export type LibraryLimitRule = 'NewStories' | 'Reads';
+
+export interface ParentLibraryStoriesDto {
+  limit: number | null;
+  used: number;
+  period: string;
+  periodStart: string;
+  resetsAt: string;
+  rule?: LibraryLimitRule;
+}
+
+export interface ParentCycleDto {
+  subscriptionId: number;
+  planName: string | null;
+  planType: string | null;
+  status: string;
+  startAt: string;
+  endAt: string;
+  paymentId: number;
+  newLibraryStoriesLimit: number | null;
+  libraryLimitRule?: LibraryLimitRule;
+}
+
+export interface ParentPaymentDto {
+  id: number;
+  planName: string | null;
+  planType: string | null;
+  amount: number;
+  status: PaymentStatus;
+  createdAt: string;
+  paidAt: string | null;
+}
 export interface PaymentTransactionDto {
   'id': number;
   'planId': number;
@@ -2072,6 +2131,7 @@ export interface SubscriptionPlanDto {
   'lockedReason': string | null;
   'audience'?: string;
   'submitCredits'?: number;
+  'benefits'?: PlanBenefitsInput | null;
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */
@@ -2128,6 +2188,7 @@ export interface MyQuotaDto {
   'totalRemaining': number;
   'benefits'?: {
     'weeklyNewLibraryStories': number | null;
+    'libraryLimitRule'?: LibraryLimitRule;
     'newLibraryStoriesPeriod': 'Week' | 'Cycle';
     'newLibraryStoriesPeriodStart': string;
     'newLibraryStoriesResetsAt': string;

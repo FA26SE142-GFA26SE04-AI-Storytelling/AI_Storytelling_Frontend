@@ -17,10 +17,22 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
+const unlimitedLibrary = 'Đọc không giới hạn thư viện công khai';
+
+function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: string): string[] {
+  if (!benefits) return [fallbackLibrary, 'Tối đa 4 hồ sơ bé'];
+
+  const limit = benefits.weeklyNewLibraryStories;
+  return [
+    limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)`,
+    `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
+  ];
+}
+
 /** Quyền lợi của từng loại gói theo tài liệu cam kết (F-03). */
 const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
-  Reading: () => ['Đọc không giới hạn thư viện công khai', 'Tối đa 4 hồ sơ bé', 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
-  Creative: (p) => ['Mọi quyền lợi của Gói Đọc', `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
+  Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
+  Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
   AddOn: (p) => [`Thêm ${p.aiCredits} lượt tạo truyện AI`, 'Chỉ mua khi đang có gói', 'Hết hạn cùng chu kỳ gói hiện tại'],
   CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Dùng sau khi hết hạn mức tháng'],
   Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
@@ -158,6 +170,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
   const libraryLimit = benefits?.weeklyNewLibraryStories;
+  const countsLibraryReads = benefits?.libraryLimitRule === 'Reads';
   const libraryExhausted = typeof libraryUsed === 'number'
     && typeof libraryLimit === 'number' && libraryUsed >= libraryLimit;
   const canUpgrade = quota?.plan?.planType === 'Reading'
@@ -178,14 +191,16 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
           {quota?.nextPlan && <span className="pill wait">Tiếp theo: {quota.nextPlan.planName} từ {day(quota.nextPlan.startAt)}</span>}
           {benefits && typeof libraryUsed === 'number' && libraryLimit !== undefined && (
             <p className="sub">
-              Truyện thư viện mới: {libraryLimit === null
+              {countsLibraryReads ? 'Lượt đọc thư viện' : 'Truyện thư viện mới'}: {libraryLimit === null
                 ? 'không giới hạn'
                 : `${libraryUsed}/${libraryLimit} ${benefits.newLibraryStoriesPeriod === 'Cycle' ? 'trong chu kỳ' : 'trong tuần'} · làm mới ngày ${formatVnDate(benefits.newLibraryStoriesResetsAt)}`}
             </p>
           )}
           {libraryExhausted && (
             <p className="sub">
-              Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.
+              {countsLibraryReads
+                ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
+                : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
               {canUpgrade && ' Bạn có thể chọn Nâng cấp ở Gói Sáng tạo bên dưới.'}
             </p>
           )}

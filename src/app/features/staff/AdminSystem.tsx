@@ -285,7 +285,7 @@ export function AdminPlans() {
           <label className="field"><span className="lbl">{edit.planType === "Creative" ? "Lượt AI mỗi chu kỳ" : "Lượt AI"}</span><input className="inp" type="number" min={0} value={form.aiCredits} onChange={(e) => setForm({ ...form, aiCredits: Math.max(0, Math.floor(+e.target.value || 0)) })} /></label>
           {benefits && <div className="field">
             <label className="field">
-              <span className="lbl">Truyện thư viện mới mỗi chu kỳ</span>
+              <span className="lbl">Lượt đọc thư viện mỗi chu kỳ</span>
               <input
                 className="inp"
                 type="number"
@@ -301,6 +301,7 @@ export function AdminPlans() {
               <input type="checkbox" checked={libraryUnlimited} onChange={(e) => setForm({ ...form, libraryUnlimited: e.target.checked })} />
               Không giới hạn
             </label>
+            <small>Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.</small>
           </div>}
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy"} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}
