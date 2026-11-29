@@ -10,7 +10,8 @@ export type InteractionType = 'Checkpoint'|'RolePlay'|'FillBlank'|'EventOrdering
   | 'CharacterLetter'|'WhoSaidIt'                                                  // tuổi 6 (cùng Checkpoint Literal, RolePlay, PicturePrediction)
   | 'PictureSearch'|'TrueFalse'|'FollowAction'|'SentenceBuilder'                    // tuổi 7 (cùng EventOrdering)
   | 'AlternateReading'|'InferenceQuestion'|'CauseEffect'|'SceneTitle'|'ThoughtBubble' // tuổi 8
-  | 'CharacterTrial'|'FindWrongDetail'|'RelationshipMap'|'StoryEditor'|'WhatIf';      // tuổi 9
+  | 'CharacterTrial'|'FindWrongDetail'|'RelationshipMap'|'StoryEditor'|'WhatIf'       // tuổi 9
+  | 'LogicPuzzle'|'CompareTable'|'ProblemPlan'|'ConsequenceChain'|'ParallelTracks';    // tuổi 10
 export interface InteractionOption { id:number; text:string; imageUrl:string|null; audioUrl:string|null; feedback:string|null; feedbackAudioUrl:string|null }
 /** Thẻ chỉ có chữ + tiếng (TrueFalse, SentenceBuilder, CauseEffect, các thẻ tuổi 9). */
 export interface InteractionCard { id:number; text:string; audioUrl?:string|null }
@@ -71,9 +72,29 @@ export interface ReadingInteraction {
   editSentences?:InteractionCard[]|null; keepLimit?:number|null;
   // WhatIf
   question?:string|null; outcomes?:InteractionCard[]|null;
+  // ---- Tuổi 10 (mọi loại trừ LogicPuzzle gửi placements với edgeIndex = 0 và slotKey) ----
+  /** CompareTable: 2 nhân vật/tình huống (A, B); ParallelTracks: nhân vật đầu mỗi hàng (theo subjectOptionId). */
+  subjects?:InteractionMapNode[]|null;
+  /** LogicPuzzle: 3–4 dữ kiện; đáp án nằm ở options. */
+  facts?:InteractionFact[]|null;
+  /** CompareTable: thẻ đặc điểm; slotKey "column:1" = chỉ có ở A, "column:2" = chung, "column:3" = chỉ có ở B; phải xếp đủ mọi thẻ. */
+  compareCards?:InteractionCard[]|null;
+  /** ProblemPlan: 6 thẻ hành động (có thẻ không khả thi); bé xếp N thẻ vào slotKey "slot:1".."slot:N", N thuộc allowedPlanLengths; planSlots = N lớn nhất. */
+  planCards?:InteractionCard[]|null; planSlots?:number|null; allowedPlanLengths?:number[]|null;
+  /** ConsequenceChain: sự kiện mở đầu + thẻ (3 đúng + thẻ nhiễu); xếp 3 thẻ vào "slot:1".."slot:3" (slotCount = 3). */
+  chainStart?:string|null; chainCards?:InteractionCard[]|null;
+  /** ParallelTracks: 2 hàng hành trình; ô trống có slotKey "track:{row}:{position}", ô gặp nhau là meetingSlot ("meet"); thẻ ở `cards`. */
+  tracks?:InteractionTrack[]|null; meetingSlot?:string|null;
   // CharacterTrial, WhatIf: bé được gõ (tối đa freeAnswerMaxLength) hoặc nói câu riêng
   allowsFreeAnswer?:boolean; freeAnswerMaxLength?:number|null;
 }
+export interface InteractionFact { id:number; text:string; audioUrl?:string|null; wordTimings?:string|null }
+/** Sự kiện điền sẵn có text/audio; ô trống có slotKey và không có text. */
+export interface InteractionTrackEvent { position:number; slotKey?:string|null; text?:string|null; audioUrl?:string|null; wordTimings?:string|null }
+export interface InteractionTrack { row:number; subjectOptionId:number; events:InteractionTrackEvent[] }
+/** Kết quả từng ô (ConsequenceChain: linkResults, ParallelTracks: slotResults). */
+export interface ListeningSlotResult { slotKey:string; cardOptionId:number; matched:boolean; feedback?:string|null; feedbackAudioUrl?:string|null }
+export interface ListeningPlacement { edgeIndex:number; cardOptionId:number; slotKey?:string }
 /**
  * Chỉ gửi trường của đúng loại:
  * optionId — Checkpoint, PicturePrediction, CharacterLetter, WhoSaidIt, InferenceQuestion, SceneTitle, ThoughtBubble, WhatIf (kết quả soạn sẵn), FindWrongDetail (chi tiết đúng);
@@ -82,12 +103,14 @@ export interface ReadingInteraction {
  * speaker — AlternateReading (sau khi đọc xong các lượt); verdict + (reasonOptionId | freeText | freeVoice) — CharacterTrial;
  * freeText | freeVoice — WhatIf (câu riêng); sentenceIndex + optionId — FindWrongDetail; keptOptionIds — StoryEditor; placements — RelationshipMap.
  * freeVoice = true chỉ sau khi đã gửi ghi âm qua free-answer.
+ * Tuổi 10: optionId — LogicPuzzle; placements {edgeIndex: 0, cardOptionId, slotKey} — CompareTable (đủ mọi thẻ), ProblemPlan, ConsequenceChain, ParallelTracks (đủ mọi ô + "meet").
+ * Thử lại lần 2: ô/thẻ đã đúng ở lần 1 phải giữ nguyên, nếu không Backend trả 400.
  */
 export interface ListeningAttemptRequest {
   optionId?:number; answer?:string; orderedOptionIds?:number[];
   x?:number; y?:number; truth?:boolean; targetOptionId?:number; speaker?:string;
   verdict?:string; reasonOptionId?:number; freeText?:string; freeVoice?:boolean;
-  sentenceIndex?:number; keptOptionIds?:number[]; placements?:{ edgeIndex:number; cardOptionId:number }[];
+  sentenceIndex?:number; keptOptionIds?:number[]; placements?:ListeningPlacement[];
 }
 export interface ListeningHotspot { x:number; y:number; w:number; h:number }
 export interface ListeningAttemptResult {
@@ -118,6 +141,23 @@ export interface ListeningAttemptResult {
   explanations?:{ optionId:number; text:string; audioUrl?:string|null }[]|null;
   /** RelationshipMap */
   edgeResults?:{ edgeIndex:number; matched:boolean; explanation?:string|null; explanationAudioUrl?:string|null; acceptedCardOptionId?:number|null }[]|null;
+  // ---- Tuổi 10 (Revealed = hết lượt; khi đó modelPlacements là cách xếp mẫu) ----
+  /** LogicPuzzle: dữ kiện đã dùng để tô sáng (khi xong), cùng explanation các bước suy ra. */
+  usedFactOptionIds?:number[]|null;
+  /** CompareTable: kết quả từng thẻ; correctColumn (1/2/3) chỉ có khi lộ đáp án. */
+  cardResults?:{ cardOptionId:number; matched:boolean; feedback?:string|null; feedbackAudioUrl?:string|null; correctColumn?:number|null }[]|null;
+  /** ProblemPlan: valid = kế hoạch hợp lý; infeasibleOptionIds = thẻ không khả thi bé đã chọn; firstDivergence = chỉ số (0-based) của bước đầu tiên lệch mọi thứ tự chấp nhận. */
+  valid?:boolean|null; infeasibleOptionIds?:number[]|null; firstDivergence?:number|null;
+  /** ProblemPlan khi xong: ưu điểm/hạn chế từng bước bé xếp; modelPlanOptionIds khi lộ đáp án. */
+  planSteps?:{ optionId:number; positive:string; limitation:string; positiveAudioUrl?:string|null; limitationAudioUrl?:string|null }[]|null;
+  modelPlanOptionIds?:number[]|null;
+  /** ConsequenceChain: linkResults từng ô; khi xong có chainSentences ("vì… nên…") và distractorExplanations (vì sao thẻ nhiễu không thuộc chuỗi). */
+  linkResults?:ListeningSlotResult[]|null;
+  distractorExplanations?:{ optionId:number; text:string; audioUrl?:string|null }[]|null;
+  /** ParallelTracks: slotResults từng ô; khi xong crossExplanation ("Vì A làm… nên B…") + crossLinks (mũi tên nối hai hàng). */
+  slotResults?:ListeningSlotResult[]|null;
+  crossExplanation?:string|null; crossExplanationAudioUrl?:string|null; crossLinks?:{ fromRow:number; toRow:number }[]|null;
+  modelPlacements?:ListeningPlacement[]|null;
 }
 /** CharacterLetter: gửi sau khi đã chọn chữ (409 LISTENING_STEPS_BEFORE_ANSWER nếu chưa); cả hai trường bắt buộc. */
 export interface ListeningStepsRequest { sound:'tried'|'skipped'; trace:'tried'|'skipped' }
@@ -210,7 +250,8 @@ export interface ParentReadingFeedbackItem {
 /** Một lần chọn của con; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect; orderedOptionIds: EventOrdering/SentenceBuilder. */
 export interface ParentListeningChoice { selectedOptionId:number|null; answerText:string|null; isMatch:boolean|null; answeredAt:string; truth?:boolean|null; actionTargetOptionId?:number|null; orderedOptionIds?:number[]|null }
 export interface ParentListeningTap { x:number; y:number; isMatch:boolean|null; answeredAt:string }
-export interface ParentListeningPlacement { edgeIndex:number; cardOptionId:number; cardText:string|null; matched:boolean|null }
+/** Tuổi 10: slotKey ("column:n", "slot:n", "track:r:p", "meet"); ProblemPlan có positive/limitation của bước. */
+export interface ParentListeningPlacement { edgeIndex:number; cardOptionId:number; cardText:string|null; matched:boolean|null; slotKey?:string|null; positive?:string|null; limitation?:string|null }
 /** AlternateReading: kết quả từng lượt con đọc (chỉ trạng thái từng chữ, không có lời con nói). */
 export interface ParentListeningLine { optionId:number; text:string; wordStatuses:string[]; unclearWords:string[]; recordedAt:string }
 export interface ParentListeningFeedback {
