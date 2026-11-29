@@ -187,11 +187,60 @@ describe('PaymentSection library limit', () => {
     vi.clearAllMocks();
   });
 
+  it.each([
+    { name: 'reads usage in cycle', period: 'Cycle', used: 12, limit: 60, wording: 'trong chu kỳ' },
+    { name: 'reads usage in week for free', period: 'Week', used: 3, limit: 7, wording: 'trong tuần' },
+  ] as const)('shows $name', async ({ period, used, limit, wording }) => {
+    const readBenefits = {
+      ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: limit, newLibraryStoriesPeriod: period,
+    };
+    const text = allText(await renderQuota({ ...baseQuota, benefits: readBenefits, newLibraryStoriesUsed: used }));
+    expect(text).toContain(`Lượt đọc thư viện: ${used}/${limit} ${wording} · làm mới ngày 16/12/2026`);
+  });
+
+  it('shows reads exhausted hint', async () => {
+    const readBenefits = { ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: 60 };
+    const text = allText(await renderQuota({
+      ...baseQuota,
+      plan: {
+        planType: 'Reading',
+        planName: 'Gói Đọc',
+        startAt: benefits.newLibraryStoriesPeriodStart,
+        endAt: benefits.newLibraryStoriesResetsAt,
+      },
+      benefits: readBenefits,
+      newLibraryStoriesUsed: 60,
+    }));
+    expect(text).toContain('Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.');
+    expect(text).toContain('Bạn có thể chọn Nâng cấp ở Gói Sáng tạo bên dưới.');
+  });
+
+  it('shows unlimited reads', async () => {
+    const readBenefits = { ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: null };
+    const text = allText(await renderQuota({ ...baseQuota, benefits: readBenefits, newLibraryStoriesUsed: 12 }));
+    expect(text).toContain('Lượt đọc thư viện: không giới hạn');
+    expect(text).not.toContain('Đã dùng hết lượt đọc thư viện.');
+  });
+
+  it('keeps new-story wording for NewStories rule', async () => {
+    const legacyBenefits = { ...benefits, libraryLimitRule: 'NewStories' as const };
+    const text = allText(await renderQuota({ ...baseQuota, benefits: legacyBenefits, newLibraryStoriesUsed: 5 }));
+    expect(text).toContain('Truyện thư viện mới: 5/24 trong chu kỳ · làm mới ngày 16/12/2026');
+  });
+
+  it('plan card shows 60 reads per cycle', async () => {
+    host.plans.mockResolvedValue({
+      success: true,
+      data: [{ ...readingPlan, benefits: { ...planBenefits, weeklyNewLibraryStories: 60 } }],
+    });
+    expect(allText(await renderQuota(baseQuota))).toContain('60 lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)');
+  });
+
   it('shows the configured cycle library limit on the Reading card', async () => {
     host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, benefits: planBenefits }] });
     const text = allText(await renderQuota(baseQuota));
 
-    expect(text).toContain('24 truyện thư viện mới mỗi chu kỳ');
+    expect(text).toContain('24 lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)');
     expect(text).not.toContain('Đọc không giới hạn thư viện công khai');
   });
 
@@ -225,7 +274,7 @@ describe('PaymentSection library limit', () => {
     expect(text).toContain('Tối đa 4 hồ sơ bé');
   });
 
-  it('shows used/limit in cycle with reset date', async () => {
+  it('falls back to new-story wording without rule', async () => {
     const text = allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 5 }));
 
     expect(text).toContain('Truyện thư viện mới: 5/24 trong chu kỳ · làm mới ngày 16/12/2026');

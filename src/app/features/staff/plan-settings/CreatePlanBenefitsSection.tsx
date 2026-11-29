@@ -61,10 +61,10 @@ export default function CreatePlanBenefitsSection({
         }
       />
 
-      {/* Hạn mức truyện thư viện theo chu kỳ */}
+      {/* Hạn mức lượt đọc thư viện theo chu kỳ */}
       <div className="cp-field">
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <span className="lbl">Truyện thư viện mới mỗi chu kỳ</span>
+          <span className="lbl">Lượt đọc thư viện mỗi chu kỳ</span>
           <label className="cp-check-row" style={{ fontSize: "var(--fs-xs)" }}>
             <input
               type="checkbox"
@@ -91,6 +91,7 @@ export default function CreatePlanBenefitsSection({
           />
         )}
         <small>Áp dụng cho giao dịch tạo sau khi lưu</small>
+        <small>Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.</small>
       </div>
 
       {/* Cho sao chép lộ trình mẫu */}

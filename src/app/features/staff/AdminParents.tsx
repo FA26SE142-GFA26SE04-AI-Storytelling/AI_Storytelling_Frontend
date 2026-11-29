@@ -28,7 +28,10 @@ const PLAN_FILTER: SelectOption<ParentPlanFilter | "">[] = [
 const CYCLE_STATUS: Record<string, string> = {
   Scheduled: "Chờ bắt đầu", Active: "Đang hoạt động", Superseded: "Đã thay thế", Expired: "Hết hạn",
 };
-const limitLabel = (limit: number | null) => limit ?? "Không giới hạn";
+const cycleLimitLabel = ({ newLibraryStoriesLimit, libraryLimitRule }: ParentCycleDto) =>
+  newLibraryStoriesLimit === null
+    ? "Không giới hạn"
+    : `${newLibraryStoriesLimit} ${libraryLimitRule === "Reads" ? "lượt đọc" : "truyện mới"}`;
 const cycleDates = (cycle: ParentCycleDto) => `${formatVnDate(cycle.startAt)} – ${formatVnDate(cycle.endAt)}`;
 const accountStatus = (status: string) => status === "Suspended" ? "suspended" : status;
 
@@ -37,13 +40,13 @@ function CycleTable({ title, cycles }: { title: string; cycles: ParentCycleDto[]
     <h3 className="sec-h">{title}</h3>
     <div className="st-scroll">
       <table className="st-table stack-table">
-        <thead><tr><th>Gói</th><th>Chu kỳ</th><th>Trạng thái</th><th>Hạn mức truyện mới</th></tr></thead>
+        <thead><tr><th>Gói</th><th>Chu kỳ</th><th>Trạng thái</th><th>Hạn mức đã chốt</th></tr></thead>
         <tbody>
           {cycles.map((cycle) => <tr key={cycle.subscriptionId}>
             <td data-label="Gói">{cycle.planName ?? "—"}</td>
             <td data-label="Chu kỳ">{cycleDates(cycle)}</td>
             <td data-label="Trạng thái">{CYCLE_STATUS[cycle.status] ?? cycle.status}</td>
-            <td data-label="Hạn mức truyện mới">{limitLabel(cycle.newLibraryStoriesLimit)}</td>
+            <td data-label="Hạn mức đã chốt">{cycleLimitLabel(cycle)}</td>
           </tr>)}
           {!cycles.length && <tr><td colSpan={4} className="sub">Không có chu kỳ.</td></tr>}
         </tbody>
@@ -122,6 +125,8 @@ export function AdminParents() {
     await run(() => svc.unlock(parent.id), "Đã mở khóa tài khoản phụ huynh.");
   };
 
+  const libraryReads = detail?.libraryStories.rule === "Reads";
+
   return <Page title={TITLE}>
     <div className="st-filters">
       <input className="inp" style={{ flex: "1 1 200px", maxWidth: 320 }} placeholder="Tìm tên, tên đăng nhập, email"
@@ -176,8 +181,9 @@ export function AdminParents() {
         <section>
           <h3 className="sec-h">Chu kỳ hiện tại</h3>
           <div>{detail.currentPlanName}{detail.currentCycle && ` · ${cycleDates(detail.currentCycle)}`}</div>
-          {detail.currentCycle && <div>Hạn mức truyện mới: {limitLabel(detail.currentCycle.newLibraryStoriesLimit)}</div>}
-          <div>Truyện thư viện mới: {detail.libraryStories.limit === null ? "Không giới hạn"
+          {detail.currentCycle && <div>Hạn mức đã chốt: {cycleLimitLabel(detail.currentCycle)}</div>}
+          <div>{libraryReads ? "Lượt đọc thư viện" : "Truyện thư viện mới"}: {detail.libraryStories.limit === null
+            ? (libraryReads ? "không giới hạn" : "Không giới hạn")
             : `${detail.libraryStories.used}/${detail.libraryStories.limit} ${detail.libraryStories.period === "Cycle" ? "trong chu kỳ" : "trong tuần"} · làm mới ngày ${formatVnDate(detail.libraryStories.resetsAt)}`}</div>
           <div>Lượt AI còn lại: {detail.aiCredits.totalRemaining}</div>
         </section>
