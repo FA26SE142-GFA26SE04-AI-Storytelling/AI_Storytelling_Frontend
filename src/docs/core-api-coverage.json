@@ -6251,6 +6251,46 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/admin/parents",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "List",
+    "controllerLine": 14,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/parents/{parentUserId}",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Get",
+    "controllerLine": 22,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parents/{parentUserId}/lock",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Lock",
+    "controllerLine": 29,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parents/{parentUserId}/unlock",
+    "authorization": "Permission = Permissions.Admin.ParentAccountManage",
+    "controller": "ParentAccountController.cs",
+    "action": "Unlock",
+    "controllerLine": 37,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/parent/stories/{storyId}/assistance-tasks",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",

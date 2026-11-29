@@ -88,7 +88,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, onConfirm,
       )}
       {listening.shortfallReason && (
         <div className="notice" role="status">
-          <CircleAlert className="ic" /> Bộ tương tác chưa đủ 5. {listening.shortfallReason}
+          <CircleAlert className="ic" /> Lưu ý về bộ tương tác: {listening.shortfallReason}
         </div>
       )}
       {listening.items.length === 0
