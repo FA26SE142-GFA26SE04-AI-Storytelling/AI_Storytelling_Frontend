@@ -144,6 +144,23 @@ const creativePlan: SubscriptionPlanDto = {
   aiCredits: 30,
   audience: 'Parent',
   isPurchasable: true,
+  lockedReason: null,
+};
+
+const readingPlan: SubscriptionPlanDto = {
+  ...creativePlan,
+  id: 2,
+  name: 'Gói Đọc',
+  planType: 'Reading',
+  aiCredits: 0,
+};
+
+const planBenefits = {
+  maxChildProfiles: 3,
+  weeklyNewLibraryStories: 24,
+  canCopyRoadmapTemplates: true,
+  readAloudPerMonth: null,
+  writingAssistPerDay: 0,
 };
 
 async function renderQuota(quota: MyQuotaDto) {
@@ -168,6 +185,44 @@ describe('PaymentSection library limit', () => {
   afterEach(() => {
     host.reset();
     vi.clearAllMocks();
+  });
+
+  it('shows the configured cycle library limit on the Reading card', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, benefits: planBenefits }] });
+    const text = allText(await renderQuota(baseQuota));
+
+    expect(text).toContain('24 truyện thư viện mới mỗi chu kỳ');
+    expect(text).not.toContain('Đọc không giới hạn thư viện công khai');
+  });
+
+  it('shows unlimited library access on the Creative card with a null limit', async () => {
+    host.plans.mockResolvedValue({
+      success: true,
+      data: [{ ...creativePlan, benefits: { ...planBenefits, weeklyNewLibraryStories: null } }],
+    });
+    const text = allText(await renderQuota(baseQuota));
+
+    expect(text).toContain('Đọc không giới hạn thư viện công khai');
+    expect(text).not.toContain('Mọi quyền lợi của Gói Đọc');
+  });
+
+  it.each([readingPlan, creativePlan])('shows the configured profile limit on $name', async (plan) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: planBenefits }] });
+    const text = allText(await renderQuota(baseQuota));
+
+    expect(text).toContain('Tối đa 3 hồ sơ bé');
+    expect(text).not.toContain('Tối đa 4 hồ sơ bé');
+  });
+
+  it.each([
+    { plan: readingPlan, libraryText: 'Đọc không giới hạn thư viện công khai' },
+    { plan: creativePlan, libraryText: 'Mọi quyền lợi của Gói Đọc' },
+  ])('uses the fallback benefits for $plan.name when benefits are omitted', async ({ plan, libraryText }) => {
+    host.plans.mockResolvedValue({ success: true, data: [plan] });
+    const text = allText(await renderQuota(baseQuota));
+
+    expect(text).toContain(libraryText);
+    expect(text).toContain('Tối đa 4 hồ sơ bé');
   });
 
   it('shows used/limit in cycle with reset date', async () => {
