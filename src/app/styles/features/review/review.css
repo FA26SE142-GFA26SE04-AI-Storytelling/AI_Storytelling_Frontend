@@ -12,6 +12,10 @@
 /* ===== Cổng duyệt (ReviewGate) ===== */
 .review-doc.gate { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .gate-tabs { flex: none; display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+/* Khung hẹp: nhãn tab không gãy chữ; thiếu chỗ thì cả tab / cụm nút xuống hàng (cụm nút luôn sát phải, không che tab). */
+.gate-tabs, .ws.with-steps .gate .gate-tabs { flex-wrap: wrap; row-gap: 4px; height: auto; min-height: 42px; padding-top: 4px; padding-bottom: 4px; }
+.gate-tabs button { flex: none; white-space: nowrap; }
+.gate-tabs .tab-actions { flex: none; }
 .gate-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); transition: background .15s, color .15s; }
 .gate-tabs button:hover { color: var(--text); background: var(--surface); }
 .gate-tabs button.on { color: var(--text); background: color-mix(in srgb, var(--primary) 14%, transparent); }
