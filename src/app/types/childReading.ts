@@ -5,31 +5,129 @@ export interface ChildStoryPage { isLocked:boolean; unlockStoryId:number|null; m
 export interface ReadingStart { storyId?:number; communitySubmissionId?:number }
 export interface ReadingFlags { isBookmarked:boolean; isFavorited:boolean; listenOnly?:boolean }
 export interface ReadingStarted extends ReadingFlags { sessionId:number; storyId:number; resumed:boolean; lastPage:number; lastReadingMode:string|null }
-// ---------- Tương tác khi nghe (5 loại) ----------
-export type InteractionType = 'Checkpoint'|'RolePlay'|'FillBlank'|'EventOrdering'|'PicturePrediction';
+// ---------- Tương tác khi nghe (mỗi tuổi 6–9 một bộ 5 loại, backend chỉ trả bộ đúng tuổi của bé) ----------
+export type InteractionType = 'Checkpoint'|'RolePlay'|'FillBlank'|'EventOrdering'|'PicturePrediction'
+  | 'CharacterLetter'|'WhoSaidIt'                                                  // tuổi 6 (cùng Checkpoint Literal, RolePlay, PicturePrediction)
+  | 'PictureSearch'|'TrueFalse'|'FollowAction'|'SentenceBuilder'                    // tuổi 7 (cùng EventOrdering)
+  | 'AlternateReading'|'InferenceQuestion'|'CauseEffect'|'SceneTitle'|'ThoughtBubble' // tuổi 8
+  | 'CharacterTrial'|'FindWrongDetail'|'RelationshipMap'|'StoryEditor'|'WhatIf';      // tuổi 9
 export interface InteractionOption { id:number; text:string; imageUrl:string|null; audioUrl:string|null; feedback:string|null; feedbackAudioUrl:string|null }
-/** Không kèm đáp án: backend chỉ chấm khi bé gửi câu trả lời. */
+/** Thẻ chỉ có chữ + tiếng (TrueFalse, SentenceBuilder, CauseEffect, các thẻ tuổi 9). */
+export interface InteractionCard { id:number; text:string; audioUrl?:string|null }
+export interface InteractionActionItem { id:number; name:string; imageUrl?:string|null; audioUrl?:string|null }
+export interface InteractionSpeaker { id:number; name:string; imageUrl?:string|null; nameAudioUrl?:string|null }
+export interface InteractionLetterOption { id:number; text:string; soundAudioUrl?:string|null }
+/** AlternateReading: một lượt thoại; wordTimings cùng định dạng wordTimingsJson của đoạn truyện. */
+export interface InteractionLine { id:number; speaker:string; text:string; audioUrl?:string|null; wordTimings?:string|null }
+export interface InteractionMapNode { id:number; name:string; imageUrl?:string|null; audioUrl?:string|null }
+/** Đường nối có hướng from → to; bé thả thẻ quan hệ vào ô nhãn của đường. */
+export interface InteractionMapEdge { index:number; fromNodeId:number; toNodeId:number }
+/** Không kèm đáp án: backend chỉ chấm khi bé gửi câu trả lời. Trường của loại khác có thể vắng hoặc null. */
 export interface ReadingInteraction {
   id:number; type:InteractionType|string; kind:string|null; prompt:string|null;
   /** Câu hướng dẫn cố định của RolePlay, FillBlank, EventOrdering (loại không có prompt); audio ở audioUrls.instruction. */
   instruction?:string|null;
   characterName:string|null; modelSentence:string|null; modelAudioUrl:string|null;
   maskedSentence:string|null; hint:string|null; waitFeedback:string|null; revealSceneIndex:number|null;
-  audioUrls:Record<string,string>; options:InteractionOption[];
+  /** Khoá: prompt, instruction, wait, match, noMatch, hint, text, name, retryLook, retryArrow, retryLookClose, retryHear, retryTry, unclear, explanation, thanks. */
+  audioUrls:Record<string,string>;
+  /** Mốc từng chữ theo cùng khoá audioUrls (text, name, prompt) để chữ sáng theo giọng đọc; trống thì sáng cả câu. */
+  audioWordTimings?:Record<string,string>;
+  options:InteractionOption[];
+  targetAge?:number|null;
+  /** Số lần được chọn (2 = sai lần đầu cho chọn lại 1 lần). */
+  maxChoices?:number;
+  /** false: không chấm đúng sai (CharacterTrial, WhatIf, PicturePrediction tuổi 6). */
+  graded?:boolean;
+  /** Số lần đọc lại tối đa sau lần nói đầu (RolePlay/CharacterLetter tuổi 6, SentenceBuilder tuổi 7, AlternateReading tuổi 8). */
+  maxVoiceRetries?:number|null;
+  // CharacterLetter
+  characterImageUrl?:string|null; maskedName?:string|null; nameUnits?:(string|null)[]|null; letterOptions?:InteractionLetterOption[]|null;
+  // WhoSaidIt
+  speakerLine?:string|null; speakers?:InteractionSpeaker[]|null;
+  // PictureSearch: bé chạm vào tranh, gửi toạ độ x,y (0–1 theo khung tranh)
+  searchImageUrl?:string|null; searchTarget?:string|null;
+  // TrueFalse: 2 câu, mỗi lần trả lời một câu
+  statements?:InteractionCard[]|null;
+  // FollowAction: kéo một item vào target
+  actionItems?:InteractionActionItem[]|null; actionTarget?:InteractionActionItem|null;
+  // SentenceBuilder
+  wordCards?:InteractionCard[]|null; slotCount?:number|null;
+  // AlternateReading
+  characters?:string[]|null; lines?:InteractionLine[]|null;
+  // InferenceQuestion (passage + options), StoryEditor (passage + editSentences)
+  passage?:string|null;
+  // CauseEffect: nối từng effect với một cause
+  effects?:InteractionCard[]|null; causes?:InteractionCard[]|null;
+  // SceneTitle, ThoughtBubble
+  sceneImageUrl?:string|null;
+  // CharacterTrial
+  situation?:string|null; verdicts?:{ code:'reasonable'|'notYet'|'couldBeBetter'|string; label:string }[]|null; reasons?:InteractionCard[]|null;
+  // FindWrongDetail: bé chạm câu sai (sentenceIndex) rồi chọn chi tiết đúng trong options
+  retoldSentences?:{ index:number; text:string }[]|null;
+  // RelationshipMap
+  nodes?:InteractionMapNode[]|null; edges?:InteractionMapEdge[]|null; cards?:InteractionCard[]|null;
+  // StoryEditor: giữ đúng keepLimit câu
+  editSentences?:InteractionCard[]|null; keepLimit?:number|null;
+  // WhatIf
+  question?:string|null; outcomes?:InteractionCard[]|null;
+  // CharacterTrial, WhatIf: bé được gõ (tối đa freeAnswerMaxLength) hoặc nói câu riêng
+  allowsFreeAnswer?:boolean; freeAnswerMaxLength?:number|null;
 }
-/** Chỉ gửi trường của đúng loại: Checkpoint/PicturePrediction gửi optionId, FillBlank gửi answer, EventOrdering gửi orderedOptionIds. */
-export interface ListeningAttemptRequest { optionId?:number; answer?:string; orderedOptionIds?:number[] }
+/**
+ * Chỉ gửi trường của đúng loại:
+ * optionId — Checkpoint, PicturePrediction, CharacterLetter, WhoSaidIt, InferenceQuestion, SceneTitle, ThoughtBubble, WhatIf (kết quả soạn sẵn), FindWrongDetail (chi tiết đúng);
+ * answer — FillBlank; orderedOptionIds — EventOrdering, SentenceBuilder; x,y — PictureSearch;
+ * optionId + truth — TrueFalse (câu đang hỏi); optionId + targetOptionId — FollowAction (item → target), CauseEffect (effect → cause);
+ * speaker — AlternateReading (sau khi đọc xong các lượt); verdict + (reasonOptionId | freeText | freeVoice) — CharacterTrial;
+ * freeText | freeVoice — WhatIf (câu riêng); sentenceIndex + optionId — FindWrongDetail; keptOptionIds — StoryEditor; placements — RelationshipMap.
+ * freeVoice = true chỉ sau khi đã gửi ghi âm qua free-answer.
+ */
+export interface ListeningAttemptRequest {
+  optionId?:number; answer?:string; orderedOptionIds?:number[];
+  x?:number; y?:number; truth?:boolean; targetOptionId?:number; speaker?:string;
+  verdict?:string; reasonOptionId?:number; freeText?:string; freeVoice?:boolean;
+  sentenceIndex?:number; keptOptionIds?:number[]; placements?:{ edgeIndex:number; cardOptionId:number }[];
+}
+export interface ListeningHotspot { x:number; y:number; w:number; h:number }
 export interface ListeningAttemptResult {
   interactionId:number; type:string; matched:boolean|null; feedback:string|null; feedbackAudioUrl:string|null;
   suggestedAnswer:string|null; replaySceneIndexes:number[]; revealed:boolean; correctOrderOptionIds:number[]|null;
+  /** true: chưa đúng và còn được thử lại (bé chọn lại); false: đã xong, hiện nút đi tiếp. */
+  canRetry?:boolean;
+  /** TrueFalse: true khi đã xong cả 2 câu; CauseEffect: xong cả 3 thẻ. */
+  completed?:boolean;
+  optionId?:number|null; correctOptionId?:number|null;
+  /** PictureSearch, TrueFalse: khung vật đúng (0–1 theo tranh) để nhấp nháy khi lộ đáp án; revealImageUrl khi nằm ở tranh khác. */
+  revealHotspot?:ListeningHotspot|null; revealImageUrl?:string|null; correctTruth?:boolean|null;
+  speaker?:string|null;
+  /** InferenceQuestion: vị trí manh mối [start, end) trong passage. */
+  clueSpans?:{ start:number; end:number }[]|null;
+  explanation?:string|null; explanationAudioUrl?:string|null;
+  /** ThoughtBubble: cảm xúc để nhân vật biểu lộ (vui, buồn, sợ, ngạc nhiên, giận, lo lắng, tự hào, háo hức). */
+  revealEmotion?:string|null;
+  matchedCauseOptionId?:number|null; chainSentences?:{ effectOptionId:number; text:string; audioUrl?:string|null }[]|null;
+  /** SentenceBuilder: câu bé ghép (đọc to) kèm mốc từng chữ. */
+  sentenceAudioUrl?:string|null; sentenceWordTimings?:string|null;
+  /** CharacterTrial: hai mặt của hành động. */
+  positive?:string|null; limitation?:string|null; positiveAudioUrl?:string|null; limitationAudioUrl?:string|null;
+  /** FindWrongDetail */
+  sentenceCorrect?:boolean|null; correctSentenceIndex?:number|null; sourceSpan?:{ start:number; end:number }|null;
+  /** StoryEditor */
+  tooLong?:boolean|null; missingMainOptionIds?:number[]|null; modelKeptOptionIds?:number[]|null; modelSentenceAudioUrls?:string[]|null;
+  explanations?:{ optionId:number; text:string; audioUrl?:string|null }[]|null;
+  /** RelationshipMap */
+  edgeResults?:{ edgeIndex:number; matched:boolean; explanation?:string|null; explanationAudioUrl?:string|null; acceptedCardOptionId?:number|null }[]|null;
 }
+/** CharacterLetter: gửi sau khi đã chọn chữ (409 LISTENING_STEPS_BEFORE_ANSWER nếu chưa); cả hai trường bắt buộc. */
+export interface ListeningStepsRequest { sound:'tried'|'skipped'; trace:'tried'|'skipped' }
 /** Một tranh của cảnh, minh hoạ đoạn chữ [startOffset, endOffset) trong text của cảnh. */
 export interface SceneIllustration { beatOrder:number; startOffset:number; endOffset:number; url:string|null }
 export interface ReadingSegment { segmentId:number; segmentOrder:number; startOffset?:number; endOffset?:number; text:string; audioUrl:string|null; wordTimingsJson:string|null }
 export type ReadAloudStatus = 'good'|'retry'|'skipped';
 export type ReadAloudHint = 'tone'|'unclear'|'different';
 export interface ReadAloudWord { index:number; text:string; status:ReadAloudStatus; hint:ReadAloudHint|null }
-export interface ReadAloudResult { sessionId:number; segmentId:number; words:ReadAloudWord[]; goodCount:number; retryCount:number; skippedCount:number; totalCount:number; message:string }
+export interface ReadAloudResult { sessionId:number; segmentId:number; interactionId?:number; lineId?:number; words:ReadAloudWord[]; goodCount:number; retryCount:number; skippedCount:number; totalCount:number; message:string }
 export interface ReadingScene {
   sceneId:number; sceneIndex:number; text:string; illustrationUrl:string|null;
   /** 1–3 tranh theo thứ tự; Backend cũ không trả trường này thì chỉ có illustrationUrl. */
@@ -106,6 +204,27 @@ export interface ParentReadingFeedbackItem {
   wordsCollected?: ParentCollectedWord[];   // optional để an toàn
   readingMode: 'ListenFirst' | 'ReadFirst' | null;
   retell: ParentRetellBrief | null;
+  /** Con đã làm gì ở từng tương tác khi nghe trong lần đọc này (Backend cũ không có). */
+  listeningInteractions?: ParentListeningFeedback[];
+}
+/** Một lần chọn của con; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect; orderedOptionIds: EventOrdering/SentenceBuilder. */
+export interface ParentListeningChoice { selectedOptionId:number|null; answerText:string|null; isMatch:boolean|null; answeredAt:string; truth?:boolean|null; actionTargetOptionId?:number|null; orderedOptionIds?:number[]|null }
+export interface ParentListeningTap { x:number; y:number; isMatch:boolean|null; answeredAt:string }
+export interface ParentListeningPlacement { edgeIndex:number; cardOptionId:number; cardText:string|null; matched:boolean|null }
+/** AlternateReading: kết quả từng lượt con đọc (chỉ trạng thái từng chữ, không có lời con nói). */
+export interface ParentListeningLine { optionId:number; text:string; wordStatuses:string[]; unclearWords:string[]; recordedAt:string }
+export interface ParentListeningFeedback {
+  interactionId:number; targetAge:number|null; type:InteractionType|string; prompt:string|null; choiceCount:number;
+  /** false: loại không chấm đúng sai (đánh giá nhân vật, "nếu… thì…", đoán tranh tuổi 6). */
+  graded:boolean;
+  choices:ParentListeningChoice[]; taps:ParentListeningTap[];
+  /** CharacterTrial: reasonable | notYet | couldBeBetter. */
+  verdict:string|null; reasonText:string|null; freeText:string|null; hasFreeVoice:boolean;
+  placements:ParentListeningPlacement[]; keptSentences:string[];
+  /** CharacterLetter: { sound, trace } = tried | skipped. */
+  steps:Record<string,string>;
+  wordStatuses:string[]; unclearWords:string[];
+  speaker:string|null; lines:ParentListeningLine[];
 }
 export type ParentFeedbackStatus = 'Completed'|'Started'|'Reading'|'Activity'|'Abandoned'|'ForceExited';
 export interface ParentReadAloudSummary { attempts:number; segmentsPracticed:number; goodWords:number; retryWords:number; totalWords:number; goodPercent:number }

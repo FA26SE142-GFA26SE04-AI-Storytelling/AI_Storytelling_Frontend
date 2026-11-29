@@ -153,11 +153,22 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   /** Tương tác đang chờ bé trả lời ở cảnh này (chưa thử, và bé không bật "chỉ nghe"). */
   const pending = (scene:D.ReadingScene) => !!scene.interaction && !scene.attemptedInSession && !attempted.includes(scene.interaction.id) && !listenOnly;
   /** Gửi câu trả lời; trả về kết quả của backend hoặc null khi gửi không được. */
-  const attempt = async (interactionId:number, body:D.ListeningAttemptRequest) => {
+  /** onInvalid: Backend trả 400 (vd. câu Đúng/Sai đã xong ở lần mở trước) thì gọi hàm này thay vì báo lỗi. */
+  const attempt = async (interactionId:number, body:D.ListeningAttemptRequest, onInvalid?:()=>void) => {
     if (!session) return null;
-    const box:{value:D.ListeningAttemptResult|null} = {value:null};
-    await execute(()=>api.attempt(token,session.sessionId,interactionId,body),r=>{ box.value=r; setAttempted(v=>v.includes(interactionId)?v:[...v,interactionId]); });
+    const box:{value:D.ListeningAttemptResult|null; invalid:boolean} = {value:null,invalid:false};
+    await execute(async()=>{
+      const res=await api.attempt(token,session.sessionId,interactionId,body);
+      if(!res.success&&res.status===400&&onInvalid){ box.invalid=true; return {...res,success:true,data:{} as D.ListeningAttemptResult}; }
+      return res;
+    },r=>{ if(box.invalid)return; box.value=r; setAttempted(v=>v.includes(interactionId)?v:[...v,interactionId]); });
+    if (box.invalid) onInvalid?.();
     return box.value;
+  };
+  /** CharacterTrial, WhatIf: lưu ghi âm câu bé tự nói (gửi trước attempt freeVoice = true). */
+  const freeAnswer = async (interactionId:number, audio:Blob) => {
+    if (!session) return { success:false, status:401, message:'Phiên của bé đã hết hạn.', data:null };
+    return api.freeAnswer(token, session.sessionId, interactionId, audio);
   };
   const lookup = async (id:number) => { if(session) {setDefinition(null); await execute(()=>api.definition(token,session.sessionId,id),setDefinition);} };
   const collect = async () => { if(session&&definition) await execute(()=>notebook.collect(token,session.sessionId,definition.vocabularyId),()=>setDefinition(d=>d?{...d,isCollected:true}:d)); };
@@ -170,10 +181,14 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!session) return { success:false, status:401, message:'Phiên của bé đã hết hạn.', data:null };
     return api.readAloud(token, session.sessionId, segmentId, audio);
   };
-  const readAloudPractice = async (interactionId:number, audio:Blob) => {
+  const readAloudPractice = async (interactionId:number, audio:Blob, lineId?:number) => {
     if (!session) return { success:false, status:401, message:'Phiên của bé đã hết hạn.', data:null };
-    return api.readAloudPractice(token, session.sessionId, interactionId, audio);
+    return api.readAloudPractice(token, session.sessionId, interactionId, audio, lineId);
+  };
+  /** CharacterLetter: ghi bước đọc âm / tô chữ (chỉ sau khi đã gửi attempt chọn chữ). Lỗi thì thôi, không chặn màn đọc. */
+  const listeningSteps = async (interactionId:number, body:D.ListeningStepsRequest) => {
+    if (session) await api.listeningSteps(token, session.sessionId, interactionId, body);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,lookup,collect,event,readAloud,readAloudPractice};
+  return {token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
 }
