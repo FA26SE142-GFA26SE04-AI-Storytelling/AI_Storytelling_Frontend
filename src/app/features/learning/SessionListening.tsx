@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Ear, Mic } from "lucide-react";
 import type { ParentListeningChoice, ParentListeningFeedback } from "@/app/types/childReading";
-import { LISTENING_TYPE_LABEL, STEP_LABEL, VERDICT_LABEL, listeningOutcome } from "./listeningLabels";
+import { LISTENING_TYPE_LABEL, STEP_LABEL, VERDICT_LABEL, listeningOutcome, slotLabel } from "./listeningLabels";
 
 // Mỗi thẻ (câu đúng/sai, cặp nguyên nhân) có lượt thử riêng nên chấm theo từng thẻ.
 const PER_CARD = new Set(["TrueFalse", "CauseEffect"]);
@@ -129,14 +129,32 @@ function ListeningCard({ it }: { it: ParentListeningFeedback }) {
 
       {it.placements.length > 0 && (
         <ul className="lr-listen-cards">
-          {it.placements.map((p) => (
-            <li key={p.edgeIndex}>
-              <span>Đường nối {p.edgeIndex + 1}: <b>{p.cardText ?? "—"}</b></span>
-              {p.matched != null && (
-                <span className={`pill ${p.matched ? "ok" : "wait"}`}>{p.matched ? "Phù hợp" : "Chưa phù hợp"}</span>
-              )}
-            </li>
-          ))}
+          {[...it.placements]
+            .sort((a, b) => (a.slotKey && b.slotKey ? a.slotKey.localeCompare(b.slotKey, undefined, { numeric: true }) : 0))
+            .map((p) => {
+              const label = p.slotKey ? slotLabel(p.slotKey) : null;
+              return (
+                <li key={p.slotKey ?? p.edgeIndex}>
+                  {label ? (
+                    <>
+                      <span>{label}: <b>{p.cardText ?? "—"}</b></span>
+                      {p.matched != null && (
+                        <span className={`pill ${p.matched ? "ok" : "wait"}`}>{p.matched ? "Phù hợp" : "Chưa phù hợp"}</span>
+                      )}
+                      {p.positive && <span className="lr-listen-note">Ưu điểm: {p.positive}</span>}
+                      {p.limitation && <span className="lr-listen-note">Hạn chế: {p.limitation}</span>}
+                    </>
+                  ) : (
+                    <>
+                      <span>Đường nối {p.edgeIndex + 1}: <b>{p.cardText ?? "—"}</b></span>
+                      {p.matched != null && (
+                        <span className={`pill ${p.matched ? "ok" : "wait"}`}>{p.matched ? "Phù hợp" : "Chưa phù hợp"}</span>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
         </ul>
       )}
 

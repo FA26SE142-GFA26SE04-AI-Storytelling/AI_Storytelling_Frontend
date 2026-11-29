@@ -59,6 +59,8 @@
 .lr-listen-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lr-listen .lr-listen-cards li { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; font-size: var(--fs-sm); animation: none; }
 .lr-listen-cards li > span:first-child { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+/* Ưu điểm / hạn chế của từng bước (Lập kế hoạch, tuổi 10): mỗi dòng xuống hàng riêng dưới tên bước */
+.lr-listen-note { flex-basis: 100%; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--gold) 60%, transparent); color: var(--muted); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .lr-listen-kept { flex-basis: 100%; margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
 .lr-listen .lr-listen-kept li { display: list-item; padding: 0; border: 0; background: none; animation: none; }
 .lr-listen-voice { width: fit-content; }

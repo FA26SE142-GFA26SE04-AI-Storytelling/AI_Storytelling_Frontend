@@ -107,4 +107,54 @@ describe('SessionListening', () => {
     expect(out).toContain('Nếu… thì…');
     expect(out).toContain('Thỏ sẽ lạc');
   });
+
+  it('CompareTable: hiện cột so sánh và kết quả phù hợp', () => {
+    const out = html([
+      fb({
+        type: 'CompareTable',
+        placements: [{ edgeIndex: 0, slotKey: 'column:2', cardText: 'Cả hai đều dũng cảm', matched: true }],
+      }),
+    ]);
+    expect(out).toMatch(/Cả hai/);
+    expect(out).toContain('Cả hai đều dũng cảm');
+    expect(out).toContain('Phù hợp');
+  });
+
+  it('ProblemPlan: hiện bước giải quyết kèm ưu điểm và hạn chế', () => {
+    const out = html([
+      fb({
+        type: 'ProblemPlan',
+        placements: [{
+          edgeIndex: 0,
+          slotKey: 'slot:1',
+          cardText: 'Hỏi bạn bè',
+          matched: true,
+          positive: 'Nhanh',
+          limitation: 'Chưa chắc chắn',
+        }],
+      }),
+    ]);
+    expect(out).toContain('Bước 1');
+    expect(out).toContain('Ưu điểm: Nhanh');
+    expect(out).toContain('Hạn chế: Chưa chắc chắn');
+  });
+
+  it('không chứa chuỗi thô trong slotKey (ParallelTracks)', () => {
+    const out = html([
+      fb({
+        type: 'ParallelTracks',
+        placements: [
+          { edgeIndex: 0, slotKey: 'track:2:3', cardText: 'Gặp gỡ' },
+          { edgeIndex: 1, slotKey: 'meet', cardText: 'Về đích' },
+        ],
+      }),
+    ]);
+    const container = { textContent: out };
+    expect(out).toContain('Hàng 2, ô 3');
+    expect(out).toContain('Điểm gặp nhau');
+    expect(container.textContent).not.toContain('track:');
+    expect(container.textContent).not.toContain('slot:');
+    expect(container.textContent).not.toContain('column:');
+    expect(container.textContent).not.toContain('meet');
+  });
 });

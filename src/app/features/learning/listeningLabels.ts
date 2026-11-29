@@ -25,6 +25,11 @@ export const LISTENING_TYPE_LABEL: Record<string, string> = {
   WhatIf: "Nếu… thì…",
   FillBlank: "Điền từ còn thiếu",
   ReadAloud: "Đọc to",
+  LogicPuzzle: "Câu đố logic",
+  CompareTable: "Bảng so sánh giống và khác",
+  ProblemPlan: "Lập kế hoạch giải quyết vấn đề",
+  ConsequenceChain: "Khám phá chuỗi hệ quả",
+  ParallelTracks: "Ghép các tuyến truyện",
 };
 
 export const VERDICT_LABEL: Record<string, string> = {
@@ -43,3 +48,21 @@ export function listeningOutcome(choices: ParentListeningChoice[]): { text: stri
   if (first > 0) return { text: `Đúng ở lần ${first + 1}`, tone: "wait" };
   return { text: "Đã xem đáp án", tone: "draft" };
 }
+
+/** Chuyển đổi mã vị trí (slotKey) sang nhãn tiếng Việt dễ hiểu. */
+export function slotLabel(slotKey: string): string | null {
+  if (!slotKey) return null;
+  if (slotKey === "column:1") return "Chỉ có ở nhân vật thứ nhất";
+  if (slotKey === "column:2") return "Cả hai";
+  if (slotKey === "column:3") return "Chỉ có ở nhân vật thứ hai";
+  if (slotKey === "meet") return "Điểm gặp nhau";
+
+  const slotMatch = slotKey.match(/^slot:(\d+)$/);
+  if (slotMatch) return `Bước ${slotMatch[1]}`;
+
+  const trackMatch = slotKey.match(/^track:(\d+):(\d+)$/);
+  if (trackMatch) return `Hàng ${trackMatch[1]}, ô ${trackMatch[2]}`;
+
+  return null;
+}
+
