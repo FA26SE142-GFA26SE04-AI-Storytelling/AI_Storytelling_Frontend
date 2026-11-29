@@ -295,7 +295,8 @@ export interface ApplyDiscardResponseDto { success: boolean; message: string }
 export type ListeningType = 'Checkpoint' | 'RolePlay' | 'FillBlank' | 'EventOrdering' | 'PicturePrediction' | 'ReadAloud'
   | 'CharacterLetter' | 'WhoSaidIt' | 'PictureSearch' | 'TrueFalse' | 'FollowAction' | 'SentenceBuilder' | 'AlternateReading'
   | 'InferenceQuestion' | 'CauseEffect' | 'SceneTitle' | 'ThoughtBubble' | 'CharacterTrial' | 'FindWrongDetail'
-  | 'RelationshipMap' | 'StoryEditor' | 'WhatIf';
+  | 'RelationshipMap' | 'StoryEditor' | 'WhatIf'
+  | 'LogicPuzzle' | 'CompareTable' | 'ProblemPlan' | 'ConsequenceChain' | 'ParallelTracks';
 /** Tên tiếng Việt của từng loại tương tác lúc nghe; mọi màn (duyệt, kiểm duyệt, yêu cầu sửa) dùng chung. */
 export const LISTENING_TYPE_LABELS: Record<string, string> = {
   Checkpoint: 'Điểm dừng hỏi bé', RolePlay: 'Nói theo nhân vật', FillBlank: 'Điền từ còn thiếu',
@@ -306,10 +307,12 @@ export const LISTENING_TYPE_LABELS: Record<string, string> = {
   CauseEffect: 'Nối nguyên nhân và kết quả', SceneTitle: 'Đặt tên cho cảnh', ThoughtBubble: 'Bong bóng suy nghĩ',
   CharacterTrial: 'Phiên tòa nhân vật', FindWrongDetail: 'Tìm chi tiết vô lý', RelationshipMap: 'Bản đồ quan hệ',
   StoryEditor: 'Biên tập viên nhí', WhatIf: 'Nếu… thì…',
+  LogicPuzzle: 'Câu đố logic', CompareTable: 'Bảng so sánh giống và khác', ProblemPlan: 'Lập kế hoạch giải quyết vấn đề',
+  ConsequenceChain: 'Khám phá chuỗi hệ quả', ParallelTracks: 'Ghép các tuyến truyện',
 };
-/** Backend trả role của lựa chọn là số (0–5) ở GET review, là tên ở đề xuất AI. */
-export type ListeningOptionRole = 'None' | 'Item' | 'Target' | 'Clue' | 'Node' | 'Card';
-const OPTION_ROLES: ListeningOptionRole[] = ['None', 'Item', 'Target', 'Clue', 'Node', 'Card'];
+/** Backend trả role của lựa chọn là số (0–6) ở GET review, là tên ở đề xuất AI. */
+export type ListeningOptionRole = 'None' | 'Item' | 'Target' | 'Clue' | 'Node' | 'Card' | 'Fact';
+const OPTION_ROLES: ListeningOptionRole[] = ['None', 'Item', 'Target', 'Clue', 'Node', 'Card', 'Fact'];
 export const listeningOptionRole = (role: ListeningOptionRole | number | null | undefined): ListeningOptionRole =>
   typeof role === 'number' ? OPTION_ROLES[role] ?? 'None' : role ?? 'None';
 export interface ListeningOptionDto {
@@ -327,6 +330,8 @@ export interface ListeningInteractionDto {
   waitFeedback: string | null; isStale: boolean; options: ListeningOptionDto[];
   targetAge?: number | null; blankIndex?: number | null; targetLabel?: string | null;
   hotspot?: ListeningHotspotDto | null; hasValidHotspot?: boolean;
+  /** Bố cục riêng của loại LogicPuzzle/ParallelTracks (JSON); null với loại khác. */
+  layout?: unknown;
   /** Ghép từ thành câu: mỗi thứ tự là danh sách correctOrder (từ 1) của các thẻ. */
   acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
 }
@@ -344,11 +349,12 @@ export interface ListeningReviewDto {
 export interface UpdateListeningInteractionRequestDto {
   versionId: number; blankIndex?: number | null; characterName?: string | null; sourceQuote?: string | null;
   prompt?: string | null; targetLabel?: string | null; acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
+  layout?: unknown;
   hiddenWord?: string | null; hint?: string | null; explanation?: string | null;
   matchFeedback?: string | null; noMatchFeedback?: string | null; waitFeedback?: string | null;
   options?: {
     id: number; text?: string | null; feedback?: string | null; counterpoint?: string | null; imageDescription?: string | null;
     /** Số 0–5 (backend không nhận tên enum ở đây). */
-    role?: number | null; isMatch?: boolean | null; speaker?: string | null; emotion?: string | null;
+    role?: number | null; correctOrder?: number | null; isMatch?: boolean | null; speaker?: string | null; emotion?: string | null;
   }[];
 }

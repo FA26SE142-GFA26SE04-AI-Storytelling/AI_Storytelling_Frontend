@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Check, CircleAlert, X } from "lucide-react";
 import { listeningOptionRole, type ListeningInteractionDto, type ListeningOptionDto, type ListeningOptionRole } from "@/app/types/aiStory";
+import ListeningAge10Body from "./ListeningAge10Details";
 
 const KIND_LABEL: Record<string, string> = { Literal: "Nghĩa đen", Prediction: "Dự đoán", Emotion: "Cảm xúc", Opinion: "Ý kiến" };
 export const checkpointKindLabel = (kind: string | null) => (kind ? KIND_LABEL[kind] ?? null : null);
@@ -25,7 +26,7 @@ const byOrder = (list: ListeningOptionDto[]) => [...list].sort((a, b) => (a.corr
 const label = (o?: ListeningOptionDto) => o?.text || o?.imageDescription || "—";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 // Các loại tự hiện giải thích ngay dưới câu hỏi.
-const OWN_EXPLANATION = new Set(["InferenceQuestion", "FindWrongDetail"]);
+const OWN_EXPLANATION = new Set(["InferenceQuestion", "FindWrongDetail", "LogicPuzzle"]);
 
 function Field({ name, children }: { name: string; children: ReactNode }) {
   return <div className="li-f"><b>{name}</b><span>{children}</span></div>;
@@ -185,6 +186,13 @@ export default function ListeningItemDetails({ item }: { item: ListeningInteract
         {item.prompt && <Field name="Câu hỏi">{item.prompt}</Field>}
         <ul className="li-reasons">{opts.map((o) => <li key={o.id}><b>{o.text}</b>{o.feedback && <span className="sub">Giải thích: {o.feedback}</span>}</li>)}</ul>
       </>;
+      break;
+    case "LogicPuzzle":
+    case "CompareTable":
+    case "ProblemPlan":
+    case "ConsequenceChain":
+    case "ParallelTracks":
+      body = <ListeningAge10Body item={item} opts={opts} />;
       break;
     case "EventOrdering":
       body = <ol className="li-lines">{byOrder(opts).map((o) => <li key={o.id}>{label(o)}</li>)}</ol>;
