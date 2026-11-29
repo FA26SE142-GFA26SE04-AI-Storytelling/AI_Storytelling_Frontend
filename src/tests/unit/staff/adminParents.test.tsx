@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Pager from "@/app/components/Pager";
 import { canOpenPage, visibleNav } from "@/app/features/staff/staffPageAccess";
-import type { ParentAccountDetailDto } from "@/app/types/backendContracts";
+import type { ParentAccountDetailDto, ParentCycleDto } from "@/app/types/backendContracts";
 
 const { service, confirm, hooks } = vi.hoisted(() => ({
   service: { list: vi.fn(), get: vi.fn(), lock: vi.fn(), unlock: vi.fn() },
@@ -64,6 +64,8 @@ type Props = {
   onClick?: () => void | Promise<void>;
   onChange?: (value: string | { target: { value: string } }) => void;
   onPage?: (page: number) => void;
+  title?: string;
+  cycles?: ParentCycleDto[];
 };
 
 function content(node: ReactNode): string {
@@ -144,6 +146,33 @@ it.each([24, null])("detail shows cycle limit %s and the corresponding usage", a
   expect(text).toContain("01/11/2026 – 01/12/2026");
   expect(text).toContain(limit === null ? "Không giới hạn" : "Truyện thư viện mới: 5/24 trong chu kỳ · làm mới ngày 01/12/2026");
   expect(text).toContain("3 hồ sơ, 2 đang hoạt động");
+});
+
+it("admin parents shows rule-aware limit and cycle column", async () => {
+  const readsCycle = { ...detail.currentCycle, libraryLimitRule: "Reads" as const, newLibraryStoriesLimit: 60 };
+  const legacyCycle = { ...detail.currentCycle, subscriptionId: 2, libraryLimitRule: "NewStories" as const };
+  const unlimitedCycle = { ...readsCycle, subscriptionId: 3, newLibraryStoriesLimit: null };
+  const readsUsage = { ...detail.libraryStories, rule: "Reads" as const, used: 12, limit: 60 };
+  service.get.mockResolvedValue(ok({
+    ...detail,
+    currentCycle: readsCycle,
+    libraryStories: readsUsage,
+    cycleHistory: [readsCycle, legacyCycle, unlimitedCycle],
+  }));
+  const render = await openDetail();
+  const tree = render();
+  expect(content(tree)).toContain("Lượt đọc thư viện: 12/60 trong chu kỳ · làm mới ngày 01/12/2026");
+
+  const cycleTable = find(tree, (type, props) => {
+    if (typeof type !== "function" || props.cycles?.length !== 3) return false;
+    const table = (type as (props: Props) => ReactNode)(props);
+    expect(content(table)).toContain("Hạn mức đã chốt");
+    for (const limit of ["60 lượt đọc", "24 truyện mới", "Không giới hạn"]) {
+      expect(find(table, (tag, cell) => tag === "td" && content(cell.children) === limit)).toBeDefined();
+    }
+    return true;
+  });
+  expect(cycleTable).toBeDefined();
 });
 
 it("lock requires a reason and sends it", async () => {

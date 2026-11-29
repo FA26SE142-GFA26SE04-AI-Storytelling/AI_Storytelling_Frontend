@@ -1328,12 +1328,15 @@ export interface ParentAccountDetailDto extends ParentAccountDto {
   lockedAt: string | null;
 }
 
+export type LibraryLimitRule = 'NewStories' | 'Reads';
+
 export interface ParentLibraryStoriesDto {
   limit: number | null;
   used: number;
   period: string;
   periodStart: string;
   resetsAt: string;
+  rule?: LibraryLimitRule;
 }
 
 export interface ParentCycleDto {
@@ -1345,6 +1348,7 @@ export interface ParentCycleDto {
   endAt: string;
   paymentId: number;
   newLibraryStoriesLimit: number | null;
+  libraryLimitRule?: LibraryLimitRule;
 }
 
 export interface ParentPaymentDto {
@@ -2184,6 +2188,7 @@ export interface MyQuotaDto {
   'totalRemaining': number;
   'benefits'?: {
     'weeklyNewLibraryStories': number | null;
+    'libraryLimitRule'?: LibraryLimitRule;
     'newLibraryStoriesPeriod': 'Week' | 'Cycle';
     'newLibraryStoriesPeriodStart': string;
     'newLibraryStoriesResetsAt': string;

@@ -51,10 +51,10 @@ export default function PlanFreeSections({ draft, onChange }: PlanFreeSectionsPr
           />
         </div>
 
-        {/* Truyện mới mỗi tuần */}
+        {/* Hạn mức lượt đọc thư viện mỗi tuần */}
         <div className="cp-field">
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <span className="lbl">Truyện mới mỗi tuần</span>
+            <span className="lbl">Lượt đọc thư viện mỗi tuần</span>
             <label className="cp-check-row" style={{ fontSize: "var(--fs-xs)" }}>
               <input
                 type="checkbox"

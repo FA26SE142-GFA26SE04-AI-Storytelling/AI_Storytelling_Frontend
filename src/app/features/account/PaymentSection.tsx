@@ -24,7 +24,7 @@ function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: strin
 
   const limit = benefits.weeklyNewLibraryStories;
   return [
-    limit === null ? unlimitedLibrary : `${limit} truyện thư viện mới mỗi chu kỳ`,
+    limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)`,
     `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
   ];
 }
@@ -170,6 +170,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
   const libraryLimit = benefits?.weeklyNewLibraryStories;
+  const countsLibraryReads = benefits?.libraryLimitRule === 'Reads';
   const libraryExhausted = typeof libraryUsed === 'number'
     && typeof libraryLimit === 'number' && libraryUsed >= libraryLimit;
   const canUpgrade = quota?.plan?.planType === 'Reading'
@@ -190,14 +191,16 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
           {quota?.nextPlan && <span className="pill wait">Tiếp theo: {quota.nextPlan.planName} từ {day(quota.nextPlan.startAt)}</span>}
           {benefits && typeof libraryUsed === 'number' && libraryLimit !== undefined && (
             <p className="sub">
-              Truyện thư viện mới: {libraryLimit === null
+              {countsLibraryReads ? 'Lượt đọc thư viện' : 'Truyện thư viện mới'}: {libraryLimit === null
                 ? 'không giới hạn'
                 : `${libraryUsed}/${libraryLimit} ${benefits.newLibraryStoriesPeriod === 'Cycle' ? 'trong chu kỳ' : 'trong tuần'} · làm mới ngày ${formatVnDate(benefits.newLibraryStoriesResetsAt)}`}
             </p>
           )}
           {libraryExhausted && (
             <p className="sub">
-              Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.
+              {countsLibraryReads
+                ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
+                : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
               {canUpgrade && ' Bạn có thể chọn Nâng cấp ở Gói Sáng tạo bên dưới.'}
             </p>
           )}

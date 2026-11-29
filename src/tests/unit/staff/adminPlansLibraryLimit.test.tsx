@@ -1,6 +1,9 @@
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminPlans } from "@/app/features/staff/AdminSystem";
+import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
+import PlanFreeSections from "@/app/features/staff/plan-settings/PlanFreeSections";
+import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
 import type { AdminSubscriptionPlanDto } from "@/app/types/backendContracts";
 import type { PlanBenefitsInput } from "@/app/types/planSettings";
 
@@ -84,7 +87,7 @@ const readingPlan = {
   benefits,
 } satisfies AdminSubscriptionPlanDto & { benefits: PlanBenefitsInput };
 
-const limitLabel = "Truyện thư viện mới mỗi chu kỳ";
+const limitLabel = "Lượt đọc thư viện mỗi chu kỳ";
 const unlimitedLabel = "Không giới hạn";
 
 function render() {
@@ -116,6 +119,39 @@ describe("AdminPlans library limit", () => {
   afterEach(() => {
     host.reset();
     vi.resetAllMocks();
+  });
+
+  it("admin plan forms use read labels", async () => {
+    const editForm = await openPlan(readingPlan);
+    const noop = () => {};
+    const createForm = CreatePlanBenefitsSection({
+      maxChildProfiles: 4, setMaxChildProfiles: noop,
+      weeklyUnlimited: false, setWeeklyUnlimited: noop,
+      weeklyStories: 60, setWeeklyStories: noop,
+      canCopyRoadmapTemplates: true, setCanCopyRoadmapTemplates: noop,
+      readAloudUnlimited: true, setReadAloudUnlimited: noop,
+      readAloudStories: "", setReadAloudStories: noop,
+      writingAssistPerDay: 0, setWritingAssistPerDay: noop,
+    });
+
+    for (const form of [createForm, editForm]) {
+      expect(find(form, (_, props) => props.children === "Lượt đọc thư viện mỗi chu kỳ")).toBeDefined();
+      expect(find(form, (_, props) => props.children === "Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.")).toBeDefined();
+    }
+  });
+
+  it("free settings label is reads per week", () => {
+    const draft = {
+      freeMaxChildProfiles: 4,
+      freeWeeklyNewLibraryStories: 7,
+      freeCanCopyRoadmapTemplates: true,
+      freeReadAloudPerMonth: null,
+      freeWritingAssistPerDay: 0,
+      minimumReadSeconds: 60,
+      trialAiCredits: 0,
+    } as DraftState;
+    const form = PlanFreeSections({ draft, onChange: () => {} });
+    expect(find(form, (_, props) => props.children === "Lượt đọc thư viện mỗi tuần")).toBeDefined();
   });
 
   it("shows library limit field prefilled for reading plan", async () => {
