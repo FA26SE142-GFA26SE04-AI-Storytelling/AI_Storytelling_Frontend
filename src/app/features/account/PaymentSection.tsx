@@ -24,7 +24,7 @@ function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: strin
 
   const limit = benefits.weeklyNewLibraryStories;
   return [
-    limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (đọc lại cũng tính)`,
+    limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)`,
     `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
   ];
 }
@@ -170,7 +170,8 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
   const libraryLimit = benefits?.weeklyNewLibraryStories;
-  const countsLibraryReads = benefits?.libraryLimitRule === 'Reads';
+  const libraryLimitRule = benefits?.libraryLimitRule;
+  const countsLibraryReads = libraryLimitRule === 'Reads' || libraryLimitRule === 'Opens';
   const libraryExhausted = typeof libraryUsed === 'number'
     && typeof libraryLimit === 'number' && libraryUsed >= libraryLimit;
   const canUpgrade = quota?.plan?.planType === 'Reading'
@@ -198,9 +199,11 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
           )}
           {libraryExhausted && (
             <p className="sub">
-              {countsLibraryReads
-                ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
-                : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
+              {libraryLimitRule === 'Opens'
+                ? 'Đã dùng hết lượt đọc thư viện. Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.'
+                : libraryLimitRule === 'Reads'
+                  ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
+                  : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
               {canUpgrade && ' Bạn có thể chọn Nâng cấp ở Gói Sáng tạo bên dưới.'}
             </p>
           )}

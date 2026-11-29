@@ -301,7 +301,7 @@ export function AdminPlans() {
               <input type="checkbox" checked={libraryUnlimited} onChange={(e) => setForm({ ...form, libraryUnlimited: e.target.checked })} />
               Không giới hạn
             </label>
-            <small>Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.</small>
+            <small>Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.</small>
           </div>}
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy"} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}

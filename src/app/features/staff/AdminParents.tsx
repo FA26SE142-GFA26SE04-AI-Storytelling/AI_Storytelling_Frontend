@@ -31,7 +31,7 @@ const CYCLE_STATUS: Record<string, string> = {
 const cycleLimitLabel = ({ newLibraryStoriesLimit, libraryLimitRule }: ParentCycleDto) =>
   newLibraryStoriesLimit === null
     ? "Không giới hạn"
-    : `${newLibraryStoriesLimit} ${libraryLimitRule === "Reads" ? "lượt đọc" : "truyện mới"}`;
+    : `${newLibraryStoriesLimit} ${libraryLimitRule === "Reads" || libraryLimitRule === "Opens" ? "lượt đọc" : "truyện mới"}`;
 const cycleDates = (cycle: ParentCycleDto) => `${formatVnDate(cycle.startAt)} – ${formatVnDate(cycle.endAt)}`;
 const accountStatus = (status: string) => status === "Suspended" ? "suspended" : status;
 
@@ -125,7 +125,8 @@ export function AdminParents() {
     await run(() => svc.unlock(parent.id), "Đã mở khóa tài khoản phụ huynh.");
   };
 
-  const libraryReads = detail?.libraryStories.rule === "Reads";
+  const libraryRule = detail?.libraryStories.rule;
+  const libraryReads = libraryRule === "Reads" || libraryRule === "Opens";
 
   return <Page title={TITLE}>
     <div className="st-filters">

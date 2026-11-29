@@ -89,6 +89,7 @@ const readingPlan = {
 
 const limitLabel = "Lượt đọc thư viện mỗi chu kỳ";
 const unlimitedLabel = "Không giới hạn";
+const libraryLimitNote = "Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.";
 
 function render() {
   host.begin();
@@ -136,7 +137,7 @@ describe("AdminPlans library limit", () => {
 
     for (const form of [createForm, editForm]) {
       expect(find(form, (_, props) => props.children === "Lượt đọc thư viện mỗi chu kỳ")).toBeDefined();
-      expect(find(form, (_, props) => props.children === "Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.")).toBeDefined();
+      expect(find(form, (type, props) => type === "small" && props.children === libraryLimitNote)).toBeDefined();
     }
   });
 
@@ -152,6 +153,20 @@ describe("AdminPlans library limit", () => {
     } as DraftState;
     const form = PlanFreeSections({ draft, onChange: () => {} });
     expect(find(form, (_, props) => props.children === "Lượt đọc thư viện mỗi tuần")).toBeDefined();
+  });
+
+  it("explains how opening stories uses the free weekly allowance", () => {
+    const draft = {
+      freeMaxChildProfiles: 4,
+      freeWeeklyNewLibraryStories: 7,
+      freeCanCopyRoadmapTemplates: true,
+      freeReadAloudPerMonth: null,
+      freeWritingAssistPerDay: 0,
+      minimumReadSeconds: 60,
+      trialAiCredits: 0,
+    } as DraftState;
+    const form = PlanFreeSections({ draft, onChange: () => {} });
+    expect(find(form, (type, props) => type === "small" && props.children === libraryLimitNote)).toBeDefined();
   });
 
   it("shows library limit field prefilled for reading plan", async () => {

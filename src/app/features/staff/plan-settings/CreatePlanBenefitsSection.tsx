@@ -91,7 +91,7 @@ export default function CreatePlanBenefitsSection({
           />
         )}
         <small>Áp dụng cho giao dịch tạo sau khi lưu</small>
-        <small>Đọc lại cũng tính; mỗi truyện một lượt mỗi ngày.</small>
+        <small>Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.</small>
       </div>
 
       {/* Cho sao chép lộ trình mẫu */}
