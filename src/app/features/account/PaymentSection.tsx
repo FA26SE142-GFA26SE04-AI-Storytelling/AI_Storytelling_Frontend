@@ -11,6 +11,7 @@ import { showToast } from '@/app/lib/toast';
 import { formatVnDate } from '@/app/features/events/eventTime';
 import { useAccessLookup } from '@/app/features/staff/staffAccess';
 import { paymentService } from '@/app/services/paymentService';
+import { subscribeNotifications } from '@/app/services/notificationRealtime';
 import type { CreatorQuotaDto, MyQuotaDto, PagedResult, PaymentStatus, PaymentTransactionDto, PlanType, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
@@ -66,7 +67,7 @@ function useCountdown(iso: string | null) {
   return { left, text: `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` };
 }
 
-/** Popup thanh toán: mã QR, nội dung chuyển khoản, đếm ngược; tự hỏi lại trạng thái mỗi 5 giây tới khi Paid / hết hạn. */
+/** Popup thanh toán: mã QR, nội dung chuyển khoản, đếm ngược; nghe PaymentConfirmed qua hub để báo ngay, dự phòng hỏi lại mỗi 30 giây tới khi Paid / hết hạn. */
 function PayDialog({ tx, onClose, onPaid }: { tx: PaymentTransactionDto; onClose: () => void; onPaid: () => void }) {
   const [cur, setCur] = useState(tx);
   // Mã QR không tải được (thiếu cấu hình tài khoản nhận tiền, mạng lỗi…): ẩn ảnh, báo rõ thay vì hiện hình mặc định.
@@ -75,15 +76,18 @@ function PayDialog({ tx, onClose, onPaid }: { tx: PaymentTransactionDto; onClose
   const { left, text } = useCountdown(pending ? cur.expiresAt : null);
   useEffect(() => {
     if (!pending) return;
-    const id = window.setInterval(() => {
-      void paymentService.myTransactions(1, 20).then((r) => {
-        const found = r.data?.items.find((t) => t.id === cur.id);
-        if (!found || found.status === 'Pending') return;
-        setCur(found);
-        if (found.status === 'Paid') onPaid();
-      });
-    }, 5000);
-    return () => window.clearInterval(id);
+    let done = false;
+    const check = () => void paymentService.myTransactions(1, 20).then((r) => {
+      const found = r.data?.items.find((t) => t.id === cur.id);
+      if (done || !found || found.status === 'Pending') return;
+      done = true;
+      setCur(found);
+      if (found.status === 'Paid') onPaid();
+    });
+    // Backend đẩy PaymentConfirmed qua hub nên báo ngay; hỏi thưa 30s để bắt giao dịch hết hạn/thất bại hoặc khi mất kết nối hub.
+    const off = subscribeNotifications(check);
+    const id = window.setInterval(check, 30_000);
+    return () => { done = true; off(); window.clearInterval(id); };
   }, [pending, cur.id, onPaid]);
   const copy = () => void navigator.clipboard?.writeText(cur.transactionCode).then(() => showToast('Đã chép nội dung chuyển khoản.'), () => showToast('Chưa chép được, bạn hãy gõ lại mã.', 'warn'));
   return (
