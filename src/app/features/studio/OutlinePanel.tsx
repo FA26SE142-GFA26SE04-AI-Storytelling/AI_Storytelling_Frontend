@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Check, Flag, Flower2, Footprints, RefreshCw, type LucideIcon } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
-import type { OutlineVersionDto, RegenerationCounter } from "@/app/types/aiStory";
+import type { OutlineProgressDto, OutlineVersionDto, RegenerationCounter } from "@/app/types/aiStory";
 import { regenerationMessage } from "@/app/lib/storyRules";
+import { generationFailureMessage } from "@/app/features/story-workflow/storyGenerationFlow";
 import OutlineHistory from './OutlineHistory';
 
 type BeatKey = "opening" | "development" | "ending";
@@ -20,20 +21,27 @@ type Props = {
   version: OutlineVersionDto | null;
   /** Số lần viết lại dàn ý còn lại của truyện; hết thì khoá nút. */
   regeneration?: RegenerationCounter | null;
+  /** Mã lỗi của lần viết lại dàn ý gần nhất (nếu job nền thất bại). */
+  lastErrorCode?: string | null;
   editable: boolean;
   /** Tab dàn ý đang được xem. Panel vẫn được dựng khi ẩn để nút duyệt trên thanh tiến trình không biến mất. */
   visible: boolean;
   onReveal: () => void;
   onApproved: () => void;
   onChanged: () => void;
+  onRegenerated?: (progress: OutlineProgressDto) => void;
 };
 
-const key = () => crypto.randomUUID();
+const createOperationKey = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `op-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function OutlinePanel({ storyId, version, regeneration, editable, visible, onReveal, onApproved, onChanged }: Props) {
+export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, editable, visible, onReveal, onApproved, onChanged, onRegenerated }: Props) {
   const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "" });
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"save" | "regenerate" | "approve" | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const busy = busyAction !== null;
 
   useEffect(() => {
     if (version) {
@@ -43,26 +51,35 @@ export default function OutlinePanel({ storyId, version, regeneration, editable,
 
   const dirty = !!version && (draft.title !== version.title || draft.opening !== version.opening || draft.development !== version.development || draft.ending !== version.ending);
   const incomplete = BEATS.some(([k]) => !draft[k].trim()) || !draft.title.trim();
-  const run = async (fn: () => Promise<{ success: boolean; message: string }>, after: () => void) => {
+  const run = async <T,>(
+    action: "save" | "regenerate" | "approve",
+    fn: () => Promise<{ success: boolean; message: string; data?: T | null }>,
+    after: (data?: T | null) => void,
+  ) => {
     if (busy) return;
-    setBusy(true);
+    setBusyAction(action);
     setErr(null);
-    const r = await fn();
-    setBusy(false);
-    if (!r.success) setErr(regenerationMessage(r.message));
-    else after();
+    try {
+      const r = await fn();
+      if (!r.success) setErr(regenerationMessage(r.message));
+      else after(r.data);
+    } catch {
+      setErr("Không thể gửi yêu cầu. Vui lòng thử lại.");
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const approve = () => {
     if (!version) return;
-    void run(async () => {
+    void run("approve", async () => {
       if (dirty) {
         const saved = await api.editOutline(storyId, version.versionNo, draft);
-        if (!saved.success || !saved.data) return saved;
-        return api.approveOutline(storyId, saved.data.versionNo, { approvalKey: key() });
+        if (!saved.success || !saved.data) return { success: false, message: saved.message, data: null };
+        return api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
       }
-      return api.approveOutline(storyId, version.versionNo, { approvalKey: key() });
-    }, onApproved);
+      return api.approveOutline(storyId, version.versionNo, { approvalKey: createOperationKey() });
+    }, () => onApproved());
   };
 
   // Nút duyệt nằm trên thanh tiến trình. Đang xem tab khác thì bấm sẽ đưa về tab dàn ý để xem trước khi duyệt.
@@ -75,8 +92,12 @@ export default function OutlinePanel({ storyId, version, regeneration, editable,
 
   if (!version) return <div className="pb"><p className="sub">Dàn ý sẽ xuất hiện ở đây khi AI viết xong.</p></div>;
 
-  const save = () => run(() => api.editOutline(storyId, version.versionNo, draft), onChanged);
-  const regenerate = () => run(() => api.regenerateOutline(storyId, version.versionNo, { operationKey: key() }), onChanged);
+  const save = () => run("save", () => api.editOutline(storyId, version.versionNo, draft), () => onChanged());
+  const regenerate = () => run(
+    "regenerate",
+    () => api.regenerateOutline(storyId, version.versionNo, { operationKey: createOperationKey() }),
+    (data) => (onRegenerated && data ? onRegenerated(data) : onChanged()),
+  );
 
   return (
     <div className="pb">
@@ -94,18 +115,26 @@ export default function OutlinePanel({ storyId, version, regeneration, editable,
       </div>
       <OutlineHistory key={storyId} storyId={storyId}/>
       {err && <div className="notice err" role="alert">{err}</div>}
+      {!err && lastErrorCode && <div className="notice err" role="alert">{generationFailureMessage(lastErrorCode)}</div>}
       {editable && incomplete && <div className="notice warn">Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc.</div>}
       {editable && (
         <>
           <div className="row">
-            <button className="btn btn-s grow btn-c" disabled={busy || !dirty} onClick={() => void save()}>Lưu chỉnh sửa</button>
-            <button className="btn btn-s grow btn-c" disabled={busy || regeneration?.remaining === 0}
+            <button type="button" className="btn btn-s grow btn-c" disabled={busy || !dirty} onClick={() => void save()}>Lưu chỉnh sửa</button>
+            <button type="button" className="btn btn-s grow btn-c" disabled={busy || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
-              onClick={() => void regenerate()}><RefreshCw className="ic" />{regeneration ? `Viết lại (còn ${regeneration.remaining})` : "Viết lại"}</button>
+              onClick={() => void regenerate()}>
+              <RefreshCw className="ic" />
+              {busyAction === "regenerate"
+                ? "Đang gửi yêu cầu…"
+                : regeneration
+                  ? `Viết lại (còn ${regeneration.remaining})`
+                  : "Viết lại"}
+            </button>
           </div>
           {approveInBar
             ? <p className="hint">Hài lòng với dàn ý thì bấm dấu ✓ trên thanh tiến trình, AI sẽ viết truyện.</p>
-            : <button className="btn btn-ok btn-c" disabled={busy || incomplete} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
+            : <button type="button" className="btn btn-ok btn-c" disabled={busy || incomplete} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
         </>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
-import type { MediaProgressDto } from "@/app/types/aiStory";
+import type { MediaProgressDto, OutlineProgressDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { readStorySession, writeStorySession } from "@/app/features/story-workflow/storyStudioSession";
 import { useAIStoryInputFlow } from "@/app/features/story-workflow/useAIStoryInputFlow";
@@ -93,7 +93,18 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
     } finally {retryBusy.current=false;}
   } : undefined;
 
-  return { cancel, flow, storyId, stage, snapshot, resumed:!!resumed, statusError: status.error, timedOut: status.timedOut, errorCode, retryFailed, refresh: status.refresh };
+  const statusRefresh = status.refresh;
+  const statusData = status.data;
+  const applyOutlineProgress = useCallback((outline: OutlineProgressDto) => {
+    setReceipt({
+      storyId: outline.storyId,
+      previous: statusData,
+      snapshot: { outline, generation: statusData?.generation ?? null },
+    });
+    statusRefresh();
+  }, [statusData, statusRefresh]);
+
+  return { cancel, flow, storyId, stage, snapshot, resumed:!!resumed, statusError: status.error, timedOut: status.timedOut, errorCode, retryFailed, applyOutlineProgress, refresh: status.refresh };
 }
 
 const mediaContinue = mediaKeepPolling;

@@ -17,6 +17,7 @@ import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { useSwap } from "@/app/lib/motion";
 import { providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import type { OutlineProgressDto } from '@/app/types/aiStory';
 
 type Props = {
   flow: UseAIStoryInputFlowResult;
@@ -30,6 +31,7 @@ type Props = {
   retryFailed?: () => Promise<{ success: boolean; message: string }>;
   refresh: () => void;
   onOutlineApproved: () => void;
+  onOutlineRegenerated?: (progress: OutlineProgressDto) => void;
   /** Tên bé đang được tạo truyện, hiện ở đầu cột phải. */
   kidName: string;
   /** Có thì hiện nút đổi bé ở đầu cột phải (chỉ khi chưa gửi ý tưởng và có nhiều bé). */
@@ -126,7 +128,7 @@ function autoView(stage: Stage): View {
   return "status";
 }
 
-export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, timedOut, statusError, retryFailed, refresh, onOutlineApproved, kidName, onChangeKid, onOpenStory, capacity }: Props) {
+export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, timedOut, statusError, retryFailed, refresh, onOutlineApproved, onOutlineRegenerated, kidName, onChangeKid, onOpenStory, capacity }: Props) {
   // Lựa chọn tab chỉ có hiệu lực trong bước đã chọn; sang bước mới thì quay về view mặc định.
   const [choice, setChoice] = useState<{ stage: Stage; view: View } | null>(null);
   const hasOutline = !!snapshot?.outline?.currentVersion && storyId !== null;
@@ -173,7 +175,7 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
             {/* Luôn dựng khi đã có dàn ý (ẩn khi xem tab khác) để nút duyệt trên thanh tiến trình còn đó. */}
             {hasOutline && storyId !== null && (
               <div className="plan-scroll" hidden={view !== "outline"}>
-                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} editable={stage === "outline"} visible={view === "outline"} onReveal={() => pick("outline")} onApproved={onOutlineApproved} onChanged={refresh} />
+                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} editable={stage === "outline"} visible={view === "outline"} onReveal={() => pick("outline")} onApproved={onOutlineApproved} onChanged={refresh} onRegenerated={onOutlineRegenerated} />
               </div>
             )}
             {view === "status" && (
