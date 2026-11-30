@@ -94,10 +94,6 @@ vi.mock('@/app/services/creatorStatisticsService', () => ({
   },
 }));
 
-vi.mock('@/app/components/stats/useMonthlyStats', () => ({
-  useMonthlyStats: () => [1, 2, 3, 4, 5, 6],
-}));
-
 vi.mock('@/app/lib/motion', () => ({
   useGrowBars: () => ({ current: null }),
   usePop: () => ({ current: null }),
@@ -184,6 +180,9 @@ const readingFixture: CreatorReadingStatisticsDto = {
     {
       storyId: 1,
       title: 'Ếch con',
+      ageBand: '6-8',
+      genre: null,
+      isPublished: true,
       views: 80,
       favorites: 4,
       completedReadings: 20,
@@ -193,6 +192,9 @@ const readingFixture: CreatorReadingStatisticsDto = {
     {
       storyId: 2,
       title: 'Đầm sen',
+      ageBand: '9-10',
+      genre: 'Phiêu lưu',
+      isPublished: true,
       views: 40,
       favorites: 3,
       completedReadings: 10,
@@ -311,6 +313,63 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorReadingTab', () => {
+    it('mặc định ẩn truyện đã gỡ, chọn tất cả thì hiện và tính lại tổng', async () => {
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          views: 200,
+          stories: [
+            readingFixture.stories[1],
+            { ...readingFixture.stories[0], storyId: 3, title: 'Truyện đã gỡ', isPublished: false },
+            readingFixture.stories[0],
+          ],
+        },
+      });
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const titles = (view: ReactNode) =>
+        nodes(view, (node) => node.type === 'td' && node.props['data-label'] === 'Truyện').map(allText);
+      expect(titles(tree)).toEqual(['Ếch con', 'Đầm sen']);
+      expect(allText(tree)).toContain('120');
+      const [status] = nodes(tree, (node) => node.type === 'select' && node.props['aria-label'] === 'Trạng thái');
+      (status.props.onChange as (event: unknown) => void)({ target: { value: 'all' } });
+      const all = renderReading();
+      expect(titles(all)).toContain('Truyện đã gỡ');
+      expect(allText(all)).toContain('200');
+    });
+
+    it('giữ tổng và biểu đồ của truyện xem riêng khi bộ lọc ẩn dòng', async () => {
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      host.reading.mockClear();
+      (detail.props.onClick as () => void)();
+      const selected = renderReading();
+      expect(allText(selected)).toMatch(/Đang xem riêng:.*Ếch con/);
+      expect(host.reading).toHaveBeenCalledTimes(testMonths.length);
+      for (const month of testMonths) {
+        expect(host.reading).toHaveBeenCalledWith(month.start, month.end, expect.any(AbortSignal), 1);
+      }
+
+      const [search] = nodes(selected, (node) => node.type === 'input' && node.props.type === 'search');
+      (search.props.onChange as (event: unknown) => void)({ target: { value: 'không có kết quả' } });
+      const filtered = renderReading();
+      expect(allText(filtered)).toContain('Không có truyện nào khớp bộ lọc.');
+      const [views] = nodes(filtered, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
+      expect(views.props.value).toBe('80');
+      expect(host.reading).toHaveBeenCalledTimes(testMonths.length);
+
+      const [reset] = nodes(filtered, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
+      (reset.props.onClick as () => void)();
+      const all = renderReading();
+      expect(allText(all)).toContain('Tính trên tất cả truyện');
+      const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
+      expect(emptyViews.props.value).toBe('0');
+    });
+
     it('(a) displays views, "120", "Ếch con" and places "Ếch con" before "Đầm sen" sorted by validReads descending', async () => {
       renderReading();
       await tick();
