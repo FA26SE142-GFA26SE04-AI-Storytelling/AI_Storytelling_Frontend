@@ -40,6 +40,7 @@
 .rt-checks li .ic { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 .rt-checks li.ok .ic { color: var(--ok-ink); }
 .rt-checks li.bad .ic { color: var(--warn-ink); }
+.rt-checks li.warn .ic { color: var(--warn-ink); }
 .rt-decide { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rt-why { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--warn-ink); }
 .rt-why .ic { width: 16px; height: 16px; }
@@ -113,3 +114,6 @@
 /* View con dùng Page/.ws (position: absolute; inset: 0) — neo vào đây để không phủ lên thanh phân khu. */
 .rt-stage { flex: 1; min-height: 0; display: grid; position: relative; }
 @media (max-width: 720px) { .rt-modebar { padding: 8px 12px; } .rt-modepills button { padding: 6px 12px; font-size: var(--fs-sm); } }
+.rt-skill-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-skill-option { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rt-story-training { display: grid; gap: 6px; min-width: 160px; }

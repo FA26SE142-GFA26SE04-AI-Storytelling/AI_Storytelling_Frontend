@@ -5,6 +5,12 @@ const request = <T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'G
   apiRequest<T>(path, 'Không tải hoặc cập nhật được lộ trình.', { method, body, signal });
 export const roadmapService = {
   get: (childId: number, signal?: AbortSignal) => request<B.ChildRoadmapDto>(`/ChildRoadmap/${childId}`, 'GET', undefined, signal),
+  enrollments: (childId: number, signal?: AbortSignal) => request<B.ChildRoadmapEnrollmentDto[]>(`/ChildRoadmap/${childId}/enrollments`, 'GET', undefined, signal),
+  enrollment: (childId: number, id: number, signal?: AbortSignal) => request<B.ChildRoadmapEnrollmentDetailDto>(`/ChildRoadmap/${childId}/enrollments/${id}`, 'GET', undefined, signal),
+  enrollmentReport: (childId: number, id: number, signal?: AbortSignal) => request<B.ChildEnrollmentReportDto>(`/ChildRoadmap/${childId}/enrollments/${id}/report`, 'GET', undefined, signal),
+  cancelEnrollment: (childId: number, id: number) => request<B.ChildRoadmapEnrollmentDetailDto>(`/ChildRoadmap/${childId}/enrollments/${id}/cancel`, 'POST'),
+  skills: (childId: number, signal?: AbortSignal) => request<B.ChildSkillProfileDto>(`/ChildRoadmap/${childId}/skills`, 'GET', undefined, signal),
+  recommendations: (childId: number, signal?: AbortSignal) => request<B.ChildRoadmapRecommendationsDto>(`/ChildRoadmap/${childId}/recommendations`, 'GET', undefined, signal),
   add: (body: B.AddRoadmapStoryRequestDto) => request<B.AddRoadmapStoryResultDto>('/ChildRoadmap/stories', 'POST', body),
   remove: (childId: number, itemId: number) => request<B.ChildRoadmapDto>(`/ChildRoadmap/${childId}/items/${itemId}`, 'DELETE'),
   reorder: (childId: number, stages: number[][]) => request<B.ChildRoadmapDto>(`/ChildRoadmap/${childId}/order`, 'PUT', { stages }),

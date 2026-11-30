@@ -4,6 +4,7 @@ const send = <T>(path: string, method: 'GET' | 'POST' | 'PUT' = 'GET', body?: un
 export const roadmapTemplateService = {
   list: (group: B.RoadmapListGroupName, pageIndex = 1, signal?: AbortSignal) => send<B.PagedResult<B.RoadmapListItemDto>>(apiQuery({ group, pageIndex, pageSize: 20 }), 'GET', undefined, signal),
   get: (id: number, signal?: AbortSignal) => send<B.RoadmapDetailDto>(`/${id}`, 'GET', undefined, signal),
+  skills: (age: number, signal?: AbortSignal) => send<B.RoadmapSkillCatalogDto>(`/skills${apiQuery({ age })}`, 'GET', undefined, signal),
   candidates: (query: Partial<B.CandidateQueryDto> = {}, signal?: AbortSignal) => send<B.PagedResult<B.CandidateStoryDto>>(`/candidates${apiQuery(query)}`, 'GET', undefined, signal),
   create: (body: B.SaveRoadmapRequestDto) => send<B.RoadmapDetailDto>('', 'POST', body),
   update: (id: number, body: B.SaveRoadmapRequestDto) => send<B.RoadmapDetailDto>(`/${id}`, 'PUT', body),

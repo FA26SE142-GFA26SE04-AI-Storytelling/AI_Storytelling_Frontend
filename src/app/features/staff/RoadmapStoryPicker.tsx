@@ -10,12 +10,14 @@ import { Check, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 /** Popup chọn truyện cho lộ trình: truyện đủ điều kiện theo độ tuổi của bộ, có ảnh bìa, tìm theo tên; bấm để thêm / bỏ. */
 export default function RoadmapStoryPicker({
   ageBand,
+  targetAge,
   chosen,
   onAdd,
   onRemove,
   onClose,
 }: {
   ageBand: string;
+  targetAge?: number | null;
   chosen: number[];
   onAdd: (s: B.CandidateStoryDto) => void;
   onRemove: (id: number) => void;
@@ -27,11 +29,11 @@ export default function RoadmapStoryPicker({
 
   useEffect(() => {
     const controller = new AbortController();
-    void service.candidates({ pageIndex: page, pageSize: 24, ageBand }, controller.signal).then(r => {
+    void service.candidates({ pageIndex: page, pageSize: 24, ageBand, targetAge: targetAge ?? undefined }, controller.signal).then(r => {
       if (!controller.signal.aborted) setData(r.data ?? null);
     });
     return () => controller.abort();
-  }, [page, ageBand]);
+  }, [page, ageBand, targetAge]);
 
   const needle = q.trim().toLowerCase();
   const shown = useMemo(
@@ -68,6 +70,7 @@ export default function RoadmapStoryPicker({
                 <span className="rt-pills">
                   {s.readingLevel != null && <span className="pill draft">Mức {s.readingLevel}</span>}
                   {s.labels.slice(0, 2).map(l => <span key={l.id} className="pill draft">{l.displayName}</span>)}
+                  {!!s.readyInteractionTypes?.length && <span className="pill ok">{s.readyInteractionTypes.length} tương tác sẵn sàng</span>}
                 </span>
               </button>
             );

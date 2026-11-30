@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Check, CircleAlert, Pencil, RefreshCw, X } from 'lucide-react';
 import Select from '@/app/components/Select';
 import { confirmDialog } from '@/app/lib/confirm';
+import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
 import { prefersReducedMotion, useRiseIn } from '@/app/lib/motion';
 import { moderationService } from '@/app/services/moderationService';
 import type { QueueItem } from '@/app/types/staff';
@@ -150,6 +151,9 @@ export default function RoadmapReviewPanel({
               <div className="st-facts">
                 <div><small>Mã lộ trình</small><b>#{r.id}</b></div>
                 <div><small>Độ tuổi</small><b>{AGE_LABELS[r.ageBand] ?? r.ageBand}</b></div>
+                {r.targetAge != null && <div><small>Tuổi mục tiêu</small><b>{r.targetAge} tuổi</b></div>}
+                {r.domain && <div><small>Lĩnh vực kỹ năng</small><b>{r.domain.name}</b></div>}
+                {!!r.skills?.length && <div><small>Kỹ năng mục tiêu</small><b>{r.skills.map(s => s.name).join(', ')}</b></div>}
                 <div><small>Chủ đề chính</small><b>{r.mainCategory?.displayName ?? 'Chưa gắn'}</b></div>
                 <div><small>Khoảng mức đọc</small><b>Mức {r.readingLevelMin} – {r.readingLevelMax}</b></div>
                 <div><small>Số ngày mỗi truyện</small><b>{r.defaultDaysPerStory} ngày</b></div>
@@ -157,6 +161,7 @@ export default function RoadmapReviewPanel({
                 {r.submittedAt && <div><small>Gửi duyệt lúc</small><b>{formatSubmittedAt(r.submittedAt)}</b></div>}
               </div>
               {r.description && <ManuscriptCard variant="brief" label="Mô tả lộ trình" text={r.description} />}
+              {r.outcomeGoal && <ManuscriptCard variant="brief" label="Mục tiêu sau lộ trình" text={r.outcomeGoal} />}
               {d.checks.length > 0 && (
                 <ul className="st-blockers" aria-label="Kiểm tra tự động của hệ thống">
                   {d.checks.map(c => (
@@ -179,6 +184,8 @@ export default function RoadmapReviewPanel({
                       {s.ageBand}
                       {s.readingLevel != null ? ` · Mức ${s.readingLevel}` : ''}
                       {s.days != null ? ` · ${s.days} ngày` : ''}
+                      {s.phase ? ` · ${s.phase}` : ''}
+                      {s.focusInteractionType ? ` · ${LISTENING_TYPE_LABELS[s.focusInteractionType] ?? s.focusInteractionType}${s.focusReady === false ? ' (chưa sẵn sàng)' : ''}` : ''}
                       {' · '}
                       {s.isEligible ? 'Đủ điều kiện' : 'Không còn đủ điều kiện'}
                       {!s.isEligible && <Warn why="Truyện không còn đủ điều kiện, cần yêu cầu sửa lộ trình" />}

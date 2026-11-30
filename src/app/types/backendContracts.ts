@@ -2395,6 +2395,8 @@ export interface ArchiveRoadmapRequestDto {
 
 export interface CandidateQueryDto {
   'ageBand': string | null;
+  'targetAge'?: number | null;
+  'interactionType'?: string | null;
   'readingLevelMin': number | null;
   'readingLevelMax': number | null;
   'contentCategoryId': number | null;
@@ -2409,6 +2411,7 @@ export interface CandidateStoryDto {
   'readingLevel': number | null;
   'labels': (RoadmapCategoryDto)[];
   'publishedAt': string | null;
+  'readyInteractionTypes'?: string[];
 }
 
 export interface CheckRequest {
@@ -2678,6 +2681,7 @@ export interface RoadmapCheckDto {
   'passed': boolean;
   'message': string;
   'relatedRoadmapId': number | null;
+  'isWarning'?: boolean;
 }
 
 export interface RoadmapChecklistEntryDto {
@@ -2723,6 +2727,10 @@ export interface RoadmapDetailDto {
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
+  'targetAge'?: number | null;
+  'domain'?: RoadmapDomainDto | null;
+  'outcomeGoal'?: string | null;
+  'skills'?: RoadmapSkillDto[];
   'status': string;
   'createdByUserId': number;
   'createdByName': string | null;
@@ -2743,6 +2751,8 @@ export type RoadmapInsertPositionName = 'NextUp' | 'End' | 'Stage';
 export interface RoadmapItemInputDto {
   'storyId': number;
   'days': number | null;
+  'phase'?: string | null;
+  'focusInteractionType'?: string | null;
 }
 
 export interface RoadmapLastReviewDto {
@@ -2763,6 +2773,11 @@ export interface RoadmapLibraryDetailDto {
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
+  'targetAge'?: number | null;
+  'domain'?: RoadmapDomainDto | null;
+  'skills'?: RoadmapSkillDto[];
+  'outcomeGoal'?: string | null;
+  'totalDays'?: number;
   'storyCount': number;
   'needsUpdate': boolean;
   'publishedAt': string | null;
@@ -2778,6 +2793,11 @@ export interface RoadmapLibraryItemDto {
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
+  'targetAge'?: number | null;
+  'domain'?: RoadmapDomainDto | null;
+  'skills'?: RoadmapSkillDto[];
+  'outcomeGoal'?: string | null;
+  'totalDays'?: number;
   'storyCount': number;
   'needsUpdate': boolean;
   'publishedAt': string | null;
@@ -2799,6 +2819,8 @@ export interface RoadmapLibraryStoryDto {
   'ageBand': string;
   'readingLevel': number | null;
   'isAvailable': boolean;
+  'phase'?: string | null;
+  'focusInteractionType'?: string | null;
 }
 
 export type RoadmapListGroup = 1 | 2 | 3 | 4 | 5;
@@ -2808,6 +2830,9 @@ export interface RoadmapListItemDto {
   'name': string;
   'ageBand': string;
   'mainCategory': RoadmapCategoryDto | null;
+  'targetAge'?: number | null;
+  'domain'?: RoadmapDomainDto | null;
+  'skills'?: RoadmapSkillDto[];
   'storyCount': number;
   'status': string;
   'createdByUserId': number;
@@ -2850,6 +2875,10 @@ export interface RoadmapReviewInfoDto {
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
+  'targetAge'?: number | null;
+  'domain'?: RoadmapDomainDto | null;
+  'outcomeGoal'?: string | null;
+  'skills'?: RoadmapSkillDto[];
   'createdByUserId': number;
   'createdByName': string | null;
   'submittedAt': string | null;
@@ -2885,6 +2914,9 @@ export interface RoadmapStoryDto {
   'ageBand': string;
   'readingLevel': number | null;
   'isEligible': boolean;
+  'phase'?: string | null;
+  'focusInteractionType'?: string | null;
+  'focusReady'?: boolean;
 }
 
 export interface RoadmapSubmitResultDto {
@@ -2974,7 +3006,23 @@ export interface SaveRoadmapRequestDto {
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
+  'targetAge'?: number | null;
+  'domain'?: string | null;
+  'skillCodes'?: string[];
+  'outcomeGoal'?: string | null;
 }
+
+export interface RoadmapSkillDto { code: string; name: string; scoringMode: string; interactionTypes: string[] }
+export interface RoadmapDomainDto { code: string; name: string; skills: RoadmapSkillDto[] }
+export interface RoadmapSkillCatalogDto { age: number; domains: RoadmapDomainDto[] }
+export interface ChildSkillResultDto { code: string; name: string; domain: string; domainName: string; scoringMode: string; label: string; labelText: string; score: number | null; observedScore: number | null; validTurns: number; storyCount: number; participatedCount: number; note: string | null }
+export interface ChildSkillProfileDto { childProfileId: number; age: number | null; windowDays: number; skills: ChildSkillResultDto[]; message: string | null }
+export interface ChildRoadmapEnrollmentDto { id: number; childProfileId: number; roadmapId: number; roadmapName: string; targetAge: number | null; domain: RoadmapDomainDto | null; skills: RoadmapSkillDto[]; outcomeGoal: string | null; status: string; enrolledAt: string; startedAt: string | null; completedAt: string | null; cancelledAt: string | null; totalCount: number; completedCount: number; skippedCount: number; removedCount: number }
+export interface ChildRoadmapEnrollmentDetailDto extends ChildRoadmapEnrollmentDto { stories: { itemId: number; storyId: number; title: string | null; status: string; position: number; phase: string | null; focusInteractionType: string | null; openedAt: string | null; completedAt: string | null }[] }
+export interface ChildSkillComparisonDto { status: string; reason: string | null; beforeScore: number | null; afterScore: number | null; beforeTurns: number; afterTurns: number; delta: number | null; smallSample: boolean; note: string | null }
+export interface ChildEnrollmentReportDto { enrollment: ChildRoadmapEnrollmentDetailDto; validInteractionCount: number; neededRetryCount: number; skills: { code: string; name: string; scoringMode: string; overallScore: number | null; overallTurns: number; participatedCount: number; comparison: ChildSkillComparisonDto }[] }
+export interface RoadmapRecommendationDto { roadmapId: number; name: string; targetAge: number | null; domain: RoadmapDomainDto | null; skills: RoadmapSkillDto[]; outcomeGoal: string | null; storyCount: number; totalDays: number; matchedSkillCodes: string[]; completedBefore: boolean; reason: string | null }
+export interface ChildRoadmapRecommendationsDto { childProfileId: number; age: number | null; mode: string; message: string | null; weakSkills: ChildSkillResultDto[]; roadmaps: RoadmapRecommendationDto[] }
 
 export interface SetRoadmapItemsRequestDto {
   'items': (RoadmapItemInputDto)[];
