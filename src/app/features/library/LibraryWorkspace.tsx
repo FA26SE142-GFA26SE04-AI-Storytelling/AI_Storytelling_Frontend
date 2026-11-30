@@ -4,6 +4,7 @@ import "@/app/styles/features/library/library.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { useAuth } from "@/app/context/AuthContext";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { backToLearning, takeLibraryPick, type LibraryPick } from "@/app/features/learning/learningIntent";
 import { useRoadmapTemplates } from "@/app/features/roadmap/roadmapData";
@@ -84,6 +85,11 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
   const discovery = useLibraryDiscovery({ stories, templates, kids, pickKid, tab, community: canCommunity });
 
   const [publishedEvents, setPublishedEvents] = useState<EventSummaryDto[]>([]);
+  const loadPublishedEvents = useCallback(async () => {
+    const res = await eventService.list(false);
+    if (!res.success || !res.data) return;
+    setPublishedEvents(res.data.filter((ev) => ev.status === "Published"));
+  }, []);
   useEffect(() => {
     let active = true;
     void eventService.list(false).then((res) => {
@@ -94,6 +100,9 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
       active = false;
     };
   }, []);
+  useRealtimeActivity(["events"], () => {
+    void loadPublishedEvents();
+  });
 
   const eventsNeedingDetails = useMemo(
     () =>

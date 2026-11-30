@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { subscribeActivity } from "@/app/services/notificationRealtime";
 import { storyService } from "@/app/services/storyService";
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from "@/app/types/backendContracts";
 
@@ -15,6 +16,14 @@ export function useCommunityStatShelves(enabled: boolean): {
 } {
   const [mostViewed, setMostViewed] = useState<CommunityLibraryStoryDto[]>([]);
   const [mostFavorited, setMostFavorited] = useState<CommunityLibraryStoryDto[]>([]);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return subscribeActivity(["community_library"], () => {
+      setRevision((n) => n + 1);
+    });
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) {
@@ -70,7 +79,7 @@ export function useCommunityStatShelves(enabled: boolean): {
       cancelled = true;
       controller.abort();
     };
-  }, [enabled]);
+  }, [enabled, revision]);
 
   return { mostViewed, mostFavorited };
 }

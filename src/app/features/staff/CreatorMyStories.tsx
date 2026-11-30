@@ -4,6 +4,7 @@ import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, Star, Undo2, WandSparkles, X } from "lucide-react";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
@@ -126,8 +127,11 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
     };
   }, []);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true); setError("");
+  const load = useCallback(async (signal?: AbortSignal, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
 
     const loadDrafts = async () => {
       const all: CreatorDraft[] = [];
@@ -176,6 +180,13 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
     void load(c.signal);
     return () => c.abort();
   }, [load]);
+
+  const silentReload = useCallback(() => {
+    void load(undefined, true);
+    setPubTick((t) => t + 1);
+  }, [load]);
+
+  useRealtimeActivity(["creator_stories", "community_library"], silentReload);
 
   const all = useMemo(() => [...(list ?? [])].sort((a, b) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [list]);
   const needle = q.trim().toLowerCase();

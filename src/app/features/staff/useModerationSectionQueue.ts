@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
+import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import { staffService } from '@/app/services/staffService';
 import type { QueueItem, QueueItemStatus, QueueItemType, QueueQuery } from '@/app/types/staff';
 import type { ModerationQueueStatusFilter } from './moderationConfig';
@@ -81,6 +82,17 @@ export function useModerationSectionQueue({
   const activeClaim = useRef<symbol | null>(null);
   const pendingSelectId = useRef<number | null>(null);
   const pendingFocusClaim = useRef(false);
+  const silentRefreshRef = useRef(false);
+
+  const silentReload = useCallback(() => {
+    silentRefreshRef.current = true;
+    setRevision(n => n + 1);
+  }, []);
+
+  useRealtimeActivity(['moderation_queue'], event => {
+    if (event?.itemType && event.itemType !== itemType) return;
+    silentReload();
+  });
 
   useEffect(() => {
     const run = Symbol();
@@ -88,13 +100,17 @@ export function useModerationSectionQueue({
     activeClaim.current = null;
     setClaiming(false);
     const controller = new AbortController();
-    setItems([]);
-    setSelectedId(null);
-    setError('');
-    setLoading(true);
-    setHasNextPage(false);
-    setTotalCount(0);
-    setTotalPages(0);
+    const isSilent = silentRefreshRef.current;
+    silentRefreshRef.current = false;
+    if (!isSilent) {
+      setItems([]);
+      setSelectedId(null);
+      setError('');
+      setLoading(true);
+      setHasNextPage(false);
+      setTotalCount(0);
+      setTotalPages(0);
+    }
 
     if (status === 'Open') {
       const fetchSize = Math.min(100, Math.max(50, pageSize * 5));

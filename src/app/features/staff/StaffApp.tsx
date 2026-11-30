@@ -19,6 +19,7 @@ import AccountMenu from "@/app/components/shell/AccountMenu";
 import { circleReveal, useRiseIn } from "@/app/lib/motion";
 import { defaultPeriod } from "@/app/lib/monthPeriods";
 import { moderationStatisticsService } from "@/app/services/moderationStatisticsService";
+import { subscribeActivity } from "@/app/services/notificationRealtime";
 import AccountWorkspace from "@/app/features/account/AccountWorkspace";
 import ContentReportsWorkspace from "./ContentReportsWorkspace";
 import StoryRatingsWorkspace from "./StoryRatingsWorkspace";
@@ -301,9 +302,11 @@ function StaffAppInner({
     const onRefresh = () => load();
     window.addEventListener("moderation-queue-changed", onRefresh);
     window.addEventListener("focus", onRefresh);
+    const unsubRealtime = subscribeActivity(["moderation_queue"], onRefresh);
     return () => {
       alive = false;
       ctrl?.abort();
+      unsubRealtime();
       window.removeEventListener("moderation-queue-changed", onRefresh);
       window.removeEventListener("focus", onRefresh);
     };

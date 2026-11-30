@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { roadmapService } from "@/app/services/roadmapService";
 import { storyService } from "@/app/services/storyService";
 import { coverFor, DEFAULT_COVER } from "@/app/lib/storyView";
@@ -34,17 +35,30 @@ export function useRoadmapTemplates(enabled = true) {
   const [templates, setTemplates] = useState<B.RoadmapLibraryItemDto[] | null>(() => listCache?.data ?? null);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const silentRef = useRef(false);
 
   const reload = useCallback(() => {
     listCache = null;
     listLoading = null;
-    setError(null);
-    setTemplates(null);
+    if (!silentRef.current) {
+      setError(null);
+      setTemplates(null);
+    }
     setReloadTick((n) => n + 1);
   }, []);
 
+  const silentReload = useCallback(() => {
+    silentRef.current = true;
+    listCache = null;
+    listLoading = null;
+    setReloadTick((n) => n + 1);
+  }, []);
+
+  useRealtimeActivity(["roadmaps"], silentReload, { enabled });
+
   useEffect(() => {
     if (!enabled) return;
+    silentRef.current = false;
     if (reloadTick === 0 && listCache && Date.now() - listCache.at < 60_000) {
       setTemplates(listCache.data);
       return;

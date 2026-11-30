@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as B from '@/app/types/backendContracts';
+import type { OutlineProgressDto } from '@/app/types/aiStory';
 import type { ApiResponse } from '@/app/types/auth';
 import { creatorInputService } from '@/app/services/creatorPublicationService';
 import { isAiConcurrencyLimitResponse } from '@/app/services/aiStoryCreationService';
@@ -27,7 +28,9 @@ export function useCreatorGeneration(initialId: number | null) {
   const activeId = id !== null && (!input || input.inputStatus === 'input_accepted') ? id : null;
   const shouldContinue = useCallback((s: StatusSnapshot) => keepSnapshotPolling(s), []);
   const snapshot = useStoryProgressPolling(activeId, loadSnapshot, shouldContinue, Infinity);
-  const stage = snapshotStage(snapshot.data, false);
+  const [receipt, setReceipt] = useState<{ storyId: number; previous: StatusSnapshot | null; snapshot: StatusSnapshot } | null>(null);
+  const currentSnapshot = receipt?.storyId === activeId && receipt.previous === snapshot.data ? receipt.snapshot : snapshot.data;
+  const stage = snapshotStage(currentSnapshot, false);
   const submit = async (body: B.SubmitCreatorAIStoryInputRequestDto) => {
     if (locked.current) return;
     locked.current = true; setBusy(true); setMessage(''); setConcurrencyLimitReached(false); const run = epoch.current;
@@ -58,7 +61,15 @@ export function useCreatorGeneration(initialId: number | null) {
     if (r.success) snapshot.refresh();
     return r;
   };
-  const refreshSnapshot = snapshot.refresh, refreshInput = check.refresh;
+  const refreshSnapshot = snapshot.refresh, refreshInput = check.refresh, snapshotData = snapshot.data;
+  const applyOutlineProgress = useCallback((outline: OutlineProgressDto) => {
+    setReceipt({
+      storyId: outline.storyId,
+      previous: snapshotData,
+      snapshot: { outline, generation: snapshotData?.generation ?? null },
+    });
+    refreshSnapshot();
+  }, [snapshotData, refreshSnapshot]);
   const refresh = useCallback(() => { refreshSnapshot(); refreshInput(); }, [refreshSnapshot, refreshInput]);
-  return { id, input, stage, failure:pipelineFailure(snapshot.data,stage), snapshot: snapshot.data, error: snapshot.error ?? check.error, message, busy, concurrencyLimitReached, timedOut: snapshot.timedOut || check.timedOut, submit, retry, command, refresh };
+  return { id, input, stage, failure:pipelineFailure(currentSnapshot,stage), snapshot: currentSnapshot, error: snapshot.error ?? check.error, message, busy, concurrencyLimitReached, timedOut: snapshot.timedOut || check.timedOut, submit, retry, command, applyOutlineProgress, refresh };
 }

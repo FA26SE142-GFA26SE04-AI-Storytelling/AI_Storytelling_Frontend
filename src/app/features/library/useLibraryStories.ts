@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/app/context/AuthContext";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { storyService } from "@/app/services/storyService";
 import { statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 import type { StoryDto } from "@/app/types/story";
@@ -46,8 +47,8 @@ export function useLibraryStories() {
   const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const [mine, community] = await Promise.all([
       loadAllPages((pageIndex) => storyService.getStories({ pageIndex, pageSize: 100, isDescending: true })),
       loadAllPages((pageIndex) => storyService.getCommunityStories({ pageIndex, pageSize: 100, isDescending: true })),
@@ -65,6 +66,11 @@ export function useLibraryStories() {
     setError(message);
     setLoading(false);
   }, [user]);
+
+  useRealtimeActivity(["community_library"], () => {
+    pubCache = null;
+    void load(true);
+  });
 
   // Có dữ liệu đệm còn mới thì không tải lại; cũ hơn 30 giây thì vẫn hiện ngay và tải bản mới ở nền.
   useEffect(() => {

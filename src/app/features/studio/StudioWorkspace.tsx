@@ -124,6 +124,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
           retryFailed={p.retryFailed}
           refresh={p.refresh}
           onOutlineApproved={() => { setApproved(true); p.refresh(); }}
+          onOutlineRegenerated={p.applyOutlineProgress}
           kidName={child?.nickname ?? "Bé"}
           onChangeKid={p.storyId === null && kids.length > 1 ? onChangeKid : undefined}
           onOpenStory={onOpenStory}
