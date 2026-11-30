@@ -13,7 +13,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { storyService } from "@/app/services/storyService";
 import { parentAuthoringService } from "@/app/services/parentAuthoringService";
-import { Preview } from "@/app/features/library/StoryPreview";
+import { Preview } from "@/app/features/library/StoryPreviewDialog";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
@@ -200,7 +200,7 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
               <span>Trạng thái</span><span className={`pill ${sel.tone}`} style={{ width: "fit-content" }}>{sel.statusLabel}</span>
             </div>
             {canKids && groupOf(sel) === "done" && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
-            {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Đọc thử như bé thấy</button>}
+            {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang xóa…" : "Xóa truyện"}</button>}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   BookOpen,
+  CalendarDays,
   Eye,
   Flag,
   Heart,
@@ -22,6 +23,7 @@ import type { StoryCard } from "@/app/lib/storyView";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { StarRating } from "@/app/components/StarRating";
 import "@/app/styles/components/StoryRatingDialog.css";
+import { fmtDate } from "@/app/lib/guardian";
 import { canonicalAgeLabel, displayAuthorOf, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
 
 export type LibraryDetailDialogProps = {
@@ -156,6 +158,14 @@ export function LibraryDetailShell({
             <b>{displayAuthorOf(story)}</b>
           </p>
 
+          {story.raw?.publishedAt && (
+            <p className="lib-detail-author">
+              <CalendarDays className="ic" aria-hidden="true" />
+              <span>Ngày xuất bản:</span>
+              <b>{fmtDate(story.raw.publishedAt)}</b>
+            </p>
+          )}
+
           {(story.raw.description || story.raw.moralLesson) && (
             <div className="lib-detail-prose">
               {story.raw.description && <p className="lib-detail-desc">{story.raw.description}</p>}
@@ -258,7 +268,7 @@ export default function LibraryDetailDialog({
             <div className="lib-detail-secondary">
               <button type="button" className="btn btn-s" onClick={onPreview}>
                 <Eye className="ic" aria-hidden="true" />
-                Xem trước như bé thấy
+                Xem trước
               </button>
               {canRate && story.creator && (
                 <button type="button" className="btn btn-s" onClick={onRate}>

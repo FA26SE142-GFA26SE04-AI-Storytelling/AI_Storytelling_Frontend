@@ -313,7 +313,7 @@ try {
     const featured = page.getByRole('article', { name: 'Truyện thứ hai' });
     const opener = featured.getByRole('button', { name: 'Xem truyện' });
     await opener.click();
-    await page.getByRole('button', { name: 'Xem trước như bé thấy', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Xem trước', exact: true }).waitFor();
     await page.keyboard.press('Escape');
     assert(await opener.evaluate(el => el === document.activeElement), 'Phải trả tiêu điểm về nút mở truyện nổi bật');
     const genres = page.getByRole('region', { name: 'Theo thể loại' });
@@ -362,7 +362,7 @@ try {
     await page.locator('html[data-theme="dark"]').waitFor();
     await shots(page, 'ParentLibraryDark', '.lib-community-layout');
     await page.locator('button.bk').filter({ hasText: story.title }).first().click();
-    for (const name of ['Cho bé đọc ngay', 'Thêm vào lộ trình', 'Xem trước như bé thấy']) await page.getByRole('button', { name, exact: true }).waitFor();
+    for (const name of ['Cho bé đọc ngay', 'Thêm vào lộ trình', 'Xem trước']) await page.getByRole('button', { name, exact: true }).waitFor();
   });
 
   await smoke('ParentLibraryHero', 'Parent', async ({ page }) => {

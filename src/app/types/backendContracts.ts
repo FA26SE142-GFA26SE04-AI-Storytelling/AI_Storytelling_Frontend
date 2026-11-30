@@ -2035,6 +2035,7 @@ export interface StoryDto {
   'authorName': string | null;
   'createdAt': string;
   'updatedAt': string | null;
+  'publishedAt': string | null;
 }
 
 /** Truyện trong thư viện cộng đồng (`GET /Story/community`, `GET /creator/stories/published`), kèm số tổng hợp. */
