@@ -7,7 +7,8 @@ import ActivitySection from '@/app/features/account/ActivitySection';
 import { Archive, Check, CirclePause, CirclePlay, CircleAlert, Save, ShieldCheck, User } from "lucide-react";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ChildProfile } from "@/app/types/childProfile";
-import { AGE_BANDS, AVATARS, CHILD_AGES, ageBandOfAge, avatarOf, childStatus } from "@/app/lib/guardian";
+import { AGE_BANDS, AVATARS, CHILD_AGES, ageBandOfAge, avatarOf, birthMatchesAge, childStatus } from "@/app/lib/guardian";
+import BirthMonthYearField from "./BirthMonthYearField";
 
 type Checks = { learning: boolean; policy: boolean; consent: boolean; outdated: boolean };
 type Note = { ok: boolean; text: string } | null;
@@ -24,12 +25,14 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
   // Hồ sơ tạo trước khi có tuổi cụ thể: chưa có tuổi, chọn tuổi là cập nhật luôn nhóm tuổi.
   const [age, setAge] = useState<number | null>(child.age ?? null);
   const ageBand = age !== null ? ageBandOfAge(age) : child.ageBand;
+  const [birthMonth, setBirthMonth] = useState<number | null>(child.birthMonth ?? null);
+  const [birthYear, setBirthYear] = useState<number | null>(child.birthYear ?? null);
   const [avatar, setAvatar] = useState(avatarOf(child.avatarId).id);
   const [checks, setChecks] = useState<Checks | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const dirty = nickname.trim() !== child.nickname || age !== (child.age ?? null) || avatar !== avatarOf(child.avatarId).id;
+  const dirty = nickname.trim() !== child.nickname || age !== (child.age ?? null) || birthMonth !== (child.birthMonth ?? null) || birthYear !== (child.birthYear ?? null) || avatar !== avatarOf(child.avatarId).id;
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +56,12 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
     setBusy(true);
     setNote(null);
     setHint(null);
-    const r = await childProfileService.updateChildProfile(child.id, { nickname: nickname.trim(), ageBand, age, avatarId: avatar });
+    if (age !== null && !birthMatchesAge(age, birthYear, birthMonth)) {
+      setBusy(false);
+      setNote({ ok: false, text: "Tháng/năm sinh không khớp với tuổi đã chọn. Hãy kiểm tra lại." });
+      return;
+    }
+    const r = await childProfileService.updateChildProfile(child.id, { nickname: nickname.trim(), ageBand, age, avatarId: avatar, birthMonth, birthYear });
     setBusy(false);
     setNote({ ok: r.success, text: r.success ? "Đã lưu thông tin bé." : r.message || "Không lưu được." });
     if (!r.success) return;
@@ -162,6 +170,8 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
                     : `Thuộc nhóm ${bandLabel}.`}
                 </small>
               </div>
+
+              <BirthMonthYearField month={birthMonth} year={birthYear} disabled={!isOwner} onChange={(m, y) => { setBirthMonth(m); setBirthYear(y); }} />
 
               <div className="field">
                 <span className="lbl">Ảnh đại diện</span>

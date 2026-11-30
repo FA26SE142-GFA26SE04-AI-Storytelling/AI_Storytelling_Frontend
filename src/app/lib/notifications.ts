@@ -51,7 +51,11 @@ const TEXT: Record<string, string> = {
   story_credit_released: "Lượt AI giữ cho một truyện bỏ dở đã được trả lại",
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
   story_rating_moderated: "Đánh giá của bạn đã được kiểm duyệt",
+  child_aged_up: "Bé vừa lên tuổi mới, hồ sơ đã được cập nhật",
+  child_age_range_exceeded: "Bé đã quá 10 tuổi, hồ sơ tiếp tục dùng nội dung của tuổi 10",
 };
+
+const childName = (p: Record<string, unknown>) => (typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim() : "Bé");
 
 const vnd = (value: unknown) => (typeof value === "number" ? `${value.toLocaleString("vi-VN")} đ` : "");
 const quoted = (value: unknown) => (typeof value === "string" && value.trim() ? ` “${value.trim()}”` : "");
@@ -61,6 +65,10 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
   switch (key) {
     case "roadmap_template_review_requested":
       return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
+    case "child_aged_up":
+      return `${childName(p)} vừa tròn ${typeof p.age === "number" ? `${p.age} tuổi` : "tuổi mới"}.${p.ageBandChanged === true ? " Nhóm tuổi đã đổi, bạn nên xem lại chủ đề chặn và chế độ đọc của bé." : ""}`;
+    case "child_age_range_exceeded":
+      return `${childName(p)} đã quá 10 tuổi. Hồ sơ vẫn dùng nội dung của tuổi 10, bạn nên xem lại cài đặt cho bé.`;
     case "creator_tier_changed":
       if (p.tier === "Partner") return "Chúc mừng! Bạn đã lên nhà sáng tạo đối tác";
       if (p.reason === "revoked_by_admin") return "Quản trị viên đã thu hồi cấp nhà sáng tạo đối tác của bạn";
