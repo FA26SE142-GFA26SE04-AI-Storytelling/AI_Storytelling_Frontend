@@ -5,6 +5,7 @@ import { ClipPlayer } from "@/app/features/kid/interaction/useClips";
 import { canRetry, placeCard, pointIn, toneOf } from "@/app/features/kid/interaction/kit";
 import { voiceDone } from "@/app/features/kid/interaction/VoiceTry";
 import { afterGrade } from "@/app/features/kid/interaction/RelationshipMap";
+import { modelEditorClips, storyEditor } from "@/app/features/kid/interaction/Age9Bodies";
 import { coverage, onTrack, strokesFor, traced, GLYPH_W, GAP } from "@/app/features/kid/interaction/letterStrokes";
 import type { ListeningAttemptResult, ReadAloudResult, ReadingInteraction } from "@/app/types/childReading";
 
@@ -44,6 +45,23 @@ describe("ClipPlayer (phát chuỗi tiếng của tương tác)", () => {
     expect(reading).toContain("prompt");
     expect(reading).toContain(8);
     expect(reading.at(-1)).toBeNull();
+  });
+
+  it("reports playing while a clip runs and idle once the chain ends or stops", async () => {
+    const audio = fakeAudio();
+    const p = new ClipPlayer({ reading: () => {}, word: () => {} }, audio.make as never);
+    expect(p.playing).toBe(false);
+    const done = p.play([{ url: "a.mp3" }, { url: "b.mp3" }]);
+    expect(p.playing).toBe(true);
+    audio.live[0].end();
+    expect(p.playing).toBe(true);
+    audio.live[1].end();
+    await done;
+    expect(p.playing).toBe(false);
+    void p.play([{ url: "c.mp3" }]);
+    expect(p.playing).toBe(true);
+    p.stop();
+    expect(p.playing).toBe(false);
   });
 
   it("stops the running chain when a new one starts and never plays after close (Bỏ qua / đóng hộp)", async () => {
@@ -258,6 +276,16 @@ describe("tương tác tuổi 8–9", () => {
     const html = render({ type: "StoryEditor", keepLimit: 3, editSentences: [1, 2, 3, 4, 5].map(i => card(i, `Câu ${i}.`)) });
     expect(html.match(/class="kid-sentence"/g)).toHaveLength(5);
     expect(html).toContain("5/3");
+  });
+
+  it("StoryEditor identifies each sentence while reading choices and model answers", () => {
+    const intro = storyEditor.intro!({ ...base, type: "StoryEditor", audioUrls: { instruction: "prompt.mp3" },
+      editSentences: [{ ...card(11, "Câu một"), audioUrl: "one.mp3" }, { ...card(12, "Câu hai"), audioUrl: "two.mp3" }] });
+    expect(intro.map(clip => [clip.url, clip.id])).toEqual([
+      ["prompt.mp3", "prompt"], ["one.mp3", 11], ["two.mp3", 12],
+    ]);
+    expect(modelEditorClips(result({ modelKeptOptionIds: [12, 11], modelSentenceAudioUrls: ["two.mp3", "one.mp3"] })))
+      .toEqual([{ url: "two.mp3", id: 12 }, { url: "one.mp3", id: 11 }]);
   });
 
   it("WhatIf offers prepared outcomes and a box for the child's own idea", () => {
