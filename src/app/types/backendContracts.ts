@@ -2094,6 +2094,8 @@ export interface SubmitCreatorAIStoryInputRequestDto {
   'eventId'?: number | null;
   'generationMode'?: string;
   'quizQuestionCount'?: number | null;
+  /** Tuổi cụ thể 6–10 nằm trong ageBand; quyết định bộ tương tác của truyện học tập. */
+  'age'?: number | null;
   'topic': string;
   'genre': string | null;
   'characterMode': string;

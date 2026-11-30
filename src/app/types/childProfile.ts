@@ -13,6 +13,9 @@ export interface ChildProfile {
   ageBand: AgeBand | string;
   /** Tuổi cụ thể 6–10, khớp nhóm tuổi; null với hồ sơ tạo trước khi có trường này. */
   age?: number | null;
+  /** Tháng/năm sinh (không có ngày), không bắt buộc. */
+  birthMonth?: number | null;
+  birthYear?: number | null;
   language: string;
   status: string; // 'Draft' | 'Active' | 'Suspended' | 'Archived'
   createdAt: string;
@@ -28,6 +31,8 @@ export interface CreateChildProfileRequest {
   language?: string;
   /** Tuổi cụ thể 6–10, phải khớp nhóm tuổi. */
   age?: number | null;
+  birthMonth?: number | null;
+  birthYear?: number | null;
   /** Ảnh đại diện; bỏ trống thì backend gán ảnh mặc định. */
   avatarId?: string;
 }
@@ -39,6 +44,8 @@ export interface UpdateChildProfileRequest {
   avatarId?: string;
   /** Không gửi: backend giữ tuổi đang lưu nếu còn khớp nhóm tuổi, không thì xoá. */
   age?: number | null;
+  birthMonth?: number | null;
+  birthYear?: number | null;
 }
 
 export type TopicRelation = 'FavoriteTopic';
