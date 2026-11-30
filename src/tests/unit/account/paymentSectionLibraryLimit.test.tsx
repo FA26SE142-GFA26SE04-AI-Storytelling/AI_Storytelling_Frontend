@@ -119,6 +119,21 @@ function allText(tree: ReactNode): string {
   return '';
 }
 
+function findRenewButton(tree: ReactNode): (() => void) | undefined {
+  if (Array.isArray(tree)) {
+    for (const child of tree) {
+      const button = findRenewButton(child);
+      if (button) return button;
+    }
+  }
+  if (isValidElement<{ children?: ReactNode; onClick?: () => void }>(tree)) {
+    if (tree.type === 'button' && allText(tree.props.children) === 'Gia hạn') {
+      return tree.props.onClick;
+    }
+    return findRenewButton(tree.props.children);
+  }
+}
+
 const benefits: NonNullable<MyQuotaDto['benefits']> = {
   weeklyNewLibraryStories: 24,
   newLibraryStoriesPeriod: 'Cycle',
@@ -185,6 +200,75 @@ describe('PaymentSection library limit', () => {
   afterEach(() => {
     host.reset();
     vi.clearAllMocks();
+  });
+
+  it.each([
+    {
+      used: 24,
+      nextPlan: null,
+      confirm: 'bạn đã dùng hết lượt đọc thư viện, nên chu kỳ mới bắt đầu ngay khi thanh toán xong.',
+    },
+    {
+      used: 10,
+      nextPlan: null,
+      confirm: 'chu kỳ mới bắt đầu sau ngày 15/12/2026, lượt hiện tại giữ nguyên. Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.',
+    },
+    {
+      used: 24,
+      nextPlan: {
+        planType: 'Reading',
+        planName: 'Gói Đọc',
+        startAt: '2026-12-15T12:00:00Z',
+        endAt: '2027-01-15T12:00:00Z',
+      },
+      confirm: 'chu kỳ mới bắt đầu sau ngày 15/1/2027, lượt hiện tại giữ nguyên. Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.',
+    },
+  ] as const)('confirms Reading renewal with $used/24 used and nextPlan $nextPlan', async ({ used, nextPlan, confirm }) => {
+    host.plans.mockResolvedValue({ success: true, data: [readingPlan] });
+    host.confirmDialog.mockResolvedValueOnce(false);
+    const tree = await renderQuota({
+      ...baseQuota,
+      plan: {
+        planType: 'Reading',
+        planName: 'Gói Đọc',
+        startAt: benefits.newLibraryStoriesPeriodStart,
+        endAt: '2026-12-15T12:00:00Z',
+      },
+      nextPlan,
+      benefits,
+      newLibraryStoriesUsed: used,
+    });
+
+    const renew = findRenewButton(tree);
+    expect(renew).toBeDefined();
+    renew?.();
+
+    expect(host.confirmDialog).toHaveBeenCalledWith(`Gia hạn Gói Đọc (100.000 đ): ${confirm}`);
+  });
+
+  it('confirms unlimited Creative renewal without the early-start message', async () => {
+    host.confirmDialog.mockResolvedValueOnce(false);
+    const endAt = '2026-12-15T12:00:00Z';
+    const tree = await renderQuota({
+      ...baseQuota,
+      plan: {
+        planType: 'Creative',
+        planName: creativePlan.name,
+        startAt: benefits.newLibraryStoriesPeriodStart,
+        endAt,
+      },
+      benefits: { ...benefits, weeklyNewLibraryStories: null },
+      newLibraryStoriesUsed: 24,
+    });
+
+    const renew = findRenewButton(tree);
+    expect(renew).toBeDefined();
+    renew?.();
+
+    const end = new Date(endAt).toLocaleDateString('vi-VN');
+    expect(host.confirmDialog).toHaveBeenCalledWith(
+      `Gia hạn Gói Sáng tạo (100.000 đ): chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.`,
+    );
   });
 
   it.each([
