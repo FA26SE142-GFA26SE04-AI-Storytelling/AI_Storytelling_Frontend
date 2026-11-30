@@ -66,6 +66,7 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   const retryKey = useRef<{ storyId: number; kind: string; key: string } | null>(null);
   const [context, setContext] = useState<B.CreatorAIStoryInputContextDto | null>(null);
   const [ageBand, setAgeBand] = useState('6-8');
+  const [age, setAge] = useState(6);
   const [readingLevel, setReadingLevel] = useState(2);
   const [topic, setTopic] = useState(seed?.topic ?? '');
   const [genre, setGenre] = useState(seed?.genre ?? '');
@@ -107,7 +108,7 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   };
   const start = () => {
     const body = {
-      ...creative(), ageBand, readingLevel, outputMode,
+      ...creative(), ageBand, age, readingLevel, outputMode,
       ...generationOptions(outputMode, generationMode, quizQuestionCount),
       existingStoryId: null, idempotencyKey: `creator-${crypto.randomUUID()}`,
       ...(eventId ? { eventId } : {}),
@@ -196,7 +197,7 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
           />
           <CreatorBrief
           values={{ topic, lesson, genre, charactersText, setting, targetLength, vocabularyLevel, outputMode, generationMode, quizQuestionCount }} context={context} contextError={contextError} busy={flow.busy}
-          ageBand={ageBand} readingLevel={readingLevel} onAudience={(a, l) => { setAgeBand(a); setReadingLevel(l); }}
+          ageBand={ageBand} age={age} onAge={(a) => { setAge(a); setAgeBand(a >= 9 ? '9-10' : '6-8'); }} readingLevel={readingLevel} onAudience={(a, l) => { setAgeBand(a); setReadingLevel(l); }}
           onChange={(v) => {
             if (v.topic !== undefined) setTopic(v.topic);
             if (v.lesson !== undefined) setLesson(v.lesson);
