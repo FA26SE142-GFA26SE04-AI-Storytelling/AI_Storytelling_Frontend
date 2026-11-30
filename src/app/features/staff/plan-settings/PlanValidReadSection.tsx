@@ -8,6 +8,7 @@ export const validReadLimitFields = [
   { key: "minimumReadSeconds", label: "Thời gian đọc tối thiểu (giây)", max: 3600, suffix: "giây" },
   { key: "validReadsPerStoryPerChildPerDay", label: "Số lượt mỗi truyện / trẻ / ngày", max: 10, suffix: "lượt" },
   { key: "validReadsPerChildPerDay", label: "Số lượt mỗi trẻ / ngày", max: 100, suffix: "lượt" },
+  { key: "validReadsPerFamilyPerMonth", label: "Số lượt mỗi gia đình / tháng", max: 3000, suffix: "lượt" },
 ] as const;
 
 export default function PlanValidReadSection({ draft, onChange }: PlanFreeSectionsProps) {

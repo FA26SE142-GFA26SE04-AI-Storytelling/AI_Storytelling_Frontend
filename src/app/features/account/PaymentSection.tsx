@@ -54,7 +54,23 @@ function action(plan: SubscriptionPlanDto, quota: MyQuotaDto | null, quotaHidden
   if (quotaHidden) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
   if (!cur) return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.` };
   const end = day(quota?.nextPlan?.endAt ?? cur.endAt);
-  if (cur.planType === plan.planType) return { label: 'Gia hạn', confirm: `Gia hạn ${plan.name} (${price}): chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.` };
+  if (cur.planType === plan.planType) {
+    const benefits = quota?.benefits;
+    const used = quota?.newLibraryStoriesUsed;
+    const limit = benefits?.weeklyNewLibraryStories;
+    const hasCycleLimit = limit != null && benefits?.newLibraryStoriesPeriod === 'Cycle';
+    const startsImmediately = !quota?.nextPlan
+      && hasCycleLimit
+      && typeof used === 'number'
+      && used >= limit;
+    const earlyStartNote = hasCycleLimit
+      ? ' Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.'
+      : '';
+    const timing = startsImmediately
+      ? 'bạn đã dùng hết lượt đọc thư viện, nên chu kỳ mới bắt đầu ngay khi thanh toán xong.'
+      : `chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.${earlyStartNote}`;
+    return { label: 'Gia hạn', confirm: `Gia hạn ${plan.name} (${price}): ${timing}` };
+  }
   if (cur.planType === 'Reading' && plan.planType === 'Creative') return { label: 'Nâng cấp', confirm: `Nâng lên ${plan.name} (${price}): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi.` };
   return { label: 'Chuyển gói', confirm: `Chuyển sang ${plan.name} (${price}): bắt đầu sau khi gói hiện tại hết hạn ngày ${end}.` };
 }

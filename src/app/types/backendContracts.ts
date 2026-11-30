@@ -3084,6 +3084,7 @@ export interface CreatorRevenueStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'creatorFundVnd': number; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
+  'validReadsPerFamilyPerMonth': number;
   'totalValidReadsAllCreators': number; 'myValidReads': number; 'estimatedEarningsVnd': number; 'stories': CreatorStoryRevenueDto[];
 }
 
