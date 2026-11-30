@@ -3,9 +3,9 @@ import { apiRequest, apiQuery } from './apiClient';
 
 /** Luồng F-20, F-21, F-22: thống kê của Content Creator (chỉ role ContentCreator). Ngày gửi dạng yyyy-MM-dd. */
 export const creatorStatisticsService = {
-  reading: (periodStart: string, periodEnd: string, signal?: AbortSignal) =>
+  reading: (periodStart: string, periodEnd: string, signal?: AbortSignal, storyId?: number) =>
     apiRequest<B.CreatorReadingStatisticsDto>(
-      `/CreatorStatistics/reading${apiQuery({ periodStart, periodEnd })}`,
+      `/CreatorStatistics/reading${apiQuery({ periodStart, periodEnd, storyId })}`,
       'Không tải được thống kê lượt đọc.',
       { signal },
     ),
