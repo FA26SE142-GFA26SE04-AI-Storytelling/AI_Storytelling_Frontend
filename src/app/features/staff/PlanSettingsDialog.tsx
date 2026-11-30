@@ -10,6 +10,7 @@ import { fmt } from "@/app/features/staff/ui";
 import PlanQuotaSections from "./plan-settings/PlanQuotaSections";
 import PlanFreeSections from "./plan-settings/PlanFreeSections";
 import PlanRegenerationSection, { MAX_REGENERATION_LIMIT } from "./plan-settings/PlanRegenerationSection";
+import PlanValidReadSection, { validReadLimitFields } from "@/app/features/staff/plan-settings/PlanValidReadSection";
 import "@/app/styles/features/staff/plan-settings/plan-dialogs.css";
 
 export interface PlanSettingsDialogProps {
@@ -34,6 +35,9 @@ export interface DraftState {
   freeReadAloudPerMonth: number | string | null;
   freeWritingAssistPerDay: number | string;
   minimumReadSeconds: number | string;
+  validReadsPerStoryPerChildPerDay: number | string;
+  validReadsPerChildPerDay: number | string;
+  validReadsPerFamilyPerMonth: number | string;
   trialAiCredits: number | string;
   outlineRegenerationLimit: number | string;
   contentRegenerationLimit: number | string;
@@ -58,6 +62,9 @@ const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "freeReadAloudPerMonth",
   "freeWritingAssistPerDay",
   "minimumReadSeconds",
+  "validReadsPerStoryPerChildPerDay",
+  "validReadsPerChildPerDay",
+  "validReadsPerFamilyPerMonth",
   "trialAiCredits",
   "outlineRegenerationLimit",
   "contentRegenerationLimit",
@@ -83,6 +90,9 @@ function toDraft(settings: PlanSettings): DraftState {
     freeReadAloudPerMonth: settings.freeReadAloudPerMonth,
     freeWritingAssistPerDay: settings.freeWritingAssistPerDay,
     minimumReadSeconds: settings.minimumReadSeconds,
+    validReadsPerStoryPerChildPerDay: settings.validReadsPerStoryPerChildPerDay,
+    validReadsPerChildPerDay: settings.validReadsPerChildPerDay,
+    validReadsPerFamilyPerMonth: settings.validReadsPerFamilyPerMonth,
     trialAiCredits: settings.trialAiCredits,
     outlineRegenerationLimit: settings.outlineRegenerationLimit,
     contentRegenerationLimit: settings.contentRegenerationLimit,
@@ -190,7 +200,9 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
       draft.freeReadAloudPerMonth === "" ||
       isValidInteger(draft.freeReadAloudPerMonth, 0);
     const isFreeWritingValid = isValidInteger(draft.freeWritingAssistPerDay, 0);
-    const isMinReadValid = isValidInteger(draft.minimumReadSeconds, 1, 3600);
+    const areValidReadFieldsValid = validReadLimitFields.every(({ key, max }) =>
+      isValidInteger(draft[key], 1, max)
+    );
     const isTrialAiValid = isValidInteger(draft.trialAiCredits, 0);
     const isRegenerationValid = ([draft.outlineRegenerationLimit, draft.contentRegenerationLimit, draft.imageRegenerationLimit, draft.audioRegenerationLimit] as const)
       .every((value) => isValidInteger(value, 0, MAX_REGENERATION_LIMIT));
@@ -211,7 +223,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
       isFreeRoadmapValid &&
       isFreeReadAloudValid &&
       isFreeWritingValid &&
-      isMinReadValid &&
+      areValidReadFieldsValid &&
       isTrialAiValid &&
       isRegenerationValid;
   }
@@ -270,6 +282,9 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
             : Math.floor(Number(draft.freeReadAloudPerMonth)),
         freeWritingAssistPerDay: Math.floor(Number(draft.freeWritingAssistPerDay)),
         minimumReadSeconds: Math.floor(Number(draft.minimumReadSeconds)),
+        validReadsPerStoryPerChildPerDay: Number(draft.validReadsPerStoryPerChildPerDay),
+        validReadsPerChildPerDay: Number(draft.validReadsPerChildPerDay),
+        validReadsPerFamilyPerMonth: Number(draft.validReadsPerFamilyPerMonth),
         trialAiCredits: Math.floor(Number(draft.trialAiCredits)),
         outlineRegenerationLimit: Math.floor(Number(draft.outlineRegenerationLimit)),
         contentRegenerationLimit: Math.floor(Number(draft.contentRegenerationLimit)),
@@ -313,6 +328,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         <form className="cp-dialog-body" onSubmit={handleSubmit}>
           <PlanQuotaSections draft={draft} onChange={updateField} />
           <PlanFreeSections draft={draft} onChange={updateField} />
+          <PlanValidReadSection draft={draft} onChange={updateField} />
           <PlanRegenerationSection draft={draft} onChange={updateField} />
 
           {/* Dòng cuối popup và nút hành động */}
