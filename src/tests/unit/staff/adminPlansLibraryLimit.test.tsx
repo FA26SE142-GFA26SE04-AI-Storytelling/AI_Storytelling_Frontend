@@ -283,7 +283,6 @@ const settings: PlanSettings = {
   minimumReadSeconds: 60,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
-  validReadsPerFamilyPerMonth: 60,
   trialAiCredits: 20,
   outlineRegenerationLimit: 3,
   contentRegenerationLimit: 2,
@@ -296,7 +295,6 @@ const validReadTitle = "Lượt đọc hợp lệ cho nhà sáng tạo";
 const minimumReadLabel = "Thời gian đọc tối thiểu (giây) * (1–3600)";
 const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
 const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";
-const perFamilyLabel = "Số lượt mỗi gia đình / tháng * (1–3000)";
 
 function renderSettings() {
   host.begin();
@@ -324,11 +322,13 @@ describe("PlanSettingsDialog valid read limits", () => {
     return renderSettings();
   }
 
-  it("hiển thị bốn ô trong mục lượt đọc hợp lệ và chuyển ô thời gian đọc khỏi mục dùng thử", async () => {
+  it("hiển thị ba ô trong mục lượt đọc hợp lệ và chuyển ô thời gian đọc khỏi mục dùng thử", async () => {
     const { sections } = await openSettings();
     const validReads = sections.find((section) => find(section, (_, props) => props.children === validReadTitle));
     expect(validReads).toBeDefined();
-    for (const [label, value] of [[minimumReadLabel, 60], [perStoryLabel, 3], [perChildLabel, 10], [perFamilyLabel, 60]]) {
+    const grid = find(validReads, (_, props) => props.className === "ps-grid");
+    expect(Children.count(grid?.children)).toBe(3);
+    for (const [label, value] of [[minimumReadLabel, 60], [perStoryLabel, 3], [perChildLabel, 10]]) {
       expect(find(validReads, (_, props) => props.label === label)?.value).toBe(value);
     }
     const trial = sections.find((section) => find(section, (_, props) => props.children === "Dùng thử"));
@@ -347,9 +347,9 @@ describe("PlanSettingsDialog valid read limits", () => {
     expect(host.updateSettings).not.toHaveBeenCalled();
   });
 
-  it("gửi ba giới hạn dưới dạng số nguyên khi lưu", async () => {
+  it("gửi hai giới hạn dưới dạng số nguyên khi lưu", async () => {
     await openSettings();
-    for (const [label, value] of [[perStoryLabel, "4"], [perChildLabel, "7"], [perFamilyLabel, "50"]]) {
+    for (const [label, value] of [[perStoryLabel, "4"], [perChildLabel, "7"]]) {
       const input = find(renderSettings().sections, (_, props) => props.label === label);
       expect(input?.onChange).toBeDefined();
       (input?.onChange as unknown as (raw: string) => void)(value);
@@ -360,7 +360,7 @@ describe("PlanSettingsDialog valid read limits", () => {
     expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
       validReadsPerStoryPerChildPerDay: 4,
       validReadsPerChildPerDay: 7,
-      validReadsPerFamilyPerMonth: 50,
     }));
+    expect(host.updateSettings.mock.calls[0]?.[0]).not.toHaveProperty("validReadsPerFamilyPerMonth");
   });
 });

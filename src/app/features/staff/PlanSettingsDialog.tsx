@@ -37,7 +37,6 @@ export interface DraftState {
   minimumReadSeconds: number | string;
   validReadsPerStoryPerChildPerDay: number | string;
   validReadsPerChildPerDay: number | string;
-  validReadsPerFamilyPerMonth: number | string;
   trialAiCredits: number | string;
   outlineRegenerationLimit: number | string;
   contentRegenerationLimit: number | string;
@@ -64,7 +63,6 @@ const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "minimumReadSeconds",
   "validReadsPerStoryPerChildPerDay",
   "validReadsPerChildPerDay",
-  "validReadsPerFamilyPerMonth",
   "trialAiCredits",
   "outlineRegenerationLimit",
   "contentRegenerationLimit",
@@ -92,7 +90,6 @@ function toDraft(settings: PlanSettings): DraftState {
     minimumReadSeconds: settings.minimumReadSeconds,
     validReadsPerStoryPerChildPerDay: settings.validReadsPerStoryPerChildPerDay,
     validReadsPerChildPerDay: settings.validReadsPerChildPerDay,
-    validReadsPerFamilyPerMonth: settings.validReadsPerFamilyPerMonth,
     trialAiCredits: settings.trialAiCredits,
     outlineRegenerationLimit: settings.outlineRegenerationLimit,
     contentRegenerationLimit: settings.contentRegenerationLimit,
@@ -284,7 +281,6 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         minimumReadSeconds: Math.floor(Number(draft.minimumReadSeconds)),
         validReadsPerStoryPerChildPerDay: Number(draft.validReadsPerStoryPerChildPerDay),
         validReadsPerChildPerDay: Number(draft.validReadsPerChildPerDay),
-        validReadsPerFamilyPerMonth: Number(draft.validReadsPerFamilyPerMonth),
         trialAiCredits: Math.floor(Number(draft.trialAiCredits)),
         outlineRegenerationLimit: Math.floor(Number(draft.outlineRegenerationLimit)),
         contentRegenerationLimit: Math.floor(Number(draft.contentRegenerationLimit)),
