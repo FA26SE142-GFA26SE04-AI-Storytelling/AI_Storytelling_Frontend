@@ -130,7 +130,7 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     const html = renderToStaticMarkup(<RemovalRecordsWorkspace />);
     expect(html).toContain('Hồ sơ gỡ truyện');
     expect(html).toContain('Yêu cầu gỡ đã chấp thuận');
-    expect(html).toContain('Vi phạm từ báo cáo');
+    expect(html).toContain('aria-label="Lọc theo nguồn hồ sơ"');
     expect(html).not.toContain('Truyện chia sẻ đã gỡ');
     expect(html).toContain('không gộp theo');
     expect(html).toContain('chưa trả về ngày ra quyết định');
@@ -415,7 +415,7 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(reviewPanelSrc).toContain("'ContentReport'");
 
     const reportsWsSrc = readFileSync(path.resolve(process.cwd(), 'app/features/staff/ContentReportsWorkspace.tsx'), 'utf8');
-    expect(reportsWsSrc).toContain("current.status === 'Claimed'");
+    expect(reportsWsSrc).toContain("item.status === 'Claimed'");
     expect(reportsWsSrc).not.toContain("'Escalated'");
 
     for (const file of [

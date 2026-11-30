@@ -66,6 +66,12 @@ function RemovalRecordSourceView({
 
   const filters = (
     <div className="mod-filter-row">
+      <Select<RemovalRecordSourceDef['id']>
+        ariaLabel="Lọc theo nguồn hồ sơ"
+        value={source.id}
+        options={REMOVAL_RECORD_SOURCES.map(entry => ({ value: entry.id, label: entry.label }))}
+        onChange={onSelectSource}
+      />
       <Select<QueuePriorityFilter>
         ariaLabel="Lọc theo mức ưu tiên"
         value={q.priority}
@@ -94,6 +100,9 @@ function RemovalRecordSourceView({
       summaryNotice={source.summaryNotice}
     />
   ) : null;
+  const renderCard = (item: (typeof q.items)[number]) => (
+    <QueueSummaryCard item={item} me={q.user?.id} myName={q.user?.fullName || q.user?.username} busy={false} summaryNotice={source.summaryNotice} />
+  );
 
   return (
     <ModerationQueueFrame
@@ -118,6 +127,7 @@ function RemovalRecordSourceView({
       onReload={q.reload}
       banner={banner}
       detail={detail}
+      renderCard={renderCard}
     />
   );
 }

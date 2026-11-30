@@ -345,7 +345,7 @@ describe('EditorialReviewSplit rail mode', () => {
     expect(html).not.toContain('mod-peek-badge');
   });
 
-  it('renders event submission filter chip in ModerationWorkspaceShell and access-revoked message in PublicStoryReviewPanel', () => {
+  it('renders event submission filter dropdown in ModerationWorkspaceShell and access-revoked message in PublicStoryReviewPanel', () => {
     const shellHtml = renderToStaticMarkup(
       <ModerationWorkspaceShell
         title="Duyệt truyện Creator"
@@ -377,7 +377,7 @@ describe('EditorialReviewSplit rail mode', () => {
       />,
     );
     expect(shellHtml).toContain('Bài dự thi của sự kiện tôi phụ trách');
-    expect(shellHtml).toContain('aria-pressed="true"');
+    expect(shellHtml).toContain('aria-label="Lọc bài dự thi sự kiện"');
 
     mockReviewItem.claimBlocked = true;
     mockReviewItem.message = 'Bạn chưa được phân công phụ trách sự kiện "Lễ hội Truyện".';

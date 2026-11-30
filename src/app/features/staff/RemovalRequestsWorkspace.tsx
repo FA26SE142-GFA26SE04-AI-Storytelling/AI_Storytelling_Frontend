@@ -13,20 +13,17 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
   const q = useModerationSectionQueue({ itemType: 'PublicStoryRemoval', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'Rejected' | null>(null);
   const current = q.selectedItem;
-  const mine = !!current && current.status === 'Claimed' && q.user?.id != null && current.claimedByUserId === q.user.id;
-
-  const summaryNotice = current?.status === 'Approved'
+  const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Approved'
     ? 'Yêu cầu gỡ truyện đã được chấp thuận (không phải quyết định duyệt đăng). Kết quả này không khẳng định toàn bộ trạng thái công khai hiện tại của truyện.'
-    : current?.status === 'Rejected'
+    : item.status === 'Rejected'
       ? 'Yêu cầu gỡ đã bị từ chối (không phải từ chối xuất bản và không khẳng định truyện vẫn công khai nếu đã bị gỡ qua báo cáo khác).'
       : undefined;
 
-  const detail = !current ? null : mine ? (
+  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <PublicStoryRemovalPanel
-      key={`${q.user?.id ?? 'anon'}:${current.id}`}
-      id={current.id}
-      queueItem={current}
-      onBack={() => q.setSelectedId(null)}
+      key={`${q.user?.id ?? 'anon'}:${item.id}`}
+      id={item.id}
+      queueItem={item}
       onDecision={outcome => {
         setOutcomeBanner(outcome ?? null);
         q.reload();
@@ -35,22 +32,23 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
   ) : (
     <>
       <QueueSummaryCard
-        item={current}
+        item={item}
         me={q.user?.id}
         myName={q.user?.fullName || q.user?.username}
         busy={q.claiming}
         claimLabel="Nhận và xử lý"
-        summaryNotice={summaryNotice}
-        onClaim={current.status === 'Pending' ? () => {
+        summaryNotice={summaryNotice(item)}
+        onClaim={item.status === 'Pending' ? () => {
           setOutcomeBanner(null);
-          void q.claimItem(current.id);
+          void q.claimItem(item.id);
         } : undefined}
       />
       <div className="st-card">
-        <RemovalStoryPreview storyId={current.storyId} />
+        <RemovalStoryPreview storyId={item.storyId} />
       </div>
     </>
   );
+  const detail = current ? renderCard(current) : null;
 
   const banner = outcomeBanner === 'Approved' ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
@@ -99,6 +97,7 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
       onReload={q.reload}
       banner={banner}
       detail={detail}
+      renderCard={renderCard}
       claimFocusKey={q.claimFocusKey}
     />
   );

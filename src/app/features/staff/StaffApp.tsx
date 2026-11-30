@@ -48,6 +48,7 @@ import EventsWorkspace from "@/app/features/events/EventsWorkspace";
 import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import type { EventResultDestination } from "@/app/features/events/eventNavigation";
 import AdminOverview from "./AdminOverview";
+import ModeratorOverview from "./ModeratorOverview";
 import AdminSidebar, { type SideGroup } from "./AdminSidebar";
 import { adminNavBadges, useAdminTodo } from "./adminTodo";
 import { canOpenPage, visibleNav } from "./staffPageAccess";
@@ -101,6 +102,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     ...ACCOUNT_PAGES,
   ],
   Moderator: [
+    { id: "overview", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, view: ModeratorOverview, hint: "Toàn cảnh hàng đợi kiểm duyệt và hiệu suất xử lý" },
     { id: "queue", label: "Duyệt truyện", menuLabel: "Duyệt truyện", short: "Duyệt truyện", icon: Inbox, view: CreatorStoryReviewWorkspace, hint: "Tiếp nhận và duyệt truyện nhà sáng tạo nộp công khai" },
     { id: "published", label: "Rà soát thư viện", short: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace, hint: "Truyện nhà sáng tạo đang công khai" },
     { id: "removal-records", label: "Hồ sơ gỡ truyện", short: "Hồ sơ gỡ", icon: Archive, view: RemovalRecordsWorkspace, hint: "Theo dõi các hồ sơ gỡ truyện và vi phạm theo 2 nguồn độc lập" },
@@ -141,13 +143,11 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
   ],
   Moderator: [
-    "queue",
+    "overview",
+    { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
-    { label: "Xử lý an toàn", icon: ShieldAlert, items: ["gray-zone", "content-reports", "story-ratings", "removal-requests"] },
     { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "wish-cards", "catalog"] },
-    "templates",
-    "events",
-    "stats",
+    { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "events", "stats"],
 };
@@ -310,6 +310,7 @@ function StaffAppInner({
   }, [role, userId, pageId, canCount]);
 
   const isAdmin = role === "Administrator";
+  const hasSidebar = role === "Administrator" || role === "Moderator";
   const adminTodo = useAdminTodo(isAdmin && userId !== null && accessReady, pageId, (code) => accessOf(granted, code).state !== "Hidden");
   const badges = isAdmin ? adminNavBadges(adminTodo) : navBadges;
 
@@ -341,9 +342,9 @@ function StaffAppInner({
   const allowed = canOpenPage(role, page.id, granted);
 
   return (
-    <div className={`shell no-status top-nav${isAdmin ? " adm-shell" : ""}${isAdmin && sidebarCollapsed ? " adm-shell-collapsed" : ""}`}>
+    <div className={`shell no-status top-nav${hasSidebar ? " adm-shell" : ""}${hasSidebar && sidebarCollapsed ? " adm-shell-collapsed" : ""}`}>
       <PondBackdrop rich />
-      {isAdmin && (
+      {hasSidebar && (
         <AdminSidebar
           groups={groups}
           pageId={pageId}
@@ -359,7 +360,7 @@ function StaffAppInner({
         <b className="display" style={{ fontSize: "var(--fs-lg)", fontWeight: 800 }}>Taletale</b>
         <span className="top-role">{ROLE_LABEL[role]}</span>
 
-        {isAdmin ? (
+        {hasSidebar ? (
           <div className="adm-top-title"><b>{page.label}</b>{page.hint && <small>{page.hint}</small>}</div>
         ) : (
           <nav ref={navRef} className="topnav" aria-label={ROLE_LABEL[role]}>

@@ -166,6 +166,42 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
     expect(resolvePostClaimSelection([{ id: 102 }], null)).toBeNull();
   });
 
+  it('shows compact queue cards and defers detail content until opened', () => {
+    const renderCard = vi.fn(() => <p>Chi tiết hồ sơ</p>);
+    const html = renderToStaticMarkup(
+      <ModerationWorkspaceShell
+        title="Duyệt truyện"
+        description="Hồ sơ cần xử lý"
+        sections={PUBLIC_STORY_SECTIONS}
+        status="Open"
+        onStatusChange={() => {}}
+        priority=""
+        onPriorityChange={() => {}}
+        onlyOverdue={false}
+        onOnlyOverdueChange={() => {}}
+        items={[creatorClaimedMine]}
+        selectedId={null}
+        onSelect={() => {}}
+        currentUserId={5}
+        loading={false}
+        error=""
+        actionNote={null}
+        totalCount={1}
+        pageIndex={1}
+        totalPages={1}
+        hasNextPage={false}
+        onPageChange={() => {}}
+        onReload={() => {}}
+        detail={null}
+        renderCard={renderCard}
+      />,
+    );
+    expect(html).toContain('mod-compact-card');
+    expect(html).toContain('Xem chi tiết');
+    expect(html).not.toContain('Chi tiết hồ sơ');
+    expect(renderCard).not.toHaveBeenCalled();
+  });
+
   it('renders CommunitySubmission rows and summaries anonymously as Gia đình chia sẻ without leaking identity or faking versionNo', () => {
     expect(queueSourceLabel(communityClaimedOther)).toBe('Gia đình chia sẻ');
     const rowHtml = renderToStaticMarkup(

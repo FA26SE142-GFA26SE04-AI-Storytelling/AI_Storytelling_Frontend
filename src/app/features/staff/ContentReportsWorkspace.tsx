@@ -11,22 +11,17 @@ export default function ContentReportsWorkspace() {
   const q = useModerationSectionQueue({ itemType: 'ContentReport', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Dismissed' | 'Archived' | null>(null);
   const current = q.selectedItem;
-  const canOpenPackage = !!current
-    && current.status === 'Claimed'
-    && q.user?.id != null
-    && current.claimedByUserId === q.user.id;
-
-  const summaryNotice = current?.status === 'Archived'
+  const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Archived'
     ? 'Hồ sơ báo cáo đã xử lý gỡ vi phạm. Truyện đã được ngừng hiển thị và các hồ sơ liên quan đã được đóng.'
-    : current?.status === 'Dismissed'
+    : item.status === 'Dismissed'
       ? 'Báo cáo đã được bác; nội dung giữ nguyên trạng thái.'
       : undefined;
 
-  const detail = !current ? null : canOpenPackage ? (
+  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <ContentReportReviewPanel
-      key={`${q.user?.id ?? 'anon'}:${current.id}`}
-      id={current.id}
-      queueItem={current}
+      key={`${q.user?.id ?? 'anon'}:${item.id}`}
+      id={item.id}
+      queueItem={item}
       onDecision={outcome => {
         setOutcomeBanner(outcome ?? null);
         q.reload();
@@ -34,18 +29,19 @@ export default function ContentReportsWorkspace() {
     />
   ) : (
     <QueueSummaryCard
-      item={current}
+      item={item}
       me={q.user?.id}
       myName={q.user?.fullName || q.user?.username}
       busy={q.claiming}
       claimLabel="Nhận và xử lý"
-      summaryNotice={summaryNotice}
-      onClaim={current.status === 'Pending' ? () => {
+      summaryNotice={summaryNotice(item)}
+      onClaim={item.status === 'Pending' ? () => {
         setOutcomeBanner(null);
-        void q.claimItem(current.id);
+        void q.claimItem(item.id);
       } : undefined}
     />
   );
+  const detail = current ? renderCard(current) : null;
 
   const banner = outcomeBanner ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
@@ -86,6 +82,7 @@ export default function ContentReportsWorkspace() {
       onReload={q.reload}
       banner={banner}
       detail={detail}
+      renderCard={renderCard}
       claimFocusKey={q.claimFocusKey}
     />
   );

@@ -11,19 +11,17 @@ export default function GrayZoneReviewWorkspace() {
   const q = useModerationSectionQueue({ itemType: 'GrayZoneStory', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Cleared' | 'Blocked' | null>(null);
   const current = q.selectedItem;
-  const mine = !!current && current.status === 'Claimed' && q.user?.id != null && current.claimedByUserId === q.user.id;
-
-  const summaryNotice = current?.status === 'Cleared'
+  const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Cleared'
     ? 'Hồ sơ vùng xám đã được cho phép tiếp tục. Quyết định này KHÔNG xuất bản truyện ra thư viện công khai.'
-    : current?.status === 'Blocked'
+    : item.status === 'Blocked'
       ? 'Hồ sơ vùng xám đã bị chặn theo quyết định kiểm duyệt.'
       : undefined;
 
-  const detail = !current ? null : mine ? (
+  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <GrayZoneReviewPanel
-      key={`${q.user?.id ?? 'anon'}:${current.id}`}
-      id={current.id}
-      queueItem={current}
+      key={`${q.user?.id ?? 'anon'}:${item.id}`}
+      id={item.id}
+      queueItem={item}
       onDecision={outcome => {
         setOutcomeBanner(outcome ?? null);
         q.reload();
@@ -31,18 +29,19 @@ export default function GrayZoneReviewWorkspace() {
     />
   ) : (
     <QueueSummaryCard
-      item={current}
+      item={item}
       me={q.user?.id}
       myName={q.user?.fullName || q.user?.username}
       busy={q.claiming}
       claimLabel="Nhận và xử lý"
-      summaryNotice={summaryNotice}
-      onClaim={current.status === 'Pending' ? () => {
+      summaryNotice={summaryNotice(item)}
+      onClaim={item.status === 'Pending' ? () => {
         setOutcomeBanner(null);
-        void q.claimItem(current.id);
+        void q.claimItem(item.id);
       } : undefined}
     />
   );
+  const detail = current ? renderCard(current) : null;
 
   const banner = outcomeBanner ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
@@ -83,6 +82,7 @@ export default function GrayZoneReviewWorkspace() {
       onReload={q.reload}
       banner={banner}
       detail={detail}
+      renderCard={renderCard}
       claimFocusKey={q.claimFocusKey}
     />
   );

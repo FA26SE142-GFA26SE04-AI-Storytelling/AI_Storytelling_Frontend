@@ -15,6 +15,11 @@
   width: auto;
 }
 
+.period-picker .sel {
+  flex: none;
+  min-width: 150px;
+}
+
 .period-picker .notice.warn {
   width: 100%;
 }

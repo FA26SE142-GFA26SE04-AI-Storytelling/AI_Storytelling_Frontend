@@ -70,6 +70,56 @@
   gap: 14px;
 }
 
+.mod-shell-cards { overflow: hidden; }
+.mod-cards-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mod-cards-tools > div:first-child { display: flex; align-items: baseline; gap: 10px; }
+.mod-cards-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 2px 4px 16px; }
+.mod-compact-card { width: 100%; flex: none; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.mod-compact-card-main { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
+.mod-compact-card-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; }
+.mod-compact-card-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mod-compact-card-copy > b { color: var(--text); font-size: var(--fs-lg); line-height: 1.2; }
+.mod-compact-card-copy > .sub { overflow-wrap: anywhere; }
+.mod-compact-card-toggle { flex: none; }
+.mod-compact-card-toggle .ic { width: 16px; height: 16px; transition: transform .2s ease; }
+.mod-compact-card.expanded .mod-compact-card-toggle .ic { transform: rotate(180deg); }
+.mod-compact-card-detail {
+  padding: 0 20px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mod-compact-card-detail > .st-card,
+.mod-compact-card-detail > .st-detail {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 14px 0 0;
+  margin: 0;
+}
+.mod-compact-card-detail > .st-card + .st-card,
+.mod-compact-card-detail > .st-detail + .st-card {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+/* Tiêu đề thẻ ngoài (.mod-compact-card-main) đã hiển thị tên, tác giả và trạng thái; ẩn phần đầu lặp lại bên trong. */
+.mod-compact-card-detail .st-detail-head { display: none; }
+.mod-shell-cards .mod-filter-row { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .mod-shell-cards { overflow-y: hidden; }
+  .mod-cards-tools { align-items: stretch; }
+  .mod-cards-tools > div:first-child { width: 100%; }
+  .mod-cards-scroll { overflow: auto; }
+}
+@media (max-width: 600px) {
+  .mod-compact-card-main { gap: 10px; padding: 12px; flex-wrap: wrap; }
+  .mod-compact-card-icon { width: 40px; height: 40px; }
+  .mod-compact-card-toggle { margin-left: 50px; }
+  .mod-compact-card-detail { padding: 0 10px 10px; }
+}
+
 .mod-shell.has-detail.list-collapsed .mod-grid {
   grid-template-columns: 48px minmax(0, 1fr);
 }
