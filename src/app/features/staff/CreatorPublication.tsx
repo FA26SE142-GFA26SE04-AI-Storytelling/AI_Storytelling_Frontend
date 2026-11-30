@@ -5,6 +5,7 @@ import { usePop } from '@/app/lib/motion';
 import { creatorPublicationService as service } from '@/app/services/creatorPublicationService';
 import type * as B from '@/app/types/backendContracts';
 import { useAuth } from '@/app/context/AuthContext';
+import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import type { ApiResponse } from '@/app/types/auth';
 import { confirmDialog } from "@/app/lib/confirm";
 import { Check, FilePen, ImagePlus, RefreshCw, Send, Trash2 } from 'lucide-react';
@@ -65,12 +66,24 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, on
   const coverRef = usePop<HTMLDivElement>(expandCover, 0.96);
   const scope = useRef(Symbol());
   const knownSubmitted = useRef<number | null>(null);
+  const silentRefreshRef = useRef(false);
   const [submittedVersion,setSubmittedVersion] = useState<number | null>(null);
+
+  useRealtimeActivity(['creator_stories', 'community_library'], event => {
+    if (event?.storyId != null && event.storyId !== storyId) return;
+    silentRefreshRef.current = true;
+    setRefresh(n => n + 1);
+  });
+
   // Ignore publication/check results from earlier stories, versions or accounts.
   useEffect(() => {
     const controller = new AbortController(); const run = Symbol(); scope.current = run;
-    setStatus(null); onPublicationChange?.(null); setBusy(false); checkRequest.current = null; onLockChange?.(true);
-    if (!versionId) { onLockChange?.(false); return; }
+    const isSilent = silentRefreshRef.current;
+    silentRefreshRef.current = false;
+    if (!isSilent) {
+      setStatus(null); onPublicationChange?.(null); setBusy(false); checkRequest.current = null; onLockChange?.(true);
+    }
+    if (!versionId) { if (!isSilent) onLockChange?.(false); return; }
     void service.status(storyId, controller.signal).then(r => {
       if (scope.current !== run) return;
       if (!r.success || !r.data) { setNote(r.message); return; }

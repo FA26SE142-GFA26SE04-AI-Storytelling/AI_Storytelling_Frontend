@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { toCard, type StoryCard } from "@/app/lib/storyView";
 import { storyService } from "@/app/services/storyService";
 import type { StoryDto } from "@/app/types/story";
@@ -105,6 +106,15 @@ export function useLibraryCatalog(userId: number | undefined, { communityOnly = 
     setStoriesLoading(true);
     void loadPublic();
   }, [loadPublic]);
+
+  useRealtimeActivity(
+    ["community_library"],
+    () => {
+      clearLibraryCatalogCache();
+      void loadPublic();
+    },
+    { enabled: withCommunity },
+  );
 
   const stories = useMemo(
     () => pub.filter((s) => s.raw.isPublished && (SHOWN_GROUPS as readonly string[]).includes(statusOf(s))),

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import Select from '@/app/components/Select';
 import { useAuth } from '@/app/context/AuthContext';
+import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import { useRiseIn } from '@/app/lib/motion';
 import { staffService } from '@/app/services/staffService';
 import type { ReviewKind } from '@/app/services/moderationService';
@@ -113,8 +114,15 @@ export default function ConnectedModerationQueue({
     setSelected(null);
     setRevision(n => n + 1);
   }, [setSelected]);
+  const silentRefreshRef = useRef(false);
+  const silentReload = useCallback(() => {
+    silentRefreshRef.current = true;
+    setRevision(n => n + 1);
+  }, []);
   const { note, busy, run } = useAction(reload);
   const keepAccessNoticeRef = useRef(false);
+
+  useRealtimeActivity(['moderation_queue'], silentReload);
 
   useEffect(() => {
     if (keepAccessNoticeRef.current) {
@@ -127,13 +135,17 @@ export default function ConnectedModerationQueue({
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
-    setItems([]);
-    setSelected(null);
-    setError('');
-    setLoading(true);
-    setHasNext(false);
-    setTotalCount(0);
-    setTotalPages(0);
+    const isSilent = silentRefreshRef.current;
+    silentRefreshRef.current = false;
+    if (!isSilent) {
+      setItems([]);
+      setSelected(null);
+      setError('');
+      setLoading(true);
+      setHasNext(false);
+      setTotalCount(0);
+      setTotalPages(0);
+    }
     const effectiveType = kind || (allowedTypes?.length === 1 ? allowedTypes[0] : undefined);
     const applyEventFilter = onlyMyEventSubmissions && (!effectiveType || effectiveType === 'PublicStoryReview');
     void staffService.queue(

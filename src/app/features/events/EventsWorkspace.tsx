@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Trophy } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import Select from "@/app/components/Select";
 import { useAuth } from "@/app/context/AuthContext";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { HandoverDialog } from "@/app/features/kid/StoryHandoverButton";
 import { eventService } from "@/app/services/eventService";
@@ -96,8 +97,8 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
     selectEvent(id);
   };
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
+  const loadList = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const res = await eventService.list(isStaff);
     if (res.success) {
       const list = res.data ?? [];
@@ -214,6 +215,11 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
   useEffect(() => {
     void loadSelected();
   }, [loadSelected]);
+
+  useRealtimeActivity(["events"], () => {
+    void loadList(true);
+    void loadSelected();
+  });
 
   return (
     <section className={`ws dock ev-ws${isStaff ? " ev-management" : " ev-detail-view"}`}>

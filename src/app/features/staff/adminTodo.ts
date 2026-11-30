@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { subscribeActivity } from "@/app/services/notificationRealtime";
 import { adminCreatorService } from "@/app/services/adminCreatorService";
 import { adminPaymentService } from "@/app/services/paymentService";
 import { creatorAdminService } from "@/app/services/creatorAdminService";
@@ -82,10 +83,16 @@ export function useAdminTodo(enabled: boolean, refreshKey: unknown, can: Can = A
     let alive = true;
     const allowed = new Set(Object.values(TODO_PERMISSION).filter((_, i) => key[i] === "1"));
     const load = () => { void loadAdminTodo(Date.now(), (code) => allowed.has(code)).then((t) => { if (alive) setTodo(t); }); };
+    const refreshFromRealtime = () => {
+      resetAdminTodoCache();
+      load();
+    };
     load();
     window.addEventListener("focus", load);
+    const unsubRealtime = subscribeActivity(["admin_todo", "moderation_queue", "events"], refreshFromRealtime);
     return () => {
       alive = false;
+      unsubRealtime();
       window.removeEventListener("focus", load);
     };
   }, [enabled, refreshKey, key]);
