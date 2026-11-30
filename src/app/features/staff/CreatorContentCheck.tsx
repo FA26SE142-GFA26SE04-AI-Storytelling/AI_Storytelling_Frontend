@@ -22,6 +22,8 @@ const ERROR: Record<string, string> = {
   CONTENT_MODERATION_CHECK_REQUIRED: 'Kết quả kiểm tra đã cũ. Hãy bấm Kiểm tra lại rồi chốt.',
   MANUAL_CONTENT_INCOMPLETE: 'Còn thiếu tên, nội dung, nguồn nội dung hoặc cam kết bản quyền ở bản đã lưu.',
   MANUAL_CONTENT_INVALID: 'Nội dung không hợp lệ (quá dài hoặc ngôn ngữ, nhóm tuổi không hỗ trợ).',
+  MANUAL_LISTENING_REQUIRED: 'Cần sinh đủ bộ tương tác lúc nghe cho phiên bản hiện tại trước khi chốt.',
+  LISTENING_PLAN_INFEASIBLE: 'Truyện chưa đủ đoạn hoặc nhân vật để tạo 5 tương tác lúc nghe.',
   INVALID_STORY_STATUS: 'Truyện không còn ở trạng thái bản nháp nên không chốt được.',
   MEDIA_JOB_ACTIVE: 'Đang có lượt tạo media chạy cho truyện này. Hãy chờ xong.',
   MEDIA_MODE_INVALID: 'Cách tạo media không hợp lệ. Tải lại trang rồi thử lại.',
@@ -33,11 +35,12 @@ const errorText = (message: string | undefined, fallback: string) => (message &&
  * Bước 2 của truyện thủ công (Luồng 3, mục 3d): Creator tự kiểm tra nội dung (`content/check`)
  * rồi chốt nội dung (`manual/confirm-content`). Chốt xong backend xếp hàng tạo tranh và giọng đọc.
  */
-export default function CreatorContentCheck({ draft, disabled, missing, onWorkingChange, onConfirmed }: {
+export default function CreatorContentCheck({ draft, disabled, missing, listeningReady = true, onWorkingChange, onConfirmed }: {
   draft: CreatorDraft;
   disabled: boolean;
   /** Ô bắt buộc của bản đã lưu còn trống; backend từ chối chốt khi thiếu. */
   missing: string[];
+  listeningReady?: boolean;
   onWorkingChange: (value: boolean) => void;
   onConfirmed: (status: string) => void;
 }) {
@@ -56,7 +59,7 @@ export default function CreatorContentCheck({ draft, disabled, missing, onWorkin
   const confirmed = draft.status !== 'Draft';
   const result = zone && zone.storyVersionId === versionId ? zone : null;
   const meta = result ? ZONE[result.status] : null;
-  const canConfirm = !confirmed && !!versionId && missing.length === 0 && result?.status === 'Safe';
+  const canConfirm = !confirmed && !!versionId && missing.length === 0 && listeningReady && result?.status === 'Safe';
 
   const check = async () => {
     if (busy || !versionId) return;
@@ -96,6 +99,7 @@ export default function CreatorContentCheck({ draft, disabled, missing, onWorkin
         ? <StepDone />
         : <>
           {missing.length > 0 && <p className="notice warn" role="status" data-inline-notice>Còn thiếu: {missing.join(', ')}. Quay lại bước 1 điền đủ rồi lưu.</p>}
+          {!listeningReady && <p className="notice warn" role="status">Cần sinh đủ bộ tương tác lúc nghe trước khi chốt nội dung.</p>}
 
           <div className="pa-step">
             <h4><span className="pa-num">1</span>Tự kiểm tra nội dung</h4>

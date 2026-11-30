@@ -617,8 +617,23 @@ export interface CreateCreatorDraftRequest {
   'description': string;
   'language': string;
   'ageBand': string;
+  'age'?: number | null;
   'genre': string;
   'experienceMode': string;
+}
+
+export interface ManualListeningTypeDto {
+  'type': string;
+  'done': boolean;
+}
+
+export interface ManualListeningStatusDto {
+  'storyId': number;
+  'versionId': number;
+  'age': number;
+  'types': ManualListeningTypeDto[];
+  'complete': boolean;
+  'shortfallReason'?: string | null;
 }
 
 export interface CreateDataRequestDto {
@@ -691,6 +706,7 @@ export interface CreatorContentSavedDto {
 }
 
 export interface CreatorDraftDto {
+  'age'?: number | null;
   'openItemId'?: number | null;
   'openItemType'?: string | null;
   'openItemStatus'?: string | null;
@@ -2092,10 +2108,10 @@ export interface SubmitAIStoryInputRequestDto {
 
 export interface SubmitCreatorAIStoryInputRequestDto {
   'eventId'?: number | null;
-  'generationMode'?: string;
-  'quizQuestionCount'?: number | null;
   /** Tuổi cụ thể 6–10 nằm trong ageBand; quyết định bộ tương tác của truyện học tập. */
   'age'?: number | null;
+  'generationMode'?: string;
+  'quizQuestionCount'?: number | null;
   'topic': string;
   'genre': string | null;
   'characterMode': string;

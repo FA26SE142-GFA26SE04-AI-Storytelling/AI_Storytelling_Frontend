@@ -18,6 +18,8 @@ import type { AssistanceReference } from "@/app/types/backendContracts";
 import CreatorPublication from "./CreatorPublication";
 import CreatorManualMedia from "./CreatorManualMedia";
 import CreatorContentCheck from "./CreatorContentCheck";
+import CreatorListeningPanel from "./CreatorListeningPanel";
+import type { ManualListeningStatus } from '@/app/types/creator';
 import { useRiseIn } from "@/app/lib/motion";
 import type {AssistanceSelection} from '@/app/features/story-workflow/assistanceSelection';
 
@@ -58,6 +60,8 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
   const [checkLocked, setCheckLocked] = useState(false);
   const editorLocked = publicationLocked || mediaLocked || checkLocked;
   const [draft, setDraft] = useState<CreatorDraft | null>(null);
+  const [listeningStatus, setListeningStatus] = useState<ManualListeningStatus | null>(null);
+  const updateListeningStatus = useCallback((value: ManualListeningStatus | null) => setListeningStatus(value), []);
   const mediaState = useCallback((status: string) => setDraft(d => d && d.status !== status ? { ...d, status } : d), []);
   const [form, setForm] = useState<SaveVersionInput>(EMPTY);
   const [saved, setSaved] = useState<SaveVersionInput>(EMPTY);
@@ -99,6 +103,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
 
   const apply = (r: ContentSaved, snapshot: SaveVersionInput) => {
     setDraft(r.story);
+    setListeningStatus(null);
     setReferences([]);
     setSaved(snapshot);
     setConflict(false);
@@ -160,6 +165,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
     : mediaLocked ? 'AI đang tạo tranh và giọng đọc cho bản đã chốt nên tạm khoá sửa nội dung.'
     : 'Bản này đã chốt hoặc đã gửi duyệt nên chỉ xem được. Muốn sửa, hãy tạo bản chỉnh sửa ở bước Phát hành.';
   const confirmed = draft.status !== 'Draft';
+  const needsListening = draft.experienceMode !== 'reading' && draft.age != null;
   const missing = [...(saved.sourceDeclaration.trim() ? [] : ['Nguồn nội dung']), ...(saved.rightsDeclaration.trim() ? [] : ['Cam kết bản quyền'])];
   // Các bước theo Luồng 3 (3d): soạn → tự kiểm tra và chốt nội dung → tranh, giọng đọc → gửi Moderator duyệt.
   const steps: { id: StepId; label: string; note: string; done: boolean; locked: boolean }[] = [
@@ -182,7 +188,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
           {dirty && <span className="pill wait">Chưa lưu</span>}
           {editorLocked && <span className="pill draft" title={lockReason}><Lock className="ic" aria-hidden />Chỉ xem</span>}
         </div>
-        <small className="sub ce-meta">{draft.ageBand} tuổi · {draft.genre || "chưa có thể loại"} · cập nhật {fmt(draft.updatedAt ?? draft.createdAt)}</small>
+        <small className="sub ce-meta">{draft.age != null ? `${draft.age} tuổi` : `${draft.ageBand} tuổi`} · {draft.genre || "chưa có thể loại"} · cập nhật {fmt(draft.updatedAt ?? draft.createdAt)}</small>
         {editorLocked && <p className="notice warn" role="status" data-inline-notice>{lockReason}</p>}
       </div>
 
@@ -250,7 +256,12 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
           </div>
 
           <div className="pa-stage" hidden={active.id !== 'check'}>
-            <CreatorContentCheck key={`check:${storyId}:${draft.selectedVersionId}`} draft={draft} disabled={busy || dirty || conflict || hasPending || publicationLocked} missing={missing} onWorkingChange={setCheckLocked} onConfirmed={(status) => { mediaState(status); setStepId('media'); }} />
+            {needsListening && draft.selectedVersionId && <CreatorListeningPanel key={`listening:${storyId}:${draft.selectedVersionId}`}
+              storyId={storyId} versionId={draft.selectedVersionId} disabled={busy || dirty || conflict || hasPending || publicationLocked || confirmed}
+              onStatus={updateListeningStatus} />}
+            <CreatorContentCheck key={`check:${storyId}:${draft.selectedVersionId}`} draft={draft} disabled={busy || dirty || conflict || hasPending || publicationLocked} missing={missing}
+              listeningReady={!needsListening || listeningStatus?.versionId === draft.selectedVersionId && listeningStatus.complete}
+              onWorkingChange={setCheckLocked} onConfirmed={(status) => { mediaState(status); setStepId('media'); }} />
             <EditorNavigation prev={'write'} next={'media'} nextOk={confirmed} onNavigate={setStepId}/>
           </div>
 

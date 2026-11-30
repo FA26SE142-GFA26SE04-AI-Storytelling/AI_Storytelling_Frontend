@@ -2,7 +2,7 @@ import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryFilterRequest } from '@/app/types/story';
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
 import type {
-  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, SaveVersionInput,
+  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, SaveVersionInput, ManualListeningStatus,
 } from '@/app/types/creator';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
@@ -39,7 +39,13 @@ export const creatorService = {
   get: (storyId: number): Promise<CreatorResult<CreatorDraft>> => send(base(storyId), 'Không mở được truyện.'),
 
   create: (operationId: string, input: CreateDraftInput): Promise<CreatorResult<CreatorDraft>> =>
-    send('/creator/stories/manual', 'Không tạo được truyện.', { method: 'POST', body: { operationId, language: 'vi', ...input } }),
+    send('/creator/stories/manual', 'Không tạo được truyện.', { method: 'POST', body: { operationId, language: 'vi', ...input, age: input.experienceMode === 'reading' ? null : input.age } }),
+
+  listeningStatus: (storyId: number): Promise<CreatorResult<ManualListeningStatus>> =>
+    send(`${base(storyId)}/manual/listening`, 'Không tải được trạng thái tương tác.'),
+
+  generateListening: (storyId: number, type: string): Promise<CreatorResult<ManualListeningStatus>> =>
+    send(`${base(storyId)}/manual/listening/${encodeURIComponent(type)}`, 'Không sinh được tương tác.', { method: 'POST' }),
 
   /** Lưu một phiên bản mới (V+1). Không trim nội dung để giữ nguyên xuống dòng. */
   save: (storyId: number, operationId: string, revisionToken: string, baseVersionId: number | null, input: SaveVersionInput): Promise<CreatorResult<ContentSaved>> =>

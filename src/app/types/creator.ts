@@ -11,6 +11,7 @@ export interface CreatorDraft {
   description: string;
   language: string;
   ageBand: CreatorAgeBand | string;
+  age?: number | null;
   genre: string;
   experienceMode: ExperienceMode | string;
   audienceRevision: number;
@@ -81,7 +82,16 @@ export interface ImportPreview {
   expiresAt: string;
 }
 
-export interface CreateDraftInput { title: string; description: string; ageBand: CreatorAgeBand; genre: string; experienceMode: ExperienceMode; language?: 'vi' | 'en' }
+export interface CreateDraftInput { title: string; description: string; ageBand: CreatorAgeBand; age?: number; genre: string; experienceMode: ExperienceMode; language?: 'vi' | 'en' }
+
+export interface ManualListeningStatus {
+  storyId: number;
+  versionId: number;
+  age: number;
+  types: { type: string; done: boolean }[];
+  complete: boolean;
+  shortfallReason?: string | null;
+}
 
 export interface SaveVersionInput { assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[]; title: string; content: string; sourceDeclaration: string; rightsDeclaration: string }
 
