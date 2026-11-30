@@ -6,6 +6,7 @@ import type {
 } from '@/app/types/creator';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 import { authService } from './authService';
 
 /**
@@ -23,7 +24,7 @@ async function send<T>(path: string, fallback: string, init: { method?: string; 
     let parsed: { success?: boolean; message?: string; data?: T; errors?: string[] | null } | null = null;
     try { parsed = text.trim() ? JSON.parse(text) : null; } catch { parsed = null; }
     const ok = res.ok && parsed?.success !== false;
-    const message = parsed?.errors?.length ? `${parsed.message ?? fallback} ${parsed.errors.join(' ')}`.trim() : parsed?.message || (ok ? '' : fallback);
+    const message = parsed?.errors?.length ? `${viBackendMessage(parsed.message) ?? fallback} ${parsed.errors.join(' ')}`.trim() : viBackendMessage(parsed?.message) || (ok ? '' : fallback);
     return { ok, status: res.status, message: res.status === 413 ? 'Tệp hoặc nội dung quá lớn.' : message, data: (parsed?.data ?? null) as T | null };
   } catch {
     return { ok: false, status: 0, message: 'Không kết nối được máy chủ. Nội dung đang sửa vẫn còn; bấm thử lại.', data: null };

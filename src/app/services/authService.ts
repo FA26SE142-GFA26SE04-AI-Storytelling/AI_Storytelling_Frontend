@@ -1,5 +1,6 @@
 import { LoginRequest, RegisterRequest, RegisterCreatorRequest, VerifyEmailRequest, ChangePasswordRequest, ForgotPasswordRequest, ResetPasswordRequest, AuthResponseData, ApiResponse, UserProfile } from '@/app/types/auth';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 
 /**
  * Trợ giúp phân tích JSON an toàn tránh lỗi 'Unexpected end of JSON input'
@@ -331,7 +332,7 @@ export const authService = {
       });
 
       const result: ApiResponse<object | null> = await response.json();
-      return result;
+      return { ...result, message: viBackendMessage(result.message) };
     } catch (error) {
       console.error('Reset password error:', error);
       return {
