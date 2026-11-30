@@ -18,6 +18,7 @@ import { splitRoadmap } from "./learningData";
 import { pickStoryInLibrary } from "./learningIntent";
 import LilyPondRoadmap, { type LilyStep } from "@/app/components/roadmap/LilyPondRoadmap";
 import Dialog from "@/app/components/Dialog";
+import RoadmapInsights from "./RoadmapInsights";
 
 const SOURCE: Record<string, string> = { parent: "Bố mẹ chọn", template: "Lộ trình mẫu", wish: "Điều ước của bé" };
 const SKIP_REASON: Record<string, string> = {
@@ -45,6 +46,7 @@ export default function RoadmapTab({ child, items, error, canEdit, onChanged, go
   const [showOff, setShowOff] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [emptyStage, setEmptyStage] = useState(false);
+  const [insightsKey, setInsightsKey] = useState(0);
 
   const { done, opens, queued, off, stages, total } = splitRoadmap(items);
   const all = [...done, ...opens, ...queued];
@@ -140,7 +142,8 @@ export default function RoadmapTab({ child, items, error, canEdit, onChanged, go
         )}
       </section>
 
-      {canEdit && <TemplateShelf child={child} disabled={!active} onAdded={onChanged} />}
+      <RoadmapInsights key={insightsKey} childId={child.id} active={canEdit && active} onChanged={onChanged} />
+      {canEdit && <TemplateShelf child={child} disabled={!active} onAdded={() => { setInsightsKey(v => v + 1); onChanged(); }} />}
 
       {pickedStage && (
         <Dialog title={label(pickedStage)} onClose={() => setPicked(null)}>

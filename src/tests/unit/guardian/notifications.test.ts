@@ -19,6 +19,9 @@ describe('thông báo trong app', () => {
     expect(notificationText(n('OwnershipTransferRequest'))).toBe('Có đề nghị chuyển quyền quản lý chính');
     expect(notificationText(n('StorySummarySent'))).toBe('Bé vừa gửi tóm tắt sau khi đọc truyện');
     expect(notificationText(n('SomethingNew'))).toBe('Bạn có thông báo mới');
+    expect(notificationText(n('RoadmapTemplateReviewRequested', {
+      payload: JSON.stringify({ roadmapName: 'Cùng bạn khám phá và sẻ chia' }),
+    }))).toBe('Lộ trình “Cùng bạn khám phá và sẻ chia” đang chờ bạn duyệt');
   });
 
   it('nhận cả Unread / Read của backend lẫn unread / read của bộ máy cục bộ', () => {
@@ -29,6 +32,7 @@ describe('thông báo trong app', () => {
 
   it('mở màn liên quan theo loại hoặc nhóm', () => {
     expect(notificationTarget(n('RoadmapStoryAdded'))).toBe('roadmap');
+    expect(notificationTarget(n('RoadmapTemplateReviewRequested', { group: 'moderation' }))).toBe('roadmap');
     expect(notificationTarget(n('SupervisionInvite', { group: 'supervisors' }))).toBe('children');
     expect(notificationTarget(n('StoryModerationResult', { group: 'stories' }))).toBe('library');
     expect(notificationTarget(n('AccountSecurityChanged', { group: 'account' }))).toBe('account');

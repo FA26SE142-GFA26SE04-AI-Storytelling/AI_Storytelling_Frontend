@@ -35,6 +35,7 @@ const TEXT: Record<string, string> = {
   community_library_reviewed: "Truyện nộp thư viện cộng đồng đã được duyệt",
   creator_content_flagged: "Nội dung bạn tạo vừa bị gắn cờ",
   moderation_sla_warning: "Có mục kiểm duyệt sắp quá hạn xử lý",
+  roadmap_template_review_requested: "Có lộ trình mẫu mới chờ bạn duyệt",
   payment_confirmed: "Thanh toán thành công, gói đã được áp",
   event_award_approved: "Bạn đã trúng giải sự kiện",
   event_ended: "Sự kiện bạn tham gia đã khép lại",
@@ -58,6 +59,8 @@ const quoted = (value: unknown) => (typeof value === "string" && value.trim() ? 
 /** Câu chi tiết cho các thông báo có payload (Luồng 2, Luồng 5); trả null thì dùng câu chung. */
 function detailedText(key: string, p: Record<string, unknown>): string | null {
   switch (key) {
+    case "roadmap_template_review_requested":
+      return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
     case "creator_tier_changed":
       if (p.tier === "Partner") return "Chúc mừng! Bạn đã lên nhà sáng tạo đối tác";
       if (p.reason === "revoked_by_admin") return "Quản trị viên đã thu hồi cấp nhà sáng tạo đối tác của bạn";

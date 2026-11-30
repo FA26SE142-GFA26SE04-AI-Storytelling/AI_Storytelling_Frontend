@@ -332,3 +332,11 @@
 .lr-story-title { line-height: 1.35; min-height: calc(2em * 1.35); }
 .lr-story-toggle { margin-top: auto; }
 .lr-story-cover { background-color: var(--surface-2); }
+.rm-insights { display: grid; gap: 12px; }
+.rm-insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.rm-insight-tile { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; }
+.rm-insight-tile small { color: var(--muted); }
+.rm-insight-button { cursor: pointer; font: inherit; }
+.rm-insight-button:hover { border-color: var(--primary); }
+.rm-insight-detail { display: grid; gap: 12px; }
+.rm-insight-detail ol { margin: 0; padding-left: 24px; }
