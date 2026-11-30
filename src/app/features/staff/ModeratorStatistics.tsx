@@ -96,7 +96,7 @@ export default function ModeratorStatistics(_props: CreatorPageProps) {
 
   return (
     <Page title="Thống kê">
-      <PeriodPicker value={period} onChange={setPeriod} />
+      <PeriodPicker value={period} onChange={setPeriod} dropdown />
 
       {!data ? (
         <p className="sub">Đang tải…</p>

@@ -1,0 +1,190 @@
+/* Dashboard Tổng quan dành cho Moderator — dùng chung hệ token & glass card với AdminDashboard.css */
+
+.mod-dash-grid {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .mod-dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mod-dash-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Hàng đợi theo loại: thêm chip phụ cho số đang giữ / quá hạn */
+.mod-queue-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.mod-queue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--muted);
+}
+
+.mod-queue-chip.late {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.mod-queue-chip.held {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--link);
+}
+
+/* Thanh tỷ lệ quyết định trong kỳ */
+.mod-decision-bar {
+  display: flex;
+  height: 10px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  gap: 2px;
+}
+
+.mod-decision-seg {
+  height: 100%;
+  transition: width .35s ease;
+}
+
+.mod-decision-seg.ok { background: var(--mint); }
+.mod-decision-seg.wait { background: var(--gold); }
+.mod-decision-seg.flag { background: var(--danger); }
+
+.mod-decision-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .mod-decision-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mod-decision-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.mod-decision-box span {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-decision-box b {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  color: var(--ink-warm);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.mod-dot.ok { background: var(--mint); }
+.mod-dot.wait { background: var(--gold); }
+.mod-dot.flag { background: var(--danger); }
+
+.mod-extra-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mod-extra-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.mod-extra-item span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.mod-extra-item b {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--ink-warm);
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.mod-sla-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.mod-sla-pill.late {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.mod-sla-pill.ok {
+  background: color-mix(in srgb, var(--mint) 15%, transparent);
+  color: var(--ok-ink);
+}
+
+.mod-sla-pill.none {
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--muted);
+}

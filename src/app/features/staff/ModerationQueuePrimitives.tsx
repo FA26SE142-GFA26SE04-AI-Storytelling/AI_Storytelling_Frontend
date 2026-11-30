@@ -269,6 +269,45 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
   { value: 'Low', label: 'Ưu tiên thấp' },
 ];
 
+function ExpandableModerationCard({ item, children }: { item: QueueItem; children: () => ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  const typeLabel = moderationTypeLabel(item.itemType);
+  const title = queueWorkTitle(item, typeLabel);
+  const author = queueSubmitterLabel(item);
+  const due = queueDueInfo(item.slaDueAt, item.status);
+  const mark = queueStateMark(item.itemType, item.status, !!due?.late);
+  const panelId = `mod-card-detail-${item.itemType}-${item.id}`;
+
+  return (
+    <article className={`mod-compact-card${expanded ? ' expanded' : ''}`}>
+      <div className="mod-compact-card-main">
+        <span className={`mod-compact-card-icon st-prio ${mark.tone}`} aria-label={mark.label}>
+          <mark.Icon className="ic" aria-hidden="true" />
+        </span>
+        <div className="mod-compact-card-copy">
+          <b className="display">{title}</b>
+          <span className="sub">{author ?? typeLabel} · {moderationStatusLabel(item.itemType, item.status)}</span>
+          <span className={`sub${due?.late ? ' st-late' : ''}`}>
+            Hồ sơ #{item.id}{item.isResubmission ? ' · Gửi lại' : ''}
+            {due ? ` · ${due.late ? `Quá hạn ${due.span}` : due.done ? 'Đã xử lý' : `Còn ${due.span}`}` : ''}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-g mod-compact-card-toggle"
+          aria-expanded={expanded}
+          aria-controls={expanded ? panelId : undefined}
+          onClick={() => setExpanded(value => !value)}
+        >
+          {expanded ? 'Thu gọn' : 'Xem chi tiết'}
+          <ChevronDown className="ic" aria-hidden="true" />
+        </button>
+      </div>
+      {expanded && <div id={panelId} className="mod-compact-card-detail">{children()}</div>}
+    </article>
+  );
+}
+
 /** Khung 3 cột dùng chung cho cả workspace theo status và workspace đa nguồn tóm tắt; mobile chuyển Danh sách -> Chi tiết giữ filter/page. */
 export function ModerationQueueFrame({
   title,
@@ -293,6 +332,7 @@ export function ModerationQueueFrame({
   banner,
   detail,
   claimFocusKey,
+  renderCard,
 }: {
   title: string;
   description: string;
@@ -316,6 +356,7 @@ export function ModerationQueueFrame({
   banner?: ReactNode;
   detail: ReactNode;
   claimFocusKey?: number;
+  renderCard?: (item: QueueItem) => ReactNode;
 }) {
   const [listCollapsed, setListCollapsed] = useState(false);
   useEffect(() => {
@@ -323,6 +364,43 @@ export function ModerationQueueFrame({
   }, [claimFocusKey]);
   const hasSelection = selectedId !== null;
   const collapseList = hasSelection && listCollapsed;
+
+  if (renderCard) {
+    return (
+      <section className="ws dock mod-ws-single">
+        <div className="pane st-page mod-shell mod-shell-cards">
+          <header className="mod-head">
+            <div className="mod-head-text"><h1 className="display" title={description}>{title}</h1></div>
+            <div className="mod-head-actions">
+              <button type="button" className="btn btn-g" disabled={loading} onClick={onReload} aria-label="Tải lại danh sách"><RefreshCw className="ic" />Tải lại</button>
+            </div>
+          </header>
+          {actionNote && <div className={`notice ${actionNote.ok ? 'ok' : 'err'} mod-banner`} role="status">{actionNote.text}</div>}
+          {banner}
+          {error && <div className="notice err mod-banner" role="alert"><span>{error}</span><button type="button" className="btn btn-s" onClick={onReload}>Thử lại</button></div>}
+          <div className="mod-cards-tools">
+            <div><b>{sectionLabel}</b><span className="sub">{loading ? 'Đang tải…' : `${totalCount} hồ sơ · Trang ${pageIndex}/${Math.max(1, totalPages)}`}</span></div>
+            {filters}
+          </div>
+          {sectionHint && <p className="sub mod-section-hint">{sectionHint}</p>}
+          <div className="mod-cards-scroll">
+            {loading && items.length === 0 && <p className="sub">Đang tải danh sách hồ sơ…</p>}
+            {!loading && !error && items.length === 0 && <p className="empty-line">Chưa có hồ sơ nào trong mục này.</p>}
+            {items.map(item => (
+              <ExpandableModerationCard key={`${item.itemType}:${item.id}`} item={item}>
+                {() => renderCard(item)}
+              </ExpandableModerationCard>
+            ))}
+          </div>
+          <div className="mod-pager">
+            <button type="button" className="btn btn-g" aria-label="Trang trước" disabled={loading || pageIndex <= 1} onClick={() => onPageChange(pageIndex - 1)}><ChevronLeft className="ic" /></button>
+            <span className="sub">Trang {pageIndex}/{Math.max(1, totalPages)}</span>
+            <button type="button" className="btn btn-g" aria-label="Trang tiếp" disabled={loading || !hasNextPage} onClick={() => onPageChange(pageIndex + 1)}><ChevronRight className="ic" /></button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="ws dock mod-ws-single">
@@ -488,6 +566,7 @@ export function ModerationWorkspaceShell({
   banner,
   detail,
   claimFocusKey,
+  renderCard,
 }: {
   title: string;
   description: string;
@@ -519,6 +598,7 @@ export function ModerationWorkspaceShell({
   banner?: ReactNode;
   detail: ReactNode;
   claimFocusKey?: number;
+  renderCard?: (item: QueueItem) => ReactNode;
 }) {
   const workSections = sections.filter(s => s.group !== 'results');
   const resultSections = sections.filter(s => s.group === 'results');
@@ -603,32 +683,20 @@ export function ModerationWorkspaceShell({
 
   const filters = (
     <div className="mod-filter-row">
+      <Select<ModerationQueueStatusFilter>
+        ariaLabel="Lọc theo trạng thái hồ sơ"
+        value={status}
+        options={sections.map(section => ({ value: section.status, label: section.label }))}
+        onChange={onStatusChange}
+      />
       {showPriorityFilter && <Select<QueuePriorityFilter>
         ariaLabel="Lọc theo mức ưu tiên"
         value={priority}
         options={PRIORITY_OPTIONS}
         onChange={onPriorityChange}
       />}
-      {showDueFilter && (
-        <button
-          type="button"
-          className={`chip${onlyOverdue ? ' on' : ''}`}
-          aria-pressed={onlyOverdue}
-          onClick={() => onOnlyOverdueChange(!onlyOverdue)}
-        >
-          Chỉ quá hạn
-        </button>
-      )}
-      {showEventSubmissionsFilter && onOnlyMyEventSubmissionsChange && (
-        <button
-          type="button"
-          className={`chip${onlyMyEventSubmissions ? ' on' : ''}`}
-          aria-pressed={onlyMyEventSubmissions}
-          onClick={() => onOnlyMyEventSubmissionsChange(!onlyMyEventSubmissions)}
-        >
-          {eventSubmissionsFilterLabel}
-        </button>
-      )}
+      {showDueFilter && <Select<string> ariaLabel="Lọc theo hạn xử lý" value={onlyOverdue ? 'overdue' : 'all'} options={[{ value: 'all', label: 'Mọi hạn xử lý' }, { value: 'overdue', label: 'Chỉ quá hạn' }]} onChange={value => onOnlyOverdueChange(value === 'overdue')} />}
+      {showEventSubmissionsFilter && onOnlyMyEventSubmissionsChange && <Select<string> ariaLabel="Lọc bài dự thi sự kiện" value={onlyMyEventSubmissions ? 'mine' : 'all'} options={[{ value: 'all', label: 'Mọi hồ sơ' }, { value: 'mine', label: eventSubmissionsFilterLabel }]} onChange={value => onOnlyMyEventSubmissionsChange(value === 'mine')} />}
     </div>
   );
 
@@ -656,6 +724,7 @@ export function ModerationWorkspaceShell({
       banner={banner}
       detail={detail}
       claimFocusKey={claimFocusKey}
+      renderCard={renderCard}
     />
   );
 }

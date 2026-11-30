@@ -2,6 +2,7 @@
 
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { CalendarRange } from 'lucide-react';
+import Select from '@/app/components/Select';
 import {
   Period,
   PeriodPreset,
@@ -17,9 +18,11 @@ const PRESETS: PeriodPreset[] = ['thisMonth', 'lastMonth', 'last3Months', 'custo
 export default function PeriodPicker({
   value,
   onChange,
+  dropdown = false,
 }: {
   value: Period;
   onChange: (p: Period) => void;
+  dropdown?: boolean;
 }) {
   const [draftStart, setDraftStart] = useState(value.start);
   const [draftEnd, setDraftEnd] = useState(value.end);
@@ -62,7 +65,14 @@ export default function PeriodPicker({
   return (
     <div className="period-picker">
       <CalendarRange className="ic" aria-hidden="true" />
-      {PRESETS.map((preset) => (
+      {dropdown ? (
+        <Select<PeriodPreset>
+          ariaLabel="Lọc theo thời gian"
+          value={value.preset}
+          options={PRESETS.map((preset) => ({ value: preset, label: PRESET_LABEL[preset] }))}
+          onChange={handlePresetClick}
+        />
+      ) : PRESETS.map((preset) => (
         <button
           key={preset}
           type="button"

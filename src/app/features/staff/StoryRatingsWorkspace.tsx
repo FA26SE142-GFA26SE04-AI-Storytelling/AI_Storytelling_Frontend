@@ -8,32 +8,28 @@ import { useModerationSectionQueue } from './useModerationSectionQueue';
 export default function StoryRatingsWorkspace() {
   const q = useModerationSectionQueue({ itemType: 'StoryRating', initialStatus: 'Open', pageSize: 10 });
   const current = q.selectedItem;
-  const canOpenPackage = !!current
-    && current.status === 'Claimed'
-    && q.user?.id != null
-    && current.claimedByUserId === q.user.id;
-
-  const detail = !current ? null : canOpenPackage ? (
+  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <StoryRatingReviewPanel
-      key={`${q.user?.id ?? 'anon'}:${current.id}`}
-      id={current.id}
-      queueItem={current}
+      key={`${q.user?.id ?? 'anon'}:${item.id}`}
+      id={item.id}
+      queueItem={item}
       onDecision={() => {
         q.reload();
       }}
     />
   ) : (
     <QueueSummaryCard
-      item={current}
+      item={item}
       me={q.user?.id}
       myName={q.user?.fullName || q.user?.username}
       busy={q.claiming}
       claimLabel="Nhận và xử lý"
-      onClaim={current.status === 'Pending' ? () => {
-        void q.claimItem(current.id);
+      onClaim={item.status === 'Pending' ? () => {
+        void q.claimItem(item.id);
       } : undefined}
     />
   );
+  const detail = current ? renderCard(current) : null;
 
   return (
     <ModerationWorkspaceShell
@@ -60,6 +56,7 @@ export default function StoryRatingsWorkspace() {
       onPageChange={q.setPageIndex}
       onReload={q.reload}
       detail={detail}
+      renderCard={renderCard}
       claimFocusKey={q.claimFocusKey}
     />
   );

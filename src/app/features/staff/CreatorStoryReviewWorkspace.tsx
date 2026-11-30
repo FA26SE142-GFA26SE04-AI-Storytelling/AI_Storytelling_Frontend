@@ -12,13 +12,11 @@ export default function CreatorStoryReviewWorkspace({ go }: { go?: (pageId: stri
   const q = useModerationSectionQueue({ itemType: 'PublicStoryReview', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'ChangesRequested' | 'Rejected' | null>(null);
   const current = q.selectedItem;
-  const mine = !!current && current.status === 'Claimed' && q.user?.id != null && current.claimedByUserId === q.user.id;
-
-  const detail = !current ? null : mine ? (
+  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <PublicStoryReviewPanel
-      key={`${q.user?.id ?? 'anon'}:${current.id}`}
-      id={current.id}
-      queueItem={current}
+      key={`${q.user?.id ?? 'anon'}:${item.id}`}
+      id={item.id}
+      queueItem={item}
       onDecision={outcome => {
         setOutcomeBanner(outcome ?? null);
         q.reload();
@@ -34,18 +32,19 @@ export default function CreatorStoryReviewWorkspace({ go }: { go?: (pageId: stri
     />
   ) : (
     <QueueSummaryCard
-      item={current}
+      item={item}
       me={q.user?.id}
       myName={q.user?.fullName || q.user?.username}
       userRole={q.user?.role}
       busy={q.claiming}
       claimLabel="Nhận và xử lý"
-      onClaim={current.status === 'Pending' ? () => {
+      onClaim={item.status === 'Pending' ? () => {
         setOutcomeBanner(null);
-        void q.claimItem(current.id);
+        void q.claimItem(item.id);
       } : undefined}
     />
   );
+  const detail = current ? renderCard(current) : null;
 
   const banner = outcomeBanner === 'Approved' ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
@@ -103,6 +102,7 @@ export default function CreatorStoryReviewWorkspace({ go }: { go?: (pageId: stri
       }}
       banner={banner}
       detail={detail}
+      renderCard={renderCard}
       claimFocusKey={q.claimFocusKey}
     />
   );
