@@ -209,6 +209,7 @@ const revenueFixture: CreatorRevenueStatisticsDto = {
   minimumReadSeconds: 30,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
+  validReadsPerFamilyPerMonth: 200,
   totalValidReadsAllCreators: 100,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
@@ -366,7 +367,7 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('25');
       expect(text).toContain('Quỹ nhà sáng tạo');
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
-      expect(tooltip?.props.title).not.toContain('gia đình');
+      expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
     });
 
     it('giải thích lượt đọc hợp lệ theo giới hạn API trả về', async () => {
@@ -377,6 +378,7 @@ describe('Creator Statistics Tabs', () => {
           ...revenueFixture,
           validReadsPerStoryPerChildPerDay: 4,
           validReadsPerChildPerDay: 7,
+          validReadsPerFamilyPerMonth: 50,
         },
       });
 
@@ -386,7 +388,7 @@ describe('Creator Statistics Tabs', () => {
       expect(tooltip?.props.title).toContain('đọc hết truyện');
       expect(tooltip?.props.title).toContain('tối đa 4 lượt mỗi truyện mỗi ngày');
       expect(tooltip?.props.title).toContain('7 lượt mỗi ngày');
-      expect(tooltip?.props.title).not.toContain('gia đình');
+      expect(tooltip?.props.title).toContain('tối đa 50 lượt mỗi tháng');
     });
 
     it('calls showToast and hides "250.000 đ" when revenue service returns success: false', async () => {
