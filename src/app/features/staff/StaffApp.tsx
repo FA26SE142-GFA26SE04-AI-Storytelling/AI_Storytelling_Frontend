@@ -24,7 +24,7 @@ import ContentReportsWorkspace from "./ContentReportsWorkspace";
 import StoryRatingsWorkspace from "./StoryRatingsWorkspace";
 import CreatorStoryReviewWorkspace from "./CreatorStoryReviewWorkspace";
 import GrayZoneReviewWorkspace from "./GrayZoneReviewWorkspace";
-import RoadmapTemplates from "./RoadmapTemplates";
+import RoadmapTemplates, { ROADMAP_REVIEW_NOTIFICATION_EVENT, ROADMAP_REVIEW_NOTIFICATION_FLAG } from "./RoadmapTemplates";
 import PublishedReviewWorkspace from "./PublishedReviewWorkspace";
 import RemovalRecordsWorkspace from "./RemovalRecordsWorkspace";
 import RemovalRequestsWorkspace from "./RemovalRequestsWorkspace";
@@ -369,7 +369,14 @@ function StaffAppInner({
         <div className="top-gap" />
 
         <button className="btn btn-g" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme); }} aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}>{theme === "dark" ? <Sun className="ic" /> : <Moon className="ic" />}</button>
-        <NotificationBell />
+        <NotificationBell onOpen={target => {
+          if (target !== 'roadmap') return;
+          sessionStorage.setItem(ROADMAP_REVIEW_NOTIFICATION_FLAG, '1');
+          void go('templates').then(opened => {
+            if (opened) window.dispatchEvent(new Event(ROADMAP_REVIEW_NOTIFICATION_EVENT));
+            else sessionStorage.removeItem(ROADMAP_REVIEW_NOTIFICATION_FLAG);
+          });
+        }} />
         <AccountMenu ws={pageId} onWs={(id) => void go(id)} groups={[role === "ContentCreator" ? CREATOR_ACCOUNT_PAGES : ACCOUNT_PAGES]} />
       </header>
 

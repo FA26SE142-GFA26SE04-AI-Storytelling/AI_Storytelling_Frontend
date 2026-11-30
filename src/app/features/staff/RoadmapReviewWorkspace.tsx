@@ -1,6 +1,6 @@
 'use client';
 import '@/app/styles/features/staff/moderator-workspaces.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ROADMAP_REVIEW_SECTIONS } from './moderationConfig';
 import { ModerationWorkspaceShell, QueueSummaryCard } from './ModerationQueuePrimitives';
 import RoadmapReviewPanel from './RoadmapReviewPanel';
@@ -12,9 +12,20 @@ export default function RoadmapReviewWorkspace() {
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'ChangesRequested' | 'Rejected' | null>(null);
   const current = q.selectedItem;
   const mine = !!current && current.status === 'Claimed' && q.user?.id != null && current.claimedByUserId === q.user.id;
+  const { loading, selectedId, items, setSelectedId } = q;
+  const reviewerId = q.user?.id;
+
+  useEffect(() => {
+    if (loading || selectedId != null || items.length === 0) return;
+    const mine = items.find(item => item.status === 'Claimed' && item.claimedByUserId === reviewerId);
+    const firstPending = items.find(item => item.status === 'Pending' && item.createdByUserId !== reviewerId);
+    setSelectedId((mine ?? firstPending ?? items[0]).id);
+  }, [loading, selectedId, items, reviewerId, setSelectedId]);
 
   const summaryNotice = current?.status === 'Pending'
-    ? 'Lộ trình do bạn tự tạo sẽ không thể tự nhận duyệt theo quy tắc hệ thống.'
+    ? current.createdByUserId === q.user?.id
+      ? 'Bạn không thể tự nhận duyệt lộ trình do mình tạo.'
+      : 'Chọn “Nhận để duyệt” để mở hồ sơ. Nút “Duyệt” ở phần Quyết định sẽ được bật khi đạt đủ 4 tiêu chí và không còn lỗi chặn.'
     : current?.status && ['Approved', 'Rejected', 'ChangesRequested', 'Withdrawn', 'Closed'].includes(current.status)
       ? 'Kết quả hàng đợi chỉ hiển thị tóm tắt hồ sơ kiểm duyệt; không thay bằng dữ liệu lộ trình đang chỉnh sửa hiện tại.'
       : undefined;
@@ -35,7 +46,7 @@ export default function RoadmapReviewWorkspace() {
       me={q.user?.id}
       myName={q.user?.fullName || q.user?.username}
       busy={q.claiming}
-      claimLabel="Nhận và xử lý"
+      claimLabel="Nhận để duyệt"
       summaryNotice={summaryNotice}
       onClaim={current.status === 'Pending' ? () => {
         setOutcomeBanner(null);
