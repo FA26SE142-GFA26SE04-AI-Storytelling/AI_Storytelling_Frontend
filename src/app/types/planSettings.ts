@@ -62,6 +62,8 @@ export interface PlanSettings {
   validReadsPerStoryPerChildPerDay: number;
   /** Số lượt đọc hợp lệ tối đa của một trẻ trong ngày */
   validReadsPerChildPerDay: number;
+  /** Số lượt đọc hợp lệ tối đa của một gia đình trong tháng */
+  validReadsPerFamilyPerMonth: number;
   /** Số lượt AI dùng thử khi tạo tài khoản */
   trialAiCredits: number;
   /** Số hồ sơ trẻ em tối đa cho tài khoản miễn phí */
