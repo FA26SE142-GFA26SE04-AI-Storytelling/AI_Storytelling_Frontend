@@ -130,29 +130,15 @@ export default function PlanFreeSections({ draft, onChange }: PlanFreeSectionsPr
         </div>
       </div>
 
-      {/* 5. Đọc và dùng thử */}
+      {/* 5. Dùng thử */}
       <div className="cp-section">
         <div className="cp-section-header">
           <div className="cp-section-title">
             <BookOpen className="ic" style={{ color: "var(--gold-deep)" }} />
-            <span>Đọc và dùng thử</span>
+            <span>Dùng thử</span>
           </div>
         </div>
         <div className="ps-grid">
-          <PlanNumberField
-            label="Thời gian đọc tối thiểu (giây) * (1–3600)"
-            min={1}
-            max={3600}
-            suffix="giây"
-            value={draft.minimumReadSeconds}
-            onChange={(raw) =>
-              onChange(
-                "minimumReadSeconds",
-                raw === "" ? "" : Math.floor(Number(raw))
-              )
-            }
-            required
-          />
           <PlanNumberField
             label="Lượt AI dùng thử * (≥ 0)"
             min={0}

@@ -1,30 +1,36 @@
-import { isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, type FormEvent, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminPlans } from "@/app/features/staff/AdminSystem";
 import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
 import PlanFreeSections from "@/app/features/staff/plan-settings/PlanFreeSections";
-import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import PlanSettingsDialog, { type DraftState } from "@/app/features/staff/PlanSettingsDialog";
 import type { AdminSubscriptionPlanDto } from "@/app/types/backendContracts";
-import type { PlanBenefitsInput } from "@/app/types/planSettings";
+import type { PlanBenefitsInput, PlanSettings } from "@/app/types/planSettings";
 
 const host = vi.hoisted(() => {
   const state: unknown[] = [];
   let cursor = 0;
-  let mounted = false;
+  const effects = new Set<number>();
+  let effectCursor = 0;
 
   return {
     plans: vi.fn(),
     updatePlan: vi.fn(),
-    begin() { cursor = 0; },
-    reset() { state.length = 0; mounted = false; },
+    settings: vi.fn(),
+    updateSettings: vi.fn(),
+    begin() { cursor = 0; effectCursor = 0; },
+    reset() { state.length = 0; effects.clear(); },
     useState<T>(initial: T) {
       const index = cursor++;
       if (index === state.length) state.push(initial);
-      return [state[index] as T, (value: T) => { state[index] = value; }] as const;
+      return [state[index] as T, (value: T | ((previous: T) => T)) => {
+        state[index] = typeof value === "function" ? (value as (previous: T) => T)(state[index] as T) : value;
+      }] as const;
     },
     useEffect(effect: () => void) {
-      if (mounted) return;
-      mounted = true;
+      const index = effectCursor++;
+      if (effects.has(index)) return;
+      effects.add(index);
       effect();
     },
   };
@@ -34,18 +40,29 @@ vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
   useState: host.useState,
   useEffect: host.useEffect,
+  useRef: <T,>(current: T) => ({ current }),
   useCallback: (callback: unknown) => callback,
 }));
 
 vi.mock("@/app/services/paymentService", () => ({
-  adminPaymentService: { plans: host.plans, updatePlan: host.updatePlan },
+  adminPaymentService: {
+    plans: host.plans,
+    updatePlan: host.updatePlan,
+    settings: host.settings,
+    updateSettings: host.updateSettings,
+  },
 }));
+
+vi.mock("@/app/lib/confirm", () => ({ confirmDialog: async () => true }));
+vi.mock("@/app/lib/toast", () => ({ showToast: vi.fn() }));
 
 type Props = {
   children?: ReactNode;
   label?: string;
   checked?: boolean;
   disabled?: boolean;
+  value?: number | string;
+  onSubmit?: (event: FormEvent) => Promise<void>;
   onClick?: () => void | Promise<void>;
   onChange?: (event: { target: { value?: string; checked?: boolean } }) => void;
 };
@@ -244,5 +261,106 @@ describe("AdminPlans library limit", () => {
       expect(saveButton(render())?.disabled).toBe(true);
     }
     expect(host.updatePlan).not.toHaveBeenCalled();
+  });
+});
+
+const settings: PlanSettings = {
+  readingFundPercent: 40,
+  creativeFundPercent: 10,
+  minimumPayoutVnd: 0,
+  creatorPeriodCloseDay: 1,
+  creatorMonthlyAiCredits: 50,
+  creatorMonthlySubmitCredits: 10,
+  creatorWritingAssistPerDay: 20,
+  partnerMonthlyAiCredits: 0,
+  partnerMonthlySubmitCredits: 0,
+  partnerWritingAssistPerDay: 20,
+  freeMaxChildProfiles: 1,
+  freeWeeklyNewLibraryStories: 3,
+  freeCanCopyRoadmapTemplates: false,
+  freeReadAloudPerMonth: null,
+  freeWritingAssistPerDay: 5,
+  minimumReadSeconds: 60,
+  validReadsPerStoryPerChildPerDay: 3,
+  validReadsPerChildPerDay: 10,
+  validReadsPerFamilyPerMonth: 60,
+  trialAiCredits: 20,
+  outlineRegenerationLimit: 3,
+  contentRegenerationLimit: 2,
+  imageRegenerationLimit: 3,
+  audioRegenerationLimit: 2,
+  updatedAt: null,
+};
+
+const validReadTitle = "Lượt đọc hợp lệ cho nhà sáng tạo";
+const minimumReadLabel = "Thời gian đọc tối thiểu (giây) * (1–3600)";
+const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
+const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";
+const perFamilyLabel = "Số lượt mỗi gia đình / tháng * (1–3000)";
+
+function renderSettings() {
+  host.begin();
+  const tree = PlanSettingsDialog({ open: true, onClose: () => {} });
+  const form = find(tree, (type) => type === "form");
+  const sections = Children.toArray(form?.children).map((child) =>
+    isValidElement<Parameters<typeof PlanFreeSections>[0]>(child) && typeof child.type === "function"
+      ? (child.type as typeof PlanFreeSections)(child.props)
+      : child,
+  );
+  return { form, sections };
+}
+
+describe("PlanSettingsDialog valid read limits", () => {
+  afterEach(() => {
+    host.reset();
+    vi.resetAllMocks();
+  });
+
+  async function openSettings() {
+    host.settings.mockResolvedValue({ success: true, data: settings });
+    host.updateSettings.mockResolvedValue({ success: true, data: settings });
+    renderSettings();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    return renderSettings();
+  }
+
+  it("hiển thị bốn ô trong mục lượt đọc hợp lệ và chuyển ô thời gian đọc khỏi mục dùng thử", async () => {
+    const { sections } = await openSettings();
+    const validReads = sections.find((section) => find(section, (_, props) => props.children === validReadTitle));
+    expect(validReads).toBeDefined();
+    for (const [label, value] of [[minimumReadLabel, 60], [perStoryLabel, 3], [perChildLabel, 10], [perFamilyLabel, 60]]) {
+      expect(find(validReads, (_, props) => props.label === label)?.value).toBe(value);
+    }
+    const trial = sections.find((section) => find(section, (_, props) => props.children === "Dùng thử"));
+    expect(trial).toBeDefined();
+    expect(find(trial, (_, props) => props.label === minimumReadLabel)).toBeUndefined();
+  });
+
+  it.each(["0", "11"])("chặn lưu khi lượt mỗi truyện là %s", async (value) => {
+    const { sections } = await openSettings();
+    const input = find(sections, (_, props) => props.label === perStoryLabel);
+    expect(input?.onChange).toBeDefined();
+    (input?.onChange as unknown as (raw: string) => void)(value);
+    const { form } = renderSettings();
+    expect(find(form?.children, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeUndefined();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    expect(host.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("gửi ba giới hạn dưới dạng số nguyên khi lưu", async () => {
+    await openSettings();
+    for (const [label, value] of [[perStoryLabel, "4"], [perChildLabel, "7"], [perFamilyLabel, "50"]]) {
+      const input = find(renderSettings().sections, (_, props) => props.label === label);
+      expect(input?.onChange).toBeDefined();
+      (input?.onChange as unknown as (raw: string) => void)(value);
+    }
+    const { form } = renderSettings();
+    expect(form?.onSubmit).toBeDefined();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      validReadsPerStoryPerChildPerDay: 4,
+      validReadsPerChildPerDay: 7,
+      validReadsPerFamilyPerMonth: 50,
+    }));
   });
 });
