@@ -9,7 +9,8 @@ import { useAuth } from "@/app/context/AuthContext";
 import { childProfileService } from "@/app/services/childProfileService";
 import { readingScheduleService } from "@/app/services/readingScheduleService";
 import type { ContentCategory, PolicyRule } from "@/app/types/childProfile";
-import { AGE_BANDS, AVATARS, CHILD_AGES, SCHOOL_GRADES, ageBandOfAge, avatarOf, LEVEL_MODE_STORY_CAP, defaultReadingLevel, defaultReadingMode, presetBlocked, storyLengthFor, storyLengthRange, storyLengthUpperBound } from "@/app/lib/guardian";
+import BirthMonthYearField from "./BirthMonthYearField";
+import { AGE_BANDS, AVATARS, CHILD_AGES, SCHOOL_GRADES, ageBandOfAge, birthMatchesAge, avatarOf, LEVEL_MODE_STORY_CAP, defaultReadingLevel, defaultReadingMode, presetBlocked, storyLengthFor, storyLengthRange, storyLengthUpperBound } from "@/app/lib/guardian";
 import LearningForm, { learningFrom, learningRequest, type LearningValue } from "./LearningForm";
 import { CategoryRules, ConsentBlock, keptPolicyFields, rulesToRequest } from "./SafetyBlocks";
 import { readChildDraft, removeChildDraft, writeChildDraft, type TimeDraft } from "./childrenIntent";
@@ -31,6 +32,8 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
   // Tuổi cụ thể quyết định nhóm tuổi; lớp chỉ để chọn sẵn mức đọc (không lưu); ảnh đại diện lưu cùng lúc tạo hồ sơ.
   const [age, setAge] = useState<number | null>(draft?.age ?? null);
   const [grade, setGrade] = useState<number | null>(draft?.grade ?? null);
+  const [birthMonth, setBirthMonth] = useState<number | null>(null);
+  const [birthYear, setBirthYear] = useState<number | null>(null);
   const [avatarId, setAvatarId] = useState(draft?.avatarId ?? avatarOf(null).id);
   const [learning, setLearning] = useState<LearningValue>(() => draft?.learning ?? learningFrom(null, "Age_6_8"));
   const [cats, setCats] = useState<ContentCategory[]>([]);
@@ -122,6 +125,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
     setErr(null);
     if (step === 0 && !nickname.trim()) { setErr("Hãy nhập biệt danh của bé."); return; }
     if (step === 0 && age === null) { setErr("Hãy chọn tuổi của bé."); return; }
+    if (step === 0 && age !== null && !birthMatchesAge(age, birthYear, birthMonth)) { setErr("Tháng/năm sinh không khớp với tuổi đã chọn. Hãy kiểm tra lại."); return; }
     if (step === 1) {
       // Điền sẵn danh sách chặn theo nhóm tuổi khi lần đầu vào bước An toàn.
       setRules((cur) => (Object.keys(cur).length ? cur : Object.fromEntries(presetBlocked(cats, ageBand).map((id) => [id, "Blocked" as const]))));
@@ -148,7 +152,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
     try {
       let id = createdId;
       if (id === null) {
-        const created = await childProfileService.createChildProfile({ nickname: nickname.trim(), ageBand, age, avatarId });
+        const created = await childProfileService.createChildProfile({ nickname: nickname.trim(), ageBand, age, avatarId, birthMonth, birthYear });
         if (created.status === 409) { setLimitMsg(created.message || "Gói hiện tại đã đủ số hồ sơ bé."); return; }
         if (!created.success || !created.data) { setErr(created.message || "Không tạo được hồ sơ bé."); return; }
         id = created.data.id;
@@ -210,9 +214,10 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
                   const band = AGE_BANDS.find((a) => a.id === ageBand);
                   return age !== null && band
                     ? <small className="sub">Nhóm {band.label}: {band.hint.toLowerCase()}. Truyện, mức đọc và chủ đề chặn sẵn theo nhóm này.</small>
-                    : <small className="sub">Chỉ hỏi tuổi, không hỏi ngày sinh.</small>;
+                    : <small className="sub">Chọn tuổi hiện tại của bé.</small>;
                 })()}
               </div>
+              <BirthMonthYearField month={birthMonth} year={birthYear} onChange={(m, y) => { setBirthMonth(m); setBirthYear(y); }} />
               <div className="field">
                 <span className="lbl">Bé đang học lớp mấy? (không bắt buộc)</span>
                 <div className="seg wiz-seg" role="radiogroup" aria-label="Lớp bé đang học">
@@ -224,7 +229,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
                   ? "Dùng để chọn sẵn mức đọc ở bước sau. Không lưu lớp, không hỏi tên trường."
                   : `Đã chọn sẵn mức đọc ${grade} ở bước sau (bấm lại để bỏ chọn).`}</small>
               </div>
-              <p className="notice wiz-note"><ShieldCheck className="ic" aria-hidden />Taletale không hỏi họ tên, ngày sinh, trường học hay địa chỉ của bé.</p>
+              <p className="notice wiz-note"><ShieldCheck className="ic" aria-hidden />Taletale không hỏi họ tên, ngày sinh đầy đủ, trường học hay địa chỉ của bé.</p>
             </div>
             <div className="wiz-pane wiz-card">
               <div className="field">

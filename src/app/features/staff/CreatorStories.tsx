@@ -19,7 +19,7 @@ const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", com
 const AGE_OPTIONS: { value: CreateDraftInput["ageBand"]; label: string }[] = [{ value: "6-8", label: "6–8 tuổi" }, { value: "9-10", label: "9–10 tuổi" }];
 const MODE_OPTIONS = Object.entries(MODE).map(([value, label]) => ({ value: value as CreateDraftInput["experienceMode"], label }));
 const GENRE_OPTIONS = GENRES.map((g) => ({ value: g, label: g }));
-const blank = (): CreateDraftInput => ({ title: "", description: "", ageBand: "6-8", genre: GENRES[0], experienceMode: "reading" });
+const blank = (): CreateDraftInput => ({ title: "", description: "", ageBand: "6-8", age: 6, genre: GENRES[0], experienceMode: "reading" });
 
 /** Props mà khu nhân viên (StaffApp) truyền cho các trang của Content Creator. */
 export type CreatorPageProps = { go: (pageId: string, target?: number | null) => void; target: number | null; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null };
@@ -86,10 +86,15 @@ export function CreatorCreateManual({ go, target }: CreatorPageProps) {
           <Notice note={note} />
           <label className="field"><span className="lbl">Tên truyện</span><input className="inp" autoFocus maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} /></label>
           <div className="ce-create-row">
-            <div className="field"><span className="lbl">Nhóm tuổi</span><Select<CreateDraftInput["ageBand"]> ariaLabel="Nhóm tuổi" value={form.ageBand} options={AGE_OPTIONS} onChange={(v) => set({ ageBand: v })} /></div>
+            <div className="field"><span className="lbl">Nhóm tuổi</span><Select<CreateDraftInput["ageBand"]> ariaLabel="Nhóm tuổi" value={form.ageBand} options={AGE_OPTIONS} onChange={(v) => set({ ageBand: v, age: v === '6-8' ? 6 : 9 })} /></div>
             <div className="field"><span className="lbl">Thể loại</span><Select<string> ariaLabel="Thể loại" value={form.genre} options={GENRE_OPTIONS} onChange={(v) => set({ genre: v })} /></div>
             <div className="field"><span className="lbl">Trải nghiệm</span><Select<CreateDraftInput["experienceMode"]> ariaLabel="Trải nghiệm" value={form.experienceMode} options={MODE_OPTIONS} onChange={(v) => set({ experienceMode: v })} /></div>
           </div>
+          {form.experienceMode !== 'reading' && <label className="field"><span className="lbl">Độ tuổi</span>
+            <select className="inp" aria-label="Độ tuổi" value={form.age ?? (form.ageBand === '6-8' ? 6 : 9)} onChange={(e) => set({ age: Number(e.target.value) })}>
+              {(form.ageBand === '6-8' ? [6, 7, 8] : [9, 10]).map((age) => <option key={age} value={age}>{age} tuổi</option>)}
+            </select>
+          </label>}
           <label className="field"><span className="lbl">Mô tả ngắn</span><textarea className="inp" rows={2} maxLength={1000} value={form.description} onChange={(e) => set({ description: e.target.value })} /></label>
           <p className="notice warn" data-inline-notice>Nhóm tuổi và trải nghiệm không đổi được sau khi tạo.</p>
           <div className="ce-create-actions">

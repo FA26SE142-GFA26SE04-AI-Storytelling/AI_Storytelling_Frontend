@@ -27,6 +27,9 @@ type Props = {
   contextError: string;
   busy: boolean;
   ageBand: string;
+  /** Tuổi cụ thể 6–10 của bé đọc; quyết định bộ tương tác của truyện học tập. */
+  age: number;
+  onAge: (age: number) => void;
   readingLevel: number;
   onAudience: (ageBand: string, readingLevel: number) => void;
   onChange: (patch: Partial<CreatorBriefValues> & CreatorGenerationOptions) => void;
@@ -36,7 +39,7 @@ type Props = {
 };
 
 /** Form ý tưởng cho Content Creator: cùng bố cục và kiểu chữ với form của phụ huynh trong Studio (xem studio/BriefForm). */
-export default function CreatorBrief({ values, context, contextError, busy, ageBand, readingLevel, onAudience, onChange, onSubmit, onBuyCredits }: Props) {
+export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits }: Props) {
   const loaded = !!context;
   const max = context ? Math.min(context.maximumLength, 5000) : 1000;
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
@@ -106,9 +109,10 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           <legend className="display">Tuỳ chọn truyện</legend>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-age">Độ tuổi</label>
-            <select id="cbrief-age" className="inp" value={ageBand} onChange={(e) => onAudience(e.target.value, readingLevel)}>
-              <option value="6-8">6–8 tuổi</option><option value="9-10">9–10 tuổi</option>
+            <select id="cbrief-age" className="inp" value={age} onChange={(e) => onAge(Number(e.target.value))}>
+              {[6, 7, 8, 9, 10].map((a) => <option key={a} value={a}>{a} tuổi</option>)}
             </select>
+            <small className="hint">Truyện học tập sẽ có bộ tương tác viết riêng cho đúng tuổi này.</small>
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-level">Mức đọc</label>

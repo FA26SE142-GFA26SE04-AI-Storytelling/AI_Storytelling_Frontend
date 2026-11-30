@@ -19,6 +19,17 @@ export const AGE_BANDS = [
 export const CHILD_AGES = [6, 7, 8, 9, 10] as const;
 /** Nhóm tuổi của một tuổi cụ thể: 6–8 hoặc 9–10. */
 export const ageBandOfAge = (age: number): "Age_6_8" | "Age_9_10" => (age <= 8 ? "Age_6_8" : "Age_9_10");
+/** Năm sinh chọn được: bé 6–10 tuổi (đã/chưa qua sinh nhật năm nay) → từ năm nay − 11 đến năm nay − 5. Mới → cũ. */
+export const birthYearOptions = (now = new Date()): number[] => {
+  const y = now.getFullYear();
+  return Array.from({ length: 7 }, (_, i) => y - 5 - i);
+};
+/** Tuổi tính từ tháng/năm sinh (thiếu tháng thì coi như đã qua sinh nhật). */
+export const ageFromBirth = (year: number, month: number | null, now = new Date()): number =>
+  now.getFullYear() - year - (month !== null && now.getMonth() + 1 < month ? 1 : 0);
+/** Tháng/năm sinh có khớp tuổi đã chọn không (chênh tối đa 1 tuổi vì chưa biết ngày). */
+export const birthMatchesAge = (age: number, year: number | null, month: number | null, now = new Date()): boolean =>
+  year === null || Math.abs(ageFromBirth(year, month, now) - age) <= 1;
 /** Bé đang học lớp mấy: chỉ dùng để chọn sẵn mức đọc (lớp N → mức N), không lưu lên server. */
 export const SCHOOL_GRADES = [1, 2, 3, 4, 5] as const;
 

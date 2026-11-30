@@ -24,6 +24,17 @@ describe('thông báo trong app', () => {
     }))).toBe('Lộ trình “Cùng bạn khám phá và sẻ chia” đang chờ bạn duyệt');
   });
 
+  it('hiện câu cho thông báo bé lên tuổi và bé quá 10 tuổi', () => {
+    expect(notificationText(n('ChildAgedUp', { payload: JSON.stringify({ nickname: 'Bé An', age: 7, ageBandChanged: false }) })))
+      .toBe('Bé An vừa tròn 7 tuổi.');
+    expect(notificationText(n('ChildAgedUp', { payload: JSON.stringify({ nickname: 'Bé An', age: 9, ageBandChanged: true }) })))
+      .toBe('Bé An vừa tròn 9 tuổi. Nhóm tuổi đã đổi, bạn nên xem lại chủ đề chặn và chế độ đọc của bé.');
+    expect(notificationText(n('ChildAgeRangeExceeded', { payload: JSON.stringify({ nickname: 'Bé An' }) })))
+      .toBe('Bé An đã quá 10 tuổi. Hồ sơ vẫn dùng nội dung của tuổi 10, bạn nên xem lại cài đặt cho bé.');
+    expect(notificationText(n('ChildAgedUp'))).toBe('Bé vừa lên tuổi mới, hồ sơ đã được cập nhật');
+    expect(notificationTarget(n('ChildAgedUp', { group: 'children' }))).toBe('children');
+  });
+
   it('nhận cả Unread / Read của backend lẫn unread / read của bộ máy cục bộ', () => {
     expect(isUnread(n('X', { status: 'Unread' }))).toBe(true);
     expect(isUnread(n('X', { status: 'Read', readAt: '2026-10-18T01:00:00Z' }))).toBe(false);

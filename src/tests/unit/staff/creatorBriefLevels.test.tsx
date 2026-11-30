@@ -63,6 +63,8 @@ describe('Reading level display labels & hints', () => {
         contextError=""
         busy={false}
         ageBand="6-8"
+        age={6}
+        onAge={vi.fn()}
         readingLevel={2}
         onAudience={vi.fn()}
         onChange={vi.fn()}
@@ -86,6 +88,8 @@ describe('Reading level display labels & hints', () => {
         contextError=""
         busy={false}
         ageBand="6-8"
+        age={6}
+        onAge={vi.fn()}
         readingLevel={4}
         onAudience={vi.fn()}
         onChange={vi.fn()}
@@ -102,6 +106,8 @@ describe('Reading level display labels & hints', () => {
         contextError=""
         busy={false}
         ageBand="9-10"
+        age={9}
+        onAge={vi.fn()}
         readingLevel={4}
         onAudience={vi.fn()}
         onChange={vi.fn()}
@@ -109,6 +115,8 @@ describe('Reading level display labels & hints', () => {
       />,
     );
     expect(htmlLevel4Older).not.toContain('dành cho bé 6–8 tuổi đã tự đọc tốt');
+    for (const a of [6, 7, 8, 9, 10]) expect(htmlLevel4Older).toContain(`>${a} tuổi</option>`);
+    expect(htmlLevel4Older).toContain('bộ tương tác viết riêng cho đúng tuổi này');
 
     const roadmapSrc = readFileSync(
       path.resolve(process.cwd(), 'app/features/staff/RoadmapAuthoringWorkspace.tsx'),
