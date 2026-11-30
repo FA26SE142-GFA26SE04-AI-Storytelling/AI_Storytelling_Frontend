@@ -10,6 +10,9 @@ import { instructionClip, type BodyEntry, type BodyProps, type Kit } from './kit
 
 const VERDICT_ICON: Record<string, typeof ThumbsUp> = { reasonable: ThumbsUp, notYet: ThumbsDown, couldBeBetter: TrendingUp };
 const textClip = (kit: Kit, id: string, text?: string | null) => ({ url: kit.q.audioUrls?.text, id, text, timings: kit.q.audioWordTimings?.text });
+export const modelEditorClips = (result: ListeningAttemptResult) => (result.modelSentenceAudioUrls ?? []).map((url, index) => ({
+  url, id: result.modelKeptOptionIds?.[index],
+}));
 
 /** Một lựa chọn soạn sẵn (lý do, kết quả "nếu… thì…"): thẻ chữ có loa riêng. */
 function CardChoice({ kit, card, picked, disabled, onPick }: { kit: Kit; card: InteractionCard; picked: boolean; disabled: boolean; onPick: () => void }) {
@@ -145,7 +148,7 @@ function StoryEditorBody({ kit }: BodyProps) {
   const [result, setResult] = useState<ListeningAttemptResult | null>(null);
   const kept = list.filter(s => !removed.includes(s.id)).map(s => s.id);
   const send = async () => {
-    const r = await kit.submit({ keptOptionIds: kept }, { after: res => (res.modelSentenceAudioUrls ?? []).map(url => ({ url })) });
+    const r = await kit.submit({ keptOptionIds: kept }, { after: modelEditorClips });
     if (!r) return;
     if (r.canRetry) { if (r.tooLong) kit.say(`Đoạn còn dài, em giữ ${limit} câu thôi nhé.`, 'hint'); return; }
     setResult(r);
@@ -159,6 +162,7 @@ function StoryEditorBody({ kit }: BodyProps) {
         const off = removed.includes(s.id), ex = explainOf(s.id);
         return <div key={s.id} className="kid-edit-row">
           <button type="button" className="kid-sentence" aria-pressed={!off} data-off={off || undefined}
+            data-reading={kit.reading === s.id || undefined}
             data-state={result ? (result.missingMainOptionIds?.includes(s.id) ? 'info' : !off ? 'ok' : undefined) : undefined}
             disabled={!!result || kit.busy} onClick={() => setRemoved(v => off ? v.filter(x => x !== s.id) : [...v, s.id])}>{s.text}</button>
           {ex && <p className="kid-edit-why">{ex.text}<Listen kit={kit} clip={{ url: ex.audioUrl }} label="Nghe vì sao" /></p>}
@@ -177,4 +181,6 @@ const withText = (q: Parameters<NonNullable<BodyEntry['intro']>>[0], id: string,
 export const characterTrial: BodyEntry = { Body: CharacterTrialBody, heading: 'instruction', intro: q => withText(q, 'situation', q.situation) };
 export const whatIf: BodyEntry = { Body: WhatIfBody, heading: 'instruction', intro: q => withText(q, 'question', q.question) };
 export const findWrongDetail: BodyEntry = { Body: FindWrongDetailBody, heading: 'instruction', intro: q => withText(q, 'retold') };
-export const storyEditor: BodyEntry = { Body: StoryEditorBody, heading: 'instruction', intro: q => withText(q, 'editor') };
+export const storyEditor: BodyEntry = { Body: StoryEditorBody, heading: 'instruction', intro: q => [
+  instructionClip(q), ...(q.editSentences ?? []).map(sentence => ({ url: sentence.audioUrl, id: sentence.id })),
+] };

@@ -22,6 +22,7 @@ it.each([
  ['PUT','/child/reading/sessions/4/listen-only',()=>reading.listenOnly('child',4,true),{value:true}],
  ['POST','/child/reading/sessions/4/interactions/6/attempts',()=>reading.attempt('child',4,6,{optionId:12}),{optionId:12}],
  ['POST','/child/reading/sessions/4/interactions/7/attempts',()=>reading.attempt('child',4,7,{orderedOptionIds:[3,1,2]}),{orderedOptionIds:[3,1,2]}],
+ ['POST','/child/reading/sessions/4/listening/6/replay',()=>reading.replayInteraction('child',4,6),undefined],
  ['POST','/child/rewards/knowledge-tree/water',()=>rewards.water('child'),undefined],
 ] as const)('%s %s uses the child session exclusively',async(method,path,call,body)=>{
  const adult=vi.spyOn(authService,'refreshToken');await call();

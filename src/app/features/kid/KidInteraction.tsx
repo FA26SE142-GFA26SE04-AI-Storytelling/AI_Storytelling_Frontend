@@ -32,6 +32,9 @@ type Props = {
   onFreeAnswer?: (audio: Blob) => Promise<ApiResponse<{ saved: boolean }>>;
 };
 
+/** Sau khi hết tiếng phản hồi: chờ thêm rồi tự đọc tiếp. Không có tiếng thì chờ lâu hơn. */
+export const AUTO_CONTINUE_AFTER_AUDIO_MS = 1500;
+export const AUTO_CONTINUE_SILENT_MS = 4000;
 const NO_VOICE: ApiResponse<ReadAloudResult> = { success: false, status: 403, message: 'Bố mẹ đang tắt đọc to.', data: null };
 
 /**
@@ -52,6 +55,20 @@ export default function KidInteraction({ interaction: q, busy, onSubmit, onConti
   // Loại có câu hỏi là nội dung dài (tình huống, đoạn kể lại): hàng trên chỉ hiện câu hướng dẫn, nội dung nằm ở sân khấu.
   const readOnOpen = useEffectEvent(() => void player.play(intro));
   useEffect(() => { readOnOpen(); }, []);
+
+  // Bé xong tương tác thì tự đọc tiếp: chờ tiếng phản hồi / giải thích đọc hết rồi thêm một nhịp cho bé nhìn kết quả.
+  // Chưa có tiếng nào (phản hồi chỉ có chữ) thì chờ lâu hơn để bé đọc kịp. Bé bấm nghe lại giữa chừng thì tính nhịp lại; nút "Đọc tiếp" vẫn dùng được.
+  const proceed = useEffectEvent(() => leave(() => onContinue(true)));
+  useEffect(() => {
+    if (!finished) return;
+    let heard = false, idleSince = Date.now();
+    const timer = window.setInterval(() => {
+      if (player.closed) return;
+      if (player.playing) { heard = true; idleSince = Date.now(); return; }
+      if (Date.now() - idleSince >= (heard ? AUTO_CONTINUE_AFTER_AUDIO_MS : AUTO_CONTINUE_SILENT_MS)) { window.clearInterval(timer); proceed(); }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [finished, player]);
 
   const show = (text: string, tone: Say['tone']) => setSay({ text, tone, key: ++sayKey.current });
   const kit: Kit = {

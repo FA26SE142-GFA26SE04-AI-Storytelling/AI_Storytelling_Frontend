@@ -69,7 +69,7 @@ function segmentForPart(scene: ReadingScene, part: { start: number; end: number 
 export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof useChildReader>;onExit?:()=>void}) {
   const voiceOn=useKidFeature(KID_FEATURE.voice);
   /** Tương tác đang hiện và việc làm tiếp sau khi bé trả lời xong (sang cảnh khác, hoàn thành truyện). */
-  const [ask,setAsk]=useState<{scene:ReadingScene;then:(resume:boolean)=>void}|null>(null);
+  const [ask,setAsk]=useState<{scene:ReadingScene;then:(resume:boolean,shown:boolean)=>void}|null>(null);
   /** Trang đang hiện: tranh nào (scene = sceneIndex của cảnh, i = thứ tự tranh trong cảnh). Đổi cảnh thì về tranh đầu. */
   const [pic,setPic]=useState<{scene:number;i:number}>({scene:-1,i:0});
   const captionRef=useRef<HTMLDivElement>(null);
@@ -289,12 +289,14 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
 
   /** Cảnh đang có tương tác chưa trả lời thì hỏi trước, rồi mới làm việc tiếp theo. */
   // resume: không có tương tác thì true; có tương tác thì true khi bé bấm "Đọc tiếp" hoặc "Để sau", đóng hộp (Esc) là false.
-  const guarded=(then:(resume:boolean)=>void)=>{if(scene&&r.pending(scene))setAsk({scene,then});else then(true);};
+  // shown: có hiện tương tác không; bé vừa xong hoặc bỏ qua tương tác thì giọng kể đọc tiếp dù lúc bấm sang trang giọng đang dừng.
+  const guarded=(then:(resume:boolean,shown:boolean)=>void)=>{if(scene&&r.pending(scene))setAsk({scene,then});else then(true,false);};
 
   /** Sang cảnh khác; giọng kể đang đọc (hoặc đọc dở trước khi tương tác) thì cảnh mới đọc tiếp luôn. */
   const goScene=(target:ReadingScene,picture:number,play:boolean)=>{
     // Giọng kể của cảnh cũ bị gỡ khi đổi cảnh, không kịp báo đã dừng; cảnh mới phát thì tự báo lại.
     narrating.current=false;
+    void r.replay(target);   // cảnh có tương tác đã xong: vào lại là mở vòng làm mới
     setAutoScene(play?target.sceneIndex:null);
     setPic({scene:target.sceneIndex,i:picture});
     void r.save(target.sceneIndex+1);
@@ -309,7 +311,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
     if(index<scenes.length-1){
       const nextScene=scenes[index+1];
       const play=narrating.current;
-      guarded(resume=>goScene(nextScene,0,play&&resume));
+      guarded((resume,shown)=>goScene(nextScene,0,(play||shown)&&resume));
     }else if(practice&&c)guarded(()=>setPracticeSession(c.sessionId));
   };
 
@@ -323,7 +325,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
       const prevScene=scenes[index-1];
       const prevPics=scenePictures(prevScene);
       const play=narrating.current;
-      guarded(resume=>goScene(prevScene,Math.max(0,prevPics.length-1),play&&resume));
+      guarded((resume,shown)=>goScene(prevScene,Math.max(0,prevPics.length-1),(play||shown)&&resume));
     }
   };
 
@@ -333,7 +335,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
     // Truyện chỉ có một cảnh: lật về tranh đầu trong cùng cảnh, giọng kể tự theo về đầu trang.
     if(scenes[0].sceneIndex===scene.sceneIndex){setPic({scene:scene.sceneIndex,i:0});return;}
     const play=narrating.current;
-    guarded(resume=>goScene(scenes[0],0,play&&resume));
+    guarded((resume,shown)=>goScene(scenes[0],0,(play||shown)&&resume));
   };
 
   /** Giọng kể đọc hết chữ của tranh đang hiện: tự lật sang tranh kế để đọc tiếp. */
@@ -367,7 +369,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
     {scene&&!onPractice&&<div className="kid-reader" key={scene.sceneIndex}>
       <div className="kid-reader-visual">
           <ScenePictures pictures={pictures} active={active} alt={`Tranh cảnh ${index+1}`}>
-          {!r.done&&<KidNarrator key={`${c.sessionId}:${scene.sceneIndex}`} scene={scene} disabled={narrDisabled} paused={!!ask||aloudState==='recording'||aloudState==='busy'} onListen={()=>r.mode==='ListenFirst'?Promise.resolve(true):r.save(r.page,'ListenFirst')} onEvent={r.event} range={part?{start:part.start,end:part.end}:{start:0,end:scene.text.length}} onSceneEnd={sceneEnded} onSegmentChange={setNarratorPart} autoStart={autoScene===scene.sceneIndex} onPartEnd={partEnded} onPlayingChange={p=>{narrating.current=p;setNarrPlaying(p);if(p)setAutoScene(null);}} onProgress={p=>setNarrRatio(Math.round(p*50)/50)} onWord={setReadingWord} onNoHighlight={()=>{if(noHighlightTold.current===c.sessionId)return;noHighlightTold.current=c.sessionId;showToast('Truyện này chưa có tô sáng chữ khi nghe đọc.','info');}}/>}
+          {!r.done&&<KidNarrator key={`${c.sessionId}:${scene.sceneIndex}`} scene={scene} disabled={narrDisabled} paused={!!ask||aloudState==='recording'||aloudState==='busy'} onListen={async()=>{await r.replay(scene);return r.mode==='ListenFirst'?true:r.save(r.page,'ListenFirst');}} onEvent={r.event} range={part?{start:part.start,end:part.end}:{start:0,end:scene.text.length}} onSceneEnd={sceneEnded} onSegmentChange={setNarratorPart} autoStart={autoScene===scene.sceneIndex} onPartEnd={partEnded} onPlayingChange={p=>{narrating.current=p;setNarrPlaying(p);if(p)setAutoScene(null);}} onProgress={p=>setNarrRatio(Math.round(p*50)/50)} onWord={setReadingWord} onNoHighlight={()=>{if(noHighlightTold.current===c.sessionId)return;noHighlightTold.current=c.sessionId;showToast('Truyện này chưa có tô sáng chữ khi nghe đọc.','info');}}/>}
         </ScenePictures>
       </div>
       <div className="kid-reader-side">
@@ -386,7 +388,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
       onFreeAnswer={audio=>r.freeAnswer(ask.scene.interaction!.id,audio)}
       onSubmit={(body,onInvalid)=>r.attempt(ask.scene.interaction!.id,body,onInvalid)}
       onReplay={i=>{setAsk(null);void r.save(i+1);}}
-      onContinue={resume=>{const next=ask.then;setAsk(null);next(resume);}}/>}
+      onContinue={resume=>{const next=ask.then;setAsk(null);next(resume,true);}}/>}
     {r.done&&<FinishPopup reader={r}/>}
   </article>;
 }

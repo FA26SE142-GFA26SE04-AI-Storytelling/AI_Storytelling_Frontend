@@ -46,6 +46,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   /** Tương tác bé đã trả lời trong phiên này (backend cũng đánh dấu attemptedInSession khi mở lại). */
   const [attempted,setAttempted] = useState<number[]>([]);
   const scope = useRef(0), lock = useRef(false);
+  const replaying = useRef<number[]>([]);
   /** Mã của thao tác đang giữ khóa; thao tác cũ xong muộn (phiên đã đổi) chỉ được nhả khóa nếu chưa có thao tác mới giữ. */
   const ticket = useRef(0);
   const activeSeconds=useRef(0);
@@ -165,6 +166,27 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (box.invalid) onInvalid?.();
     return box.value;
   };
+  /**
+   * Bé nghe lại cảnh (bấm nghe lại hoặc quay về cảnh) có tương tác đã xong: backend mở vòng làm mới (giữ lịch sử, vòng mới không tính điểm),
+   * rồi tải lại tương tác của cảnh đó để cuối cảnh hỏi lại.
+   */
+  const replay = async (scene:D.ReadingScene) => {
+    const id = scene.interaction?.id;
+    if (!session || id == null || listenOnly || replaying.current.includes(id) || !(scene.attemptedInSession || attempted.includes(id))) return;
+    const run = scope.current;
+    replaying.current.push(id);
+    try {
+      const res = await api.replayInteraction(token, session.sessionId, id);
+      if (!res.success || run !== scope.current) return;
+      const loaded = await api.content(token, session.sessionId);
+      if (run !== scope.current || !loaded.success || !loaded.data || loaded.data.sessionId !== session.sessionId) return;
+      const fresh = loaded.data.scenes.find(s => s.sceneId === scene.sceneId);
+      setAttempted(v => v.filter(x => x !== id));
+      setContent(c => c && fresh ? { ...c, scenes: c.scenes.map(s => s.sceneId === scene.sceneId ? { ...s, interaction: fresh.interaction, attemptedInSession: fresh.attemptedInSession } : s) } : c);
+    } finally {
+      replaying.current = replaying.current.filter(x => x !== id);
+    }
+  };
   /** CharacterTrial, WhatIf: lưu ghi âm câu bé tự nói (gửi trước attempt freeVoice = true). */
   const freeAnswer = async (interactionId:number, audio:Blob) => {
     if (!session) return { success:false, status:401, message:'Phiên của bé đã hết hạn.', data:null };
@@ -190,5 +212,5 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (session) await api.listeningSteps(token, session.sessionId, interactionId, body);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
+  return {token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
 }
