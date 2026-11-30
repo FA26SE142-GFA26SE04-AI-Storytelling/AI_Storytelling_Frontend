@@ -133,7 +133,7 @@ describe("Library UI components", () => {
     expect(html).toContain("17");
     expect(html).toContain("Cho bé đọc ngay");
     expect(html).toContain("Thêm vào lộ trình");
-    expect(html).toContain("Xem trước như bé thấy");
+    expect(html).toContain("Xem trước");
     expect(html).toContain("Báo cáo nội dung");
     expect(html).toContain("4,5 · 12 đánh giá");
     expect(html).toContain("Xem đánh giá của phụ huynh");
@@ -185,7 +185,7 @@ describe("Library UI components", () => {
       </StaffAccessProvider>,
     );
     for (const label of ["Thêm vào lộ trình", "Cho bé đọc ngay", "Báo cáo nội dung", "Xem đánh giá của phụ huynh"]) expect(html).not.toContain(label);
-    expect(html).toContain("Xem trước như bé thấy");
+    expect(html).toContain("Xem trước");
   });
 
   it("LibraryDetailDialog switches actions cleanly for family drafts and moderation stories", () => {
@@ -220,7 +220,7 @@ describe("Library UI components", () => {
     );
     expect(modHtml).toContain("Đang chờ kiểm duyệt");
     expect(modHtml).toContain("Tiếp tục trong Studio");
-    expect(modHtml).not.toContain("Xem trước như bé thấy");
+    expect(modHtml).not.toContain("Xem trước");
   });
 
   it("LibrarySkeletonGrid exposes accessible loading state and requested skeleton count", () => {

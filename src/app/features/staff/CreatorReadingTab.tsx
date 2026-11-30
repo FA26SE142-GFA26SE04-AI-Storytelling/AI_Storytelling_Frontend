@@ -9,7 +9,13 @@ import { count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
 import { showToast } from '@/app/lib/toast';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
-import type { CreatorReadingStatisticsDto } from '@/app/types/backendContracts';
+import type { CreatorReadingStatisticsDto, CreatorStoryReadingDto } from '@/app/types/backendContracts';
+import { CreatorReadingFilters } from '@/app/features/staff/creator-reading/CreatorReadingFilters';
+import { CreatorReadingTable } from '@/app/features/staff/creator-reading/CreatorReadingTable';
+import {
+  defaultFilters, defaultSort, filterStories, sortStories, sumStories, type SortKey,
+} from '@/app/features/staff/creator-reading/readingFilters';
+import '@/app/styles/features/staff/CreatorReadingTab.css';
 
 export function CreatorReadingTab({
   period,
@@ -18,26 +24,47 @@ export function CreatorReadingTab({
   period: Period;
   months: MonthPeriod[];
 }) {
-  const [data, setData] = useState<CreatorReadingStatisticsDto | null>(null);
+  const periodKey = `${period.start}/${period.end}`;
+  const [loadedPeriod, setLoadedPeriod] = useState<{
+    key: string;
+    data: CreatorReadingStatisticsDto;
+  } | null>(null);
+  const data = loadedPeriod?.key === periodKey ? loadedPeriod.data : null;
+
+  const [filters, setFilters] = useState(defaultFilters);
+  const [sort, setSort] = useState(defaultSort);
+  const [selection, setSelection] = useState<{
+    story: Pick<CreatorStoryReadingDto, 'storyId' | 'title'> | null;
+    previousMonthly: ReturnType<typeof useMonthlyStats>;
+  } | null>(null);
+  const [detail, setDetail] = useState<{
+    periodData: CreatorReadingStatisticsDto;
+    storyId: number;
+    story: CreatorStoryReadingDto | undefined;
+  } | null>(null);
+
+  const selectedStoryId = selection?.story?.storyId;
+  const stories = data?.stories ?? [];
+  const selectedRow = stories.find((story) => story.storyId === selectedStoryId);
+  const missingStoryId = selectedRow ? undefined : selectedStoryId;
 
   const monthly = useMonthlyStats(
     months,
-    (s, e, sig) => creatorStatisticsService.reading(s, e, sig),
+    (s, e, sig) => creatorStatisticsService.reading(s, e, sig, selectedStoryId),
     (d) => d.validReads,
-    [],
+    [selectedStoryId],
   );
 
   useEffect(() => {
     let alive = true;
     const ctrl = new AbortController();
-    setData(null);
 
     creatorStatisticsService
       .reading(period.start, period.end, ctrl.signal)
       .then((r) => {
         if (!alive || ctrl.signal.aborted) return;
         if (r.success && r.data) {
-          setData(r.data);
+          setLoadedPeriod({ key: periodKey, data: r.data });
         } else {
           showToast(r.message, 'err');
         }
@@ -51,25 +78,81 @@ export function CreatorReadingTab({
       alive = false;
       ctrl.abort();
     };
-  }, [period.start, period.end]);
+  }, [period.start, period.end, periodKey]);
+
+  // An unpublished story with no activity can be absent from the new period's list.
+  useEffect(() => {
+    if (!data || missingStoryId === undefined) return;
+    const ctrl = new AbortController();
+    const save = (story?: CreatorStoryReadingDto) => {
+      setDetail({ periodData: data, storyId: missingStoryId, story });
+    };
+
+    creatorStatisticsService
+      .reading(period.start, period.end, ctrl.signal, missingStoryId)
+      .then((r) => {
+        if (ctrl.signal.aborted) return;
+        if (!r.success) showToast(r.message, 'err');
+        save(r.success ? r.data?.stories.find((story) => story.storyId === missingStoryId) : undefined);
+      })
+      .catch((err) => {
+        if (ctrl.signal.aborted) return;
+        showToast(err instanceof Error ? err.message : 'Không tải được thống kê lượt đọc.', 'err');
+        save();
+      });
+
+    return () => ctrl.abort();
+  }, [data, missingStoryId, period.start, period.end]);
 
   if (!data) {
     return <p className="sub">Đang tải…</p>;
   }
 
-  const sortedStories = [...(data.stories ?? [])].sort((a, b) => b.validReads - a.validReads);
+  const visibleStories = sortStories(filterStories(stories, filters), sort);
+  const scopedRow = selectedRow
+    ?? (detail && detail.periodData === data && detail.storyId === selectedStoryId ? detail.story : undefined);
+  const totals = selectedStoryId === undefined
+    ? sumStories(visibleStories)
+    : scopedRow ? sumStories([scopedRow]) : null;
+
+  function selectStory(story: CreatorStoryReadingDto | null) {
+    if (story?.storyId === selectedStoryId) return;
+    setSelection({
+      story: story ? { storyId: story.storyId, title: story.title } : null,
+      previousMonthly: monthly,
+    });
+  }
+
+  function changeSort(key: SortKey) {
+    setSort((current) => ({
+      key,
+      direction: current.key === key
+        ? (current.direction === 'asc' ? 'desc' : 'asc')
+        : key === 'title' ? 'asc' : 'desc',
+    }));
+  }
 
   return (
     <div className="creator-reading-tab">
+      <CreatorReadingFilters stories={stories} filters={filters} onChange={setFilters} />
+      {selection?.story && (
+        <div className="creator-reading-selection">
+          <span>Đang xem riêng: «{scopedRow?.title ?? selection.story.title}»</span>
+          <button type="button" className="btn btn-g" onClick={() => selectStory(null)}>
+            Xem tất cả
+          </button>
+        </div>
+      )}
+
       <div className="ce-stats">
-        <StatCard icon={Eye} label="Lượt xem" value={count(data.views)} />
-        <StatCard icon={CheckCheck} label="Đọc xong" value={count(data.completedReadings)} />
-        <StatCard icon={Percent} label="Tỉ lệ hoàn thành" value={pct(data.completionRate)} />
-        <StatCard icon={BadgeCheck} label="Lượt đọc hợp lệ" value={count(data.validReads)} />
+        <StatCard icon={Eye} label="Lượt xem" value={totals ? count(totals.views) : '—'} />
+        <StatCard icon={CheckCheck} label="Đọc xong" value={totals ? count(totals.completedReadings) : '—'} />
+        <StatCard icon={Percent} label="Tỉ lệ hoàn thành" value={totals ? pct(totals.completionRate) : '—'} />
+        <StatCard icon={BadgeCheck} label="Lượt đọc hợp lệ" value={totals ? count(totals.validReads) : '—'} />
         <StatCard
           icon={Heart}
           label="Yêu thích"
-          value={count(data.favorites)}
+          value={totals ? count(totals.favorites) : '—'}
           info="Số hiện tại, không tính theo kỳ"
         />
       </div>
@@ -77,76 +160,15 @@ export function CreatorReadingTab({
       <MonthBars
         title="Lượt đọc hợp lệ 6 tháng gần nhất"
         months={months}
-        values={monthly}
+        values={selection?.previousMonthly === monthly ? months.map(() => undefined) : monthly}
         format={count}
       />
+      {selectedStoryId === undefined && (
+        <p className="creator-reading-chart-note">Tính trên tất cả truyện</p>
+      )}
 
       <h3 className="sec-h">Theo từng truyện</h3>
-      {sortedStories.length === 0 ? (
-        <p className="empty-line">Chưa có truyện nào được đọc trong kỳ này.</p>
-      ) : (
-        <div className="st-card st-scroll">
-        <table className="st-table stack-table">
-          <thead>
-            <tr>
-              <th>Truyện</th>
-              <th>Xem</th>
-              <th>Đọc xong</th>
-              <th>Tỉ lệ</th>
-              <th>Hợp lệ</th>
-              <th>Yêu thích</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedStories.map((story) => {
-              const rate = pct(story.completionRate);
-              const barWidth = `${Math.max(0, Math.min(100, Math.round(story.completionRate * 100)))}%`;
-              return (
-                <tr key={story.storyId}>
-                  <td data-label="Truyện">{story.title}</td>
-                  <td data-label="Xem">{count(story.views)}</td>
-                  <td data-label="Đọc xong">{count(story.completedReadings)}</td>
-                  <td data-label="Tỉ lệ">
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          width: '60px',
-                          height: '6px',
-                          background: 'var(--line)',
-                          borderRadius: '3px',
-                          overflow: 'hidden',
-                          verticalAlign: 'middle',
-                        }}
-                      >
-                        <span
-                          style={{
-                            display: 'block',
-                            height: '100%',
-                            width: barWidth,
-                            background: 'var(--primary)',
-                            borderRadius: '3px',
-                          }}
-                        />
-                      </span>
-                      <span>{rate}</span>
-                    </span>
-                  </td>
-                  <td data-label="Hợp lệ">{count(story.validReads)}</td>
-                  <td data-label="Yêu thích">{count(story.favorites)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        </div>
-      )}
+      <CreatorReadingTable stories={visibleStories} sort={sort} onSort={changeSort} onSelect={selectStory} />
     </div>
   );
 }

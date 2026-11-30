@@ -3,6 +3,7 @@ import type { ExistingStoryEvaluation, ImportStoryRequest, ImportStoryResponse, 
 import type { StoryOutputMode } from '@/app/types/story';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 import { authService } from './authService';
 
 /** Luồng 2 nhánh Existing Story: nhập → đánh giá → AI Adapt / sửa tay / giữ bản gốc / lưu trữ. */
@@ -26,7 +27,7 @@ export const existingStoryService = {
       const res = await authService.authenticatedFetch(`${API_BASE_URL}/stories/import-file`, { method: 'POST', body: form });
       const text = await res.text();
       const parsed = text.trim() ? (JSON.parse(text) as Partial<ApiResponse<ImportStoryResponse>>) : null;
-      if (parsed && typeof parsed.success === 'boolean') return { success: parsed.success && res.ok, message: parsed.message || (res.ok ? '' : fallback), data: parsed.data ?? null };
+      if (parsed && typeof parsed.success === 'boolean') return { success: parsed.success && res.ok, message: viBackendMessage(parsed.message) || (res.ok ? '' : fallback), data: parsed.data ?? null };
       return { success: false, message: fallback, data: null };
     } catch {
       return { success: false, message: fallback, data: null };

@@ -27,6 +27,7 @@ export interface StoryDto {
   hasWordHighlight?: boolean;
   createdAt: string;
   updatedAt?: string | null;
+  publishedAt?: string | null;
 }
 
 /** Theo `StoryFilterRequestDto` của backend. Backend chưa lọc được theo hồ sơ bé. */

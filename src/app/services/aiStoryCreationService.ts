@@ -4,6 +4,7 @@ import { authService } from './authService';
 import type { ConfirmCreatorContentResponseDto } from '@/app/types/backendContracts';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 import { validStoryPayload } from './aiStoryContractValidation';
 
 async function parseJsonResponse<T>(response: Response): Promise<T | null> {
@@ -79,7 +80,7 @@ async function parseApiResponse<T>(response: Response, fallbackMessage: string):
       status: response.status,
       message: isConcurrencyLimit
         ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
-        : candidate.message || HTTP_ERROR_MESSAGES[response.status] || fallbackMessage,
+        : viBackendMessage(candidate.message) || HTTP_ERROR_MESSAGES[response.status] || fallbackMessage,
       data: hasData ? (candidate.data as T) : null,
       errors: candidate.errors ?? null,
     };

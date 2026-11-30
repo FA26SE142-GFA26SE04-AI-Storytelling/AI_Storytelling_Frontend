@@ -8,10 +8,10 @@ import { splitScenes, type StoryCard } from "@/app/lib/storyView";
 import type { StoryDto } from "@/app/types/story";
 
 /** Một trang khi đọc: chữ của cảnh, các tranh và đoạn giọng đọc (đã sẵn sàng, có URL) của cảnh đó. */
-export type PreviewPage = { text: string; images: string[]; audio: { url: string; label: string }[] };
+export type PreviewPage = { text: string; images: string[]; audio: { url: string; label: string }[]; sceneIndex?: number };
 
 /**
- * Xem trước truyện như bé thấy — không ghi nhận lượt đọc, không cộng điểm.
+ * Xem trước truyện — không ghi nhận lượt đọc, không cộng điểm.
  * Truyện AI lấy từng cảnh từ gói media của backend (GET /stories/{id}/media/package: chữ, tranh, giọng đọc);
  * chưa có gói media (hoặc truyện thủ công) thì chỉ hiện chữ, chia đoạn theo nội dung truyện.
  */
@@ -89,6 +89,7 @@ export function usePreviewPages(story: PreviewStory, page: number, loadContent?:
       return scenes.map((scene, i) => {
         const audio = (scene.audio ?? []).slice().sort((a, b) => a.segmentOrder - b.segmentOrder);
         return {
+          sceneIndex: scene.sceneIndex,
           text: scene.text?.trim() || audio.map((a) => a.text).join(" ").trim() || texts[i] || "",
           images: scene.illustrations
             .slice()
