@@ -40,6 +40,10 @@ export const creatorService = {
 
   get: (storyId: number): Promise<CreatorResult<CreatorDraft>> => send(base(storyId), 'Không mở được truyện.'),
 
+  /** `PUT /creator/stories/{id}/target-age`: đặt tuổi cụ thể, chỉ trong nhóm tuổi hiện tại của truyện (không đổi nhóm tuổi). */
+  setTargetAge: (storyId: number, age: number): Promise<CreatorResult<CreatorDraft>> =>
+    send(`${base(storyId)}/target-age`, 'Không đổi được độ tuổi của truyện.', { method: 'PUT', body: { age } }),
+
   create: (operationId: string, input: CreateDraftInput): Promise<CreatorResult<CreatorDraft>> =>
     send('/creator/stories/manual', 'Không tạo được truyện.', {
       method: 'POST',
