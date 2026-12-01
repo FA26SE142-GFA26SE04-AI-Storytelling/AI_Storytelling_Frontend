@@ -2026,6 +2026,7 @@ export interface StoryDto {
   'genre': string | null;
   'moralLesson': string | null;
   'ageBand': string;
+  'targetAge': number | null;
   'language': string;
   'source': string;
   'outputMode': string;
@@ -2055,6 +2056,7 @@ export interface StoryFilterRequestDto {
   'isDescending': boolean;
   'genre': string | null;
   'ageBand': string | null;
+  'targetAge': number | null;
   'status': string | null;
   'isPublished': boolean | null;
   'authorUserId': number | null;
@@ -2528,10 +2530,23 @@ export interface CreatorRevisionRequest {
   'sourceVersionId': number;
 }
 
+export interface GrayZoneCheckFindingDto {
+  'kind': string;
+  'name': string;
+  'criterionCode': string;
+  'reason': string;
+  'evidenceQuote'?: string | null;
+  'contextNote'?: string | null;
+  'startOffset'?: number | null;
+  'endOffset'?: number | null;
+}
+
 export interface GrayZoneContentCheckDto {
   'storyVersionId': number;
   'status': string;
   'waitingForModeration': boolean;
+  'riskScore'?: number | null;
+  'findings'?: GrayZoneCheckFindingDto[];
 }
 
 export interface GrayZoneCriterionScore {

@@ -1,8 +1,9 @@
 import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryFilterRequest } from '@/app/types/story';
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
+import type { QuizQuestionDto, VocabularyItemDto } from '@/app/types/aiStory';
 import type {
-  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, SaveVersionInput, ManualListeningStatus,
+  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, ManualLearningPackage, SaveVersionInput,
 } from '@/app/types/creator';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
@@ -39,14 +40,44 @@ export const creatorService = {
 
   get: (storyId: number): Promise<CreatorResult<CreatorDraft>> => send(base(storyId), 'Không mở được truyện.'),
 
+  /** `PUT /creator/stories/{id}/target-age`: đặt tuổi cụ thể, chỉ trong nhóm tuổi hiện tại của truyện (không đổi nhóm tuổi). */
+  setTargetAge: (storyId: number, age: number): Promise<CreatorResult<CreatorDraft>> =>
+    send(`${base(storyId)}/target-age`, 'Không đổi được độ tuổi của truyện.', { method: 'PUT', body: { age } }),
+
   create: (operationId: string, input: CreateDraftInput): Promise<CreatorResult<CreatorDraft>> =>
-    send('/creator/stories/manual', 'Không tạo được truyện.', { method: 'POST', body: { operationId, language: 'vi', ...input, age: input.experienceMode === 'reading' ? null : input.age } }),
+    send('/creator/stories/manual', 'Không tạo được truyện.', {
+      method: 'POST',
+      body: {
+        operationId,
+        language: input.language ?? 'vi',
+        title: input.title,
+        description: input.description,
+        genre: input.genre,
+        age: input.age,
+        ageBand: input.age <= 8 ? '6-8' : '9-10',
+        readingLevel: input.readingLevel,
+        outputMode: input.outputMode,
+        experienceMode: input.experienceMode ?? 'combined',
+      },
+    }),
 
-  listeningStatus: (storyId: number): Promise<CreatorResult<ManualListeningStatus>> =>
-    send(`${base(storyId)}/manual/listening`, 'Không tải được trạng thái tương tác.'),
+  learningPackage: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning`, 'Không tải được gói học liệu.'),
 
-  generateListening: (storyId: number, type: string): Promise<CreatorResult<ManualListeningStatus>> =>
-    send(`${base(storyId)}/manual/listening/${encodeURIComponent(type)}`, 'Không sinh được tương tác.', { method: 'POST' }),
+  generateManualVocabulary: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/vocabulary/generate`, 'Không tạo được từ vựng bằng AI.', { method: 'POST' }),
+
+  updateManualVocabulary: (storyId: number, versionId: number, items: VocabularyItemDto[]): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/vocabulary`, 'Không lưu được từ vựng.', { method: 'PUT', body: { versionId, items } }),
+
+  generateManualQuiz: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/quiz/generate`, 'Không tạo được câu hỏi bằng AI.', { method: 'POST' }),
+
+  updateManualQuiz: (storyId: number, versionId: number, items: QuizQuestionDto[]): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/quiz`, 'Không lưu được câu hỏi.', { method: 'PUT', body: { versionId, items } }),
+
+  generateManualListening: (storyId: number, type: string): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/listening/${encodeURIComponent(type)}/generate`, 'Không sinh được tương tác.', { method: 'POST' }),
 
   /** Lưu một phiên bản mới (V+1). Không trim nội dung để giữ nguyên xuống dòng. */
   save: (storyId: number, operationId: string, revisionToken: string, baseVersionId: number | null, input: SaveVersionInput): Promise<CreatorResult<ContentSaved>> =>

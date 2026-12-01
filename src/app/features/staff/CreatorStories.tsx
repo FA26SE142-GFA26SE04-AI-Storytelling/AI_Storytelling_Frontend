@@ -8,18 +8,29 @@ import { FilePlus2 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import Select from "@/app/components/Select";
 import { creatorService, newOperationId } from "@/app/services/creatorService";
-import type { CreateDraftInput } from "@/app/types/creator";
-import { GENRES } from "@/app/lib/storyRules";
+import type { CreateDraftInput, ManualOutputMode } from "@/app/types/creator";
+import { GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { READING_LEVELS, levelAboveAge } from "@/app/lib/guardian";
 import { Notice, Page } from "./ui";
 import CreatorGeneration from "./CreatorGeneration";
 import { useAuth } from "@/app/context/AuthContext";
 import CreatorEditor from "./CreatorEditor";
 
-const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", combined: "Đọc và nghe" };
-const AGE_OPTIONS: { value: CreateDraftInput["ageBand"]; label: string }[] = [{ value: "6-8", label: "6–8 tuổi" }, { value: "9-10", label: "9–10 tuổi" }];
-const MODE_OPTIONS = Object.entries(MODE).map(([value, label]) => ({ value: value as CreateDraftInput["experienceMode"], label }));
+const AGE_VALUES = [6, 7, 8, 9, 10] as const;
 const GENRE_OPTIONS = GENRES.map((g) => ({ value: g, label: g }));
-const blank = (): CreateDraftInput => ({ title: "", description: "", ageBand: "6-8", age: 6, genre: GENRES[0], experienceMode: "reading" });
+const OUTPUT_MODES: ManualOutputMode[] = ["learning", "reading_media_only"];
+const defaultLevelFor = (age: number) => Math.min(5, Math.max(1, age - 5));
+const ageBandFor = (age: number): CreateDraftInput["ageBand"] => (age <= 8 ? "6-8" : "9-10");
+const blank = (): CreateDraftInput => ({
+  title: "",
+  description: "",
+  age: 7,
+  ageBand: "6-8",
+  readingLevel: 2,
+  outputMode: "learning",
+  genre: GENRES[0],
+  experienceMode: "combined",
+});
 
 /** Props mà khu nhân viên (StaffApp) truyền cho các trang của Content Creator. */
 export type CreatorPageProps = { go: (pageId: string, target?: number | null) => void; target: number | null; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null };
@@ -78,25 +89,53 @@ export function CreatorCreateManual({ go, target }: CreatorPageProps) {
   }
 
   const set = (p: Partial<CreateDraftInput>) => setForm((f) => ({ ...f, ...p }));
-  // Giống trang phụ huynh: hộp thoại tạo bản nháp hiện ngay khi vào, tạo xong thì vào thẳng bước soạn nội dung.
+  const onAgeChange = (age: number) => {
+    set({ age, ageBand: ageBandFor(age), readingLevel: defaultLevelFor(age) });
+  };
+  const modeHint = OUTPUT_MODE[form.outputMode]?.hint ?? "";
+  // Giống trang Tạo bằng AI: chọn độ tuổi lẻ (6–10), mức đọc (1–5) và kiểu truyện (Kèm học liệu / Chỉ đọc & nghe).
   return (
     <Page title="Tạo truyện thủ công" sub="Điền thông tin truyện mới rồi mở trình soạn để tự viết nội dung.">
       <Dialog title="Tạo bản nháp truyện mới" wide onClose={() => { if (!busy) go("library"); }}>
         <form className="ce-create" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <Notice note={note} />
           <label className="field"><span className="lbl">Tên truyện</span><input className="inp" autoFocus maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} /></label>
-          <div className="ce-create-row">
-            <div className="field"><span className="lbl">Nhóm tuổi</span><Select<CreateDraftInput["ageBand"]> ariaLabel="Nhóm tuổi" value={form.ageBand} options={AGE_OPTIONS} onChange={(v) => set({ ageBand: v, age: v === '6-8' ? 6 : 9 })} /></div>
+          <div className="ce-create-row" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <label className="field"><span className="lbl">Độ tuổi</span>
+              <select className="inp" aria-label="Độ tuổi" value={form.age} onChange={(e) => onAgeChange(Number(e.target.value))}>
+                {AGE_VALUES.map((age) => <option key={age} value={age}>{age} tuổi</option>)}
+              </select>
+            </label>
             <div className="field"><span className="lbl">Thể loại</span><Select<string> ariaLabel="Thể loại" value={form.genre} options={GENRE_OPTIONS} onChange={(v) => set({ genre: v })} /></div>
-            <div className="field"><span className="lbl">Trải nghiệm</span><Select<CreateDraftInput["experienceMode"]> ariaLabel="Trải nghiệm" value={form.experienceMode} options={MODE_OPTIONS} onChange={(v) => set({ experienceMode: v })} /></div>
           </div>
-          {form.experienceMode !== 'reading' && <label className="field"><span className="lbl">Độ tuổi</span>
-            <select className="inp" aria-label="Độ tuổi" value={form.age ?? (form.ageBand === '6-8' ? 6 : 9)} onChange={(e) => set({ age: Number(e.target.value) })}>
-              {(form.ageBand === '6-8' ? [6, 7, 8] : [9, 10]).map((age) => <option key={age} value={age}>{age} tuổi</option>)}
+          <label className="field">
+            <span className="lbl">Mức đọc</span>
+            <select className="inp" aria-label="Mức đọc" value={form.readingLevel} onChange={(e) => set({ readingLevel: Number(e.target.value) })}>
+              {READING_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.optionLabel}</option>)}
             </select>
-          </label>}
+            {levelAboveAge(form.ageBand, form.readingLevel) && (
+              <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
+                Lưu ý: Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
+              </small>
+            )}
+          </label>
+          <div className="field">
+            <span className="lbl" id="cm-output-mode">Kiểu truyện</span>
+            <div className="seg" role="group" aria-labelledby="cm-output-mode">
+              {OUTPUT_MODES.map((m) => (
+                <button type="button" key={m} aria-pressed={form.outputMode === m} className={form.outputMode === m ? "on" : ""} onClick={() => set({ outputMode: m })}>
+                  {OUTPUT_MODE[m].label}
+                </button>
+              ))}
+            </div>
+            <small className="hint">
+              {form.outputMode === "learning"
+                ? `Bạn tự viết truyện; AI sẽ hỗ trợ tạo Từ vựng, Câu hỏi đọc hiểu và bộ Tương tác khi nghe riêng cho bé ${form.age} tuổi, cùng Tranh và Giọng đọc.`
+                : modeHint}
+            </small>
+          </div>
           <label className="field"><span className="lbl">Mô tả ngắn</span><textarea className="inp" rows={2} maxLength={1000} value={form.description} onChange={(e) => set({ description: e.target.value })} /></label>
-          <p className="notice warn" data-inline-notice>Nhóm tuổi và trải nghiệm không đổi được sau khi tạo.</p>
+          <p className="notice warn" data-inline-notice>Độ tuổi và kiểu truyện không đổi được sau khi tạo.</p>
           <div className="ce-create-actions">
             <button type="button" className="btn btn-g" disabled={busy} onClick={() => go("library")}>Huỷ</button>
             <button type="submit" className="btn btn-p" disabled={busy || !form.title.trim()}><FilePlus2 className="ic" />{busy ? "Đang tạo…" : "Tạo bản nháp"}</button>

@@ -21,6 +21,8 @@ import Frog from "@/app/components/brand/Frog";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
+import { showToast } from "@/app/lib/toast";
+import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { fmt } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
@@ -28,6 +30,7 @@ import type { CreatorPageProps } from "./CreatorStories";
 import { creatorPublicationState } from './creatorPublicationState';
 
 const AGE: Record<string, string> = { "6-8": "6–8 tuổi", "9-10": "9–10 tuổi" };
+const AGES_IN_BAND: Record<string, number[]> = { "6-8": [6, 7, 8], "9-10": [9, 10] };
 const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", combined: "Đọc và nghe" };
 const isAi = (s: CreatorDraft) => s.source?.toLowerCase() === "ai";
 /** Màu nhãn theo trạng thái Moderator duyệt phiên bản hiện tại. */
@@ -63,7 +66,7 @@ export function CreatorStoryCard({
         {stats && <StoryStatsBadge viewCount={stats.viewCount} favoriteCount={stats.favoriteCount} belowPill />}
       </span>
       <span className="bk-title">{name}</span>
-      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"} · {AGE[story.ageBand] ?? story.ageBand}</span>
+      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"} · {story.age != null ? `${story.age} tuổi` : AGE[story.ageBand] ?? story.ageBand}</span>
     </button>
   );
 }
@@ -72,21 +75,38 @@ export function CreatorStoryCard({
 export function CreatorStoryDetailMeta({
   story,
   pub,
+  onAgeChange,
 }: {
   story: CreatorDraft;
   pub: CreatorPublicationStatus | null;
+  /** Có thì cho chọn tuổi cụ thể trong nhóm tuổi của truyện (chỉ truyện chế độ đọc; truyện có bộ nghe riêng theo tuổi thì tuổi đã cố định). */
+  onAgeChange?: (age: number) => void;
 }) {
   const merged = resolveStoryDisplayState(story, pub);
   const shelf = creatorShelfOf(merged);
   const reviewKey = pub?.reviewStatus ?? merged.reviewStatus ?? (shelf.id === "rejected" ? "Rejected" : null);
   const published = pub ? pub.isPublished : merged.isPublished;
   const state = creatorPublicationState(merged);
+  const modeInfo = merged.outputMode ? OUTPUT_MODE[merged.outputMode as keyof typeof OUTPUT_MODE] : undefined;
   return (
     <div className="meta">
       <span>Cách tạo</span><b>{isAi(merged) ? "Do AI tạo" : "Thủ công"}</b>
-      <span>Độ tuổi</span><b>{AGE[merged.ageBand] ?? merged.ageBand}</b>
+      <span>Độ tuổi</span>
+      {onAgeChange && merged.experienceMode === "reading" && AGES_IN_BAND[merged.ageBand] ? (
+        <Select
+          ariaLabel="Độ tuổi của truyện"
+          portal
+          value={merged.age != null ? String(merged.age) : ""}
+          placeholder={AGE[merged.ageBand] ?? merged.ageBand}
+          options={AGES_IN_BAND[merged.ageBand].map((age) => ({ value: String(age), label: `${age} tuổi` }))}
+          onChange={(value) => onAgeChange(Number(value))}
+        />
+      ) : (
+        <b>{merged.age != null ? `${merged.age} tuổi` : AGE[merged.ageBand] ?? merged.ageBand}</b>
+      )}
+      {merged.readingLevel != null && <><span>Mức đọc</span><b>Mức {merged.readingLevel}</b></>}
       <span>Thể loại</span><b>{merged.genre || "Khác"}</b>
-      <span>Trải nghiệm</span><b>{MODE[merged.experienceMode] ?? merged.experienceMode}</b>
+      <span>{modeInfo ? "Kiểu truyện" : "Trải nghiệm"}</span><b>{modeInfo ? modeInfo.label : MODE[merged.experienceMode] ?? merged.experienceMode}</b>
       <span>Phiên bản</span><b>{merged.lastVersionNo ? `V${merged.lastVersionNo}` : "Chưa lưu"}</b>
       <span>Tạo lúc</span><b>{fmt(merged.createdAt)}</b>
       {merged.updatedAt && <><span>Cập nhật</span><b>{fmt(merged.updatedAt)}</b></>}
@@ -197,6 +217,17 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
   const openShelf = shelves.find((g) => g.id === expanded) ?? null;
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
+  const changeAge = async (age: number) => {
+    if (!sel || age === sel.age) return;
+    const r = await creatorService.setTargetAge(sel.storyId, age);
+    if (!r.ok || !r.data) {
+      showToast(/TARGET_AGE_LOCKED/.test(r.message) ? "Truyện đã có bộ nghe riêng theo tuổi nên không đổi được tuổi." : r.message || "Không đổi được độ tuổi của truyện.", "err");
+      return;
+    }
+    const saved = r.data;
+    setList((current) => current && current.map((s) => (s.storyId === saved.storyId ? { ...s, age: saved.age } : s)));
+    showToast("Đã cập nhật độ tuổi của truyện.");
+  };
   const ratingEligible = !!sel && (pub ? pub.isPublished : sel.isPublished);
   const ratingStoryId = sel?.storyId;
   useEffect(() => {
@@ -296,7 +327,7 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
                 </button>
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
-              <CreatorStoryDetailMeta story={sel} pub={pub} />
+              <CreatorStoryDetailMeta story={sel} pub={pub} onAgeChange={(age) => void changeAge(age)} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}

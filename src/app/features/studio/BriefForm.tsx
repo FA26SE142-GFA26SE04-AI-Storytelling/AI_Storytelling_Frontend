@@ -337,9 +337,9 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
             <div className="field">
               <label className="lbl row" htmlFor="brief-topic" style={{ justifyContent: "space-between" }}>
                 <span>Ý tưởng câu chuyện</span>
-                <small className={values.topic.trim().length > BRIEF_LIMITS.topic ? "brief-count over" : "brief-count"} aria-live="polite">{values.topic.trim().length}/{BRIEF_LIMITS.topic}</small>
+                <small className="brief-count" aria-live="polite">{values.topic.trim().length} ký tự</small>
               </label>
-              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required maxLength={BRIEF_LIMITS.topic} value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…"
+              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…"
                 {...invalidProps("topic", fieldErrors.topic)} />
               <FieldError field="topic" message={fieldErrors.topic} />
             </div>

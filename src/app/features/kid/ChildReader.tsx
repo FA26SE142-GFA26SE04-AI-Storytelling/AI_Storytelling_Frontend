@@ -287,7 +287,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
     setAloudState('idle');
   };
 
-  /** Cảnh đang có tương tác chưa trả lời thì hỏi trước, rồi mới làm việc tiếp theo. */
+  /** Chỉ hỏi tương tác khi bé nghe hết cảnh hoặc đi tiếp qua cảnh đó. */
   // resume: không có tương tác thì true; có tương tác thì true khi bé bấm "Đọc tiếp" hoặc "Để sau", đóng hộp (Esc) là false.
   // shown: có hiện tương tác không; bé vừa xong hoặc bỏ qua tương tác thì giọng kể đọc tiếp dù lúc bấm sang trang giọng đang dừng.
   const guarded=(then:(resume:boolean,shown:boolean)=>void)=>{if(scene&&r.pending(scene))setAsk({scene,then});else then(true,false);};
@@ -325,7 +325,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
       const prevScene=scenes[index-1];
       const prevPics=scenePictures(prevScene);
       const play=narrating.current;
-      guarded((resume,shown)=>goScene(prevScene,Math.max(0,prevPics.length-1),(play||shown)&&resume));
+      goScene(prevScene,Math.max(0,prevPics.length-1),play);
     }
   };
 
@@ -335,7 +335,7 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
     // Truyện chỉ có một cảnh: lật về tranh đầu trong cùng cảnh, giọng kể tự theo về đầu trang.
     if(scenes[0].sceneIndex===scene.sceneIndex){setPic({scene:scene.sceneIndex,i:0});return;}
     const play=narrating.current;
-    guarded((resume,shown)=>goScene(scenes[0],0,(play||shown)&&resume));
+    goScene(scenes[0],0,play);
   };
 
   /** Giọng kể đọc hết chữ của tranh đang hiện: tự lật sang tranh kế để đọc tiếp. */
