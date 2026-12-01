@@ -2527,10 +2527,23 @@ export interface CreatorRevisionRequest {
   'sourceVersionId': number;
 }
 
+export interface GrayZoneCheckFindingDto {
+  'kind': string;
+  'name': string;
+  'criterionCode': string;
+  'reason': string;
+  'evidenceQuote'?: string | null;
+  'contextNote'?: string | null;
+  'startOffset'?: number | null;
+  'endOffset'?: number | null;
+}
+
 export interface GrayZoneContentCheckDto {
   'storyVersionId': number;
   'status': string;
   'waitingForModeration': boolean;
+  'riskScore'?: number | null;
+  'findings'?: GrayZoneCheckFindingDto[];
 }
 
 export interface GrayZoneCriterionScore {
