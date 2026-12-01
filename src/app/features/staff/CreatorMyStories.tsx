@@ -21,6 +21,7 @@ import Frog from "@/app/components/brand/Frog";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
+import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { fmt } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
@@ -63,7 +64,7 @@ export function CreatorStoryCard({
         {stats && <StoryStatsBadge viewCount={stats.viewCount} favoriteCount={stats.favoriteCount} belowPill />}
       </span>
       <span className="bk-title">{name}</span>
-      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"} · {AGE[story.ageBand] ?? story.ageBand}</span>
+      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"} · {story.age != null ? `${story.age} tuổi` : AGE[story.ageBand] ?? story.ageBand}</span>
     </button>
   );
 }
@@ -81,12 +82,14 @@ export function CreatorStoryDetailMeta({
   const reviewKey = pub?.reviewStatus ?? merged.reviewStatus ?? (shelf.id === "rejected" ? "Rejected" : null);
   const published = pub ? pub.isPublished : merged.isPublished;
   const state = creatorPublicationState(merged);
+  const modeInfo = merged.outputMode ? OUTPUT_MODE[merged.outputMode as keyof typeof OUTPUT_MODE] : undefined;
   return (
     <div className="meta">
       <span>Cách tạo</span><b>{isAi(merged) ? "Do AI tạo" : "Thủ công"}</b>
-      <span>Độ tuổi</span><b>{AGE[merged.ageBand] ?? merged.ageBand}</b>
+      <span>Độ tuổi</span><b>{merged.age != null ? `${merged.age} tuổi` : AGE[merged.ageBand] ?? merged.ageBand}</b>
+      {merged.readingLevel != null && <><span>Mức đọc</span><b>Mức {merged.readingLevel}</b></>}
       <span>Thể loại</span><b>{merged.genre || "Khác"}</b>
-      <span>Trải nghiệm</span><b>{MODE[merged.experienceMode] ?? merged.experienceMode}</b>
+      <span>{modeInfo ? "Kiểu truyện" : "Trải nghiệm"}</span><b>{modeInfo ? modeInfo.label : MODE[merged.experienceMode] ?? merged.experienceMode}</b>
       <span>Phiên bản</span><b>{merged.lastVersionNo ? `V${merged.lastVersionNo}` : "Chưa lưu"}</b>
       <span>Tạo lúc</span><b>{fmt(merged.createdAt)}</b>
       {merged.updatedAt && <><span>Cập nhật</span><b>{fmt(merged.updatedAt)}</b></>}

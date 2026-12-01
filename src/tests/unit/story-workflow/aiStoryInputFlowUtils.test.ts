@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIStoryInputContextDto, AIStoryInputProgressDto } from '@/app/types/aiStory';
 import {
+  BRIEF_LIMITS,
   briefFieldErrors,
   briefFieldOfMessage,
   buildSubmitRequest,
@@ -207,7 +208,9 @@ describe('lỗi theo từng ô của form ý tưởng (khớp backend)', () => {
   });
 
   it('quá dài: báo ngay ở đúng ô kèm số ký tự đang có', () => {
-    expect(briefFieldErrors({ ...base, topic: 'a'.repeat(261) }, false)).toEqual({ topic: 'Tối đa 200 ký tự (đang có 261).' });
+    // Ý tưởng không giới hạn độ dài để phụ huynh đưa nhiều bối cảnh cho AI.
+    expect(briefFieldErrors({ ...base, topic: 'a'.repeat(5000) }, false)).toEqual({});
+    expect(BRIEF_LIMITS.topic).toBeUndefined();
     expect(briefFieldErrors({ ...base, lesson: 'a'.repeat(501), setting: 'a'.repeat(301), genre: 'a'.repeat(51) }, false)).toEqual({
       lesson: 'Tối đa 500 ký tự (đang có 501).',
       setting: 'Tối đa 300 ký tự (đang có 301).',

@@ -5,8 +5,6 @@ import { Sparkles } from "lucide-react";
 import { GENRES } from "@/app/lib/storyRules";
 import { saveLandingIdea } from "./landingIdea";
 
-const MAX = 200;
-
 /** Ô thử ý tưởng ngay trên trang giới thiệu. Gửi thì mở form đăng ký; ý tưởng được giữ lại để điền sẵn vào Studio. */
 export default function IdeaBox({ onStart }: { onStart: () => void }) {
   const [topic, setTopic] = useState("");
@@ -22,7 +20,7 @@ export default function IdeaBox({ onStart }: { onStart: () => void }) {
     <form className="ld-idea" onSubmit={submit}>
       <label htmlFor="ld-idea-topic" className="display ld-idea-title">Hôm nay bạn muốn kể cho con nghe chuyện gì?</label>
       <div className="ld-idea-box">
-        <textarea id="ld-idea-topic" name="topic" rows={2} maxLength={MAX} autoComplete="off" value={topic} onChange={(e) => setTopic(e.target.value)}
+        <textarea id="ld-idea-topic" name="topic" rows={2} autoComplete="off" value={topic} onChange={(e) => setTopic(e.target.value)}
           placeholder="Ví dụ: Chú voi con sợ bóng tối, được đom đóm dẫn đường về nhà…" />
         <div className="ld-idea-row">
           <div className="ld-idea-genres" role="group" aria-label="Thể loại">

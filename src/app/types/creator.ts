@@ -1,8 +1,17 @@
+import type {
+  ListeningInteractionDto,
+  ListeningIssueDto,
+  ListeningReviewDto,
+  QuizQuestionDto,
+  VocabularyItemDto,
+} from '@/app/types/aiStory';
+
 /** Luồng 5 Bước 5.8 — truyện Content Creator soạn thủ công (`/creator/stories`), theo docs backend CONTENT_CREATOR_MANUAL_API_FRONTEND_GUIDE.md. */
 
 /** Chuỗi của API Creator (không dùng `Age_6_8` / `Age_9_10` của hồ sơ bé). */
 export type CreatorAgeBand = '6-8' | '9-10';
 export type ExperienceMode = 'reading' | 'listening' | 'combined';
+export type ManualOutputMode = 'reading_media_only' | 'learning';
 
 export interface CreatorDraft {
   storyId: number;
@@ -12,6 +21,8 @@ export interface CreatorDraft {
   language: string;
   ageBand: CreatorAgeBand | string;
   age?: number | null;
+  readingLevel?: number | null;
+  outputMode?: ManualOutputMode | string;
   genre: string;
   experienceMode: ExperienceMode | string;
   audienceRevision: number;
@@ -82,15 +93,51 @@ export interface ImportPreview {
   expiresAt: string;
 }
 
-export interface CreateDraftInput { title: string; description: string; ageBand: CreatorAgeBand; age?: number; genre: string; experienceMode: ExperienceMode; language?: 'vi' | 'en' }
+export interface CreateDraftInput {
+  title: string;
+  description: string;
+  ageBand: CreatorAgeBand;
+  age: number;
+  readingLevel: number;
+  outputMode: ManualOutputMode;
+  genre: string;
+  experienceMode?: ExperienceMode;
+  language?: 'vi' | 'en';
+}
 
-export interface ManualListeningStatus {
+export interface ManualVocabularyState {
+  items: VocabularyItemDto[];
+  valid: boolean;
+  issue?: string | null;
+}
+
+export interface ManualQuizState {
+  items: QuizQuestionDto[];
+  valid: boolean;
+  issue?: string | null;
+}
+
+export interface ManualListeningState {
+  required: boolean;
+  age: number;
+  plan: ListeningReviewDto['plan'];
+  items: ListeningInteractionDto[];
+  issues: ListeningIssueDto[];
+  shortfallReason?: string | null;
+  complete: boolean;
+}
+
+export interface ManualLearningPackage {
   storyId: number;
   versionId: number;
+  outputMode: ManualOutputMode | string;
   age: number;
-  types: { type: string; done: boolean }[];
-  complete: boolean;
-  shortfallReason?: string | null;
+  readingLevel: number;
+  vocabulary: ManualVocabularyState;
+  quiz: ManualQuizState;
+  listening: ManualListeningState;
+  readyToConfirm: boolean;
+  blockingIssues: string[];
 }
 
 export interface SaveVersionInput { assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[]; title: string; content: string; sourceDeclaration: string; rightsDeclaration: string }
