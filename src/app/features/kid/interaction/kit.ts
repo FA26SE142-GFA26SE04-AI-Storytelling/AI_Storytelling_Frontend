@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { shuffle } from '@/app/lib/shuffle';
 import type { ApiResponse } from '@/app/types/auth';
 import type { ListeningAttemptRequest, ListeningAttemptResult, ListeningStepsRequest, ReadAloudResult, ReadingInteraction } from '@/app/types/childReading';
 
@@ -59,6 +60,17 @@ export const questionClip = (q: ReadingInteraction): Clip => q.audioUrls?.prompt
 export const instructionClip = (q: ReadingInteraction): Clip => ({ url: q.audioUrls?.instruction, id: 'prompt', text: q.instruction });
 export const defaultIntro = (q: ReadingInteraction): Clip[] =>
   [questionClip(q), ...q.options.map(o => ({ url: o.audioUrl, id: o.id }))];
+
+/** Bộ số giả ngẫu nhiên cố định theo seed (mulberry32): cùng một câu hỏi luôn ra cùng một thứ tự. */
+const seeded = (seed: number) => {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+};
+/** Thứ tự đáp án hiện cho bé (đã xáo để không nhớ vị trí). Cố định theo câu hỏi để tiếng đọc A, B, C khớp đúng thứ tự trên màn hình. */
+export const shownOptions = (q: ReadingInteraction) => shuffle(q.options, seeded(q.id));
+/** Đọc câu hỏi rồi từng đáp án theo đúng thứ tự đang hiện trên màn hình. */
+export const choiceIntro = (q: ReadingInteraction): Clip[] =>
+  [questionClip(q), ...shownOptions(q).map(o => ({ url: o.audioUrl, id: o.id }))];
 
 /** Màu phản hồi: đúng hoặc loại không chấm (khen, ghi nhận) xanh; còn lượt chọn lại thì gợi ý vàng; nói đáp án vàng nhạt. */
 export const toneOf = (r: ListeningAttemptResult): Tone =>
