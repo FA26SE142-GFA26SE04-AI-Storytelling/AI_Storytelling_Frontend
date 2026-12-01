@@ -63,15 +63,19 @@ export function Caption({text,part,result,segment,segmentStart,reading,dimUnread
   vocab?:VocabRange[];renderVocab?:(id:number,children:ReactNode,key:number)=>ReactNode}) {
   const mark=useRef<HTMLElement>(null);
   const word=useRef<HTMLSpanElement>(null);
+  const para=useRef<HTMLParagraphElement>(null);
   useEffect(()=>{mark.current?.scrollIntoView({block:'nearest',behavior:'smooth'});},[part?.start]);
   // Giọng kể đọc tới đâu thì khung chữ tự cuộn theo tới đó: từ đang đọc sắp chạm mép dưới (hoặc đã trôi lên trên) thì kéo về khoảng 1/3 khung.
   useEffect(()=>{
-    const el=word.current, box=el?scrollParent(el):null;
+    // Lấy chữ đang sáng thẳng từ DOM (ref có thể trỏ nhầm khi chữ sáng nằm cạnh từ mới), rồi mới dùng ref.
+    const el=para.current?.querySelector<HTMLElement>('.kid-reading-word')??word.current, box=el?scrollParent(el):null;
     if(!el||!box)return;
     const e=el.getBoundingClientRect(), b=box.getBoundingClientRect();
     if(e.bottom<=b.bottom-b.height*0.25&&e.top>=b.top+b.height*0.05)return;
     const calm=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({top:box.scrollTop+(e.top-b.top)-b.height/3,behavior:calm?'auto':'smooth'});
+    // Chữ đã trôi xa khỏi khung (quá một khung cao) thì nhảy thẳng, không đợi hiệu ứng mượt đuổi theo chữ đang chạy.
+    const far=e.top>b.bottom+b.height||e.bottom<b.top-b.height;
+    box.scrollTo({top:box.scrollTop+(e.top-b.top)-b.height/3,behavior:calm||far?'auto':'smooth'});
   },[reading?.start]);
   const ps=part?part.start:0, pe=part?part.end:text.length;
   if(result){
@@ -106,5 +110,5 @@ export function Caption({text,part,result,segment,segmentStart,reading,dimUnread
     nodes.push(<Fragment key={`t${at}`}>{lit(at,v.start)}</Fragment>,renderVocab!(v.id,lit(v.start,v.end),v.start)); at=v.end;
   }
   nodes.push(<Fragment key={`t${at}`}>{lit(at,pe)}</Fragment>);
-  return <p>{nodes}</p>;
+  return <p ref={para}>{nodes}</p>;
 }

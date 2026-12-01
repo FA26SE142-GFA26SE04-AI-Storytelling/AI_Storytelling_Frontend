@@ -298,7 +298,7 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorStoryDetailMeta story={sel} pub={pub} />
-              <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Đọc thử như bé thấy</button>
+              <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
               <button className="btn btn-p btn-c" onClick={() => open(sel)}>{isAi(sel) ? <WandSparkles className="ic" /> : <PencilLine className="ic" />}Mở để soạn tiếp</button>

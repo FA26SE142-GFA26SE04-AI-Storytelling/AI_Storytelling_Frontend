@@ -1,0 +1,113 @@
+/**
+ * Đổi câu lỗi Backend còn lẫn từ kỹ thuật tiếng Anh (StoryVersion, Child Profile, mã BR-xx…) sang câu tiếng Việt dễ hiểu.
+ * Bảng này giống hệt Mobile: lib/core/network/backend_messages.dart. Danh sách đầy đủ: src/docs/backend-error-messages.md.
+ */
+const EXACT: Record<string, string> = {
+  "Base version chưa có nội dung.": "Phiên bản gốc của truyện chưa có nội dung.",
+  "BaseStoryVersionId không hợp lệ.": "Phiên bản truyện không hợp lệ. Bạn tải lại trang rồi thử lại nhé.",
+  "Bộ lọc nhiệm vụ không hợp lệ: minReadSeconds phải >= 0 và ID truyện/thể loại phải dương.": "Bộ lọc nhiệm vụ không hợp lệ: thời gian đọc tối thiểu không được âm và truyện/thể loại phải hợp lệ.",
+  "Chỉ có thể lưu trữ hồ sơ đang Active hoặc đã tạm dừng.": "Chỉ lưu trữ được hồ sơ đang hoạt động hoặc đã tạm dừng.",
+  "Chỉ có thể tạm dừng hồ sơ đang Active.": "Chỉ tạm dừng được hồ sơ đang hoạt động.",
+  "Child Profile chưa có Learning Profile hợp lệ.": "Hồ sơ bé chưa có hồ sơ học tập hợp lệ.",
+  "Child Profile chưa có Safety Policy.": "Hồ sơ bé chưa có cài đặt an toàn.",
+  "ChildProfile chưa ở trạng thái Active.": "Hồ sơ bé chưa ở trạng thái hoạt động.",
+  "ChildProfileId không hợp lệ.": "Hồ sơ bé không hợp lệ.",
+  "Có tiêu chí không hợp lệ (order, theme, name_description, age_level).": "Có tiêu chí không hợp lệ (thứ tự, chủ đề, tên và mô tả, độ tuổi).",
+  "Child Profile chưa có consent hợp lệ để sử dụng AI.": "Hồ sơ bé chưa được đồng ý cho dùng AI.",
+  "Đoạn audio không tồn tại hoặc chưa có file trong phiên bản đang duyệt.": "Đoạn âm thanh không tồn tại hoặc chưa có tệp trong phiên bản đang duyệt.",
+  "InputMethod không được hỗ trợ (chỉ 'paste', 'txt' hoặc 'docx').": "Cách nhập chưa được hỗ trợ. Chỉ dán văn bản hoặc tải tệp .txt, .docx.",
+  "Không thể cập nhật trực tiếp content của Story nhập tay. Hãy dùng API /existing/content để tạo version mới.": "Không sửa trực tiếp nội dung truyện nhập tay được. Hãy lưu thành phiên bản mới.",
+  "Không thể cập nhật trực tiếp MoralLesson của Story nhập tay. Hãy dùng API /existing/content.": "Không sửa trực tiếp bài học của truyện nhập tay được. Hãy lưu thành phiên bản mới.",
+  "Không thể xóa Safety Policy của hồ sơ đang Active — trẻ đang dùng quy tắc này.": "Không xoá được cài đặt an toàn của hồ sơ đang hoạt động vì bé đang dùng.",
+  "Lý do gỡ phải là SafetyConcern, Copyright hoặc Inappropriate.": "Lý do gỡ phải là: không an toàn, vi phạm bản quyền hoặc không phù hợp.",
+  "Mã EasyLogin không hợp lệ hoặc đã bị thu hồi.": "Mã đăng nhập nhanh không hợp lệ hoặc đã bị thu hồi.",
+  "Ngôn ngữ đã chọn chưa được cấu hình cho Child Profile.": "Ngôn ngữ đã chọn chưa được thiết lập trong hồ sơ bé.",
+  "Ngôn ngữ truyện không khớp cấu hình Child Profile.": "Ngôn ngữ truyện không khớp thiết lập trong hồ sơ bé.",
+  "OperationId cần từ 1 đến 100 ký tự.": "Thông tin gửi lên chưa hợp lệ. Bạn tải lại trang rồi thử lại nhé.",
+  "outputMode phải là 'learning' hoặc 'reading_media_only'.": "Kiểu truyện chưa hợp lệ. Hãy chọn truyện học tập hoặc truyện chỉ để đọc.",
+  "OverrideReason là bắt buộc.": "Bạn cần nhập lý do.",
+  "PartType phải là scene hoặc audio.": "Phần đánh giá phải là cảnh hoặc âm thanh.",
+  "PeriodEnd không được trước PeriodStart.": "Ngày kết thúc không được trước ngày bắt đầu.",
+  "PreviewToken không hợp lệ.": "Bản xem trước đã hết hạn. Bạn tải tệp lên lại nhé.",
+  "PublishedFrom không được sau PublishedTo.": "Ngày bắt đầu không được sau ngày kết thúc.",
+  "Reading Level của Child Profile phải nằm trong thang 1-5.": "Mức đọc trong hồ sơ bé phải từ 1 đến 5.",
+  "Safety Policy chưa có Maximum Story Length hợp lệ.": "Cài đặt an toàn chưa có độ dài truyện tối đa hợp lệ.",
+  "Source phải là PublicLibrary hoặc RoadmapTemplate.": "Nguồn phải là thư viện công khai hoặc bộ truyện mẫu.",
+  "SourceTab phải là published_content hoặc roadmap_templates.": "Mục phải là nội dung đã công khai hoặc bộ truyện mẫu.",
+  "Story không thuộc nhánh Existing.": "Truyện này không phải truyện nhập tay.",
+  "Story OutputMode không hợp lệ.": "Kiểu truyện không hợp lệ.",
+  "StoryVersion AI Story thiếu OutlineApprovedAt.": "Dàn ý của truyện AI chưa được duyệt.",
+  "StoryVersion chưa có nội dung.": "Phiên bản truyện chưa có nội dung.",
+  "StoryVersion không phải current.": "Đây không phải phiên bản hiện tại của truyện. Bạn tải lại trang nhé.",
+  "StoryVersion không thuộc Story.": "Phiên bản không thuộc truyện này.",
+  "Tab bộ truyện mẫu chỉ cần ReadingRoadmapId.": "Thông tin gửi lên chưa hợp lệ. Bạn tải lại trang rồi thử lại nhé.",
+  "Tab nội dung đã công khai cần StoryId và không có ReadingRoadmapId.": "Thông tin gửi lên chưa hợp lệ. Bạn tải lại trang rồi thử lại nhé.",
+  "TargetValue của mỗi nhiệm vụ phải >= 1 (BR-TK02).": "Chỉ tiêu của mỗi nhiệm vụ phải từ 1 trở lên.",
+  "Token đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu lại.": "Liên kết đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu lại.",
+  "Token đặt lại mật khẩu không hợp lệ.": "Liên kết đặt lại mật khẩu không hợp lệ.",
+  "VersionId phải lớn hơn 0.": "Phiên bản truyện không hợp lệ.",
+  "Vị trí phải là NextUp (đọc tiếp theo) hoặc End (thêm vào cuối).": "Vị trí phải là đọc tiếp theo hoặc thêm vào cuối.",
+  "Vị trí phải là NextUp (đọc tiếp theo), End (thêm vào cuối) hoặc Stage (chọn chặng).": "Vị trí phải là đọc tiếp theo, thêm vào cuối hoặc chọn chặng.",
+  "Event phải có ít nhất 1 nhiệm vụ hợp lệ (BR-TK01).": "Sự kiện phải có ít nhất 1 nhiệm vụ hợp lệ.",
+  "Event phải có ít nhất một nhánh tham gia (EV-02).": "Sự kiện phải có ít nhất một nhánh tham gia.",
+  "Bạn không có quyền duyệt hoặc lưu trữ Story này.": "Bạn không có quyền duyệt hoặc lưu trữ truyện này.",
+  "Bạn không phải người quản lý Child Profile này.": "Bạn không quản lý hồ sơ bé này.",
+  "Không hỗ trợ khiếu nại đối với bài dự thi bị từ chối ở kiểm duyệt an toàn F-10 (BR-AP07).": "Không hỗ trợ khiếu nại bài dự thi bị từ chối ở bước kiểm duyệt an toàn.",
+  "Tài khoản không đủ điều kiện tạo truyện cho Child Profile.": "Tài khoản không đủ điều kiện tạo truyện cho hồ sơ bé này.",
+  "Chưa có Business Report nào được publish.": "Chưa có báo cáo nào được công bố.",
+  "StoryVersion hiện tại không tồn tại.": "Không tìm thấy phiên bản hiện tại của truyện.",
+  "Approval key đã được sử dụng cho StoryVersion khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Business Report đã được publish trước đó.": "Báo cáo này đã được công bố trước đó.",
+  "Chỉ có thể tiếp tục một AI Story đang ở trạng thái draft.": "Chỉ tiếp tục được truyện AI đang là bản nháp.",
+  "Chỉ gửi duyệt được sự kiện ở trạng thái Draft.": "Chỉ gửi duyệt được sự kiện đang là bản nháp.",
+  "Chỉ outline chưa có content mới được approve trong Phase 2.": "Chỉ duyệt được dàn ý khi truyện chưa có nội dung.",
+  "Chỉ Story AI đang ở trạng thái outline_review mới có thể retry sinh nội dung.": "Chỉ thử lại việc viết nội dung khi truyện AI đang chờ duyệt dàn ý.",
+  "Chỉ Story draft chưa có outline mới có thể retry initial generation.": "Chỉ thử lại việc tạo dàn ý khi bản nháp chưa có dàn ý.",
+  "Child Profile phải đang Active để tạo truyện.": "Hồ sơ bé phải đang hoạt động mới tạo được truyện.",
+  "Đang có một thao tác outline khác hoạt động cho Story này.": "Truyện này đang có một thao tác dàn ý khác. Bạn đợi một lát rồi thử lại nhé.",
+  "StoryVersion có trạng thái đánh giá Blocked, không thể Keep Original.": "Phiên bản này bị chặn khi đánh giá nên không thể giữ bản gốc.",
+  "Idempotency key đã được sử dụng cho Child Profile, ngôn ngữ hoặc outputMode khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Idempotency key đã được sử dụng cho một nội dung khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Idempotency key đã được sử dụng cho nội dung hoặc outputMode khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Idempotency key thuộc luồng tạo truyện khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "hãy tạo request mới trên cùng Story draft.": "Nội dung vừa thay đổi. Bạn gửi lại yêu cầu tạo truyện nhé.",
+  "Không thể phát hành khi Event và giải thưởng chưa được Admin phê duyệt (EV-03).": "Không thể phát hành khi sự kiện và giải thưởng chưa được Admin phê duyệt.",
+  "Kỳ báo cáo này trùng hoặc chồng lên một Business Report đã có.": "Kỳ báo cáo này trùng hoặc chồng lên một báo cáo đã có.",
+  "Operation key đã được sử dụng cho Story hoặc base version khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Operation key đã được sử dụng cho Story khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "OperationId đã được dùng cho yêu cầu khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Outline đã duyệt và bàn giao; không thể chỉnh sửa trong Phase 2.": "Dàn ý đã duyệt và bàn giao nên không sửa được nữa.",
+  "learning job đã tồn tại cho version này.": "Phiên bản này đang được tạo phần học tập. Bạn đợi một lát nhé.",
+  "Story draft đã có generation job.": "Bản nháp này đang được tạo truyện. Bạn đợi một lát nhé.",
+  "Retry key đã được sử dụng cho Story hoặc outline version khác.": "Yêu cầu này đã được gửi trước đó với nội dung khác. Bạn tải lại trang rồi thử lại nhé.",
+  "Story draft đang có một yêu cầu input hoạt động hoặc đang chờ Generate Outline.": "Bản nháp đang có yêu cầu khác hoặc đang chờ tạo dàn ý. Bạn đợi một lát nhé.",
+  "Story đang có content generation job hoạt động.": "Truyện đang được viết nội dung. Bạn đợi một lát nhé.",
+  "Story không có Accepted Input Snapshot hợp lệ.": "Truyện chưa có thông tin đầu vào hợp lệ để tạo dàn ý.",
+  "Story không có content generation thất bại hợp lệ để retry.": "Truyện không có lần viết nội dung lỗi nào để thử lại.",
+  "Story không có initial outline generation thất bại để retry.": "Truyện không có lần tạo dàn ý lỗi nào để thử lại.",
+  "Story không có outline hiện hành đã được duyệt để retry sinh nội dung.": "Truyện chưa có dàn ý đã duyệt để thử lại việc viết nội dung.",
+  "Story không ở trạng thái outline_review.": "Truyện không ở bước duyệt dàn ý.",
+  "StoryVersion không còn là current version.": "Dữ liệu vừa được cập nhật ở nơi khác. Bạn tải lại trang rồi thử lại nhé.",
+  "StoryVersion này đã được approve bằng một approval key khác.": "Phiên bản truyện này đã được duyệt trước đó. Bạn tải lại trang nhé.",
+};
+
+const PATTERNS: ReadonlyArray<[RegExp, string]> = [
+  [/^Không tìm thấy Role với mã định danh \[.*\]\.?$/, "Không tìm thấy vai trò này."],
+  [/^Nội dung vượt Maximum Story Length (\d+) từ Safety Policy\.$/, "Nội dung dài quá giới hạn $1 từ trong cài đặt an toàn."],
+  [/^PartType ".*" không hợp lệ.*$/, "Phần đánh giá không hợp lệ."],
+  [/^Phần "(.*)" không có StoryId hoặc Action\.$/, "Phần \"$1\" thiếu truyện hoặc hành động."],
+  [/^Story\.Source không được hỗ trợ:.*$/, "Nguồn truyện chưa được hỗ trợ."],
+];
+
+/** Mã quy tắc nghiệp vụ như "(BR-TK01)", "(EV-02)" không có nghĩa với người dùng. */
+const RULE_CODE = /\s*\((?:BR|EV)-[A-Z0-9/]+\)/g;
+
+export function viBackendMessage(message: string): string;
+export function viBackendMessage(message: string | null | undefined): string | null | undefined;
+export function viBackendMessage(message: string | null | undefined) {
+  if (!message) return message;
+  const text = message.trim();
+  if (EXACT[text]) return EXACT[text];
+  const hit = PATTERNS.find(([re]) => re.test(text));
+  return hit ? text.replace(hit[0], hit[1]) : text.replace(RULE_CODE, '');
+}

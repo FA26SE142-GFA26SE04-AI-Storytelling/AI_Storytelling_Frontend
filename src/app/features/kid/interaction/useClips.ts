@@ -18,6 +18,9 @@ export class ClipPlayer {
   closed = false;
   constructor(private on: Listener, private make: (url: string) => Audio = url => new Audio(url) as unknown as Audio) {}
 
+  /** Đang có tiếng phát (kể cả đang chờ trình duyệt bắt đầu). */
+  get playing() { return this.current !== null; }
+
   stop() { this.run++; this.current?.pause(); this.current = null; this.on.reading(null); this.on.word(null); }
   close() { this.closed = true; this.stop(); }
 

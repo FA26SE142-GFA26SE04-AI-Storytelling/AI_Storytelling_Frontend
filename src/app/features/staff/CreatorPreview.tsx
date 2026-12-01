@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { Preview } from "@/app/features/library/StoryPreview";
+import { Preview } from "@/app/features/library/StoryPreviewDialog";
 import { creatorService } from "@/app/services/creatorService";
 import { coverFor } from "@/app/lib/storyView";
 import type { CreatorDraft } from "@/app/types/creator";
 
 /**
- * "Đọc thử như bé thấy" cho Content Creator: dùng chung hộp xem trước của phụ huynh (tranh, chữ, giọng đọc từ gói media),
+ * "Xem trước" cho Content Creator: dùng chung hộp xem trước của phụ huynh (tranh, chữ, giọng đọc từ gói media),
  * nhưng chữ lấy qua API /creator/stories của chính creator.
  */
 export default function CreatorPreview({ story, onClose }: { story: CreatorDraft; onClose: () => void }) {

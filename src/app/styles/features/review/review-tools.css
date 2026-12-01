@@ -7,7 +7,7 @@
 .edit-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .edit-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 
-/* Xem trước như bé thấy */
+/* Hộp xem trước truyện */
 .dlg.preview { overflow: hidden; }
 .preview-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .preview-img { width: 100%; aspect-ratio: 16/9; max-height: 42vh; object-fit: contain; border-radius: 16px; background: var(--surface-2); flex: none; }
@@ -53,3 +53,20 @@
 @keyframes preview-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .preview-spin { animation-duration: 2s; } }
 .audio-spin { width: 24px; height: 24px; border-width: 3px; }
+
+/* Xem trước học liệu (tương tác nghe và câu đố) */
+.preview-age-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview-age-chips .btn { white-space: nowrap; }
+.preview-head { flex-wrap: wrap; row-gap: 8px; }
+.preview-head > .display { min-width: 0; }
+/* Màn hẹp: tiêu đề + nút đóng ở dòng 1, chip tuổi + nhãn xem trước xuống dòng 2. */
+@media (max-width: 600px) {
+  .preview-head > .display { flex: 1 1 calc(100% - 64px); }
+  .preview-head > .preview-age-chips, .preview-head > .pill { order: 3; }
+}
+.preview-learning-list { display: flex; flex-direction: column; gap: 12px; }
+.preview-learning { border: 1px solid var(--line); border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.preview-learning-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
+.preview-quiz { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--surface); }
+.preview-quiz-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-xl); }
+

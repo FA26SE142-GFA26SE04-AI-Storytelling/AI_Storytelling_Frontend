@@ -153,6 +153,7 @@ export interface VocabularyItemDto { id?: number | null; term: string; definitio
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null }
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }
+export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
 export interface ArtifactStatusDto { state: string; itemCount: number }
 export interface ReviewPackageDto {
@@ -324,6 +325,7 @@ export interface ListeningHotspotDto { assetId: number; x: number; y: number; w:
 /** Bản đồ quan hệ: from/to là vị trí nhân vật (thẻ Node), accepted là vị trí thẻ quan hệ (Card) được chấp nhận. */
 export interface ListeningRelationDto { from: number; to: number; accepted: number[]; evidence: string; explanation: string }
 export interface ListeningInteractionDto {
+  sceneIndex?: number | null;
   id: number; type: ListeningType | string; anchorBlockId: string; anchorOffset: number; kind: string | null;
   prompt: string | null; sourceQuote: string | null; characterName: string | null; hiddenWord: string | null; hint: string | null;
   revealBlockId: string | null; explanation: string | null; matchFeedback: string | null; noMatchFeedback: string | null;

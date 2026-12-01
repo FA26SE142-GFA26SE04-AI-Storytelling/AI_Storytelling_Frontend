@@ -159,7 +159,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
           <div className="lib-detail-secondary">
             <button type="button" className="btn btn-s" onClick={() => setPreviewing(true)}>
               <Eye className="ic" aria-hidden="true" />
-              Đọc thử như bé thấy
+              Xem trước
             </button>
           </div>
         </LibraryDetailShell>

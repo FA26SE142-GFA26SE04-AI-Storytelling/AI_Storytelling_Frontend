@@ -1,6 +1,7 @@
 import type { ApiResponse } from '@/app/types/auth';
 import { authService } from './authService';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 
 export type ApiOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -46,7 +47,7 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
       const isConcurrencyLimit = response.status === 409 && errors?.includes(AI_STORY_CONCURRENCY_LIMIT_CODE);
       const message = isConcurrencyLimit
         ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
-        : typeof parsed.message === 'string' ? parsed.message : success ? '' : fallback;
+        : typeof parsed.message === 'string' ? viBackendMessage(parsed.message) : success ? '' : fallback;
       return { success, status: response.status, message, data: (parsed.data ?? null) as T | null, errors };
     }
     if (response.ok && !text.trim() && (opts.emptyResponse || response.status === 204)) {
@@ -54,7 +55,7 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
     }
     const detail = typeof parsed?.detail === 'string' ? parsed.detail : typeof parsed?.title === 'string' ? parsed.title : undefined;
     const isConcurrencyLimit = response.status === 409 && errors?.includes(AI_STORY_CONCURRENCY_LIMIT_CODE);
-    return { success: false, status: response.status, message: isConcurrencyLimit ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE : (errors?.[0] || detail || fallback), data: null, errors };
+    return { success: false, status: response.status, message: isConcurrencyLimit ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE : viBackendMessage(errors?.[0] || detail || fallback), data: null, errors };
   } catch (error) {
     return { success: false, status: 0, message: opts.signal?.aborted ? 'Đã dừng theo dõi.' : fallback,
       data: null, errors: [error instanceof Error ? error.message : 'Network error'] };
