@@ -46,8 +46,8 @@ export const MIN_TARGET_LENGTH = 100;
 export type BriefField = 'topic' | 'lesson' | 'genre' | 'setting';
 export const BRIEF_FIELDS: readonly BriefField[] = ['topic', 'lesson', 'genre', 'setting'];
 
-/** Độ dài tối đa từng ô, khớp AIStoryCreativeInputDto ở backend. */
-export const BRIEF_LIMITS: Record<BriefField, number> = { topic: 200, lesson: 500, genre: 50, setting: 300 };
+/** Độ dài tối đa từng ô, khớp AIStoryCreativeInputDto ở backend. Ý tưởng (topic) không giới hạn để phụ huynh đưa nhiều bối cảnh. */
+export const BRIEF_LIMITS: Partial<Record<BriefField, number>> = { lesson: 500, genre: 50, setting: 300 };
 const BRIEF_REQUIRED: Partial<Record<BriefField, string>> = { topic: 'Hãy nhập ý tưởng câu chuyện.', lesson: 'Hãy nhập bài học muốn gửi tới con.', genre: 'Hãy chọn thể loại cho truyện.' };
 const BRIEF_MIN = 2;
 
@@ -63,7 +63,8 @@ export function briefFieldErrors(
   for (const key of BRIEF_FIELDS) {
     const length = values[key].trim().length;
     const required = BRIEF_REQUIRED[key];
-    if (length > BRIEF_LIMITS[key]) errors[key] = `Tối đa ${BRIEF_LIMITS[key]} ký tự (đang có ${length}).`;
+    const limit = BRIEF_LIMITS[key];
+    if (limit !== undefined && length > limit) errors[key] = `Tối đa ${limit} ký tự (đang có ${length}).`;
     else if (submitted && required && length === 0) errors[key] = required;
     else if (submitted && required && length < BRIEF_MIN) errors[key] = `Cần ít nhất ${BRIEF_MIN} ký tự.`;
   }
