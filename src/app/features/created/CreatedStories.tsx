@@ -136,6 +136,8 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
     await load();
   };
 
+  if (sel && reading && groupOf(sel) === "done") return <Preview story={sel} onClose={() => setReading(false)} />;
+
   return (
     <AsideContext.Provider value={aside}>
     <section className="ws dock lib" data-aside={collapsed ? "collapsed" : undefined}>
@@ -208,7 +210,6 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
-      {sel && reading && groupOf(sel) === "done" && <Preview story={sel} onClose={() => setReading(false)} />}
     </section>
     </AsideContext.Provider>
   );

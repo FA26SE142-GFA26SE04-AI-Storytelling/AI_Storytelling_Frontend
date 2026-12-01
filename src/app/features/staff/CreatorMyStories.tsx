@@ -233,6 +233,8 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
   );
   const open = (s: CreatorDraft) => go(isAi(s) ? "create-ai" : "create-manual", s.storyId);
 
+  if (sel && reading) return <CreatorPreview story={sel} onClose={() => setReading(false)} />;
+
   return (
     <AsideContext.Provider value={aside}>
       <section className="ws dock lib" data-aside={collapsed ? "collapsed" : undefined}>
@@ -304,7 +306,6 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
         </AsidePane>
         {sel && removing && <RemovalRequestDialog storyId={sel.storyId} title={sel.title} onClose={() => setRemoving(false)} onDone={() => { setPubTick((n) => n + 1); void load(); }} />}
         {sel && ratingOpen && <StoryRatingDialog storyId={sel.storyId} title={sel.title} mode="creator" onClose={() => setRatingOpen(false)} />}
-        {sel && reading && <CreatorPreview story={sel} onClose={() => setReading(false)} />}
       </section>
     </AsideContext.Provider>
   );

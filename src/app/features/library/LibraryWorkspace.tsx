@@ -143,6 +143,10 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
     discovery.favoritedCards.find((s) => s.id === selected) ??
     null;
 
+  if (dialog === "preview" && sel) {
+    return <Preview story={sel} onClose={() => setDialog(null)} />;
+  }
+
   return (
     <section className="ws dock lib lib-catalog">
       <div className="pane">

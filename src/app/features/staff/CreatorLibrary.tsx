@@ -46,6 +46,8 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
   const sel = [...stories, ...d.viewedCards, ...d.favoritedCards].find((s) => s.id === selected) ?? null;
   const mine = !!sel && user?.id !== undefined && sel.raw.authorUserId === user.id;
 
+  if (sel && previewing) return <Preview story={sel} onClose={() => setPreviewing(false)} />;
+
   return (
     <section className="ws dock lib lib-catalog">
       <div className="pane">
@@ -146,7 +148,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
         </div>
       </div>
 
-      {sel && !previewing && (
+      {sel && (
         <LibraryDetailShell story={sel} onClose={closeDetails} rating={{ averageRating: sel.raw.averageRating ?? null, ratingCount: sel.raw.ratingCount ?? 0 }}>
           {mine && (
             <div className="lib-detail-primary">
@@ -164,7 +166,6 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
           </div>
         </LibraryDetailShell>
       )}
-      {sel && previewing && <Preview story={sel} onClose={() => setPreviewing(false)} />}
     </section>
   );
 }
