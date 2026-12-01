@@ -234,6 +234,7 @@
 .kid-sentence[data-off] { opacity: .5; text-decoration: line-through; border-style: dashed; }
 .kid-sentence[data-state="ok"], .kid-retold-list .kid-sentence[data-state="ok"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--paper)); opacity: 1; }
 .kid-sentence[data-state="info"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 24%, var(--paper)); opacity: 1; text-decoration: none; }
+.kid-editor .kid-sentence[data-reading="true"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 45%, var(--paper)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 42%, transparent); opacity: 1; }
 .kid-edit-row { display: flex; flex-direction: column; gap: 4px; }
 .kid-edit-why { display: flex; align-items: center; gap: 8px; margin: 0 0 0 14px; color: var(--muted); font-size: var(--fs-md); }
 .kid-edit-why .kid-answer-listen { position: static; transform: none; width: 34px; height: 34px; }
@@ -244,8 +245,8 @@
 .kid-map { display: flex; flex-direction: column; gap: 12px; }
 .kid-map-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(110px, 1.4fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px; border: 3px solid var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--paper) 90%, transparent); }
 .kid-node { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.kid-node img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: var(--surface); }
-.kid-node b { font-family: var(--font-display); font-size: var(--fs-md); text-align: center; overflow-wrap: anywhere; }
+.kid-node img { width: clamp(84px, 11vh, 120px); height: clamp(84px, 11vh, 120px); border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: var(--surface); }
+.kid-node b { font-family: var(--font-display); font-size: var(--fs-lg); text-align: center; overflow-wrap: anywhere; }
 .kid-map-arrow { width: 26px; height: 26px; color: var(--gold-deep); }
 .kid-map-slot { display: grid; place-items: center; min-height: 72px; padding: 8px 12px; border: 3px dashed var(--gold-deep); border-radius: 18px; background: color-mix(in srgb, var(--gold) 12%, var(--paper)); color: var(--text); cursor: pointer; transition: transform .15s, background .15s; }
 .kid-map-slot.is-over, .kid-map-slot[data-armed]:hover { border-style: solid; background: color-mix(in srgb, var(--gold) 32%, var(--paper)); transform: scale(1.03); }
@@ -259,7 +260,7 @@
   .kid-map-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .kid-map-row > .kid-map-arrow:nth-of-type(2) { display: none; }
   .kid-map-slot { grid-column: 1 / -1; grid-row: 2; }
-  .kid-node img { width: 52px; height: 52px; }
+  .kid-node img { width: clamp(64px, 12vh, 88px); height: clamp(64px, 12vh, 88px); }
   .kid-line { max-width: 100%; }
 }
 
