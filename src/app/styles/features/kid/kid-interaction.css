@@ -179,8 +179,8 @@
 /* Bong bóng suy nghĩ + cảm xúc nhân vật */
 .kid-answer-grid.is-thought .kid-answer { border-radius: 40px; border-style: dashed; border-color: var(--sky); background: color-mix(in srgb, var(--sky) 8%, var(--paper)); }
 .kid-answer-grid.is-thought .kid-answer-mark { background: var(--sky); border-color: var(--sky); color: var(--on-primary); }
-.kid-emotion { position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border: 3px solid var(--gold-deep); border-radius: 999px; background: var(--paper); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; animation: kid-drop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
-.kid-emotion b { font-size: var(--fs-2xl); line-height: 1; }
+span.kid-emotion { position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border: 3px solid var(--gold-deep); border-radius: 999px; background: var(--paper); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; animation: kid-drop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+span.kid-emotion b { font-size: var(--fs-2xl); line-height: 1; }
 
 /* Đọc luân phiên */
 .kid-roles { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 16px; }

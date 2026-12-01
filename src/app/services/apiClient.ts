@@ -65,7 +65,11 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
 export function apiQuery(values: object): string {
   const query = new URLSearchParams();
   Object.entries(values).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, String(item)));
+    } else if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
   });
   return query.size ? `?${query}` : '';
 }

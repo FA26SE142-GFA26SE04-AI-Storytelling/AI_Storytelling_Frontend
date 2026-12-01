@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LayoutDashboard, Users, Receipt } from "lucide-react";
 import AdminSidebar, { type SideGroup } from "@/app/features/staff/AdminSidebar";
+import { canOpenPage, visibleNav } from "@/app/features/staff/staffPageAccess";
 
 const MOCK_GROUPS: SideGroup[] = [
   {
@@ -18,6 +20,26 @@ const MOCK_GROUPS: SideGroup[] = [
 ];
 
 describe("AdminSidebar", () => {
+  it.each([true, false])("gates both report menu entries (report permission: %s)", (hasPermission) => {
+    const source = readFileSync("app/features/staff/StaffApp.tsx", "utf8");
+    const adminPages = source.split("const PAGES")[1].split("  Moderator:")[0];
+    const adminNav = source.split("const NAV")[1].split("  Moderator:")[0];
+    const finance = adminNav.match(/label: "Tài chính"[^\n]+items: (\[[^\]]+\])/);
+    const ids: string[] = JSON.parse(finance![1]);
+    expect(ids).toEqual(["business", "saved-reports", "payments", "plans", "quota"]);
+    const granted = new Set(["payment.manage", ...(hasPermission ? ["report.business.view"] : [])]);
+    const nav = visibleNav([{ label: "Tài chính", items: ids }], (id) => canOpenPage("Administrator", id, granted));
+    const pages = new Map([...adminPages.matchAll(/id: "([^"]+)", label: "([^"]+)"/g)].map(([, id, label]) => [id, label]));
+    const groups = nav.flatMap((group) => typeof group === "string" ? [] : [{
+      label: group.label,
+      items: group.items.map((id) => ({ id, label: pages.get(id)!, icon: Receipt })),
+    }]);
+    const html = renderToStaticMarkup(<AdminSidebar groups={groups} pageId="overview" onPage={vi.fn()} label="Trang quản trị" />);
+    expect(html.includes("Thống kê")).toBe(hasPermission);
+    expect(html.includes("Báo cáo đã lưu")).toBe(hasPermission);
+    expect(html).toContain("Thanh toán");
+  });
+
   it("renders full sidebar with groups, headers and items", () => {
     const html = renderToStaticMarkup(
       <AdminSidebar

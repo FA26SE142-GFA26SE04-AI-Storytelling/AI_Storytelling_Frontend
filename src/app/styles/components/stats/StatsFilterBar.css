@@ -1,0 +1,63 @@
+.stats-filter-bar {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: var(--fs-sm);
+}
+
+.stats-filter-presets,
+.stats-filter-options,
+.stats-filter-dates,
+.stats-filter-grouping {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-filter-options {
+  column-gap: 16px;
+  align-items: flex-start;
+}
+
+.stats-filter-custom {
+  display: grid;
+  gap: 6px;
+}
+
+.stats-filter-dates label,
+.stats-filter-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats-filter-dates .inp {
+  width: auto;
+  max-width: 100%;
+  font-size: var(--fs-sm);
+}
+
+.stats-filter-dates .inp[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.stats-filter-compare {
+  align-self: center;
+}
+
+.stats-filter-compare input {
+  accent-color: var(--primary);
+}
+
+.stats-filter-grouping .seg button {
+  white-space: nowrap;
+}
+
+.stats-filter-grouping button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

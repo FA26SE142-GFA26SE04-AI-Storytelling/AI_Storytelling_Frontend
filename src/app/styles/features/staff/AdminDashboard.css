@@ -216,28 +216,6 @@
 }
 .adm-kpis .ce-stat-sub { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 
-/* Thẻ Doanh thu vàng hoàng hôn đầm sen */
-.adm-kpis .stat-card-gold {
-  border: 1.5px solid color-mix(in srgb, var(--gold) 65%, var(--line));
-  background: linear-gradient(150deg, color-mix(in srgb, var(--gold) 12%, var(--panel)), color-mix(in srgb, var(--panel) 92%, transparent));
-  box-shadow: 0 8px 26px -14px color-mix(in srgb, var(--gold-deep) 35%, transparent);
-}
-.adm-kpis .stat-card-gold:hover {
-  border-color: var(--gold-deep);
-  box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--gold-deep) 40%, transparent);
-}
-.adm-kpis .stat-card-gold .ce-stat-ic {
-  background: linear-gradient(135deg, var(--gold), var(--gold-deep));
-  color: var(--on-gold); box-shadow: 0 4px 14px -3px color-mix(in srgb, var(--gold-deep) 50%, transparent);
-}
-
-/* Layout 2 cột: Biểu đồ & Việc cần xử lý */
-.adm-row {
-  flex: none; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
-  gap: 16px; align-items: stretch;
-}
-@media (max-width: 1180px) { .adm-row { grid-template-columns: minmax(0, 1fr); } }
-
 /* Khung card dùng chung */
 .adm-card {
   flex: none; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px;
@@ -258,15 +236,6 @@
   font-size: var(--fs-xs); font-weight: 800; color: var(--muted);
   background: color-mix(in srgb, var(--surface) 80%, transparent);
   padding: 3px 10px; border-radius: 999px;
-}
-
-/* Biểu đồ doanh thu 6 tháng */
-.adm-chart .sec-h {
-  font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800;
-  color: var(--ink-warm); padding: 0 0 6px 0;
-}
-.adm-chart .ce-bars {
-  height: 290px;
 }
 
 /* ===== Định hình nổi bật cho các nút bị vô hiệu hóa (disabled buttons) trong Admin ===== */

@@ -21,6 +21,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     parents: [['parent.account.manage']],
     audit: ['audit.view'],
     business: ['report.business.view'],
+    'saved-reports': ['report.business.view'],
     payments: ['payment.manage'],
     plans: ['payment.manage'],
     quota: ['quota.manage'],

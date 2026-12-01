@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { autoGroupBy, bucketCount, presetRange, rangeError } from '@/app/lib/statPeriods';
+
+describe('statPeriods', () => {
+  const now = new Date(2026, 11, 1);
+
+  it.each([
+    ['last7', '2026-11-25', '2026-12-01'],
+    ['last30', '2026-11-02', '2026-12-01'],
+    ['thisMonth', '2026-12-01', '2026-12-01'],
+    ['thisQuarter', '2026-10-01', '2026-12-01'],
+    ['lastMonth', '2026-11-01', '2026-11-30'],
+    ['thisYear', '2026-01-01', '2026-12-01'],
+  ] as const)('tính kỳ %s theo lịch địa phương', (preset, from, to) => {
+    expect(presetRange(preset, now)).toEqual({ preset, from, to });
+  });
+
+  it.each([
+    [31, 'day'],
+    [32, 'week'],
+    [182, 'week'],
+    [183, 'month'],
+  ])('chọn đơn vị gộp cho kỳ %i ngày', (days, groupBy) => {
+    expect(autoGroupBy(days)).toBe(groupBy);
+  });
+
+  it.each([
+    ['2026-11-26', '2026-12-03', 'week', 2],
+    ['2026-11-29', '2026-11-30', 'week', 2],
+    ['2026-01-01', '2026-12-31', 'day', 365],
+    ['2026-12-31', '2027-01-01', 'month', 2],
+  ] as const)('đếm điểm từ %s đến %s theo %s', (from, to, groupBy, count) => {
+    expect(bucketCount(from, to, groupBy)).toBe(count);
+  });
+
+  it.each([
+    ['2026-12-02', '2026-12-01', 'Ngày kết thúc phải sau ngày bắt đầu.'],
+    ['2026-01-01', '2028-01-02', 'Khoảng thời gian tối đa là 2 năm.'],
+    ['2026-01-01', '2028-01-01', null],
+  ])('kiểm tra kỳ từ %s đến %s', (from, to, error) => {
+    expect(rangeError(from, to)).toBe(error);
+  });
+});

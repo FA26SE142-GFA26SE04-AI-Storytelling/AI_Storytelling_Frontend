@@ -232,6 +232,111 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/AdminStatistics/revenue",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Revenue",
+    "controllerLine": 19,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/revenue",
+        "service": "adminStatisticsService",
+        "operation": "revenue",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 17,
+        "callers": [
+          "app/features/staff/admin-statistics/RevenueStatsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/users",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Users",
+    "controllerLine": 32,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/users",
+        "service": "adminStatisticsService",
+        "operation": "users",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 19,
+        "callers": [
+          "app/features/staff/admin-statistics/UsersStatsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/content",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Content",
+    "controllerLine": 45,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/content",
+        "service": "adminStatisticsService",
+        "operation": "content",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 21,
+        "callers": [
+          "app/features/staff/admin-statistics/ContentStatsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/creators",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Creators",
+    "controllerLine": 58,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/creators",
+        "service": "adminStatisticsService",
+        "operation": "creators",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 23,
+        "callers": [
+          "app/features/staff/admin-statistics/CreatorsStatsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/credits",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Credits",
+    "controllerLine": 71,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/credits",
+        "service": "adminStatisticsService",
+        "operation": "credits",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 25,
+        "callers": [
+          "app/features/staff/admin-statistics/CreditsStatsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/ai-generation/capacity",
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "AiGenerationCapacityController.cs",
@@ -1049,13 +1154,10 @@
         "operation": "revenueStats",
         "file": "app/services/staffService.ts",
         "line": 38,
-        "callers": [
-          "app/features/staff/AdminOverview.tsx",
-          "app/features/staff/AdminRevenueTab.tsx"
-        ]
+        "callers": []
       }
     ],
-    "disposition": "CONNECTED_SOURCE"
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
@@ -1071,13 +1173,10 @@
         "operation": "accountStats",
         "file": "app/services/staffService.ts",
         "line": 39,
-        "callers": [
-          "app/features/staff/AdminAccountsTab.tsx",
-          "app/features/staff/AdminOverview.tsx"
-        ]
+        "callers": []
       }
     ],
-    "disposition": "CONNECTED_SOURCE"
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
@@ -1093,13 +1192,10 @@
         "operation": "creatorStats",
         "file": "app/services/creatorAdminService.ts",
         "line": 33,
-        "callers": [
-          "app/features/staff/AdminCreatorsStatsTab.tsx",
-          "app/features/staff/AdminOverview.tsx"
-        ]
+        "callers": []
       }
     ],
-    "disposition": "CONNECTED_SOURCE"
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
@@ -2167,6 +2263,132 @@
         "line": 53,
         "callers": [
           "app/features/kid/KidRewards.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/enrollments",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "ListEnrollments",
+    "controllerLine": 25,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ChildRoadmap/{}/enrollments",
+        "service": "roadmapService",
+        "operation": "enrollments",
+        "file": "app/services/roadmapService.ts",
+        "line": 8,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/enrollments/{enrollmentId}",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "GetEnrollment",
+    "controllerLine": 33,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ChildRoadmap/{}/enrollments/{}",
+        "service": "roadmapService",
+        "operation": "enrollment",
+        "file": "app/services/roadmapService.ts",
+        "line": 9,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/enrollments/{enrollmentId}/cancel",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "CancelEnrollment",
+    "controllerLine": 41,
+    "evidence": [
+      {
+        "key": "POST /api/v1/ChildRoadmap/{}/enrollments/{}/cancel",
+        "service": "roadmapService",
+        "operation": "cancelEnrollment",
+        "file": "app/services/roadmapService.ts",
+        "line": 11,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/skills",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "GetSkills",
+    "controllerLine": 49,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ChildRoadmap/{}/skills",
+        "service": "roadmapService",
+        "operation": "skills",
+        "file": "app/services/roadmapService.ts",
+        "line": 12,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/enrollments/{enrollmentId}/report",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "GetEnrollmentReport",
+    "controllerLine": 57,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ChildRoadmap/{}/enrollments/{}/report",
+        "service": "roadmapService",
+        "operation": "enrollmentReport",
+        "file": "app/services/roadmapService.ts",
+        "line": 10,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ChildRoadmap/{childProfileId}/recommendations",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "ChildRoadmapController.cs",
+    "action": "GetRecommendations",
+    "controllerLine": 66,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ChildRoadmap/{}/recommendations",
+        "service": "roadmapService",
+        "operation": "recommendations",
+        "file": "app/services/roadmapService.ts",
+        "line": 13,
+        "callers": [
+          "app/features/learning/RoadmapInsights.tsx"
         ]
       }
     ],
@@ -9013,6 +9235,27 @@
         "callers": [
           "app/features/staff/PublicStoryReviewPanel.tsx",
           "app/features/staff/RoadmapReviewPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/RoadmapTemplate/skills",
+    "authorization": "Permission = Permissions.Review.RoadmapTemplateView",
+    "controller": "RoadmapTemplateController.cs",
+    "action": "GetSkills",
+    "controllerLine": 27,
+    "evidence": [
+      {
+        "key": "GET /api/v1/RoadmapTemplate/skills",
+        "service": "roadmapTemplateService",
+        "operation": "skills",
+        "file": "app/services/roadmapTemplateService.ts",
+        "line": 7,
+        "callers": [
+          "app/features/staff/RoadmapAuthoringWorkspace.tsx"
         ]
       }
     ],

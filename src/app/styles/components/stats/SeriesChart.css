@@ -1,0 +1,72 @@
+.series-chart {
+  min-width: 0;
+}
+
+.series-chart-plot {
+  position: relative;
+  overflow: clip;
+}
+
+.series-chart-plot svg {
+  display: block;
+}
+
+.series-chart-grid,
+.series-chart-guide {
+  stroke: var(--line);
+}
+
+.series-chart-guide {
+  stroke-dasharray: 4 4;
+}
+
+.series-chart-axis,
+.series-chart-empty {
+  fill: var(--muted);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.series-chart-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.series-chart-dot,
+.series-chart-bar {
+  fill: var(--primary);
+}
+
+.series-chart-point.on .series-chart-bar {
+  fill: var(--primary-strong);
+}
+
+.series-chart-hit {
+  fill: transparent;
+}
+
+.series-chart-point:focus-visible .series-chart-hit {
+  stroke: var(--primary);
+}
+
+.series-chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 4px min(8px, 3%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-warm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
