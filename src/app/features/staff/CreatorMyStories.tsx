@@ -66,7 +66,7 @@ export function CreatorStoryCard({
         {stats && <StoryStatsBadge viewCount={stats.viewCount} favoriteCount={stats.favoriteCount} belowPill />}
       </span>
       <span className="bk-title">{name}</span>
-      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"} · {story.age != null ? `${story.age} tuổi` : AGE[story.ageBand] ?? story.ageBand}</span>
+      <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"}{story.age != null ? ` · ${story.age} tuổi` : ""}</span>
     </button>
   );
 }
