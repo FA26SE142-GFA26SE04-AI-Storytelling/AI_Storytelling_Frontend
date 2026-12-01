@@ -25,7 +25,7 @@ function FollowActionBody({ kit }: BodyProps) {
   const put = async (id: number) => {
     if (!target || done) return;
     setInside(id);
-    const r = await kit.submit({ optionId: id, targetOptionId: target.id }, { lead: [{ url: audioOf(id), id }] });
+    const r = await kit.submit({ optionId: id, targetOptionId: target.id });
     if (!r) { setInside(null); return; }
     if (r.canRetry) { setInside(null); requestAnimationFrame(() => shake(byData(id))); return; }
     if (r.matched) setOk(true); else setInside(r.correctOptionId ?? null);
@@ -34,14 +34,22 @@ function FollowActionBody({ kit }: BodyProps) {
   };
   const dd = useDragDrop({ disabled: done || kit.busy, onDrop: id => void put(id), onTap: id => { void kit.play([{ url: audioOf(id), id }]); } });
   const held = items.find(i => i.id === inside);
+  // Có ảnh kết quả: khi vật đã vào đích (bé thả đúng, hoặc hệ thống làm mẫu) thì ảnh đích đổi thành MỘT hình đã có vật, không hiện thẻ vật riêng.
+  const resultUrl = q.actionResultImageUrl || null;
+  const showResult = !!resultUrl && done && inside != null;
   if (!target) return null;
   return <div className="kid-follow" data-drop-root="">
     <div className="kid-stage-pic is-follow">
       <button type="button" className="kid-target" data-id="target" data-state={ok ? 'ok' : undefined} disabled={done} aria-label={`Đặt vào ${target.name}`} {...dd.slot('target')}>
-        <SafeImage src={target.imageUrl} alt="" draggable={false} />
+        <SafeImage key={showResult ? 'result' : 'base'} className={showResult ? 'kid-target-result' : undefined}
+          src={showResult ? resultUrl : target.imageUrl} alt="" draggable={false} />
         <span className="kid-card-text">{target.name}</span>
-        {held && <span className="kid-target-item"><SafeImage src={held.imageUrl} alt={held.name} draggable={false} /></span>}
       </button>
+      {held && !resultUrl && <button type="button" className="kid-target-item" data-reading={kit.reading === held.id || undefined}
+        aria-label={`Nghe ${held.name}`} onClick={() => void kit.play([{ url: held.audioUrl, id: held.id }])}>
+        <SafeImage src={held.imageUrl} alt="" draggable={false} />
+        <span className="kid-card-text">{held.name}</span><Volume2 aria-hidden="true" />
+      </button>}
     </div>
     <div className="kid-pool pics">
       {items.filter(i => i.id !== inside).map(i => <button key={i.id} type="button" className="kid-card pic" data-id={i.id} disabled={done}

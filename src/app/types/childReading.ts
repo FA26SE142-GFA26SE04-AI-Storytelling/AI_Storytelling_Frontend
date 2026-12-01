@@ -52,6 +52,8 @@ export interface ReadingInteraction {
   statements?:InteractionCard[]|null;
   // FollowAction: kéo một item vào target
   actionItems?:InteractionActionItem[]|null; actionTarget?:InteractionActionItem|null;
+  /** FollowAction: ảnh đích đã có đúng vật, hiện thay ảnh đích khi thả đúng; không có (truyện cũ) thì hiện thẻ vật nhỏ bên dưới. */
+  actionResultImageUrl?:string|null;
   // SentenceBuilder
   wordCards?:InteractionCard[]|null; slotCount?:number|null;
   // AlternateReading

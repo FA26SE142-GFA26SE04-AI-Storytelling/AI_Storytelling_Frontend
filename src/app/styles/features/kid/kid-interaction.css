@@ -147,14 +147,20 @@
 .kid-card:disabled { cursor: default; }
 
 /* Làm theo hành động: đích to ở giữa */
-.kid-stage-pic.is-follow { height: auto; min-height: min(40dvh, 380px); }
-@media (max-width: 640px) { .kid-stage-pic.is-follow { min-height: 0; } }
-.kid-target { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 80%); padding: 14px; border: 4px dashed var(--gold-deep); border-radius: 28px; background: var(--paper); color: var(--text); cursor: pointer; transition: transform .15s, background .15s; }
-.kid-target img { width: 100%; max-height: 30dvh; object-fit: contain; }
+.kid-follow { width: min(760px, 100%); margin-inline: auto; }
+.kid-stage-pic.is-follow { height: auto; min-height: 0; flex-direction: column; gap: 12px; padding: 12px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.kid-target { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(560px, 100%); padding: 10px; border: 3px dashed var(--primary); border-radius: 22px; background: var(--paper); color: var(--text); cursor: pointer; transition: transform .15s, background .15s; }
+.kid-target img { width: 100%; max-height: min(34dvh, 320px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 .kid-target.is-over, .kid-target[data-armed]:hover { border-style: solid; background: color-mix(in srgb, var(--gold) 26%, var(--paper)); transform: scale(1.03); }
 .kid-target[data-state="ok"] { border-style: solid; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--paper)); }
-.kid-target-item { position: absolute; right: 8%; bottom: 22%; width: 38%; animation: kid-drop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
-.kid-target-item img { width: 100%; }
+.kid-target-item { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 7px 12px 7px 7px; border: 3px solid var(--primary); border-radius: 18px; background: var(--paper); color: var(--text); cursor: pointer; animation: kid-drop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.kid-target-item img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; }
+.kid-target-item svg { width: 20px; height: 20px; color: var(--primary-strong); }
+.kid-target-item[data-reading="true"] { background: color-mix(in srgb, var(--gold) 26%, var(--paper)); }
+.kid-follow .kid-pool.pics > .kid-card { width: clamp(160px, 26vw, 230px); }
+.kid-follow .kid-card.pic img { aspect-ratio: 4 / 3; }
+.kid-target-result { animation: kid-result-in .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes kid-result-in { from { transform: scale(.94); opacity: .2; } }
 @keyframes kid-drop-in { from { transform: translateY(-60px) scale(.6); opacity: 0; } }
 
 /* ---------- Tuổi 8–9 ---------- */
@@ -274,9 +280,11 @@
   .kid-truth { width: 92px; height: 76px; }
   .kid-slots.pics .kid-slot { min-height: 130px; }
   .kid-pool.pics > .kid-card { width: calc(50% - 6px); }
+  .kid-follow .kid-pool.pics > .kid-card { width: calc(50% - 6px); }
+  .kid-target img { max-height: 28dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kid-stage, .kid-stage-body > *, .kid-stage-say, .kid-cast-member, .kid-search-tap, .kid-search-box, .kid-trace-dot, .kid-slots .kid-slot, .kid-target-item { animation: none !important; }
+  .kid-stage, .kid-stage-body > *, .kid-stage-say, .kid-cast-member, .kid-search-tap, .kid-search-box, .kid-trace-dot, .kid-slots .kid-slot, .kid-target-item, .kid-target-result { animation: none !important; }
 }
 
 /* ===== Tuổi 10: thẻ chung (đúng sáng xanh, cần xem lại vàng), ô thả, 5 loại ===== */
