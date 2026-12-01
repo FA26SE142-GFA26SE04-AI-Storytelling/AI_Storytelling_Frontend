@@ -4,7 +4,7 @@ import "@/app/styles/features/staff/staff.css";
 import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
-  Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
+  Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
   Shield, ShieldAlert, Sparkles, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
@@ -44,7 +44,8 @@ import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
 import WishCardManagement from "./WishCardManagement";
 import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
-import { AdminBusinessReport } from "./AdminBusinessReport";
+import { AdminStatistics } from "./admin-statistics/AdminStatistics";
+import { AdminSavedReports } from "./AdminSavedReportsTab";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
 import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import type { EventResultDestination } from "@/app/features/events/eventNavigation";
@@ -83,7 +84,7 @@ const CREATOR_ACCOUNT_PAGES: PageDef[] = [
 /** Luồng 5 — ba khu tách biệt theo vai trò; mỗi tài khoản đúng một vai trò (BR-5.7a). */
 const PAGES: Record<StaffRole, PageDef[]> = {
   Administrator: [
-    { id: "overview", label: "Tổng quan", icon: LayoutDashboard, view: AdminOverview, hint: "Việc cần xử lý và tình hình kinh doanh" },
+    { id: "overview", label: "Tổng quan", icon: LayoutDashboard, view: AdminOverview, hint: "Việc cần xử lý và giao dịch gần đây" },
     { id: "queue", label: "Hàng đợi dự phòng", icon: Inbox, view: ModerationQueue, hint: "Nhận mục đã chuyển lên hoặc khi không còn kiểm duyệt viên" },
     { id: "published", label: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace, hint: "Truyện và lộ trình mẫu đang công khai" },
     { id: "rubrics", label: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
@@ -95,7 +96,8 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
     { id: "parents", label: "Tài khoản phụ huynh", icon: Users, view: AdminParents },
     { id: "audit", label: "Nhật ký thao tác", icon: ScrollText, view: AdminAuditLog, hint: "Nhật ký thao tác nhạy cảm của toàn hệ thống" },
-    { id: "business", label: "Báo cáo nghiệp vụ", icon: ChartColumn, view: AdminBusinessReport },
+    { id: "business", label: "Thống kê", icon: ChartColumn, view: AdminStatistics, hint: "Số liệu hoạt động theo kỳ" },
+    { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports, hint: "Tổng hợp và xem báo cáo theo kỳ" },
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
     { id: "plans", label: "Gói dịch vụ", icon: Package, view: AdminPlans },
     { id: "quota", label: "Lượt tạo truyện", icon: Coins, view: AdminQuota },
@@ -140,7 +142,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
-    { label: "Tài chính", icon: WalletCards, items: ["business", "payments", "plans", "quota"] },
+    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
   ],
   Moderator: [

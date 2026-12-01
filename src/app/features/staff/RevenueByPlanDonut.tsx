@@ -25,7 +25,7 @@ const PALETTE = [
 export default function RevenueByPlanDonut({
   items,
 }: {
-  items: PlanTypeRevenueDto[];
+  items: (Omit<PlanTypeRevenueDto, "transactionCount"> & { transactionCount?: number })[];
 }) {
   const safeItems = items ?? [];
   const total = safeItems.reduce(
@@ -96,7 +96,9 @@ export default function RevenueByPlanDonut({
             <div key={item.planType}>
               <i style={{ background: color }} />
               <span>{label}</span>
-              <span className="sub">({count(item.transactionCount)} giao dịch)</span>
+              {item.transactionCount !== undefined && (
+                <span className="sub">({count(item.transactionCount)} giao dịch)</span>
+              )}
               <b>{money(item.revenueVnd)}</b>
             </div>
           );

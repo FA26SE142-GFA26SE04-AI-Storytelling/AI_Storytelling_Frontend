@@ -1,0 +1,158 @@
+.admin-stats-revenue,
+.admin-stats-tab,
+.admin-stats-results,
+.admin-stats-section {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-stats-results[aria-busy="true"] {
+  opacity: .65;
+}
+
+.admin-stats-filters,
+.admin-stats-confirmation,
+.admin-stats-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-stats-multi {
+  position: relative;
+}
+
+.admin-stats-multi > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-stats-multi > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-stats-options {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(18rem, 72vw);
+  max-height: 16rem;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.admin-stats-options label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.admin-stats-options input {
+  accent-color: var(--primary);
+}
+
+.admin-stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.admin-stats-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.admin-stats-section {
+  min-width: 0;
+  align-content: start;
+  padding: 14px;
+}
+
+.admin-stats-section .seg {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.admin-stats-donut .dl .sub {
+  display: none;
+}
+
+.admin-stats-loading {
+  min-height: 100px;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 960px) {
+  .admin-stats-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-stats-options {
+    position: static;
+    margin-block-start: 4px;
+  }
+}
+
+.admin-stats-filters .admin-stats-search {
+  flex: 0 1 16rem;
+  min-width: 0;
+}
+
+.admin-stats-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-stats-sort:hover,
+.admin-stats-sort:focus-visible,
+.admin-stats-sortable th[aria-sort] {
+  color: var(--primary);
+}
+
+.admin-stats-sort svg {
+  width: 1em;
+  height: 1em;
+}
+
+.admin-stats-pagination {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .admin-stats-sortable.stack-table thead {
+    display: block;
+  }
+
+  .admin-stats-sortable thead tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .admin-stats-sortable thead th:not(:has(button)) {
+    display: none;
+  }
+
+  .admin-stats-sortable thead th {
+    border-bottom: 0;
+  }
+}

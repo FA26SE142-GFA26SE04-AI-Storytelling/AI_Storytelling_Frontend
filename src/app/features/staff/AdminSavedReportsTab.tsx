@@ -3,16 +3,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookMarked, BookOpen, CheckCircle2, Eye, FilePlus2, Send, XCircle } from "lucide-react";
 import Pager from "@/app/components/Pager";
+import PeriodPicker from "@/app/components/stats/PeriodPicker";
 import StatCard from "@/app/components/stats/StatCard";
 import { count, money } from "@/app/components/stats/statFormat";
-import { fmt, fmtDay } from "@/app/features/staff/ui";
+import { Page, fmt, fmtDay } from "@/app/features/staff/ui";
 import { confirmDialog } from "@/app/lib/confirm";
-import type { Period } from "@/app/lib/monthPeriods";
+import { defaultPeriod, type Period } from "@/app/lib/monthPeriods";
 import { showToast } from "@/app/lib/toast";
 import { staffService } from "@/app/services/staffService";
 import type { AdminBusinessReportDto, PagedResult } from "@/app/types/backendContracts";
 import type { BusinessReport } from "@/app/types/staff";
 import AdminReportDetailDialog from "./AdminReportDetailDialog";
+
+export function AdminSavedReports() {
+  const [period, setPeriod] = useState(defaultPeriod);
+
+  return (
+    <Page title="Báo cáo đã lưu">
+      <PeriodPicker value={period} onChange={setPeriod} />
+      <AdminSavedReportsTab period={period} />
+    </Page>
+  );
+}
 
 /** Trạng thái báo cáo bằng tiếng Việt kèm màu pill. */
 const REPORT_STATUS: Record<string, [string, string]> = { Compiling: ["wait", "Bản nháp"], Published: ["ok", "Đã công bố"] };

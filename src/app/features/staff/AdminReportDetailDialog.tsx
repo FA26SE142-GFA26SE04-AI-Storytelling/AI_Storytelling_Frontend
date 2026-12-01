@@ -8,7 +8,7 @@ import { showToast } from "@/app/lib/toast";
 import { staffService } from "@/app/services/staffService";
 import type { AdminBusinessReportDto } from "@/app/types/backendContracts";
 import type { AdminCreatorStatistics } from "@/app/types/creatorAdmin";
-import { CreatorStatsTable } from "./AdminCreatorsStatsTab";
+import { CreatorStatsTable } from "./admin-statistics/CreatorStatsTable";
 
 /** Thống kê Creator đã chụp lúc tạo báo cáo (5e); hợp đồng sinh từ backend cũ chưa có trường này. */
 type ReportWithCreators = AdminBusinessReportDto & { creators?: AdminCreatorStatistics | null };

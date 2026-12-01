@@ -71,3 +71,17 @@
   background: var(--gold-deep);
   color: #fff;
 }
+
+.stat-change {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.stat-change.up {
+  color: var(--ok-ink);
+}
+
+.stat-change.down {
+  color: var(--danger);
+}
