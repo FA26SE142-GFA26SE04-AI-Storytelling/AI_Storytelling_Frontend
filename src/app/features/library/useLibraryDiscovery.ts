@@ -9,6 +9,7 @@ import { useCommunityStatShelves } from "./useCommunityStatShelves";
 import {
   canonicalAgeLabel,
   collectAgeOptions,
+  collectStoryAgeOptions,
   collectDurationOptions,
   collectLibraryAuthors,
   countActiveFilters,
@@ -84,7 +85,7 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
     }
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi"));
   }, [sorted]);
-  const ageOptions = useMemo(() => collectAgeOptions(sorted), [sorted]);
+  const ageOptions = useMemo(() => collectStoryAgeOptions(sorted), [sorted]);
   const durations = useMemo(() => collectDurationOptions(sorted), [sorted]);
   const authors = useMemo(() => collectLibraryAuthors(sorted), [sorted]);
 
@@ -114,8 +115,8 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
         : "favorites";
   const spotlightCards = activeSpotlight === "views" ? viewedCards : favoritedCards;
 
-  const childAgeBands = useMemo(() => (pickKid ? [pickKid] : kids).map((kid) => kid.ageBand), [pickKid, kids]);
-  const recommended = useMemo(() => recommendedStories(sorted, childAgeBands, 6), [sorted, childAgeBands]);
+  const recommendedFor = useMemo(() => (pickKid ? [pickKid] : kids).map((kid) => ({ age: kid.age, ageBand: kid.ageBand })), [pickKid, kids]);
+  const recommended = useMemo(() => recommendedStories(sorted, recommendedFor, 6), [sorted, recommendedFor]);
   const showRecommended = shouldShowRecommended(sorted, recommended, !!pickKid);
 
   const roadmapAgeOptions = useMemo(() => collectAgeOptions(templates ?? []), [templates]);

@@ -2026,6 +2026,7 @@ export interface StoryDto {
   'genre': string | null;
   'moralLesson': string | null;
   'ageBand': string;
+  'targetAge': number | null;
   'language': string;
   'source': string;
   'outputMode': string;
@@ -2055,6 +2056,7 @@ export interface StoryFilterRequestDto {
   'isDescending': boolean;
   'genre': string | null;
   'ageBand': string | null;
+  'targetAge': number | null;
   'status': string | null;
   'isPublished': boolean | null;
   'authorUserId': number | null;

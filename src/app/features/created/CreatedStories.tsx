@@ -13,6 +13,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { storyService } from "@/app/services/storyService";
 import { parentAuthoringService } from "@/app/services/parentAuthoringService";
+import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
@@ -87,16 +88,20 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed]);
   const sel = all.find((s) => s.id === selected) ?? null;
   const pick = (s: StoryCard) => { setSelected(s.id); if (collapsed) setCollapsed(false); };
-  // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên với truyện thủ công lấy từ chi tiết bản nháp (GET /parent/stories/{id}).
-  // Truyện AI chưa có API trả hồ sơ bé nên không biết được.
+  // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên lấy từ chi tiết bản nháp (truyện thủ công, GET /parent/stories/{id})
+  // hoặc từ tiến trình dàn ý (truyện AI, GET outline; backend trả childProfileId cho người có quyền xem truyện).
   const [kidOf, setKidOf] = useState<Record<number, number | null>>({});
   useEffect(() => {
-    if (!sel?.family || sel.id in kidOf) return;
+    if (!sel || sel.id in kidOf) return;
     let alive = true;
-    void parentAuthoringService.get(sel.id).then((r) => { if (alive) setKidOf((m) => ({ ...m, [sel.id]: r.data?.childProfileId ?? null })); });
+    const lookup = sel.family ? parentAuthoringService.get(sel.id) : aiStoryCreationService.getOutline(sel.id);
+    void lookup.then((r) => { if (alive) setKidOf((m) => ({ ...m, [sel.id]: r.data?.childProfileId ?? null })); });
     return () => { alive = false; };
   }, [sel, kidOf]);
-  const kidName = !sel ? "" : !sel.family ? "Chưa có thông tin" : !(sel.id in kidOf) ? "Đang tải…" : kids.find((k) => k.id === kidOf[sel.id])?.nickname ?? "Chưa có thông tin";
+  const kid = sel && sel.id in kidOf ? kids.find((k) => k.id === kidOf[sel.id]) : undefined;
+  const kidName = !sel ? "" : !(sel.id in kidOf) ? "Đang tải…" : kid?.nickname ?? "Chưa có thông tin";
+  // Truyện tạo cho bé nào thì ghi tuổi của bé đó; chưa biết bé hoặc bé chưa có tuổi cụ thể thì ghi nhóm tuổi của truyện.
+  const ageText = !sel ? "" : kid?.age ? `${kid.age} tuổi` : ageLabel(sel.ageBand);
   const card = (s: StoryCard) => (
     <button className={`bk${selected === s.id ? " on" : ""}`} key={`${s.family ? "m" : "a"}${s.id}`} onClick={() => pick(s)} aria-pressed={selected === s.id} aria-label={`Xem chi tiết truyện ${s.title}`}>
       <span className="bk-cover" style={{ background: s.cover }}>
@@ -192,7 +197,7 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
             <div className="meta">
               <span>Cách tạo</span><b>{sel.family ? "Thủ công" : "Do AI tạo"}</b>
               <span>Dành cho bé</span><b>{kidName}</b>
-              <span>Độ tuổi</span><b>{ageLabel(sel.ageBand)}</b>
+              <span>Độ tuổi</span><b>{ageText}</b>
               <span>Thể loại</span><b>{sel.topic}</b>
               {sel.words > 0 && <><span>Độ dài</span><b>khoảng {sel.words} từ</b></>}
               <span>Tạo lúc</span><b>{when(sel.createdAt)}</b>
