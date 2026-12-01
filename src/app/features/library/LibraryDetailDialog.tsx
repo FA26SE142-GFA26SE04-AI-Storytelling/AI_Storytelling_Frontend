@@ -19,12 +19,12 @@ import {
 import Dialog from "@/app/components/Dialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
-import type { StoryCard } from "@/app/lib/storyView";
+import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { StarRating } from "@/app/components/StarRating";
 import "@/app/styles/components/StoryRatingDialog.css";
 import { fmtDate } from "@/app/lib/guardian";
-import { canonicalAgeLabel, displayAuthorOf, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
+import { displayAuthorOf, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
 
 export type LibraryDetailDialogProps = {
   story: StoryCard;
@@ -135,10 +135,12 @@ export function LibraryDetailShell({
 
         <div className="lib-detail-main">
           <div className="lib-detail-tags" aria-label="Thông tin truyện">
-            <span className="lib-tag">
-              <Users className="ic" aria-hidden="true" />
-              {canonicalAgeLabel(story.ageBand)}
-            </span>
+            {storyAgeLabel(story.raw) && (
+              <span className="lib-tag">
+                <Users className="ic" aria-hidden="true" />
+                {storyAgeLabel(story.raw)}
+              </span>
+            )}
             <span className="lib-tag">
               <Tag className="ic" aria-hidden="true" />
               {topicOf(story)}

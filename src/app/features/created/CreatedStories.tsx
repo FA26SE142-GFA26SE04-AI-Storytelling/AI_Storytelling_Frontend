@@ -20,7 +20,7 @@ import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
-import { ageLabel, familyToCard, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
+import { familyToCard, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 
 /** Nhóm trạng thái hiển thị trên trang (cũng là thứ tự các kệ, "Đã xong" đứng đầu): gom các trạng thái chi tiết của backend thành vài nhóm dễ hiểu. */
 const GROUPS: { id: string; label: string; keys: string[] }[] = [
@@ -100,8 +100,8 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
   }, [sel, kidOf]);
   const kid = sel && sel.id in kidOf ? kids.find((k) => k.id === kidOf[sel.id]) : undefined;
   const kidName = !sel ? "" : !(sel.id in kidOf) ? "Đang tải…" : kid?.nickname ?? "Chưa có thông tin";
-  // Truyện tạo cho bé nào thì ghi tuổi của bé đó; chưa biết bé hoặc bé chưa có tuổi cụ thể thì ghi nhóm tuổi của truyện.
-  const ageText = !sel ? "" : kid?.age ? `${kid.age} tuổi` : ageLabel(sel.ageBand);
+  // Tuổi cụ thể của truyện, không có thì tuổi của bé được tạo truyện; không rõ tuổi thì không hiện (không ghi nhóm tuổi).
+  const ageText = !sel ? "" : storyAgeLabel(sel.raw) || (kid?.age ? `${kid.age} tuổi` : "");
   const card = (s: StoryCard) => (
     <button className={`bk${selected === s.id ? " on" : ""}`} key={`${s.family ? "m" : "a"}${s.id}`} onClick={() => pick(s)} aria-pressed={selected === s.id} aria-label={`Xem chi tiết truyện ${s.title}`}>
       <span className="bk-cover" style={{ background: s.cover }}>
@@ -109,7 +109,7 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
         <span className="bk-name display">{s.title}</span>
       </span>
       <span className="bk-title">{s.title}</span>
-      <span className="bk-meta">{s.family ? "Thủ công" : "Do AI tạo"} · {ageLabel(s.ageBand)}</span>
+      <span className="bk-meta">{[s.family ? "Thủ công" : "Do AI tạo", storyAgeLabel(s.raw)].filter(Boolean).join(" · ")}</span>
     </button>
   );
   const open = (s: StoryCard) => (s.family ? go("authoring", { storyId: s.id }) : go("studio", { storyId: s.id }));
@@ -140,6 +140,8 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
     setSelected(null); setReading(false); showToast("Đã xóa truyện.");
     await load();
   };
+
+  if (sel && reading && groupOf(sel) === "done") return <Preview story={sel} onClose={() => setReading(false)} />;
 
   return (
     <AsideContext.Provider value={aside}>
@@ -197,7 +199,7 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
             <div className="meta">
               <span>Cách tạo</span><b>{sel.family ? "Thủ công" : "Do AI tạo"}</b>
               <span>Dành cho bé</span><b>{kidName}</b>
-              <span>Độ tuổi</span><b>{ageText}</b>
+              {ageText && <><span>Độ tuổi</span><b>{ageText}</b></>}
               <span>Thể loại</span><b>{sel.topic}</b>
               {sel.words > 0 && <><span>Độ dài</span><b>khoảng {sel.words} từ</b></>}
               <span>Tạo lúc</span><b>{when(sel.createdAt)}</b>
@@ -213,7 +215,6 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
-      {sel && reading && groupOf(sel) === "done" && <Preview story={sel} onClose={() => setReading(false)} />}
     </section>
     </AsideContext.Provider>
   );

@@ -7,12 +7,18 @@
 .edit-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .edit-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 
-/* Hộp xem trước truyện */
-.dlg.preview { overflow: hidden; }
-.preview-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.preview-img { width: 100%; aspect-ratio: 16/9; max-height: 42vh; object-fit: contain; border-radius: 16px; background: var(--surface-2); flex: none; }
+/* Trang xem trước truyện */
+.preview-page > .pane { padding: 14px 16px; gap: 12px; }
+.preview-page-in { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.preview-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+.preview-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.preview-col-media { min-height: 0; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.preview-col-text { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+/* Màn rộng: tranh lấp đầy chiều cao cột (không để trống phía dưới), giữ nguyên tỉ lệ tranh bằng contain. */
+.preview-img, .preview-cover { display: block; width: 100%; height: 100%; border-radius: 16px; }
+.preview-img { object-fit: contain; background: var(--surface-2); }
 .preview-shots { flex-wrap: wrap; flex: none; }
-.preview-media { position: relative; flex: none; }
+.preview-media { position: relative; flex: 1; min-height: 0; }
 /* Nút nghe tròn: nền mờ để thấy rõ trên mọi tranh, vòng tròn là tiến trình, nút play ở giữa. */
 .audio-ring { position: absolute; top: 12px; right: 12px; z-index: 2; }
 .audio-ring-btn { position: relative; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(14, 34, 24, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .55); transition: transform .15s; }
@@ -26,7 +32,7 @@
 .audio-ring-btn .ring-icon { position: absolute; inset: 0; display: grid; place-items: center; }
 .audio-ring-btn .ring-icon svg { position: static; width: 24px; height: 24px; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { .audio-ring-btn, .audio-ring-btn .ring-bar { transition: none; } }
-.preview-text { font-size: var(--fs-lg); line-height: 1.7; min-height: 140px; margin: 4px 0; color: var(--ink-warm, var(--text)); }
+.preview-text { font-size: var(--fs-lg); line-height: 1.7; margin: 0; color: var(--ink-warm, var(--text)); }
 
 /* 3. Hộp thoại: nền mờ dần hiện, hộp phóng nhẹ từ 96% lên 100%. */
 .dlg-backdrop { animation: dlg-fade .18s ease-out; }
@@ -57,16 +63,24 @@
 /* Xem trước học liệu (tương tác nghe và câu đố) */
 .preview-age-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .preview-age-chips .btn { white-space: nowrap; }
-.preview-head { flex-wrap: wrap; row-gap: 8px; }
+.preview-head { flex-wrap: wrap; row-gap: 8px; align-items: center; }
 .preview-head > .display { min-width: 0; }
-/* Màn hẹp: tiêu đề + nút đóng ở dòng 1, chip tuổi + nhãn xem trước xuống dòng 2. */
+.preview-title { margin: 0; font-size: var(--fs-xl); min-width: 0; }
+@media (max-width: 900px) {
+  .preview-cols { grid-template-columns: 1fr; align-content: start; overflow-y: auto; }
+  .preview-col-text { overflow: visible; }
+  .preview-media { flex: none; }
+  .preview-img, .preview-cover { height: auto; aspect-ratio: 16/9; max-height: 60vh; }
+}
+/* Màn hẹp: tiêu đề ở dòng riêng, chip tuổi + nhãn xem trước xuống dòng sau. */
 @media (max-width: 600px) {
-  .preview-head > .display { flex: 1 1 calc(100% - 64px); }
+  .preview-head > .display { flex: 1 1 100%; }
   .preview-head > .preview-age-chips, .preview-head > .pill { order: 3; }
 }
 .preview-learning-list { display: flex; flex-direction: column; gap: 12px; }
 .preview-learning { border: 1px solid var(--line); border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .preview-learning-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
 .preview-quiz { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--surface); }
+.preview-body > .preview-quiz { overflow-y: auto; }
 .preview-quiz-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-xl); }
 

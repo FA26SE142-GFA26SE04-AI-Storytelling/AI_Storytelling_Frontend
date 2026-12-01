@@ -15,7 +15,6 @@ import type { RoadmapTemplate } from "@/app/types/progress";
 import type * as B from "@/app/types/backendContracts";
 import LibraryDetailDialog from "./LibraryDetailDialog";
 import { ReportDialog } from "./ModerationDialogs";
-import { Preview } from "./StoryPreviewDialog";
 
 export type LibraryDialogKind = "preview" | "roadmap" | "report" | "rating" | null;
 
@@ -39,7 +38,7 @@ export type LibraryDialogsProps = {
   onCloseStoryRoadmap: () => void;
 };
 
-/** Cụm hộp thoại mở từ Thư viện phụ huynh: chi tiết truyện, xem trước, lộ trình mẫu, thêm vào lộ trình và báo cáo. */
+/** Cụm hộp thoại mở từ Thư viện phụ huynh: chi tiết truyện, lộ trình mẫu, thêm vào lộ trình và báo cáo. */
 export default function LibraryDialogs({
   selectedStory,
   dialog,
@@ -96,9 +95,6 @@ export default function LibraryDialogs({
             }))
           }
         />
-      )}
-      {selectedStory && dialog === "preview" && (
-        <Preview story={selectedStory} onClose={() => onDialogChange(null)} />
       )}
       {openedTpl && (
         <TemplateDialog
