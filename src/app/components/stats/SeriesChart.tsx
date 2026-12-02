@@ -16,6 +16,11 @@ function fullDate(date: string) {
   return `${dayLabel(date)}/${date.slice(0, 4)}`;
 }
 
+function tooltipDate({ bucketStart, bucketEnd }: ChartPoint) {
+  const start = fullDate(bucketStart);
+  return bucketStart === bucketEnd ? start : `${start} – ${fullDate(bucketEnd)}`;
+}
+
 function axisLabel(point: ChartPoint, groupBy: StatGroupBy) {
   if (groupBy === 'month') return `${point.bucketStart.slice(5, 7)}/${point.bucketStart.slice(0, 4)}`;
   if (groupBy === 'week') return `${dayLabel(point.bucketStart)}–${dayLabel(point.bucketEnd)}`;
@@ -33,14 +38,17 @@ export function chartLayout(
   groupBy: StatGroupBy,
   format: (n: number) => string,
   activeKey: string | null = null,
+  previous?: ChartPoint[],
 ) {
   if (!points.length) return null;
 
   const left = Math.min(76, width / 3);
   const right = width - Math.min(20, width / 6);
   const values = points.map((point) => point.value);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
+  const previousValues = previous?.slice(0, points.length).map((point) => point.value) ?? [];
+  const currentMax = Math.max(...values);
+  const max = Math.max(currentMax, ...previousValues);
+  const min = Math.min(...values, ...previousValues);
   const positive = niceScale(max);
   const negative = niceScale(-min);
   const upper = max > 0 || min >= 0 ? positive.top : 0;
@@ -61,28 +69,34 @@ export function chartLayout(
     x: left + (index + 0.5) * step,
     y: yAt(point.value),
     axisLabel: index % tickStride === 0 ? axisLabel(point, groupBy) : null,
-    tooltip: `${fullDate(point.bucketStart)} – ${fullDate(point.bucketEnd)}: ${format(point.value)}`,
+    tooltip: `${tooltipDate(point)}: ${format(point.value)}`
+      + (index < previousValues.length ? ` · kỳ trước ${format(previousValues[index])}` : ''),
   }));
   const active = plotted.find((point) => point.bucketStart === activeKey)
-    ?? plotted.find((point) => point.value === max)
+    ?? plotted.find((point) => point.value === currentMax)
     ?? plotted[0];
   const line = plotted.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+  const previousLine = previousValues.map((value, index) =>
+    `${index === 0 ? 'M' : 'L'} ${plotted[index].x} ${yAt(value)}`,
+  ).join(' ') || null;
   const area = `${line} L ${plotted[plotted.length - 1].x} ${baseline} L ${plotted[0].x} ${baseline} Z`;
   const tipWidth = Math.min(width, Math.max(205, active.tooltip.length * 7.5 + 20));
   const tipX = Math.max(0, Math.min(width - tipWidth, active.x - tipWidth / 2));
   const tipY = Math.min(active.y, baseline) - 39;
 
-  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, line, area, tipWidth, tipX, tipY };
+  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, line, previousLine, area, tipWidth, tipX, tipY };
 }
 
 export default function SeriesChart({
   points,
+  previous,
   groupBy,
   format,
   kind = 'area',
   label,
 }: {
   points: ChartPoint[];
+  previous?: ChartPoint[];
   groupBy: StatGroupBy;
   format: (n: number) => string;
   kind?: 'area' | 'bar';
@@ -104,12 +118,18 @@ export default function SeriesChart({
     return () => observer.disconnect();
   }, [node]);
 
-  const layout = chartLayout(width, points, groupBy, format, activeKey);
+  const layout = chartLayout(width, points, groupBy, format, activeKey, previous);
   if (!layout) return <p className="series-chart-empty">Không có dữ liệu</p>;
-  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, line, area, tipWidth, tipX, tipY } = layout;
+  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, line, previousLine, area, tipWidth, tipX, tipY } = layout;
 
   return (
     <div className="series-chart" ref={chartRef}>
+      {previousLine && (
+        <div className="series-chart-legend">
+          <span><span aria-hidden="true" />Kỳ này</span>
+          <span><span aria-hidden="true" />Kỳ trước</span>
+        </div>
+      )}
       <div className="series-chart-plot" ref={setNode}>
         <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMin slice" role="group" aria-label={label}>
           {kind === 'area' && (
@@ -169,6 +189,12 @@ export default function SeriesChart({
               </g>
             );
           })}
+          {previousLine && (
+            <path d={previousLine} className="series-chart-previous-line" aria-hidden="true" />
+          )}
+          {previousLine && previous?.length && (points.length === 1 || previous.length === 1) ? (
+            <circle className="series-chart-previous-dot" cx={plotted[0].x} cy={yAt(previous[0].value)} r={2} aria-hidden="true" />
+          ) : null}
         </svg>
         <div className="series-chart-tooltip" style={{ left: tipX, width: tipWidth, top: tipY }} aria-hidden="true">
           {active.tooltip}

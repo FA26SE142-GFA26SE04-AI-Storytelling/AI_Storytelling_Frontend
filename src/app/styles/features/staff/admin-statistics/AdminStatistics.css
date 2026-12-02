@@ -1,17 +1,11 @@
-.admin-stats-revenue,
+.admin-stats-creators,
 .admin-stats-tab,
-.admin-stats-results,
 .admin-stats-section {
   display: grid;
   gap: 12px;
 }
 
-.admin-stats-results[aria-busy="true"] {
-  opacity: .65;
-}
-
-.admin-stats-filters,
-.admin-stats-confirmation,
+.admin-stats-table-tools,
 .admin-stats-error {
   display: flex;
   align-items: center;
@@ -62,17 +56,6 @@
   accent-color: var(--primary);
 }
 
-.admin-stats-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-}
-
-.admin-stats-charts {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
 .admin-stats-section {
   min-width: 0;
   align-content: start;
@@ -84,20 +67,10 @@
   white-space: nowrap;
 }
 
-.admin-stats-donut .dl .sub {
-  display: none;
-}
-
 .admin-stats-loading {
   min-height: 100px;
   display: grid;
   place-items: center;
-}
-
-@media (max-width: 960px) {
-  .admin-stats-charts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 600px) {
@@ -107,7 +80,7 @@
   }
 }
 
-.admin-stats-filters .admin-stats-search {
+.admin-stats-table-tools .admin-stats-search {
   flex: 0 1 16rem;
   min-width: 0;
 }
@@ -155,4 +128,119 @@
   .admin-stats-sortable thead th {
     border-bottom: 0;
   }
+}
+
+.admin-stats-page,
+.admin-stats-overview,
+.admin-stats-grid {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.admin-stats-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.admin-stats-grid[aria-busy="true"] {
+  opacity: .5;
+}
+
+.admin-stats-grid > .kpi-card {
+  grid-column: span 3;
+}
+
+.admin-stats-grid > .admin-stats-series {
+  grid-column: span 8;
+}
+
+.admin-stats-grid > .admin-stats-side {
+  grid-column: span 4;
+}
+
+.admin-stats-grid > .admin-stats-detail {
+  grid-column: span 6;
+}
+
+.admin-stats-grid > .admin-stats-full {
+  grid-column: 1 / -1;
+}
+
+.admin-stats-grid .seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-stats-grid .seg > button {
+  flex-shrink: 0;
+}
+
+.admin-stats-page .stats-filter-popover .admin-stats-options {
+  position: static;
+  margin-block-start: 4px;
+}
+
+.admin-stats-detail-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-stats-age-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.admin-stats-age-bands li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+@media (width < 1100px) {
+  .admin-stats-grid > .admin-stats-series,
+  .admin-stats-grid > .admin-stats-side {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 768px) {
+  .admin-stats-page .stat-tabs {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .admin-stats-page .stat-tab {
+    flex-shrink: 0;
+  }
+
+  .admin-stats-grid > .kpi-card {
+    grid-column: span 6;
+  }
+
+  .admin-stats-grid > .admin-stats-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+.admin-stats-creators {
+  min-width: 0;
+  gap: 16px;
+}
+
+.admin-stats-creators-table[aria-busy="true"] {
+  opacity: .5;
+}
+
+.admin-stats-fund strong {
+  font-size: var(--fs-xl);
 }

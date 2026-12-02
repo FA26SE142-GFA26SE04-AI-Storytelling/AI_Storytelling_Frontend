@@ -1,0 +1,27 @@
+.kpi-sparkline {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
+.kpi-sparkline-current,
+.kpi-sparkline-previous {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kpi-sparkline-current {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+
+.kpi-sparkline-previous {
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+.kpi-sparkline-end {
+  fill: var(--primary);
+  stroke: var(--primary);
+}

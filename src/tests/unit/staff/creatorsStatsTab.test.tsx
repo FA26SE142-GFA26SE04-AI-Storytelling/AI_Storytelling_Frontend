@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminStatistics } from '@/app/features/staff/admin-statistics/AdminStatistics';
 import { presetRange } from '@/app/lib/statPeriods';
-import type { CreatorsStatsQuery, CreatorsStatsTab as CreatorsData } from '@/app/types/adminStatistics';
+import type { CreatorsStatsQuery, CreatorsStats as CreatorsData } from '@/app/types/adminStatistics';
 import type { AdminCreatorStatisticsRow } from '@/app/types/creatorAdmin';
 
 const host = vi.hoisted(() => {
@@ -11,7 +11,6 @@ const host = vi.hoisted(() => {
   let cursor = 0;
   let effects: (() => void)[] = [];
   return {
-    revenue: vi.fn(),
     creators: vi.fn(),
     showToast: vi.fn(),
     render<T>(component: () => T) {
@@ -53,14 +52,16 @@ vi.mock('react', async (importOriginal) => ({
   useEffectEvent: (callback: unknown) => callback,
   useId: () => 'test-id',
 }));
+vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
+vi.mock('@/app/features/staff/admin-statistics/OverviewStatsTab', () => ({ OverviewStatsTab: () => null }));
 vi.mock('@/app/services/adminStatisticsService', () => ({
-  adminStatisticsService: { revenue: host.revenue, creators: host.creators },
+  adminStatisticsService: { getCreators: host.creators, getMeta: vi.fn() },
 }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.showToast }));
 vi.mock('@/app/lib/motion', () => ({
   useRiseIn: () => ({ current: null }),
-  usePop: () => ({ current: null }),
-  useDrawDonut: () => ({ current: null }),
+  prefersReducedMotion: () => true,
+  useGrowBars: () => ({ current: null }),
 }));
 
 afterEach(() => {
@@ -78,6 +79,8 @@ type Props = {
   value?: string;
   disabled?: boolean;
   'aria-sort'?: string;
+  'aria-pressed'?: boolean;
+  popover?: string;
 };
 
 function renderTree(node: ReactNode): ReactNode {
@@ -116,11 +119,22 @@ const creator: AdminCreatorStatisticsRow = {
   validReads: 2, estimatedEarningsVnd: 1000,
 };
 
+const metric = (value: number) => ({ value, previous: null, changePercent: null });
+const summary = {
+  validReads: metric(10), publishedStories: metric(3), creatorFund: metric(12000), aiCreditsUsed: metric(5),
+  totalCreators: metric(7), partnerCreators: metric(2),
+};
+const series = ['2026-12-01', '2026-12-02'].map((date) => ({
+  bucketStart: date, bucketEnd: date, values: { validReads: 5, storiesCreated: 2, aiCreditsUsed: 2 },
+}));
+
 function mockCreators() {
   host.creators.mockImplementation(async (query: CreatorsStatsQuery) => {
     const data: CreatorsData = {
       period: { from: query.from, to: query.to }, previousPeriod: null, groupBy: 'day',
-      summary: {}, series: [], byTier: [],
+      summary, series, previousSeries: null,
+      byTier: [{ key: 'Partner', label: 'Partner', value: 2, share: 1 }],
+      creditsUsedBySource: [{ key: 'Trial', label: 'Trial', value: 5, share: 1 }],
       creators: {
         items: [creator], pageIndex: query.pageIndex, pageSize: 20, totalCount: 60, totalPages: 3,
         hasPreviousPage: query.pageIndex > 1, hasNextPage: query.pageIndex < 3,
@@ -136,8 +150,9 @@ async function mountTab() {
   );
   mockCreators();
   let filters = { ...DEFAULT_CREATORS_FILTERS, pageIndex: 3 };
+  const tabProps = { filter: { range: { ...common, preset: 'last30' }, groupBy: 'auto' } } as const;
   const render = () => host.render(() => renderTree(
-    <CreatorsStatsTab common={common} filters={filters} onFilters={(next) => { filters = next; }} />,
+    <CreatorsStatsTab {...tabProps} filters={filters} onFilters={(next) => { filters = next; }} />,
   ));
   render();
   await Promise.resolve();
@@ -150,6 +165,47 @@ function expectQuery(fields: Partial<CreatorsStatsQuery>) {
 }
 
 describe('CreatorsStatsTab', () => {
+  it('hiện bốn KPI theo thứ tự, với xu hướng cho các chỉ số có chuỗi thời gian', async () => {
+    const render = await mountTab();
+    const tree = render();
+    const cards = elements(tree).filter((node) => node.type === 'article' && node.props.className?.includes('kpi-card'));
+    expect(cards.map((card) => elements(card).find((node) => node.props.className === 'kpi-card-label')).map(textOf))
+      .toEqual(['Lượt đọc hợp lệ', 'Truyện đã xuất bản', 'Quỹ chi trả', 'Lượt AI đã dùng']);
+    expect(cards[0].props.className).toContain('kpi-card--hero');
+    expect(textOf(cards[0])).toContain('7 nhà sáng tạo · 2 đối tác');
+    expect(cards.map((card) => elements(card).some((node) => node.type === 'svg' && node.props.className === 'kpi-sparkline')))
+      .toEqual([true, false, false, true]);
+    expect(textOf(tree)).toContain('Theo cấp');
+    expect(textOf(tree)).toContain('Dùng thử');
+    const detail = elements(tree).find((node) => node.props.className?.includes('admin-stats-creators-table'));
+    const detailElements = elements(detail);
+    const tableIndex = detailElements.findIndex((node) => node.type === 'table');
+    const searchIndex = detailElements.findIndex((node) => node.props.type === 'search');
+    const paginationIndex = detailElements.findIndex((node) => node.props.className?.includes('admin-stats-pagination'));
+    expect(searchIndex).toBeGreaterThan(0);
+    expect(paginationIndex).toBeGreaterThan(searchIndex);
+    expect(tableIndex).toBeGreaterThan(paginationIndex);
+    button(tree, 'Lượt AI đã dùng').onClick!();
+    expect(button(render(), 'Lượt AI đã dùng')['aria-pressed']).toBe(true);
+    expect(host.creators).toHaveBeenCalledTimes(1);
+  });
+
+  it('hiện trạng thái rỗng khi cả bốn KPI bằng 0', async () => {
+    const render = await mountTab();
+    host.creators.mockResolvedValueOnce({
+      success: true, data: {
+        period: common, previousPeriod: null, groupBy: 'day',
+        summary: { validReads: metric(0), publishedStories: metric(0), creatorFund: metric(0), aiCreditsUsed: metric(0) },
+        series: [], previousSeries: null, byTier: [], creditsUsedBySource: [], creators: { items: [], pageIndex: 2, pageSize: 20, totalCount: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false },
+      },
+    });
+    button(render(), 'Trước').onClick!();
+    render();
+    await Promise.resolve();
+    expect(textOf(render())).toContain('Chưa có dữ liệu');
+    expect(elements(render()).some((node) => node.props.className?.includes('kpi-card'))).toBe(false);
+  });
+
   it('hiện chữ đang gõ ngay và chỉ tìm từ trang 1 sau 300 ms', async () => {
     const render = await mountTab();
     vi.useFakeTimers();
@@ -166,12 +222,28 @@ describe('CreatorsStatsTab', () => {
   });
 
   it('chọn cấp Đối tác khi đang ở trang 3 thì về trang 1', async () => {
-    const render = await mountTab();
-    const partner = elements(render()).find((node) => node.type === 'label' && textOf(node) === 'Đối tác');
+    mockCreators();
+    const render = () => host.render(() => renderTree(<AdminStatistics />));
+    button(render(), 'Nhà sáng tạo').onClick!();
+    for (let index = 0; index < 2; index++) {
+      render();
+      await Promise.resolve();
+      button(render(), 'Sau').onClick!();
+    }
+    render();
+    await Promise.resolve();
+    expectQuery({ pageIndex: 3 });
+    host.creators.mockClear();
+    const popover = elements(render()).find((node) => node.props.popover === 'auto');
+    expect(textOf(popover)).toContain('Cấp');
+    expect(textOf(popover)).toContain('Trạng thái');
+    expect(elements(popover).some((node) => node.props.type === 'search')).toBe(false);
+    const partner = elements(popover).find((node) => node.type === 'label' && textOf(node) === 'Đối tác');
     const checkbox = elements(partner).find((node) => node.type === 'input');
     checkbox!.props.onChange!({ target: { checked: true, value: '' } });
     render();
     expectQuery({ tiers: ['Partner'], pageIndex: 1 });
+    expect(host.creators).toHaveBeenCalledTimes(1);
   });
 
   it('bấm cột Lượt xem lần lượt sắp xếp giảm dần và tăng dần', async () => {
@@ -201,11 +273,10 @@ describe('CreatorsStatsTab', () => {
   });
 
   it('hiện Trang 1 / 1 và vô hiệu hóa nút Sau khi không có nhà sáng tạo', async () => {
-    host.revenue.mockResolvedValue({ success: true, data: null });
     host.creators.mockResolvedValue({
       success: true,
       data: {
-        period: common, previousPeriod: null, groupBy: 'day', summary: {}, series: [], byTier: [],
+        period: common, previousPeriod: null, groupBy: 'day', summary: {}, series: [], previousSeries: null, byTier: [], creditsUsedBySource: [],
         creators: {
           items: [], totalCount: 0, totalPages: 0, pageIndex: 1, pageSize: 20,
           hasPreviousPage: false, hasNextPage: false,
@@ -223,7 +294,6 @@ describe('CreatorsStatsTab', () => {
   });
 
   it('đổi kỳ chung khi đang ở trang 3 thì tải trang 1 theo kỳ mới', async () => {
-    host.revenue.mockResolvedValue({ success: true, data: null });
     mockCreators();
     const render = () => host.render(() => renderTree(<AdminStatistics />));
     button(render(), 'Nhà sáng tạo').onClick!();

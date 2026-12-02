@@ -1,16 +1,13 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { UsersRound } from 'lucide-react';
-import StatCard from '@/app/components/stats/StatCard';
+import RankedBars from '@/app/components/stats/RankedBars';
 import { count } from '@/app/components/stats/statFormat';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { CommonStatsQuery, CreatorsStatsQuery } from '@/app/types/adminStatistics';
 import { CreatorStatsTable } from './CreatorStatsTable';
-import { ACCOUNT_STATUS_LABEL, CREATOR_TIER_LABEL, formatMetric, optionsOf, SUMMARY_LABEL } from './statLabels';
-import StatsBreakdown from './StatsBreakdown';
+import { ACCOUNT_STATUS_LABEL, CREATOR_TIER_LABEL, CREDIT_SOURCE_LABEL, optionsOf } from './statLabels';
 import StatsMultiSelect from './StatsMultiSelect';
-import StatsSeriesSection from './StatsSeriesSection';
-import { useAdminStats } from './useAdminStats';
-import '@/app/styles/features/staff/admin-statistics/AdminStatistics.css';
+import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
+import { toCommonQuery, useAdminStats } from './useAdminStats';
 
 export type CreatorsFilters = Omit<CreatorsStatsQuery, keyof CommonStatsQuery>;
 
@@ -18,21 +15,38 @@ export const DEFAULT_CREATORS_FILTERS: CreatorsFilters = {
   tiers: [], statuses: [], search: '', sortBy: 'ValidReads', sortDir: 'Desc', pageIndex: 1, pageSize: 20,
 };
 
-const seriesOptions = ['storiesCreated', 'validReads', 'views'] as const;
-const currentSnapshot = 'Số hiện tại, không tính theo kỳ';
+const keys = ['validReads', 'publishedStories', 'creatorFund', 'aiCreditsUsed'];
+const metrics = ['validReads', 'storiesCreated', 'aiCreditsUsed'] as const;
 
-export function CreatorsStatsTab({
-  common,
-  filters,
-  onFilters,
-}: {
-  common: CommonStatsQuery | null;
-  filters: CreatorsFilters;
-  onFilters: (filters: CreatorsFilters) => void;
-}) {
-  const query = common ? { ...common, ...filters } : null;
-  const { data, loading, error, retry } = useAdminStats(adminStatisticsService.creators, query);
-  const [metric, setMetric] = useState<(typeof seriesOptions)[number]>(seriesOptions[0]);
+type FilterProps = { filters: CreatorsFilters; onFilters: (next: CreatorsFilters) => void };
+
+export function CreatorsStatsFilters({ filters, onFilters }: FilterProps) {
+  return (
+    <>
+      <StatsMultiSelect
+        label="Cấp"
+        options={optionsOf(CREATOR_TIER_LABEL)}
+        value={filters.tiers}
+        onChange={(values) => onFilters({
+          ...filters, pageIndex: 1,
+          tiers: values.filter((value) => value === 'Standard' || value === 'Partner'),
+        })}
+      />
+      <StatsMultiSelect
+        label="Trạng thái"
+        options={optionsOf(ACCOUNT_STATUS_LABEL)}
+        value={filters.statuses}
+        onChange={(statuses) => onFilters({ ...filters, statuses, pageIndex: 1 })}
+      />
+    </>
+  );
+}
+
+export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps & FilterProps) {
+  const result = useAdminStats(
+    adminStatisticsService.getCreators, { ...toCommonQuery(props.filter), ...filters }, props.filter.range.preset,
+  );
+  const { data, loading } = result;
   const [draft, setDraft] = useState<string | null>(null);
 
   function updateFilters(changes: Partial<Omit<CreatorsFilters, 'pageIndex'>>) {
@@ -58,76 +72,40 @@ export function CreatorsStatsTab({
   const page = data?.creators;
   const displayedTotalPages = Math.max(1, page?.totalPages ?? 1);
 
+  const totalCreators = data?.summary.totalCreators;
+  const partnerCreators = data?.summary.partnerCreators;
+
   return (
-    <div className="admin-stats-tab">
-      <div className="admin-stats-filters" role="group" aria-label="Bộ lọc nhà sáng tạo">
-        <StatsMultiSelect
-          label="Cấp"
-          options={optionsOf(CREATOR_TIER_LABEL)}
-          value={filters.tiers}
-          onChange={(values) => updateFilters({
-            tiers: values.filter((value) => value === 'Standard' || value === 'Partner'),
-          })}
-        />
-        <StatsMultiSelect
-          label="Trạng thái"
-          options={optionsOf(ACCOUNT_STATUS_LABEL)}
-          value={filters.statuses}
-          onChange={(statuses) => updateFilters({ statuses })}
-        />
-        <input
-          className="inp admin-stats-search"
-          type="search"
-          aria-label="Tìm tên nhà sáng tạo"
-          placeholder="Tìm tên nhà sáng tạo"
-          value={draft ?? filters.search}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button type="button" className="btn btn-g" onClick={() => {
-          setDraft(null);
-          onFilters(DEFAULT_CREATORS_FILTERS);
-        }}>
-          Xoá lọc
-        </button>
-      </div>
-      {common && error && (
-        <div className="pane-tools admin-stats-error">
-          <p role="alert">Không tải được số liệu</p>
-          <button type="button" className="btn btn-s" onClick={retry}>Thử lại</button>
-        </div>
-      )}
-      {common && loading && !data && <p className="pane admin-stats-loading" role="status">Đang tải…</p>}
-      {data && page && (
-        <div className="admin-stats-results" aria-busy={common !== null && loading}>
-          <div className="ce-stats admin-stats-cards">
-            {Object.entries(data.summary).map(([key, summary]) => (
-              <StatCard
-                key={key}
-                icon={UsersRound}
-                label={key === 'favorites' ? 'Yêu thích' : Object.hasOwn(SUMMARY_LABEL, key) ? SUMMARY_LABEL[key] : key}
-                value={formatMetric(key, summary.value)}
-                change={summary}
-                info={key === 'activeCreators' || key === 'favorites' ? currentSnapshot : undefined}
-              />
-            ))}
-          </div>
-          <StatsSeriesSection
-            series={data.series}
-            groupBy={data.groupBy}
-            metrics={seriesOptions}
-            metric={metric}
-            onMetric={setMetric}
-            format={() => count}
-          />
-          <StatsBreakdown title="Theo cấp" rows={data.byTier} labels={CREATOR_TIER_LABEL} />
-          <section className="pane admin-stats-section">
-            <h3 className="sec-h">Nhà sáng tạo</h3>
-            <div className="st-scroll">
-              <CreatorStatsTable
-                rows={page.items}
-                sort={{ by: filters.sortBy, dir: filters.sortDir, onSort: sortByColumn }}
-              />
-            </div>
+    <div className="admin-stats-creators">
+      <StatsTabResults
+        {...props}
+        {...result}
+        keys={keys}
+        metrics={metrics}
+        subtitles={totalCreators && partnerCreators && {
+          validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác`,
+        }}
+        side={data && (
+          <>
+            <RankedBars rows={data.byTier} title="Theo cấp" format={count}
+              labelOf={(key, label) => CREATOR_TIER_LABEL[key] ?? label} />
+            <RankedBars rows={data.creditsUsedBySource} title="Lượt AI đã dùng theo nguồn" format={count}
+              labelOf={(key, label) => CREDIT_SOURCE_LABEL[key] ?? label} />
+          </>
+        )}
+      />
+      {page && (
+        <section className="pane admin-stats-section admin-stats-creators-table" aria-busy={loading}>
+          <h3 className="sec-h">Nhà sáng tạo</h3>
+          <div className="pane-tools admin-stats-table-tools">
+            <input
+              className="inp admin-stats-search"
+              type="search"
+              aria-label="Tìm tên nhà sáng tạo"
+              placeholder="Tìm tên nhà sáng tạo"
+              value={draft ?? filters.search}
+              onChange={(event) => setDraft(event.target.value)}
+            />
             <div className="pager admin-stats-pagination" role="group" aria-label="Phân trang nhà sáng tạo">
               <button
                 type="button"
@@ -146,10 +124,14 @@ export function CreatorsStatsTab({
               >
                 Sau
               </button>
-              <span className="sub">Tổng số Creator: {count(page.totalCount)}</span>
+              <span className="sub">Tổng số nhà sáng tạo: {count(page.totalCount)}</span>
             </div>
-          </section>
-        </div>
+          </div>
+          <div className="st-scroll">
+            <CreatorStatsTable rows={page.items}
+              sort={{ by: filters.sortBy, dir: filters.sortDir, onSort: sortByColumn }} />
+          </div>
+        </section>
       )}
     </div>
   );
