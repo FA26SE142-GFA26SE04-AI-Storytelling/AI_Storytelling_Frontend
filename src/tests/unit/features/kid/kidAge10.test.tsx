@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import KidInteraction from "@/app/features/kid/KidInteraction";
 import { putCard, regrade, toPlacements } from "@/app/features/kid/interaction/Age10Board";
+import { logicPuzzle } from "@/app/features/kid/interaction/Age10Puzzle";
 import type { ReadingInteraction } from "@/app/types/childReading";
 
 const base: ReadingInteraction = {
@@ -44,6 +45,14 @@ describe("tuổi 10: dựng từng loại", () => {
     expect(html).toContain("An cao hơn Bình");
     expect(html).toContain("kid-puzzle-fact");
     expect(html).toContain("kid-answer-text");
+    expect(html.indexOf("Gợi ý")).toBeLessThan(html.indexOf("Chọn câu trả lời"));
+  });
+
+  it("LogicPuzzle: reads the question, each fact, then answers A, B, C in screen order", () => {
+    const opt = (id: number) => ({ id, text: `Đáp án ${id}`, imageUrl: null, audioUrl: `a${id}.mp3`, feedback: null, feedbackAudioUrl: null });
+    const clips = logicPuzzle.intro!({ ...base, audioUrls: { prompt: "q.mp3" },
+      facts: [{ id: 1, text: "Dữ kiện", audioUrl: "f1.mp3" }], options: [opt(3), opt(4), opt(5)] });
+    expect(clips.map(c => c.url)).toEqual(["q.mp3", "f1.mp3", "a3.mp3", "a4.mp3", "a5.mp3"]);
   });
 
   it("CompareTable: two subjects, three columns, cards in the pool, Xong disabled", () => {
@@ -81,5 +90,8 @@ describe("tuổi 10: dựng từng loại", () => {
     expect(html).toContain('data-drop="track:2:1"');
     expect(html).toContain('data-drop="meet"');
     expect(html).toContain("Gặp ở cầu");
+    // Mỗi hành trình một cột; khay thẻ + nút Xong nằm trong dock dính đáy để luôn kéo được.
+    expect(html.match(/class="kid-track"/g)).toHaveLength(2);
+    expect(html).toMatch(/kid-track-dock[\s\S]*Gặp ở cầu[\s\S]*Xong/);
   });
 });
