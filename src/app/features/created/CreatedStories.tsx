@@ -3,7 +3,7 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { confirmDialog } from "@/app/lib/confirm";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
@@ -19,6 +19,7 @@ import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
+import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import { familyToCard, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 
@@ -126,6 +127,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const canEdit = (s: StoryCard) => !s.family;
+  // Đổi ảnh bìa: chọn một tranh minh họa của chính truyện (PUT /stories/{id}/cover), nên chỉ mở khi truyện AI đã xong phần tranh.
+  const [pickingCover, setPickingCover] = useState(false);
   const saveInfo = async (s: StoryCard, v: StoryInfoEdit) => {
     if (saving) return;
     setSaving(true);
@@ -217,12 +220,14 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
             {canKids && groupOf(sel) === "done" && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
+            {canEdit(sel) && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang xóa…" : "Xóa truyện"}</button>}
           </>
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
+      {sel && pickingCover && canEdit(sel) && <CoverPickerDialog key={sel.id} storyId={sel.id} cover={sel.raw.coverImageUrl} onClose={() => setPickingCover(false)} onSaved={() => void load()} />}
     </section>
     </AsideContext.Provider>
   );

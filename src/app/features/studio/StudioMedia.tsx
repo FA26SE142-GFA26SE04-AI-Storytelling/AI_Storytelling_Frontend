@@ -1,14 +1,18 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CircleAlert, Image as ImageIcon, Images, RefreshCw, Volume2 } from "lucide-react";
+import { Check, CircleAlert, Image as ImageIcon, ImagePlus, Images, RefreshCw, Volume2 } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
-import { splitScenes } from "@/app/lib/storyView";
+import { coverFor, splitScenes } from "@/app/lib/storyView";
+import { storyService } from "@/app/services/storyService";
+import { CoverPickerPanel, prefetchCoverPictures } from "@/app/features/created/CoverPickerDialog";
+import "@/app/styles/features/created/created.css";
+import "@/app/styles/features/authoring/authoring.css";
 import { useStudioMediaPreview } from '@/app/features/story-workflow/useStudioMediaPreview';
 import { isReadingOnly } from "@/app/lib/storyRules";
 import type { useMediaProgress } from "./useStoryPipeline";
-import { useRiseIn } from "@/app/lib/motion";
+import { usePop, useRiseIn } from "@/app/lib/motion";
 import { useMediaPackage } from '@/app/features/story-workflow/useMediaPackage';
 import StudioScenePreview from './StudioScenePreview';
 import { mediaCanRetry, mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
@@ -68,6 +72,18 @@ export default function StudioMedia({ storyId, media }: Props) {
   },[mediaScenes,sceneIndex]);
   const total = m ? m.requiredIllustrations || m.sceneCount : 0;
   const count = (n: number | undefined) => (bundle && n !== undefined ? n : "…");
+  // Ảnh bìa: chọn từ tranh của chính truyện, mở được khi mọi tranh đã vẽ xong. Lưu xong thì tải lại truyện để thấy bìa mới.
+  const picturesReady = canMedia && !!m && total > 0 && m.readyIllustrations >= total;
+  const [cover, setCover] = useState<string | null>(null);
+  const [pickingCover, setPickingCover] = useState(false);
+  const [coverTick, setCoverTick] = useState(0);
+  const coverRef = usePop<HTMLDivElement>(pickingCover, 0.96);
+  useEffect(() => {
+    if (!picturesReady) return;
+    let alive = true;
+    void storyService.getStoryById(storyId).then((res) => { if (alive && res.success) setCover(res.data?.coverImageUrl ?? null); });
+    return () => { alive = false; };
+  }, [storyId, picturesReady, coverTick]);
   const step = (done: boolean, label: string, detail: string, Icon: typeof Check) => (
     <div className="ck"><span className={`st ${done ? "ok" : "warn"}`}>{done ? <Check /> : <Icon />}</span>{label}<small>{detail}</small></div>
   );
@@ -78,9 +94,28 @@ export default function StudioMedia({ storyId, media }: Props) {
         {canMedia && m && mediaCanRetry(m) && <button className="btn btn-p studio-retry-corner" disabled={retryBusy} onClick={() => void retry()}><RefreshCw className="ic" />{retryBusy ? 'Đang gửi…' : 'Thử lại'}</button>}
         {bundle ? (
           <div className="board">
-            <div className="artwrap">
-              {preview.error&&<p className="notice err" role="alert">{preview.error}</p>}
-              <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}:${currentScene?.illustrations.map(i=>i.url).join('|')}:${currentScene?.audio?.map(a=>a.url).join('|')}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)}/>
+            <div className="board-stack">
+              <div className="artwrap">
+                {preview.error&&<p className="notice err" role="alert">{preview.error}</p>}
+                <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}:${currentScene?.illustrations.map(i=>i.url).join('|')}:${currentScene?.audio?.map(a=>a.url).join('|')}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)}/>
+              </div>
+              {/* Khung Ảnh bìa nằm ngay dưới cảnh, cùng kiểu với màn Creator (rỗng thì ẩn); bấm chọn thì mở rộng tại chỗ. */}
+              <div className="center-dock">
+                {picturesReady && (
+                  <div ref={coverRef} className={`pa-cover${pickingCover ? ' expanded' : ''}`} role="group" aria-label="Ảnh bìa">
+                    {pickingCover
+                      ? <CoverPickerPanel inline storyId={storyId} cover={cover} onClose={() => setPickingCover(false)} onSaved={(next) => { if (next !== undefined) setCover(next); setCoverTick((n) => n + 1); }} />
+                      : <>
+                        <b>Ảnh bìa</b>
+                        <div className="edit-story-cover">
+                          <div className="edit-story-cover-preview" role="img" aria-label="Ảnh bìa hiện tại" style={{ background: coverFor(cover) }} />
+                          <button type="button" className="btn btn-s" onPointerEnter={() => prefetchCoverPictures(storyId)} onFocus={() => prefetchCoverPictures(storyId)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{cover ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>
+                        </div>
+                        {cover === null && <span className="notice warn" role="status">Truyện chưa có ảnh bìa. Hãy chọn một tranh trong truyện.</span>}
+                      </>}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ) : (
