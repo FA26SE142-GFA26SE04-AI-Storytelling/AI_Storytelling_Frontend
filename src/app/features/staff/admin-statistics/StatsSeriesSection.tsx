@@ -1,10 +1,16 @@
-import type { JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
+import KpiCard from '@/app/components/stats/KpiCard';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
+import type { StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
+import { useRiseIn } from '@/app/lib/motion';
+import { previousLabel } from '@/app/lib/statPeriods';
 import SeriesChart from '@/app/components/stats/SeriesChart';
-import type { StatGroupBy, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { SUMMARY_LABEL } from './statLabels';
+import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
+import { formatMetric, INVERT_KEYS, isAllZero, SUMMARY_LABEL } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
+  previousSeries,
   groupBy,
   metrics,
   metric,
@@ -13,6 +19,7 @@ export default function StatsSeriesSection<K extends string>({
   labels,
 }: {
   series: StatSeriesPoint[];
+  previousSeries?: StatSeriesPoint[] | null;
   groupBy: StatGroupBy;
   metrics: readonly K[];
   metric: K;
@@ -21,7 +28,7 @@ export default function StatsSeriesSection<K extends string>({
   labels?: Partial<Record<K, string>>;
 }): JSX.Element {
   return (
-    <section className="pane admin-stats-section">
+    <section className="pane admin-stats-section admin-stats-series">
       <h3 className="sec-h">Biểu đồ theo thời gian</h3>
       <div className="seg" role="group" aria-label="Chỉ số biểu đồ">
         {metrics.map((key) => (
@@ -40,10 +47,104 @@ export default function StatsSeriesSection<K extends string>({
         points={series.map(({ bucketStart, bucketEnd, values }) => ({
           bucketStart, bucketEnd, value: values[metric],
         }))}
+        previous={previousSeries?.map(({ bucketStart, bucketEnd, values }) => ({
+          bucketStart, bucketEnd, value: values[metric],
+        }))}
         groupBy={groupBy}
         format={format(metric)}
-        label={SUMMARY_LABEL[metric]}
+        label={labels?.[metric] ?? SUMMARY_LABEL[metric]}
       />
     </section>
+  );
+}
+
+export type StatsTabProps = {
+  filter: StatsFilterValue;
+  meta?: StatsMeta | null;
+  go?: (page: string) => void;
+  onShowAll?: () => void;
+};
+
+function metricSeries(points: StatSeriesPoint[] | null, key: string) {
+  return points?.every(({ values }) => Object.hasOwn(values, key))
+    ? points.map(({ values }) => values[key])
+    : undefined;
+}
+
+export function StatsTabResults({
+  data,
+  loading,
+  error,
+  retry,
+  filter,
+  onShowAll,
+  keys,
+  metrics,
+  subtitles,
+  side,
+  children,
+}: StatsTabProps & {
+  data: AdminStatsBase | null;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+  keys: readonly string[];
+  metrics: readonly [string, ...string[]];
+  subtitles?: Record<string, string>;
+  side: ReactNode;
+  children?: ReactNode;
+}) {
+  const [metric, setMetric] = useState(metrics[0]);
+  const empty = data && isAllZero(data.summary, keys);
+  const animRef = useRiseIn<HTMLDivElement>('.kpi-card', [Boolean(data), empty]);
+  const comparison = data?.previousPeriod ? previousLabel(filter.range.preset, data.previousPeriod) : '';
+
+  return (
+    <div className="admin-stats-tab">
+      {error && (
+        <div className="pane-tools admin-stats-error">
+          <p className="notice warn" role="alert" data-inline-notice>Không tải được số liệu.</p>
+          <button type="button" className="btn btn-s" onClick={retry}>Thử lại</button>
+        </div>
+      )}
+      {loading && !data && <p className="pane admin-stats-loading" role="status">Đang tải…</p>}
+      {data && (
+        <div className="admin-stats-grid" aria-busy={loading} ref={animRef}>
+          {empty ? (
+            <section className="pane admin-stats-full">
+              <StatsEmpty onShowAll={filter.range.preset === 'all' ? undefined : onShowAll} />
+            </section>
+          ) : (
+            <>
+              {keys.map((key, index) => data.summary[key] && (
+                <KpiCard
+                  key={key}
+                  label={SUMMARY_LABEL[key]}
+                  metric={data.summary[key]}
+                  format={(value) => formatMetric(key, value)}
+                  previousLabel={comparison}
+                  series={metricSeries(data.series, key)}
+                  previousSeries={metricSeries(data.previousSeries, key)}
+                  hero={index === 0}
+                  invert={INVERT_KEYS.has(key)}
+                  sub={subtitles?.[key]}
+                />
+              ))}
+              <StatsSeriesSection
+                series={data.series}
+                previousSeries={data.previousSeries}
+                groupBy={data.groupBy}
+                metrics={metrics}
+                metric={metric}
+                onMetric={setMetric}
+                format={(key) => (value) => formatMetric(key, value)}
+              />
+              <section className="pane admin-stats-section admin-stats-side">{side}</section>
+              {children}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

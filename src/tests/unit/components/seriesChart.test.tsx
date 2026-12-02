@@ -56,4 +56,56 @@ describe('SeriesChart', () => {
     expect(html).toContain('>11/2026<');
     expect(html).toContain('<rect');
   });
+
+  it('chartLayout_previousShorterOrLonger_byOne_noThrow', () => {
+    const current = Array.from({ length: 5 }, (_, index) => ({
+      bucketStart: `2026-11-0${index + 1}`,
+      bucketEnd: `2026-11-0${index + 1}`,
+      value: index + 1,
+    }));
+    const previous = Array.from({ length: 6 }, (_, index) => ({
+      bucketStart: `2026-10-0${index + 1}`,
+      bucketEnd: `2026-10-0${index + 1}`,
+      value: index === 5 ? 100000 : 100 + index,
+    }));
+    for (const length of [4, 6]) {
+      const layout = chartLayout(320, current, 'day', String, null, previous.slice(0, length))!;
+      expect(layout.previousLine).toBe(layout.plotted.slice(0, length).map(({ x }, index) =>
+        `${index === 0 ? 'M' : 'L'} ${x} ${layout.yAt(previous[index].value)}`,
+      ).join(' '));
+      expect(Math.max(...layout.ticks)).toBeGreaterThanOrEqual(104 - (length === 4 ? 1 : 0));
+      expect(Math.max(...layout.ticks)).toBeLessThan(100000);
+      expect(layout.active.value).toBe(5);
+    }
+    const shorter = chartLayout(320, current, 'day', String, null, previous.slice(0, 4));
+    expect(shorter?.active.tooltip).toBe('05/11/2026: 5');
+  });
+
+  it('shows a single date for a one-day bucket with comparison', () => {
+    const day = { bucketStart: '2026-11-06', bucketEnd: '2026-11-06', value: 11 };
+    const previous = { bucketStart: '2026-10-06', bucketEnd: '2026-10-06', value: 10 };
+    const layout = chartLayout(320, [day], 'day', String, null, [previous]);
+    expect(layout?.active.tooltip).toBe('06/11/2026: 11 · kỳ trước 10');
+  });
+
+  it('chartLayout_tooltipHasPrevious', () => {
+    const previous = points.map((point) => ({ ...point, value: 0 }));
+    const layout = chartLayout(320, points, 'week', String, null, previous);
+    expect(layout?.active.tooltip).toBe('30/11/2026 – 03/12/2026: 12 · kỳ trước 0');
+    expect(layout!.tipX + layout!.tipWidth).toBeLessThanOrEqual(320);
+    const html = renderToStaticMarkup(
+      <SeriesChart points={points} previous={previous} groupBy="week" format={String} kind="bar" label="Lượt AI" />,
+    );
+    expect(html).toContain('series-chart-previous-line');
+    expect(html).toContain('Kỳ này');
+    expect(html).toContain('Kỳ trước');
+  });
+
+  it('chartLayout_noPrevious_unchanged', () => {
+    const layout = chartLayout(760, points, 'week', String);
+    expect(layout?.previousLine).toBeNull();
+    expect(layout?.active.tooltip).toBe('30/11/2026 – 03/12/2026: 12');
+    const html = renderToStaticMarkup(<SeriesChart points={points} groupBy="week" format={String} label="Lượt AI" />);
+    expect(html).not.toContain('Kỳ trước');
+  });
 });

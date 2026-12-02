@@ -1,0 +1,91 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it, vi } from 'vitest';
+import { LearningStatsTab } from '@/app/features/staff/admin-statistics/LearningStatsTab';
+import type { LearningStats } from '@/app/types/adminStatistics';
+
+const state = vi.hoisted(() => ({ result: {} as Record<string, unknown> }));
+vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) => ({
+  ...await original<typeof import('@/app/features/staff/admin-statistics/useAdminStats')>(),
+  useAdminStats: () => state.result,
+}));
+
+const period = { from: '2026-11-01', to: '2026-11-30' };
+const metric = (value: number) => ({ value, previous: 0, changePercent: null });
+const keys = ["completedReadings","avgMinutesPerChild","quizAccuracy","wordsCollected"];
+const props = {
+  filter: { range: { ...period, preset: 'last30' as const }, groupBy: 'auto' as const },
+  onShowAll: vi.fn(),
+  filters: { ageBands: [], storySources: [] },
+};
+function render(value: number, loading = false, breakdowns: Partial<LearningStats> = {}) {
+  const data: LearningStats = {
+    period, previousPeriod: null, groupBy: 'day', series: [], previousSeries: null,
+    summary: { ...Object.fromEntries(keys.map((key) => [key, metric(value)])),
+      activeChildren: metric(12),
+    },
+    quizScoreBands: [], byAgeBand: [], byFeeling: [], topStories: [],
+    ...breakdowns,
+  };
+  state.result = { data, loading, error: false, retry: vi.fn() };
+  return renderToStaticMarkup(<LearningStatsTab {...props} />);
+}
+
+it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
+  const html = render(1);
+  expect([...html.matchAll(/<article class="(kpi-card[^"]*)" aria-label="([^"]*)"/g)].map(([, cls, label]) =>
+    [cls, label?.replace(/ \d.*$/, '')],
+  )).toEqual([["kpi-card kpi-card--hero","Lượt đọc hoàn thành"],["kpi-card","Phút đọc / bé"],["kpi-card","Tỉ lệ trả lời đúng"],["kpi-card","Từ mới đã học"]]);
+  expect(html).toContain('Điểm quiz mỗi lượt đọc');
+  expect(html).toContain('trên 12 bé');
+});
+
+it('hiện trạng thái trống khi cả bốn KPI bằng 0', () => {
+  const html = render(0);
+  expect(html).toContain('Chưa có dữ liệu trong kỳ này');
+  expect(html).toContain('Xem toàn thời gian');
+  expect(html).not.toContain('kpi-card');
+});
+
+it('giữ dữ liệu trong lúc tải lại', () => {
+  const html = render(1, true);
+  expect(html).toContain('aria-busy="true"');
+  expect(html).toContain('kpi-card--hero');
+});
+
+it('hiện lỗi và nút thử lại trong tab', () => {
+  state.result = { data: null, error: true, loading: false, retry: vi.fn() };
+  const html = renderToStaticMarkup(<LearningStatsTab {...props} />);
+  expect(html).toContain('role="alert"');
+  expect(html).toContain('Thử lại');
+});
+
+it('giữ thứ tự các khoảng điểm quiz dù số lượt khác nhau', () => {
+  const html = render(1, false, {
+    quizScoreBands: ['0-49', '50-69', '70-89', '90-100'].map((key, i) => ({
+      key, label: key, value: [1, 8, 3, 5][i], share: null,
+    })),
+  });
+  expect([...html.matchAll(/<span>(Dưới 50%|50–69%|70–89%|Từ 90%)<\/span>/g)].map((match) => match[1]))
+    .toEqual(['Dưới 50%', '50–69%', '70–89%', 'Từ 90%']);
+});
+
+it('hiện đủ mười truyện được đọc nhiều nhất', () => {
+  const html = render(1, false, {
+    topStories: Array.from({ length: 10 }, (_, i) => ({
+      storyId: i + 1, title: `Truyện ${i + 1}`, source: 'Ai', scope: 'Parent', completedReadings: 100 - i,
+    })),
+  });
+  expect(html.match(/<span>Truyện \d+<\/span>/g)).toHaveLength(10);
+  expect(html).not.toContain('>Khác<');
+});
+
+it('dịch cảm xúc chưa chọn', () => {
+  const html = render(1, false, { byFeeling: [{ key: 'None', label: 'None', value: 5, share: null }] });
+  expect(html).toContain('>Không chọn<');
+  expect(html).not.toContain('>None<');
+});
+
+it('hiện số lượt đọc đã định dạng trên chip độ tuổi', () => {
+  const html = render(1, false, { byAgeBand: [{ key: 'Age_6_8', label: '6-8', value: 1158, share: null }] });
+  expect(html).toContain('>6-8 tuổi · 1.158<');
+});

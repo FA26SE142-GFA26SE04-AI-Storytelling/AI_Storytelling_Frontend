@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StatsFilterBar, { type StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
@@ -23,6 +23,12 @@ type ElementProps = {
   'aria-label'?: string;
   role?: string;
   disabled?: boolean;
+  className?: string;
+  title?: string;
+  type?: string;
+  popover?: string;
+  popoverTarget?: string;
+  id?: string;
   onClick?: () => void;
   onChange?: (event: { target: { value?: string; checked?: boolean } }) => void;
 };
@@ -40,19 +46,21 @@ function find(node: ReactNode, match: (props: ElementProps) => boolean): Element
   }
 }
 
-function setup(groupBy: StatsFilterValue['groupBy'] = 'auto') {
+function setup(
+  groupBy: StatsFilterValue['groupBy'] = 'auto',
+  props: Partial<ComponentProps<typeof StatsFilterBar>> = {},
+) {
   let value: StatsFilterValue = {
     range: { preset: 'thisMonth', from: '2026-12-01', to: '2026-12-01' },
     groupBy,
-    compare: false,
   };
   const onChange = vi.fn((next: StatsFilterValue) => { value = next; });
   const render = () => {
     host.cursor = 0;
-    return StatsFilterBar({ value, onChange });
+    return StatsFilterBar({ value, onChange, meta: null, ...props });
   };
   const control = (label: string) => {
-    const props = find(render(), (entry) => entry.children === label || entry['aria-label'] === label);
+    const props = find(render(), (entry) => Children.toArray(entry.children).includes(label) || entry['aria-label'] === label);
     if (!props) throw new Error(`Không tìm thấy ${label}`);
     return props;
   };
@@ -83,9 +91,10 @@ describe('StatsFilterBar', () => {
     expect(appearance('Tháng này')).toEqual(['btn btn-s', false]);
   });
 
-  it('keeps grouping button labels on one line', () => {
+  it('keeps grouping and preset labels on one line', () => {
     const css = readFileSync(new URL('../../../app/styles/components/stats/StatsFilterBar.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/\.stats-filter-grouping\s+\.seg\s+button\s*\{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.stats-filter-grouping\s*\{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.stats-filter-presets\s*\{[^}]*overflow-x:\s*auto[^}]*white-space:\s*nowrap/);
   });
 
   it('disables daily grouping after selecting the current year', () => {
@@ -118,11 +127,64 @@ describe('StatsFilterBar', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('enables comparison', () => {
-    const { control, onChange } = setup();
-
-    control('So với kỳ trước').onChange!({ target: { checked: true } });
-
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ compare: true }));
+  it('singleRow_noCompareCheckbox', () => {
+    const { render } = setup();
+    const row = find(render(), (props) => props.className === 'stats-filter-row');
+    expect(find(row?.children, (props) => props.role === 'radiogroup')).toBeDefined();
+    expect(find(row?.children, (props) => props['aria-label'] === 'Xem theo')).toBeDefined();
+    expect(find(render(), (props) => props.type === 'checkbox')).toBeUndefined();
   });
+
+  it('filterButton_showsCount and targets a light-dismiss popover', () => {
+    const clear = vi.fn();
+    const { control, render } = setup('auto', {
+      filters: <span>Trạng thái</span>,
+      activeFilterCount: 2,
+      onClearFilters: clear,
+    });
+    const trigger = control('Lọc (2)');
+    const popover = find(render(), (props) => props.popover === 'auto');
+    expect(trigger.popoverTarget).toBeTruthy();
+    expect(popover?.id).toBe(trigger.popoverTarget);
+    expect(find(popover?.children, (props) => props.children === 'Trạng thái')).toBeDefined();
+    control('Xoá lọc').onClick!();
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('filterButton_hiddenWithoutFilters', () => {
+    const { render } = setup();
+    expect(find(render(), (props) => Boolean(props.popoverTarget))).toBeUndefined();
+  });
+
+  it('allPreset_disabledWithoutMeta', () => {
+    const { control, onChange } = setup();
+    expect(control('Toàn thời gian')).toMatchObject({ disabled: true, title: 'Chưa lấy được mốc dữ liệu' });
+    control('7 ngày').onClick!();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('allPreset_click_setsAllTimeRange limited to 730 days before today', () => {
+    const { control, onChange } = setup('day', { meta: { dataStartDate: '2020-01-01', today: '2026-12-02' } });
+    control('Toàn thời gian').onClick!();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({
+      range: { preset: 'all', from: '2024-12-02', to: '2026-12-02' },
+      groupBy: 'auto',
+    });
+  });
+
+  it('changes grouping through the select', () => {
+    const { render, onChange } = setup();
+    const select = find(render(), (props) => props['aria-label'] === 'Xem theo');
+    expect(select?.onChange).toBeTypeOf('function');
+    select!.onChange!({ target: { value: 'week' } });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ groupBy: 'week' }));
+  });
+});
+
+it('lets presets fill the first row on narrow screens', () => {
+  const css = readFileSync(new URL('../../../app/styles/components/stats/StatsFilterBar.css', import.meta.url), 'utf8');
+  const mobile = css.split('@media (width < 768px)')[1]?.split('@media')[0] ?? '';
+  expect(mobile).toMatch(/\.stats-filter-row\s*\{[^}]*flex-wrap:\s*wrap/);
+  expect(mobile).toMatch(/\.stats-filter-presets\s*\{[^}]*flex:\s*0 0 100%/);
+  expect(css).toMatch(/\.stats-filter-presets\s*\{[^}]*overflow-x:\s*auto/);
 });

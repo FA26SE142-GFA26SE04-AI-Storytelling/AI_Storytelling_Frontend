@@ -1,6 +1,6 @@
 // Định dạng tiền tệ VND đầy đủ (ví dụ: '1.234.567 đ')
 export const money = (n: number): string =>
-  `${(Number.isFinite(n) ? n : 0).toLocaleString('vi-VN')} đ`;
+  `${(Number.isFinite(n) ? Math.round(n) : 0).toLocaleString('vi-VN')} đ`;
 
 // Định dạng tiền tệ rút gọn cho biểu đồ (ví dụ: '1,2 tỷ', '1,5 tr', '250k')
 export const shortMoney = (n: number): string => {

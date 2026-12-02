@@ -1,8 +1,10 @@
-import type { StatGroupBy } from '@/app/types/adminStatistics';
+import type { StatGroupBy, StatPeriod, StatsMeta } from '@/app/types/adminStatistics';
 import { toIsoDay } from './monthPeriods';
 
-export type StatPreset = 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'custom';
+export type StatPreset = 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'all' | 'custom';
 export type StatRange = { preset: StatPreset; from: string; to: string };
+
+export const DEFAULT_PRESET = 'last30';
 
 export const STAT_PRESET_LABEL: Record<StatPreset, string> = {
   last7: '7 ngày',
@@ -12,6 +14,7 @@ export const STAT_PRESET_LABEL: Record<StatPreset, string> = {
   thisQuarter: 'Quý này',
   thisYear: 'Năm nay',
   custom: 'Tùy chọn',
+  all: 'Toàn thời gian',
 };
 
 export const MAX_DAYS = 731;
@@ -26,6 +29,8 @@ export function presetRange(preset: Exclude<StatPreset, 'custom'>, now: Date = n
   let end = now;
 
   switch (preset) {
+    case 'all':
+      throw new Error('Cần mốc dữ liệu để tính kỳ toàn thời gian.');
     case 'last7':
       start = new Date(year, month, day - 6);
       break;
@@ -48,6 +53,18 @@ export function presetRange(preset: Exclude<StatPreset, 'custom'>, now: Date = n
   }
 
   return { preset, from: toIsoDay(start), to: toIsoDay(end) };
+}
+
+export function allTimeRange({ dataStartDate, today }: StatsMeta): StatRange {
+  const earliest = new Date(Date.parse(today) - (MAX_DAYS - 1) * DAY_MS).toISOString().slice(0, 10);
+  return { preset: 'all', from: dataStartDate < earliest ? earliest : dataStartDate, to: today };
+}
+
+export function previousLabel(preset: StatPreset, { from, to }: StatPeriod): string {
+  if (preset === 'last7') return '7 ngày trước đó';
+  if (preset === 'last30') return '30 ngày trước đó';
+  const formatDay = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  return `kỳ liền trước (${formatDay(from)}–${formatDay(to)})`;
 }
 
 export function rangeDays(from: string, to: string): number {

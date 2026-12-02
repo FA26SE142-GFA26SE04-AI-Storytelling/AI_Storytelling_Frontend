@@ -1,23 +1,25 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
+import type { StatPreset } from '@/app/lib/statPeriods';
 import { showToast } from '@/app/lib/toast';
 import type { CommonStatsQuery } from '@/app/types/adminStatistics';
 import type { ApiResponse } from '@/app/types/auth';
 
-export function toCommonQuery({ range, groupBy, compare }: StatsFilterValue): CommonStatsQuery {
+export function toCommonQuery({ range, groupBy }: StatsFilterValue): CommonStatsQuery {
   const { from, to } = range;
-  return groupBy === 'auto' ? { from, to, compare } : { from, to, groupBy, compare };
+  return groupBy === 'auto' ? { from, to, compare: true } : { from, to, groupBy, compare: true };
 }
 
 export function useAdminStats<Q, T>(
   load: (q: Q, signal: AbortSignal) => Promise<ApiResponse<T>>,
   query: Q | null,
+  preset?: StatPreset,
 ): { data: T | null; loading: boolean; error: boolean; retry: () => void } {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(query !== null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const queryKey = query === null ? null : JSON.stringify(query);
+  const queryKey = query === null ? null : JSON.stringify([query, preset]);
   const loadLatest = useEffectEvent(load);
 
   useEffect(() => {
@@ -51,7 +53,8 @@ export function useAdminStats<Q, T>(
       }
     }
 
-    void run(JSON.parse(queryKey) as Q);
+    const [request] = JSON.parse(queryKey) as [Q, StatPreset | null];
+    void run(request);
     return () => controller.abort();
   }, [queryKey, attempt]);
 

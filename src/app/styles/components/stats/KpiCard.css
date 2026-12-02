@@ -1,0 +1,79 @@
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.kpi-card--hero {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+
+.kpi-card-label,
+.kpi-card-context {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.kpi-card-label {
+  font-weight: 800;
+}
+
+.kpi-card-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.kpi-card-value {
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.kpi-card-change {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.kpi-card-change.is-good {
+  color: var(--ok-ink);
+}
+
+.kpi-card-change.is-bad {
+  color: var(--danger);
+}
+
+.kpi-card-change--new {
+  color: var(--primary);
+}
+
+.kpi-card-trend {
+  height: 36px;
+  margin-top: auto;
+}
+
+@media (width < 480px) {
+  .kpi-card-value {
+    white-space: nowrap;
+    font-size: var(--fs-xl);
+  }
+
+  .kpi-card-trend {
+    display: none;
+  }
+}

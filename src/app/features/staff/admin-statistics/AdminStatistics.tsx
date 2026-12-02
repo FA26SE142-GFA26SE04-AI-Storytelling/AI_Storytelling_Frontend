@@ -1,56 +1,106 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import StatsFilterBar, { type StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
 import StatTabs from '@/app/components/stats/StatTabs';
 import { Page } from '@/app/features/staff/ui';
-import { presetRange } from '@/app/lib/statPeriods';
-import { DEFAULT_REVENUE_FILTERS, RevenueStatsTab } from './RevenueStatsTab';
-import { DEFAULT_USERS_FILTERS, UsersStatsTab } from './UsersStatsTab';
-import { DEFAULT_CONTENT_FILTERS, ContentStatsTab } from './ContentStatsTab';
-import { DEFAULT_CREDITS_FILTERS, CreditsStatsTab } from './CreditsStatsTab';
-import { DEFAULT_CREATORS_FILTERS, CreatorsStatsTab } from './CreatorsStatsTab';
-import { toCommonQuery } from './useAdminStats';
+import { allTimeRange, bucketCount, DEFAULT_PRESET, MAX_BUCKETS, presetRange } from '@/app/lib/statPeriods';
+import { adminStatisticsService } from '@/app/services/adminStatisticsService';
+import type { StatsMeta } from '@/app/types/adminStatistics';
+import { AiSafetyStatsFilters, AiSafetyStatsTab, DEFAULT_AI_SAFETY_FILTERS } from './AiSafetyStatsTab';
+import { DEFAULT_CREATORS_FILTERS, CreatorsStatsFilters, CreatorsStatsTab } from './CreatorsStatsTab';
+import { DEFAULT_LEARNING_FILTERS, LearningStatsFilters, LearningStatsTab } from './LearningStatsTab';
+import { OverviewStatsTab } from './OverviewStatsTab';
+import { DEFAULT_REVENUE_FILTERS, RevenueStatsFilters, RevenueStatsTab } from './RevenueStatsTab';
+import { toCommonQuery, useAdminStats } from './useAdminStats';
 import '@/app/styles/features/staff/admin-statistics/AdminStatistics.css';
 
 const tabs = [
+  { id: 'overview', label: 'Toàn cảnh' },
+  { id: 'learning', label: 'Bé học tập' },
+  { id: 'aiSafety', label: 'AI & an toàn' },
   { id: 'revenue', label: 'Doanh thu' },
-  { id: 'users', label: 'Người dùng' },
-  { id: 'content', label: 'Nội dung' },
   { id: 'creators', label: 'Nhà sáng tạo' },
-  { id: 'credits', label: 'Lượt AI' },
 ] as const;
 
 type Tab = typeof tabs[number]['id'];
-export function AdminStatistics() {
+
+export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
   const [filter, setFilter] = useState<StatsFilterValue>(() => ({
-    range: presetRange('thisMonth'), groupBy: 'auto', compare: false,
+    range: presetRange(DEFAULT_PRESET), groupBy: 'auto',
   }));
-  const [tab, setTab] = useState<Tab>('revenue');
+  const [tab, setTab] = useState<Tab>('overview');
   const [revenue, setRevenue] = useState(DEFAULT_REVENUE_FILTERS);
-  const [users, setUsers] = useState(DEFAULT_USERS_FILTERS);
-  const [content, setContent] = useState(DEFAULT_CONTENT_FILTERS);
   const [creators, setCreators] = useState(DEFAULT_CREATORS_FILTERS);
-  const [credits, setCredits] = useState(DEFAULT_CREDITS_FILTERS);
+  const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
+  const [aiSafety, setAiSafety] = useState(DEFAULT_AI_SAFETY_FILTERS);
+  const [meta, setMeta] = useState<StatsMeta | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    // Chờ hết lượt setup/cleanup của Strict Mode trước khi gửi request.
+    queueMicrotask(async () => {
+      if (!alive) return;
+      try {
+        const response = await adminStatisticsService.getMeta();
+        if (alive) setMeta(response.success ? response.data : null);
+      } catch {
+        if (alive) setMeta(null);
+      }
+    });
+    return () => { alive = false; };
+  }, []);
 
   function changeCommonFilter(next: StatsFilterValue) {
     setFilter(next);
     setCreators((current) => current.pageIndex === 1 ? current : { ...current, pageIndex: 1 });
   }
 
-  const common = toCommonQuery(filter);
+  function showAll() {
+    if (!meta) return;
+    const range = allTimeRange(meta);
+    const { groupBy } = filter;
+    const tooMany = groupBy !== 'auto' && bucketCount(range.from, range.to, groupBy) > MAX_BUCKETS;
+    changeCommonFilter({ range, groupBy: tooMany ? 'auto' : groupBy });
+  }
+
+  const revenueResult = useAdminStats(
+    adminStatisticsService.getRevenue, tab === 'revenue' ? { ...toCommonQuery(filter), ...revenue } : null,
+    filter.range.preset,
+  );
   const label = tabs.find((item) => item.id === tab)?.label;
+  const tabProps = { filter, meta, go, onShowAll: meta ? showAll : undefined };
+  const filterProps = tab === 'learning' ? {
+    filters: <LearningStatsFilters filters={learning} onFilters={setLearning} />,
+    activeFilterCount: learning.ageBands.length + learning.storySources.length,
+    onClearFilters: () => setLearning(DEFAULT_LEARNING_FILTERS),
+  } : tab === 'aiSafety' ? {
+    filters: <AiSafetyStatsFilters filters={aiSafety} onFilters={setAiSafety} />,
+    activeFilterCount: aiSafety.scopes.length,
+    onClearFilters: () => setAiSafety(DEFAULT_AI_SAFETY_FILTERS),
+  } : tab === 'revenue' ? {
+    filters: <RevenueStatsFilters filters={revenue} onFilters={setRevenue}
+      planOptions={revenueResult.data?.planOptions ?? []} />,
+    activeFilterCount: revenue.planIds.length + revenue.planTypes.length,
+    onClearFilters: () => setRevenue(DEFAULT_REVENUE_FILTERS),
+  } : tab === 'creators' ? {
+    filters: <CreatorsStatsFilters filters={creators} onFilters={setCreators} />,
+    activeFilterCount: creators.tiers.length + creators.statuses.length,
+    onClearFilters: () => setCreators((current) => ({ ...current, tiers: [], statuses: [], pageIndex: 1 })),
+  } : {};
 
   return (
     <Page title="Thống kê">
-      <StatsFilterBar value={filter} onChange={changeCommonFilter} />
-      <StatTabs label="Thống kê" items={[...tabs]} value={tab} onChange={(id) => setTab(id as Tab)} />
-      <div role="tabpanel" aria-label={label}>
-        {tab === 'revenue' && <RevenueStatsTab common={common} filters={revenue} onFilters={setRevenue} />}
-        {tab === 'users' && <UsersStatsTab common={common} filters={users} onFilters={setUsers} />}
-        {tab === 'content' && <ContentStatsTab common={common} filters={content} onFilters={setContent} />}
-        {tab === 'creators' && <CreatorsStatsTab common={common} filters={creators} onFilters={setCreators} />}
-        {tab === 'credits' && <CreditsStatsTab common={common} filters={credits} onFilters={setCredits} />}
+      <div className="admin-stats-page">
+        <StatsFilterBar value={filter} onChange={changeCommonFilter} meta={meta} {...filterProps} />
+        <StatTabs label="Thống kê" items={[...tabs]} value={tab} onChange={(id) => setTab(id as Tab)} />
+        <div role="tabpanel" aria-label={label}>
+          {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
+          {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
+          {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
+          {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} />}
+          {tab === 'creators' && <CreatorsStatsTab {...tabProps} filters={creators} onFilters={setCreators} />}
+        </div>
       </div>
     </Page>
   );

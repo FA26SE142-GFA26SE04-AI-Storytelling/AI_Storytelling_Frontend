@@ -1,26 +1,35 @@
 import type {
-  ContentStatsQuery,
-  ContentStatsTab,
+  AiSafetyStats,
+  AiSafetyStatsQuery,
+  CommonStatsQuery,
   CreatorsStatsQuery,
-  CreatorsStatsTab,
-  CreditsStatsQuery,
-  CreditsStatsTab,
+  CreatorsStats,
+  LearningStats,
+  LearningStatsQuery,
+  OverviewStats,
+  RevenueStats,
   RevenueStatsQuery,
-  RevenueStatsTab,
-  UsersStatsQuery,
-  UsersStatsTab,
+  StatsMeta,
 } from '@/app/types/adminStatistics';
 import { apiQuery, apiRequest } from './apiClient';
 
+type CreatorsRequest = CommonStatsQuery & Partial<Omit<CreatorsStatsQuery, keyof CommonStatsQuery>>;
+
+function revenueQuery({ from, to, groupBy, planIds, planTypes }: RevenueStatsQuery): string {
+  return apiQuery({ from, to, groupBy, compare: true, planIds, planTypes });
+}
+
 export const adminStatisticsService = {
-  revenue: (q: RevenueStatsQuery, signal?: AbortSignal) =>
-    apiRequest<RevenueStatsTab>(`/AdminStatistics/revenue${apiQuery(q)}`, 'Không tải được thống kê doanh thu.', { signal }),
-  users: (q: UsersStatsQuery, signal?: AbortSignal) =>
-    apiRequest<UsersStatsTab>(`/AdminStatistics/users${apiQuery(q)}`, 'Không tải được thống kê người dùng.', { signal }),
-  content: (q: ContentStatsQuery, signal?: AbortSignal) =>
-    apiRequest<ContentStatsTab>(`/AdminStatistics/content${apiQuery(q)}`, 'Không tải được thống kê nội dung.', { signal }),
-  creators: (q: CreatorsStatsQuery, signal?: AbortSignal) =>
-    apiRequest<CreatorsStatsTab>(`/AdminStatistics/creators${apiQuery(q)}`, 'Không tải được thống kê nhà sáng tạo.', { signal }),
-  credits: (q: CreditsStatsQuery, signal?: AbortSignal) =>
-    apiRequest<CreditsStatsTab>(`/AdminStatistics/credits${apiQuery(q)}`, 'Không tải được thống kê lượt AI.', { signal }),
+  getOverview: (q: CommonStatsQuery, signal?: AbortSignal) =>
+    apiRequest<OverviewStats>(`/AdminStatistics/overview${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê toàn cảnh.', { signal }),
+  getLearning: (q: LearningStatsQuery, signal?: AbortSignal) =>
+    apiRequest<LearningStats>(`/AdminStatistics/learning${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê học tập.', { signal }),
+  getAiSafety: (q: AiSafetyStatsQuery, signal?: AbortSignal) =>
+    apiRequest<AiSafetyStats>(`/AdminStatistics/ai-safety${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê AI và an toàn.', { signal }),
+  getRevenue: (q: RevenueStatsQuery, signal?: AbortSignal) =>
+    apiRequest<RevenueStats>(`/AdminStatistics/revenue${revenueQuery(q)}`, 'Không tải được thống kê doanh thu.', { signal }),
+  getCreators: (q: CreatorsRequest, signal?: AbortSignal) =>
+    apiRequest<CreatorsStats>(`/AdminStatistics/creators${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê nhà sáng tạo.', { signal }),
+  getMeta: () =>
+    apiRequest<StatsMeta>('/AdminStatistics/meta', 'Không tải được mốc dữ liệu thống kê.'),
 };

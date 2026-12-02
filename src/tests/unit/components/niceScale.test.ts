@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { niceScale } from '@/app/components/stats/statFormat';
+import { money, niceScale } from '@/app/components/stats/statFormat';
+
+it('làm tròn tiền VND đến đồng trước khi định dạng', () => {
+  expect(money(87936.17)).toBe('87.936 đ');
+  expect(money(87936.5)).toBe('87.937 đ');
+});
 
 describe('niceScale', () => {
   it('doanh thu 99.000 ra các mức 0, 25k, 50k, 75k, 100k', () => {

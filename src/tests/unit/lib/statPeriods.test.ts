@@ -1,8 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { autoGroupBy, bucketCount, presetRange, rangeError } from '@/app/lib/statPeriods';
+import { allTimeRange, autoGroupBy, bucketCount, DEFAULT_PRESET, presetRange, previousLabel, rangeError, STAT_PRESET_LABEL } from '@/app/lib/statPeriods';
 
 describe('statPeriods', () => {
   const now = new Date(2026, 11, 1);
+
+  it.each([
+    ['2024-01-01', '2024-12-02'],
+    ['2026-06-03', '2026-06-03'],
+  ])('tính kỳ toàn thời gian với mốc dữ liệu %s', (dataStartDate, from) => {
+    expect(allTimeRange({ dataStartDate, today: '2026-12-02' }))
+      .toEqual({ preset: 'all', from, to: '2026-12-02' });
+  });
+
+  it('đặt nhãn cho kỳ toàn thời gian', () => {
+    expect(STAT_PRESET_LABEL.all).toBe('Toàn thời gian');
+    expect(Object.keys(STAT_PRESET_LABEL)).toContain('all');
+  });
+
+  it('mặc định chọn 30 ngày gần nhất', () => {
+    expect(DEFAULT_PRESET).toBe('last30');
+  });
+
+  it.each([
+    ['last7', '7 ngày trước đó'],
+    ['last30', '30 ngày trước đó'],
+    ['thisMonth', 'kỳ liền trước (16/11–30/11)'],
+  ] as const)('hiện nhãn kỳ trước cho %s', (preset, label) => {
+    expect(previousLabel(preset, { from: '2026-11-16', to: '2026-11-30' })).toBe(label);
+  });
 
   it.each([
     ['last7', '2026-11-25', '2026-12-01'],

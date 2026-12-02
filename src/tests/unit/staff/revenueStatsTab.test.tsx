@@ -1,11 +1,8 @@
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
-import {
-  DEFAULT_REVENUE_FILTERS,
-  RevenueStatsTab,
-} from '@/app/features/staff/admin-statistics/RevenueStatsTab';
-import type { RevenueStatsTab as RevenueData } from '@/app/types/adminStatistics';
+import { AdminStatistics } from '@/app/features/staff/admin-statistics/AdminStatistics';
+import { presetRange } from '@/app/lib/statPeriods';
+import type { RevenueStats as RevenueData } from '@/app/types/adminStatistics';
 
 const host = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
@@ -54,14 +51,16 @@ vi.mock('react', async (importOriginal) => ({
   useEffectEvent: (callback: unknown) => callback,
   useId: () => 'test-id',
 }));
+vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
+vi.mock('@/app/features/staff/admin-statistics/OverviewStatsTab', () => ({ OverviewStatsTab: () => null }));
 vi.mock('@/app/services/adminStatisticsService', () => ({
-  adminStatisticsService: { revenue: host.revenue },
+  adminStatisticsService: { getRevenue: host.revenue, getMeta: vi.fn() },
 }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.showToast }));
 vi.mock('@/app/lib/motion', () => ({
   useRiseIn: () => ({ current: null }),
-  usePop: () => ({ current: null }),
-  useDrawDonut: () => ({ current: null }),
+  prefersReducedMotion: () => true,
+  useGrowBars: () => ({ current: null }),
 }));
 
 afterEach(() => {
@@ -74,6 +73,9 @@ type Props = {
   onClick?: () => void;
   onChange?: (event: { target: { checked: boolean } }) => void;
   className?: string;
+  popover?: string;
+  'aria-pressed'?: boolean;
+  'aria-checked'?: boolean;
 };
 
 function renderTree(node: ReactNode): ReactNode {
@@ -108,38 +110,41 @@ function button(tree: ReactNode, label: string) {
 const tick = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 const period = { from: '2026-11-01', to: '2026-11-30' };
+const metric = (value: number) => ({ value, previous: null, changePercent: null });
 const fixture: RevenueData = {
   period,
   previousPeriod: null,
   groupBy: 'day',
-  summary: { revenue: { value: 99000, previous: 49000, changePercent: 102 } },
+  summary: {
+    revenue: { value: 99000, previous: 49000, changePercent: 102 },
+    buyingParents: metric(3), averageOrderValue: metric(33000), repeatRate: metric(10),
+    creatorFund: metric(12000), pendingTransactions: metric(3),
+  },
+  previousSeries: null,
   series: [],
-  byPlan: [],
-  byPlanType: [],
-  byStatus: [],
-  byConfirmation: [],
+  byPlan: [{ key: '1', label: 'Gói tháng', value: 99000, share: 1 }],
+  byPlanType: [{ key: 'Reading', label: 'Gói Đọc', value: 99000, share: 1 }],
   planOptions: [
     { id: 1, name: 'Gói tháng', type: 'Reading', isActive: true },
     { id: 2, name: 'Gói năm', type: 'Reading', isActive: false },
   ],
-  revenueExcludedByStatusFilter: false,
 };
 
-function Harness() {
-  const [filters, setFilters] = useState(DEFAULT_REVENUE_FILTERS);
-  return <RevenueStatsTab common={{ ...period, compare: true }} filters={filters} onFilters={setFilters} />;
-}
+const render = () => elements(host.render(() => renderTree(<AdminStatistics />)));
 
-const render = () => elements(host.render(() => renderTree(<Harness />)));
+function openRevenue() {
+  button(render(), 'Doanh thu').onClick!();
+  render();
+}
 
 async function loadFixture(data = fixture) {
   host.revenue.mockResolvedValue({ success: true, message: '', data });
-  render();
+  openRevenue();
   await tick();
   return render();
 }
 
-function selectPlan(label: string) {
+function selectFilterOption(label: string) {
   const option = render().find((node) => node.type === 'label' && textOf(node) === label);
   const checkbox = elements(option).find((node) => node.type === 'input');
   expect(checkbox).toBeDefined();
@@ -147,22 +152,51 @@ function selectPlan(label: string) {
 }
 
 describe('RevenueStatsTab', () => {
-  it('không hiện số giao dịch trong donut doanh thu theo loại gói', async () => {
+  it('hiện bốn KPI theo thứ tự, có hero và hai nhóm doanh thu bằng tiền', async () => {
+    const tree = await loadFixture();
+    const cards = tree.filter((node) => node.type === 'article' && node.props.className?.includes('kpi-card'));
+    expect(cards.map((card) => elements(card).find((node) => node.props.className === 'kpi-card-label')).map(textOf))
+      .toEqual(['Doanh thu', 'Phụ huynh trả phí', 'Giá trị TB / giao dịch', 'Tỉ lệ mua lại']);
+    expect(cards[0].props.className).toContain('kpi-card--hero');
+    expect(textOf(cards[0])).toContain('▲');
+    expect(tree.some((node) => node.type === 'table' || node.props.className === 'rev-donut-card')).toBe(false);
+    const content = textOf(tree[0]);
+    for (const label of ['Theo loại gói', 'Theo gói', '99.000 đ', 'Quỹ nhà sáng tạo', '12.000 đ']) {
+      expect(content).toContain(label);
+    }
+    expect(content).not.toContain('Giao dịch chờ thanh toán');
+    button(tree, 'Giao dịch đã thanh toán').onClick!();
+    expect(button(render(), 'Giao dịch đã thanh toán')['aria-pressed']).toBe(true);
+    expect(host.revenue).toHaveBeenCalledTimes(1);
+  });
+
+  it('đặt Gói và Loại gói trong popover Lọc', async () => {
+    const tree = await loadFixture();
+    const popover = tree.find((node) => node.props.popover === 'auto');
+    expect(textOf(popover)).toContain('Gói');
+    expect(textOf(popover)).toContain('Loại gói');
+    expect(textOf(popover)).not.toMatch(/Trạng thái|Xác nhận/);
+    button(tree, 'Lọc');
+  });
+
+  it('hiện trạng thái rỗng khi cả bốn KPI bằng 0', async () => {
     const tree = await loadFixture({
       ...fixture,
-      byPlanType: [{ key: 'Reading', label: 'Gói Đọc', value: 99000, share: 1 }],
+      summary: { revenue: metric(0), buyingParents: metric(0), averageOrderValue: metric(0), repeatRate: metric(0) },
     });
-    const donut = tree.find((node) => node.props.className === 'rev-donut-card');
-
-    expect(textOf(donut)).toContain('Gói Đọc');
-    expect(textOf(donut)).not.toContain('giao dịch');
+    expect(textOf(tree[0])).toContain('Chưa có dữ liệu');
+    expect(tree.some((node) => node.props.className?.includes('kpi-card'))).toBe(false);
   });
 
   it('gửi cả hai ID khi chọn hai gói', async () => {
     await loadFixture();
-    selectPlan('Gói tháng');
-    selectPlan('Gói năm (ngừng bán)');
+    expect(host.revenue).toHaveBeenCalledTimes(1);
+    selectFilterOption('Gói tháng');
     render();
+    expect(host.revenue).toHaveBeenCalledTimes(2);
+    selectFilterOption('Gói năm (ngừng bán)');
+    render();
+    expect(host.revenue).toHaveBeenCalledTimes(3);
 
     expect(host.revenue).toHaveBeenLastCalledWith(
       expect.objectContaining({ planIds: [1, 2] }),
@@ -170,21 +204,36 @@ describe('RevenueStatsTab', () => {
     );
   });
 
-  it('giải thích khi bộ lọc trạng thái loại doanh thu', async () => {
-    const tree = await loadFixture({ ...fixture, revenueExcludedByStatusFilter: true });
-    expect(textOf(tree[0])).toContain('Doanh thu chỉ tính giao dịch đã thanh toán.');
+  it('tải Doanh thu một lần với kỳ Tháng này đã chọn', () => {
+    host.revenue.mockResolvedValue({ success: true, data: fixture });
+    button(render(), 'Tháng này').onClick!();
+    openRevenue();
+    render();
+    const { from, to } = presetRange('thisMonth');
+    expect(host.revenue).toHaveBeenCalledExactlyOnceWith({
+      from, to, compare: true, planIds: [], planTypes: [],
+    }, expect.any(AbortSignal));
   });
 
-  it('hiện ▲ trong thẻ Doanh thu tăng so với kỳ trước', async () => {
-    const tree = await loadFixture();
-    const card = tree.find((node) => node.props.className?.split(' ').includes('stat-card')
-      && textOf(node).startsWith('Doanh thu'));
-    expect(textOf(card)).toContain('▲');
+  it('giữ kỳ và Loại gói khi chuyển qua Toàn cảnh rồi trở lại Doanh thu', async () => {
+    await loadFixture();
+    button(render(), '7 ngày').onClick!();
+    selectFilterOption('Gói Đọc');
+    render();
+    button(render(), 'Toàn cảnh').onClick!();
+    render();
+    const { from, to } = presetRange('last7');
+    host.revenue.mockClear();
+    openRevenue();
+    expect(button(render(), '7 ngày')['aria-checked']).toBe(true);
+    expect(host.revenue).toHaveBeenCalledExactlyOnceWith({
+      from, to, compare: true, planIds: [], planTypes: ['Reading'],
+    }, expect.any(AbortSignal));
   });
 
   it('hiện lỗi, báo toast và tải lại khi bấm Thử lại', async () => {
     host.revenue.mockResolvedValue({ success: false, message: 'Lỗi thử', data: null });
-    render();
+    openRevenue();
     await tick();
     const tree = render();
     expect(textOf(tree[0])).toContain('Không tải được số liệu');
