@@ -35,7 +35,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { day: "2-di
 const SOURCES = [{ id: "all", label: "Tất cả" }, { id: "ai", label: "Do AI tạo" }, { id: "manual", label: "Thủ công" }];
 
 /** Trang "Truyện đã tạo": mọi truyện phụ huynh đã tạo (AI và thủ công), kể cả bản nháp chưa vào Thư viện. */
-export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" | "onKid">) {
+export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick<WorkspaceProps, "go" | "onKid" | "resumeStoryId">) {
   const { user } = useAuth();
   const { children: kids } = useWorkspaceData();
   const canKids = useAccessLookup()("child.profile.manage").state !== "Hidden";
@@ -81,10 +81,18 @@ export default function CreatedStories({ go, onKid }: Pick<WorkspaceProps, "go" 
   const shelves = GROUPS.map((g) => ({ ...g, items: shown.filter((s) => groupOf(s) === g.id) })).filter((g) => g.items.length > 0);
   const openShelf = shelves.find((g) => g.id === expanded) ?? null;
 
-  // Khung Chi tiết bên phải thu gọn được; mới vào thì thu gọn, bấm vào một truyện sẽ tự mở.
-  const [selected, setSelected] = useState<number | null>(null);
-  const [collapsed, setCollapsed] = useState(true);
+  // Khung Chi tiết bên phải thu gọn được; mới vào thì thu gọn, bấm vào một truyện hoặc mở từ ?storyId= sẽ tự mở.
+  const [selected, setSelected] = useState<number | null>(resumeStoryId);
+  const [collapsed, setCollapsed] = useState(resumeStoryId === null);
   const [reading, setReading] = useState(false);
+  useEffect(() => {
+    if (resumeStoryId == null) return;
+    setSelected(resumeStoryId);
+    setCollapsed(false);
+    setExpanded(null);
+    setQ("");
+    setSource("all");
+  }, [resumeStoryId]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed]);
   const sel = all.find((s) => s.id === selected) ?? null;
   const pick = (s: StoryCard) => { setSelected(s.id); if (collapsed) setCollapsed(false); };

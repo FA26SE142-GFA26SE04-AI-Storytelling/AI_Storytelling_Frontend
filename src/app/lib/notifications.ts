@@ -55,6 +55,46 @@ const TEXT: Record<string, string> = {
   child_age_range_exceeded: "Bé đã quá 10 tuổi, hồ sơ tiếp tục dùng nội dung của tuổi 10",
 };
 
+const ARCHIVED_REASON_LABELS: Record<string, string> = {
+  safetyconcern: "vi phạm an toàn nội dung",
+  copyright: "vi phạm bản quyền",
+  inappropriate: "nội dung không phù hợp",
+  supervisorpreference: "theo yêu cầu quản lý",
+};
+
+/** Nhãn tiếng Việt dễ hiểu cho enum ArchivedReason từ backend. */
+export function archivedReasonLabel(raw?: string | null): string | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase().replace(/[^a-z]/g, "");
+  return ARCHIVED_REASON_LABELS[normalized] ?? null;
+}
+
+function parsePayload(payload: string | null | undefined): Record<string, unknown> | null {
+  if (!payload) return null;
+  try {
+    const parsed: unknown = JSON.parse(payload);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lấy `storyId` từ payload thông báo nếu có và hợp lệ. */
+export function notificationStoryId(n: AppNotification): number | null {
+  const p = parsePayload(n.payload);
+  const id = p?.storyId;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+const storyTitleOf = (p: Record<string, unknown> | null): string => {
+  if (!p) return "";
+  if (typeof p.storyTitle === "string" && p.storyTitle.trim()) return p.storyTitle.trim();
+  if (typeof p.title === "string" && p.title.trim()) return p.title.trim();
+  return "";
+};
+
 const childName = (p: Record<string, unknown>) => (typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim() : "Bé");
 
 const vnd = (value: unknown) => (typeof value === "number" ? `${value.toLocaleString("vi-VN")} đ` : "");
@@ -62,6 +102,8 @@ const quoted = (value: unknown) => (typeof value === "string" && value.trim() ? 
 
 /** Câu chi tiết cho các thông báo có payload (Luồng 2, Luồng 5); trả null thì dùng câu chung. */
 function detailedText(key: string, p: Record<string, unknown>): string | null {
+  const storyTitle = storyTitleOf(p);
+  const titleQuoted = storyTitle ? ` “${storyTitle}”` : "";
   switch (key) {
     case "roadmap_template_review_requested":
       return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
@@ -79,9 +121,13 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
     case "creator_payout_cancelled":
       return p.amountVnd != null ? `Lần chi ${vnd(p.amountVnd)} đã bị huỷ, số dư được cộng lại` : null;
     case "story_credit_released":
-      return `Đã trả lại ${typeof p.credits === "number" ? p.credits : 1} lượt AI của truyện${quoted(p.title)} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt`;
+      return `Đã trả lại ${typeof p.credits === "number" ? p.credits : 1} lượt AI của truyện${quoted(p.title ?? p.storyTitle)} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt`;
     case "story_rating_published":
-      return typeof p.rating === "number" ? `Truyện của bạn vừa nhận đánh giá ${p.rating} sao từ phụ huynh` : null;
+      return typeof p.rating === "number"
+        ? `Truyện${titleQuoted || " của bạn"} vừa nhận đánh giá ${p.rating} sao từ phụ huynh`
+        : storyTitle
+          ? `Truyện${titleQuoted} vừa có đánh giá mới từ phụ huynh`
+          : null;
     case "story_rating_moderated":
       if (p.decision === "Hidden") return `Đánh giá của bạn đã bị ẩn${typeof p.reason === "string" && p.reason.trim() ? `. Lý do: ${p.reason.trim()}` : ""}`;
       return p.decision === "Approved" ? "Đánh giá của bạn đã được duyệt và đang hiển thị" : null;
@@ -93,31 +139,43 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       return `Suất giải thưởng của sự kiện${quoted(p.eventTitle)} đã bị thu hồi${typeof p.reason === "string" && p.reason.trim() ? `. Lý do: ${p.reason.trim()}` : ""}`;
     case "event_appeal_accepted":
       return `Khiếu nại của bạn tại sự kiện${quoted(p.eventTitle)} đã được chấp nhận${typeof p.resolutionNote === "string" && p.resolutionNote.trim() ? `: ${p.resolutionNote.trim()}` : ""}`;
+    case "content_moderation_result": {
+      const itemType = typeof p.itemType === "string" ? p.itemType : "";
+      const decision = typeof p.decision === "string" ? p.decision.trim().toLowerCase() : "";
+      if (itemType === "PublicStoryRemoval") {
+        if (decision === "approved") return `Yêu cầu gỡ truyện${titleQuoted || " của bạn"} đã được chấp thuận`;
+        if (decision === "rejected") return `Yêu cầu gỡ truyện${titleQuoted || " của bạn"} đã bị từ chối`;
+      }
+      if (itemType === "PublicStoryReview" || decision === "approved" || decision === "rejected" || decision === "changes_requested") {
+        if (decision === "approved") return `Truyện${titleQuoted || " của bạn"} đã được phê duyệt công khai`;
+        if (decision === "rejected") return `Truyện${titleQuoted || " của bạn"} đã bị từ chối duyệt`;
+        if (decision === "changes_requested") return `Truyện${titleQuoted || " của bạn"} cần chỉnh sửa theo góp ý kiểm duyệt`;
+      }
+      if (itemType === "GrayZoneStory" || decision === "clear" || decision === "block") {
+        if (decision === "clear") return `Truyện${titleQuoted || " của bạn"} đã qua kiểm duyệt vùng xám`;
+        if (decision === "block") return `Truyện${titleQuoted || " của bạn"} đã bị chặn sau kiểm duyệt vùng xám`;
+      }
+      return storyTitle ? `Truyện${titleQuoted} đã có kết quả kiểm duyệt` : null;
+    }
+    case "creator_content_flagged":
+    case "story_archived_by_moderation": {
+      const reasonText = archivedReasonLabel(typeof p.reason === "string" ? p.reason : null);
+      const prefix = storyTitle ? `Truyện${titleQuoted}` : "Truyện của bạn";
+      return reasonText ? `${prefix} đã bị gỡ (${reasonText})` : `${prefix} đã bị gỡ sau kiểm duyệt`;
+    }
+    case "content_report_resolved":
+      return storyTitle ? `Báo cáo về truyện${titleQuoted} đã được xử lý` : null;
     default:
       return null;
   }
 }
 
 export const notificationText = (n: AppNotification) => {
-  if (notificationKey(n.type) === 'content_moderation_result' && n.payload) {
-    try {
-      const p = JSON.parse(n.payload);
-      if (p?.itemType === 'PublicStoryRemoval') {
-        const title = typeof p.storyTitle === 'string' && p.storyTitle.trim() ? ` “${p.storyTitle.trim()}”` : '';
-        if (p.decision === 'approved') return `Yêu cầu gỡ truyện${title} đã được chấp thuận`;
-        if (p.decision === 'rejected') return `Yêu cầu gỡ truyện${title} đã bị từ chối`;
-      }
-    } catch { /* Keep generic text for older or invalid payloads. */ }
-  }
   const key = notificationKey(n.type);
-  if (n.payload) {
-    try {
-      const p: unknown = JSON.parse(n.payload);
-      if (p && typeof p === "object") {
-        const text = detailedText(key, p as Record<string, unknown>);
-        if (text) return text;
-      }
-    } catch { /* Payload cũ hoặc sai định dạng: dùng câu chung. */ }
+  const p = parsePayload(n.payload);
+  if (p) {
+    const text = detailedText(key, p);
+    if (text) return text;
   }
   return TEXT[key] ?? "Bạn có thông báo mới";
 };
@@ -125,12 +183,39 @@ export const notificationText = (n: AppNotification) => {
 /** Backend dùng trạng thái `Unread` / `Read`. */
 export const isUnread = (n: AppNotification) => !n.readAt && n.status.toLowerCase() !== "read";
 
+const CREATOR_STORY_NOTIFICATION_KEYS = new Set([
+  "content_moderation_result",
+  "creator_content_flagged",
+  "story_archived_by_moderation",
+  "story_rating_published",
+  "story_credit_released",
+]);
+
+/** Đích điều hướng khi nhấn thông báo ở khu vực Staff / ContentCreator. */
+export function staffNotificationAction(
+  n: AppNotification,
+  role?: string | null,
+): { page: string; target?: number | null } | null {
+  const key = notificationKey(n.type);
+  if (key === "roadmap_template_review_requested") {
+    return { page: "templates" };
+  }
+  if (role === "ContentCreator" && CREATOR_STORY_NOTIFICATION_KEYS.has(key)) {
+    const storyId = notificationStoryId(n);
+    if (storyId !== null) {
+      return { page: "my-stories", target: storyId };
+    }
+  }
+  return null;
+}
+
 /** Màn mở khi bấm vào thông báo (khu phụ huynh). Nhóm theo `NotificationGroups` và loại thông báo của backend. */
 export function notificationTarget(n: AppNotification): WorkspaceId | null {
   const key = notificationKey(n.type);
   if (key.startsWith("event_")) return "events";
   if (key.startsWith("roadmap_") || key === "story_summary_sent") return "roadmap";
   if (key.startsWith("story_wish_")) return "library";
+  if (key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   switch (n.group) {
     case "supervisors":

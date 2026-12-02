@@ -2515,6 +2515,14 @@ export interface CreatorPublicationStatus {
   'labels'?: (PublicReviewLabelDto)[];
   /** Bộ nhãn của lần gửi duyệt gần nhất. */
   'lastProposedLabels'?: (PublicReviewLabelDto)[];
+  'isArchived'?: boolean;
+  'archivedAt'?: string | null;
+  'archivedReason'?: string | null;
+  'latestDecisionType'?: string | null;
+  'latestDecisionStatus'?: string | null;
+  'latestDecisionReason'?: string | null;
+  'latestDecidedAt'?: string | null;
+  'reviewFeedback'?: string | null;
 }
 export interface CreatorSafetyCheckDto {
   required: boolean;

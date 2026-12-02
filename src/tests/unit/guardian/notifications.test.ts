@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isUnread, notificationKey, notificationTarget, notificationText } from '@/app/lib/notifications';
+import { isUnread, notificationKey, notificationStoryId, notificationTarget, notificationText, staffNotificationAction } from '@/app/lib/notifications';
 import { authService } from '@/app/services/authService';
 import { guardianService } from '@/app/services/guardianService';
 import type { AppNotification } from '@/app/types/progress';
@@ -46,8 +46,52 @@ describe('thông báo trong app', () => {
     expect(notificationTarget(n('RoadmapTemplateReviewRequested', { group: 'moderation' }))).toBe('roadmap');
     expect(notificationTarget(n('SupervisionInvite', { group: 'supervisors' }))).toBe('children');
     expect(notificationTarget(n('StoryModerationResult', { group: 'stories' }))).toBe('library');
+    expect(notificationTarget(n('StoryArchivedByModeration', { payload: JSON.stringify({ storyId: 12 }) }))).toBe('created');
+    expect(notificationTarget(n('ContentModerationResult', { payload: JSON.stringify({ storyId: 12 }) }))).toBe('created');
     expect(notificationTarget(n('AccountSecurityChanged', { group: 'account' }))).toBe('account');
     expect(notificationTarget(n('ModerationSlaWarning', { group: 'moderation' }))).toBeNull();
+  });
+
+  it('hiển thị tên truyện cho thông báo phê duyệt, yêu cầu sửa, từ chối và gỡ truyện', () => {
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'approved' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” đã được phê duyệt công khai');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'rejected' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” đã bị từ chối duyệt');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'changes_requested' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” cần chỉnh sửa theo góp ý kiểm duyệt');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryRemoval', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'approved' }),
+    }))).toBe('Yêu cầu gỡ truyện “Mèo Con Dũng Cảm” đã được chấp thuận');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'GrayZoneStory', storyId: 52, storyTitle: 'Hành Tinh Xanh', decision: 'Clear' }),
+    }))).toBe('Truyện “Hành Tinh Xanh” đã qua kiểm duyệt vùng xám');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'GrayZoneStory', storyId: 52, storyTitle: 'Hành Tinh Xanh', decision: 'Block' }),
+    }))).toBe('Truyện “Hành Tinh Xanh” đã bị chặn sau kiểm duyệt vùng xám');
+
+    expect(notificationText(n('CreatorContentFlagged', {
+      payload: JSON.stringify({ storyId: 53, storyTitle: 'Khu Rừng Bí Mật', reason: 'Inappropriate' }),
+    }))).toBe('Truyện “Khu Rừng Bí Mật” đã bị gỡ (nội dung không phù hợp)');
+
+    expect(notificationText(n('StoryArchivedByModeration', {
+      payload: JSON.stringify({ storyId: 54, storyTitle: 'Bầu Trời Đêm', reason: 'Copyright' }),
+    }))).toBe('Truyện “Bầu Trời Đêm” đã bị gỡ (vi phạm bản quyền)');
+  });
+
+  it('trích xuất storyId và điều hướng Creator sang my-stories kèm storyId khi nhấn thông báo', () => {
+    const flagged = n('CreatorContentFlagged', { payload: JSON.stringify({ storyId: 53, storyTitle: 'Khu Rừng Bí Mật' }) });
+    expect(notificationStoryId(flagged)).toBe(53);
+    expect(staffNotificationAction(flagged, 'ContentCreator')).toEqual({ page: 'my-stories', target: 53 });
+    expect(staffNotificationAction(flagged, 'Moderator')).toBeNull();
+    expect(staffNotificationAction(n('RoadmapTemplateReviewRequested'), 'Moderator')).toEqual({ page: 'templates' });
   });
 
   it('xoá thông báo backend gọi DELETE /Notification/{id}', async () => {

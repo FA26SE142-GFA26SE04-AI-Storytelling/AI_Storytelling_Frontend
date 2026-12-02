@@ -17,6 +17,7 @@ import NotificationBell from "@/app/components/shell/NotificationBell";
 import NavMenuButton from "@/app/components/shell/NavMenuButton";
 import AccountMenu from "@/app/components/shell/AccountMenu";
 import { circleReveal, useRiseIn } from "@/app/lib/motion";
+import { staffNotificationAction } from "@/app/lib/notifications";
 import { defaultPeriod } from "@/app/lib/monthPeriods";
 import { moderationStatisticsService } from "@/app/services/moderationStatisticsService";
 import { subscribeActivity } from "@/app/services/notificationRealtime";
@@ -255,6 +256,7 @@ function StaffAppInner({
   const [pageId, setPageId] = useState(initial.pageId);
   // Id truyện cần mở khi chuyển trang (ví dụ bấm Mở trong Thư viện truyện mẫu); null là tạo mới.
   const [target, setTarget] = useState<number | null>(initial.target);
+  const [focusTick, setFocusTick] = useState(0);
   // Truyện AI đang soạn dở trước khi tải lại; chỉ dùng cho lần mở đầu, điều hướng sau đó thì bỏ.
   const [resumeId, setResumeId] = useState<number | null>(initial.resumeId);
   useEffect(() => {
@@ -375,14 +377,23 @@ function StaffAppInner({
         <div className="top-gap" />
 
         <button className="btn btn-g" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme); }} aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}>{theme === "dark" ? <Sun className="ic" /> : <Moon className="ic" />}</button>
-        <NotificationBell onOpen={target => {
-          if (target !== 'roadmap') return;
-          sessionStorage.setItem(ROADMAP_REVIEW_NOTIFICATION_FLAG, '1');
-          void go('templates').then(opened => {
-            if (opened) window.dispatchEvent(new Event(ROADMAP_REVIEW_NOTIFICATION_EVENT));
-            else sessionStorage.removeItem(ROADMAP_REVIEW_NOTIFICATION_FLAG);
-          });
-        }} />
+        <NotificationBell
+          onSelect={(n) => {
+            const act = staffNotificationAction(n, role);
+            if (!act) return false;
+            if (act.page === "templates") {
+              sessionStorage.setItem(ROADMAP_REVIEW_NOTIFICATION_FLAG, "1");
+              void go("templates").then((opened) => {
+                if (opened) window.dispatchEvent(new Event(ROADMAP_REVIEW_NOTIFICATION_EVENT));
+                else sessionStorage.removeItem(ROADMAP_REVIEW_NOTIFICATION_FLAG);
+              });
+              return true;
+            }
+            setFocusTick((v) => v + 1);
+            void go(act.page, act.target ?? null);
+            return true;
+          }}
+        />
         <AccountMenu ws={pageId} onWs={(id) => void go(id)} groups={[role === "ContentCreator" ? CREATOR_ACCOUNT_PAGES : ACCOUNT_PAGES]} />
       </header>
 
@@ -395,7 +406,7 @@ function StaffAppInner({
         {allowed ? (
           <StaffAccessProvider value={granted}>
             <AccessReadyProvider value={accessReady}><LeaveGuardProvider value={registerGuard}>
-            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}`} go={(id, storyId) => void go(id, storyId)} target={target} resumeId={resumeId} />
+            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}`} go={(id, storyId) => void go(id, storyId)} target={target} focusTick={focusTick} resumeId={resumeId} />
             </LeaveGuardProvider></AccessReadyProvider>
           </StaffAccessProvider>
         ) : (

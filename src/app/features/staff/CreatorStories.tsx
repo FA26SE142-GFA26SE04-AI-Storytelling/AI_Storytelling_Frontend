@@ -33,7 +33,7 @@ const blank = (): CreateDraftInput => ({
 });
 
 /** Props mà khu nhân viên (StaffApp) truyền cho các trang của Content Creator. */
-export type CreatorPageProps = { go: (pageId: string, target?: number | null) => void; target: number | null; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null };
+export type CreatorPageProps = { go: (pageId: string, target?: number | null) => void; target: number | null; /** Tăng mỗi lần chọn lại từ thông báo để mở lại chi tiết truyện. */ focusTick?: number; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null };
 
 /** Trang "Dùng AI": tạo truyện mẫu mới bằng AI, hoặc mở lại truyện AI từ Thư viện (`target`). */
 export function CreatorCreateAi({ go, target, resumeId = null }: CreatorPageProps) {

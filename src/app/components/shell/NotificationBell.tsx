@@ -14,7 +14,13 @@ import { useAuth } from '@/app/context/AuthContext';
  * Chuông thông báo (Luồng 1 Phụ lục A, Luồng 4). Hỏi số chưa đọc mỗi phút; số tăng hoặc mở chuông thì tải lại danh sách.
  * `onOpen` (khu phụ huynh): bấm thông báo thì đánh dấu đã đọc và mở màn liên quan.
  */
-export default function NotificationBell({ onOpen }: { onOpen?: (ws: WorkspaceId) => void }) {
+export default function NotificationBell({
+  onOpen,
+  onSelect,
+}: {
+  onOpen?: (ws: WorkspaceId) => void;
+  onSelect?: (n: AppNotification) => boolean | void;
+}) {
   const {user,accessToken}=useAuth();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [count, setCount] = useState(0);
@@ -59,8 +65,12 @@ export default function NotificationBell({ onOpen }: { onOpen?: (ws: WorkspaceId
 
   const pick = async (n: AppNotification) => {
     if (isUnread(n)) await guardianService.markNotificationRead(n);
-    const target = notificationTarget(n);
-    if (onOpen && target) { setOpen(false); onOpen(target); }
+    if (onSelect && onSelect(n) !== false) {
+      setOpen(false);
+    } else {
+      const target = notificationTarget(n);
+      if (onOpen && target) { setOpen(false); onOpen(target); }
+    }
     void load();
   };
 

@@ -1,8 +1,8 @@
 import { WORKSPACES, type WorkspaceId } from '@/app/components/shell/nav';
 /** Trang mở ra khi phụ huynh vào ứng dụng mà đường dẫn không chỉ định trang nào. */
 export const DEFAULT_WORKSPACE: WorkspaceId = 'library';
-/** Trang mở thẳng được một truyện qua ?storyId=: Studio (truyện AI) và Tự soạn (bản nháp gia đình). */
-export const takesStoryId = (workspace: WorkspaceId) => workspace === 'studio' || workspace === 'authoring';
+/** Trang mở thẳng được một truyện qua ?storyId=: Studio (truyện AI), Tự soạn (bản nháp gia đình), và Truyện đã tạo. */
+export const takesStoryId = (workspace: WorkspaceId) => workspace === 'studio' || workspace === 'authoring' || workspace === 'created';
 export function positiveStoryId(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const id = Number(value);

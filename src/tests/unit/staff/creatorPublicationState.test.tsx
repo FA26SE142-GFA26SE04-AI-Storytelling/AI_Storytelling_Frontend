@@ -58,6 +58,6 @@ describe('Creator publication lifecycle', () => {
     expect(notificationText(n)).toContain('Yêu cầu gỡ truyện');
     expect(notificationText(n)).toContain(decision === 'approved' ? 'chấp thuận' : 'từ chối');
     expect(notificationText({ ...n, payload: '{broken' })).toBe('Nội dung đã được kiểm duyệt');
-    expect(notificationText({ ...n, payload: '{"itemType":"PublicStoryReview","decision":"approved"}' })).toBe('Nội dung đã được kiểm duyệt');
+    expect(notificationText({ ...n, payload: '{"itemType":"PublicStoryReview","decision":"approved"}' })).toBe('Truyện của bạn đã được phê duyệt công khai');
   });
 });
