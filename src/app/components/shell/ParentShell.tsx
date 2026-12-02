@@ -20,6 +20,7 @@ import EventsWorkspace from "@/app/features/events/EventsWorkspace";
 import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import { eventResultHref } from "@/app/features/events/eventNavigation";
 import { transitionWorkspace } from "@/app/lib/motion";
+import { notificationStoryId, notificationTarget } from "@/app/lib/notifications";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
 import "@/app/styles/mobile.css";
 
@@ -86,7 +87,18 @@ export default function ParentShell({
   return (
     <>
       <div inert={kidOpen} style={{ display: "contents" }}>
-        <AppShell ws={workspace} onWs={go} onKid={(id) => openKid(id)}>
+        <AppShell
+          ws={workspace}
+          onWs={go}
+          onSelectNotification={(n) => {
+            const wsTarget = notificationTarget(n);
+            if (!wsTarget) return false;
+            const targetStoryId = wsTarget === "created" ? notificationStoryId(n) : null;
+            go(wsTarget, targetStoryId ? { storyId: targetStoryId } : undefined);
+            return true;
+          }}
+          onKid={(id) => openKid(id)}
+        >
           {childrenLoading || !accessReady
             ? <div className="splash">Đang tải hồ sơ bé…</div>
             : !allowed ? (

@@ -21,6 +21,7 @@ import Frog from "@/app/components/brand/Frog";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
+import { archivedReasonLabel } from "@/app/lib/notifications";
 import { showToast } from "@/app/lib/toast";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
@@ -68,6 +69,118 @@ export function CreatorStoryCard({
       <span className="bk-title">{name}</span>
       <span className="bk-meta">{isAi(story) ? "Do AI tạo" : "Thủ công"}{story.age != null ? ` · ${story.age} tuổi` : ""}</span>
     </button>
+  );
+}
+
+const PART_LABELS: Record<string, string> = {
+  metadata: "Thông tin chung & nhãn",
+  scene_text: "Nội dung truyện",
+  vocabulary: "Từ vựng",
+  quiz: "Câu hỏi ôn tập",
+  listening: "Tương tác nghe",
+  illustration: "Tranh minh họa",
+  audio: "Giọng đọc",
+};
+
+type ParsedFeedback = {
+  generalNote: string | null;
+  parts: Array<{ label: string; note: string }>;
+};
+
+function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
+  if (!raw) return { generalNote: null, parts: [] };
+  try {
+    const doc: unknown = JSON.parse(raw);
+    if (!doc || typeof doc !== "object") return { generalNote: null, parts: [] };
+    const obj = doc as Record<string, unknown>;
+    const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
+      : typeof obj.reason === "string" ? obj.reason.trim() : "";
+    const rawParts = Array.isArray(obj.parts) ? obj.parts : [];
+    const parts: Array<{ label: string; note: string }> = [];
+    for (const part of rawParts) {
+      if (!part || typeof part !== "object") continue;
+      const item = part as Record<string, unknown>;
+      const note = typeof item.note === "string" ? item.note.trim()
+        : typeof item.comment === "string" ? item.comment.trim() : "";
+      if (!note) continue;
+      const partKey = typeof item.partType === "string" ? item.partType : "";
+      const label = typeof item.label === "string" && item.label.trim()
+        ? item.label.trim()
+        : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
+      parts.push({ label, note });
+    }
+    return { generalNote: generalRaw || null, parts };
+  } catch {
+    return { generalNote: null, parts: [] };
+  }
+}
+
+/** Hộp thông tin lý do phê duyệt / từ chối / yêu cầu sửa / gỡ truyện trong cột Chi tiết. */
+export function CreatorModerationNotice({
+  story,
+  pub,
+}: {
+  story: CreatorDraft;
+  pub: CreatorPublicationStatus | null;
+}) {
+  if (!pub) return null;
+  const feedback = parseReviewFeedback(pub.reviewFeedback);
+  const decType = pub.latestDecisionType;
+  const decStatus = pub.latestDecisionStatus;
+  const decWhen = pub.archivedAt ?? pub.latestDecidedAt;
+  const reasonNote = pub.latestDecisionReason?.trim() || feedback.generalNote;
+
+  let tone = "notice";
+  let heading = "";
+  let reasonTitle = "Lý do";
+  let mainReason: string | null = reasonNote ?? null;
+  let archiveTypeText: string | null = null;
+
+  if (pub.isArchived) {
+    tone = "notice err";
+    heading = "Truyện đã bị gỡ sau kiểm duyệt";
+    const reasonLabel = archivedReasonLabel(pub.archivedReason);
+    archiveTypeText = reasonLabel ? reasonLabel.charAt(0).toUpperCase() + reasonLabel.slice(1) : null;
+    reasonTitle = "Chi tiết từ kiểm duyệt viên";
+  } else if (decType === "PublicStoryReview" && decStatus === "Rejected" || (!decType && (pub.reviewStatus === "Rejected" || story.reviewStatus === "Rejected"))) {
+    tone = "notice err";
+    heading = "Truyện đã bị từ chối duyệt";
+    reasonTitle = "Lý do từ chối";
+    mainReason = mainReason || "Không có ghi chú cụ thể.";
+  } else if (decType === "PublicStoryReview" && decStatus === "ChangesRequested" || (!decType && (pub.reviewStatus === "ChangesRequested" || story.reviewStatus === "ChangesRequested"))) {
+    tone = "notice warn";
+    heading = "Kiểm duyệt viên yêu cầu chỉnh sửa";
+    reasonTitle = "Góp ý chung";
+  } else if (decType === "PublicStoryRemoval" && decStatus === "Approved") {
+    tone = "notice warn";
+    heading = "Yêu cầu gỡ truyện đã được chấp thuận";
+    reasonTitle = "Ghi chú";
+  } else if (decType === "PublicStoryRemoval" && decStatus === "Rejected") {
+    tone = "notice";
+    heading = "Yêu cầu gỡ truyện đã bị từ chối";
+    reasonTitle = "Lý do";
+  } else if (pub.isPublished || (decType === "PublicStoryReview" && decStatus === "Approved")) {
+    tone = "notice ok";
+    heading = "Truyện đã được phê duyệt công khai";
+    reasonTitle = "Ghi chú kiểm duyệt";
+  } else {
+    return null;
+  }
+
+  return (
+    <div className={tone} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <b>{heading}</b>
+      {archiveTypeText && <span>Nhóm vi phạm: <b>{archiveTypeText}</b></span>}
+      {mainReason && <span>{reasonTitle}: {mainReason}</span>}
+      {feedback.parts.length > 0 && (
+        <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+          {feedback.parts.map((part, idx) => (
+            <li key={`${part.label}-${idx}`}><b>{part.label}:</b> {part.note}</li>
+          ))}
+        </ul>
+      )}
+      {decWhen && <small style={{ opacity: 0.85 }}>Thời điểm: {fmt(decWhen)}</small>}
+    </div>
   );
 }
 
@@ -119,7 +232,7 @@ export function CreatorStoryDetailMeta({
 }
 
 /** Trang "Truyện của tôi" của Content Creator: mọi truyện đã tạo (AI và thủ công), tách section kiểm duyệt và Bị từ chối, xem chi tiết rồi mở soạn tiếp. */
-export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
+export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProps, "go" | "target" | "focusTick">) {
   const [list, setList] = useState<CreatorDraft[] | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -127,14 +240,23 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(target ?? null);
   const [reading, setReading] = useState(false);
   const [removing, setRemoving] = useState(false);
   /** Trạng thái phát hành của truyện đang chọn (đã công khai / đang chờ duyệt) để biết có khóa đổi ảnh bìa không. */
   const [publicationSnapshot, setPublicationSnapshot] = useState<CreatorPublicationSnapshot | null>(null);
   const [pubTick, setPubTick] = useState(0);
   const pub = currentCreatorPublication(publicationSnapshot, list, selected, pubTick);
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(target == null);
+  useEffect(() => {
+    if (target == null) return;
+    setSelected(target);
+    setCollapsed(false);
+    setExpanded(null);
+    setQ("");
+    setSource("all");
+    setPubTick((n) => n + 1);
+  }, [target, focusTick]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed]);
   const [statsMap, setStatsMap] = useState<Map<number, { viewCount: number; favoriteCount: number }>>(new Map());
   const [ratingSummary, setRatingSummary] = useState<StoryRatingSummaryDto | null>(null);
@@ -327,6 +449,7 @@ export function CreatorMyStories({ go }: Pick<CreatorPageProps, "go">) {
                 </button>
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
+              <CreatorModerationNotice story={sel} pub={pub} />
               <CreatorStoryDetailMeta story={sel} pub={pub} onAgeChange={(age) => void changeAge(age)} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}

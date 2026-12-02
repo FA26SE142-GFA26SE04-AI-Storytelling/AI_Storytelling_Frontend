@@ -12,10 +12,12 @@ import Frog from "@/app/components/brand/Frog";
 import NotificationBell from "./NotificationBell";
 import KidButton from "./KidButton";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
+import type { AppNotification } from "@/app/types/progress";
 
 type Props = {
   ws: WorkspaceId;
   onWs: (id: WorkspaceId) => void;
+  onSelectNotification?: (n: AppNotification) => boolean | void;
   onKid: (childId: number) => void;
   children: React.ReactNode;
 };
@@ -41,7 +43,7 @@ function NavButtons({ pages, ws, onWs, reviewCount, upward }: { pages: Workspace
   });
 }
 
-export default function AppShell({ ws, onWs, onKid, children }: Props) {
+export default function AppShell({ ws, onWs, onSelectNotification, onKid, children }: Props) {
   const navRef = useRiseIn<HTMLElement>("button", [], { delay: 40, distance: 10 });
   const { theme, toggleTheme } = useTheme();
   const { reviewQueue, error } = useWorkspaceData();
@@ -69,7 +71,7 @@ export default function AppShell({ ws, onWs, onKid, children }: Props) {
         {/* Chỉ hiện khi có chuyện cần biết: mất kết nối. */}
         {error && <span className="top-note err" role="status" title={error}>Lỗi kết nối</span>}
         <button className="btn btn-g" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme); }} aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}>{theme === "dark" ? <Sun className="ic" /> : <Moon className="ic" />}</button>
-        <NotificationBell onOpen={onWs} />
+        <NotificationBell onOpen={onWs} onSelect={onSelectNotification} />
         {access("child.profile.manage").state !== "Hidden" && <KidButton onKid={onKid} />}
         <AccountMenu ws={ws} onWs={onWs} groups={menuGroups} />
         </div>
