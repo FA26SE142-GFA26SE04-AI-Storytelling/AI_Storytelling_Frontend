@@ -159,6 +159,37 @@ export function circleReveal(x: number, y: number, update: () => void) {
   }).catch(() => {});
 }
 
+const PAGE_PARTS = ".kid-reader-visual, .kid-story-caption";
+let turning = false;
+
+/**
+ * Lật trang truyện của bé: tranh và chữ đang hiện mờ dần, rồi mới đổi trang. Trang mới hiện dần bằng CSS khi được
+ * dựng (child-reading.css); đổi tranh trong cùng cảnh không dựng lại nên hiện dần ở đây. Không dùng View Transitions vì
+ * màn đọc dựng lại khung sau khi đổi state, ảnh chụp "trang mới" sẽ là trang cũ và transition bị huỷ.
+ * Đang lật thì bỏ lần bấm chồng để bé không nhảy nhiều trang; bật "giảm chuyển động" thì đổi ngay.
+ */
+export function fadePage(update: () => void) {
+  if (prefersReducedMotion()) { update(); return; }
+  if (turning) return;
+  const old = Array.from(document.querySelectorAll<HTMLElement>(PAGE_PARTS));
+  if (old.length === 0) { update(); return; }
+  turning = true;
+  animate(old, {
+    opacity: [1, 0],
+    duration: 200,
+    ease: "inQuad",
+    onComplete: () => {
+      try { update(); } catch (e) { clear(old, ["opacity"]); turning = false; throw e; }
+      // Chờ React dựng xong trang mới; phần tử cũ còn trên trang (cùng cảnh) thì hiện dần lại.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const kept = old.filter((el) => el.isConnected);
+        if (kept.length === 0) { turning = false; return; }
+        animate(kept, { opacity: [0, 1], duration: 300, ease: "outQuad", onComplete: () => { clear(kept, ["opacity"]); turning = false; } });
+      }));
+    },
+  });
+}
+
 /** Gợn nước lan ra tại mọi điểm bấm trên màn hình (gắn một lần ở cấp cao nhất). */
 export function useClickRipple() {
   useEffect(() => {

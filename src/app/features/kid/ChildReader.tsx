@@ -16,6 +16,7 @@ import {pictureParts,scenePictures,segmentStarts,type ScenePicture} from './scen
 import {useRecorder} from './useRecorder';
 import KidReadAloudPractice from './KidReadAloudPractice';
 import {showToast} from '@/app/lib/toast';
+import {fadePage} from '@/app/lib/motion';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
 import { KidRestOverlay, KidTimeBanner } from './KidTimeLayer';
 
@@ -305,27 +306,27 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
   const nextPage=()=>{
     if(disabled||!scene)return;
     if(active<pictures.length-1){
-      setPic({scene:scene.sceneIndex,i:active+1});
+      fadePage(()=>setPic({scene:scene.sceneIndex,i:active+1}));
       return;
     }
     if(index<scenes.length-1){
       const nextScene=scenes[index+1];
       const play=narrating.current;
-      guarded((resume,shown)=>goScene(nextScene,0,(play||shown)&&resume));
+      guarded((resume,shown)=>fadePage(()=>goScene(nextScene,0,(play||shown)&&resume)));
     }else if(practice&&c)guarded(()=>setPracticeSession(c.sessionId));
   };
 
   const prevPage=()=>{
     if(disabled||!scene)return;
     if(active>0){
-      setPic({scene:scene.sceneIndex,i:active-1});
+      fadePage(()=>setPic({scene:scene.sceneIndex,i:active-1}));
       return;
     }
     if(index>0){
       const prevScene=scenes[index-1];
       const prevPics=scenePictures(prevScene);
       const play=narrating.current;
-      goScene(prevScene,Math.max(0,prevPics.length-1),play);
+      fadePage(()=>goScene(prevScene,Math.max(0,prevPics.length-1),play));
     }
   };
 
@@ -333,15 +334,15 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
   const restart=()=>{
     if(disabled||!scenes.length||!scene)return;
     // Truyện chỉ có một cảnh: lật về tranh đầu trong cùng cảnh, giọng kể tự theo về đầu trang.
-    if(scenes[0].sceneIndex===scene.sceneIndex){setPic({scene:scene.sceneIndex,i:0});return;}
+    if(scenes[0].sceneIndex===scene.sceneIndex){fadePage(()=>setPic({scene:scene.sceneIndex,i:0}));return;}
     const play=narrating.current;
-    goScene(scenes[0],0,play);
+    fadePage(()=>goScene(scenes[0],0,play));
   };
 
   /** Giọng kể đọc hết chữ của tranh đang hiện: tự lật sang tranh kế để đọc tiếp. */
   const partEnded=()=>{
     if(narrDisabled||!scene||active>=pictures.length-1)return;
-    setPic({scene:scene.sceneIndex,i:active+1});
+    fadePage(()=>setPic({scene:scene.sceneIndex,i:active+1}));
   };
 
   /**
