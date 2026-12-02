@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Lock, ShieldAlert, Sparkles } from "lucide-react";
+import { CircleAlert, ShieldAlert, Sparkles } from "lucide-react";
 import InfoTip from "@/app/components/InfoTip";
 import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
@@ -58,10 +58,6 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
     <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) onSubmit(); }}>
       <div className="brief-head">
         <h3 className="display">Truyện mẫu mới</h3>
-        <span className="brief-tag"><Lock aria-hidden />{ageBand.replace("-", "–")} tuổi</span>
-        <span className="brief-tag" title={levelMeta ? `${levelMeta.grade} — ${levelMeta.title}: câu thường ~${levelMeta.typicalWords} từ, ví dụ “${levelMeta.sample}”` : undefined}>
-          <Lock aria-hidden />Mức đọc {readingLevel}{levelMeta ? ` · Lớp ${levelMeta.level}` : ""}
-        </span>
         <CreatorQuotaChip kind="ai" onBuy={onBuyCredits} />
       </div>
       {contextError && <div className="notice err" role="alert">{contextError}</div>}
