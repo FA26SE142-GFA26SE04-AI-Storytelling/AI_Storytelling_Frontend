@@ -41,7 +41,7 @@ export function CreatorPayoutHistoryDialog({ creatorUserId, name, onClose, onCha
   };
 
   return (
-    <Dialog title={`Chi trả · ${name}`} onClose={onClose}>
+    <Dialog title={`Chi trả · ${name}`} onClose={onClose} wide>
       <Notice note={note} />
       {!data && !note && <p className="sub">Đang tải…</p>}
       {data && <CreatorPayoutTables data={data} renderPayoutAction={(p) => p.status === "Paid" && (
