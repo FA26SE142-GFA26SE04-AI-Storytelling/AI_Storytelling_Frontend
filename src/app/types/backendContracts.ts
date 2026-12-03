@@ -2498,6 +2498,10 @@ export interface CreatorPublicationResult {
   'revisionToken': string;
 }
 
+export interface CreatorStoryAllowedActionsDto {
+  'canEditMedia'?: boolean;
+}
+
 export interface CreatorPublicationStatus {
   'safetyCheck'?: CreatorSafetyCheckDto;
   'storyId': number;
@@ -2523,6 +2527,10 @@ export interface CreatorPublicationStatus {
   'latestDecisionReason'?: string | null;
   'latestDecidedAt'?: string | null;
   'reviewFeedback'?: string | null;
+  'isLocked'?: boolean;
+  'isTrashed'?: boolean;
+  'trashedAt'?: string | null;
+  'allowedActions'?: CreatorStoryAllowedActionsDto;
 }
 export interface CreatorSafetyCheckDto {
   required: boolean;

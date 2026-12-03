@@ -29,7 +29,7 @@ import StudioControls from '@/app/features/studio/StudioControls';
 import StageProgress from '@/app/features/studio/StageProgress';
 import CreatorBrief from './CreatorBrief';
 import CreatorMedia from './CreatorMedia';
-import { creatorPublicationState } from './creatorPublicationState';
+import { canEditCreatorMedia, creatorPublicationState } from './creatorPublicationState';
 import { generationFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 const continueMedia = mediaKeepPolling;
 
@@ -129,6 +129,7 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   const progress = useSteppedProgress(baseProgress.mode === 'done'
     ? { ...baseProgress, caption: publicationState?.kind === 'revision' ? 'Cần tạo bản chỉnh sửa để gửi lại' : publicationState?.label ?? 'Nội dung và media đã hoàn tất' }
     : baseProgress);
+  const mediaLocked = !canEditCreatorMedia(publicationStatus, flow.id, versionId, locked);
   const reviewing = flow.id !== null && flow.stage === 'review' && stage === 'review';
   // Bước Tranh & giọng đọc có bố cục riêng như phụ huynh: khung giữa + cột phải cuộn riêng (không còn một trang dài cuộn dọc).
   const mediaStage = flow.id !== null && flow.stage === 'media' && stage === 'media';
@@ -177,7 +178,7 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
           nếu không `locked` giữ giá trị cũ (thường là "khóa") cho tới khi tải lại trang nên dấu ✓ không bật dù đã đủ điều kiện. */}
       {reviewing && publication(true)}
       {mediaStage && flow.id !== null && (
-        <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={locked} busy={flow.busy}
+        <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={mediaLocked} busy={flow.busy}
           onRetry={() => void flow.command(() => api.retryMedia(flow.id!)).then(() => media.refresh())}
           onChanged={() => { media.refresh(); refreshState(); }}>
           {publication(false)}
