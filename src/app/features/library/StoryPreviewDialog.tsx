@@ -109,8 +109,8 @@ export function Preview({
                         aria-label="Chưa có tranh minh hoạ cho trang này"
                       />
                     )}
-                    {shown && loaded !== shown && (
-                      <div className="preview-loading" role="status" aria-label="Đang tải tranh">
+                    {(pages === null || (shown && loaded !== shown)) && (
+                      <div className="preview-loading preview-skel" role="status" aria-label={pages === null ? "Đang mở truyện" : "Đang tải tranh"}>
                         <span className="preview-spin" aria-hidden="true" />
                       </div>
                     )}
@@ -139,10 +139,18 @@ export function Preview({
                   )}
                 </div>
                 <div className="preview-col-text">
-                  <p className="display preview-text">
-                    {pages === null ? "Đang mở truyện…" : current?.text || "Truyện chưa có nội dung."}
-                  </p>
-                  <PreviewLearningCards items={learningMap.get(page) ?? []} />
+                  {pages === null ? (
+                    <div className="preview-text-skel" aria-hidden="true">
+                      {[92, 100, 84, 96, 60].map((w) => (
+                        <span key={w} className="preview-skel" style={{ width: `${w}%` }} />
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <p className="display preview-text">{current?.text || "Truyện chưa có nội dung."}</p>
+                      <PreviewLearningCards items={learningMap.get(page) ?? []} />
+                    </>
+                  )}
                 </div>
               </div>
             )}
