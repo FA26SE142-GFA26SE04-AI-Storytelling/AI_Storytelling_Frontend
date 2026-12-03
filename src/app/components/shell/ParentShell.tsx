@@ -108,7 +108,8 @@ export default function ParentShell({
                   <span>Quản trị viên đã tắt quyền cần cho trang này. Hãy chọn mục khác trên menu.</span>
                 </div></div>
               </section>
-            ) : <View key={takesStoryId(workspace) ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} />}
+            ) : <View key={takesStoryId(workspace) && workspace !== "created" ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} />
+            /* "created" tự theo resumeStoryId và tự ghi ?storyId= khi chọn truyện: dựng lại sẽ mất ô tìm kiếm và bộ lọc. */}
         </AppShell>
       </div>
       {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}

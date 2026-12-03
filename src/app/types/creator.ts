@@ -5,6 +5,27 @@ import type {
   QuizQuestionDto,
   VocabularyItemDto,
 } from '@/app/types/aiStory';
+import type {
+  CreatorApprovalHistoryItemDto,
+  CreatorModerationDecisionHistoryItemDto,
+  CreatorStoryAllowedActionsDto,
+  CreatorTrashActionResultDto,
+  CreatorTrashedStoryDto,
+  CreatorTrashKind,
+  ModerationStoryOutcome,
+  ViolatedPart,
+} from '@/app/types/backendContracts';
+
+export type {
+  CreatorApprovalHistoryItemDto,
+  CreatorModerationDecisionHistoryItemDto,
+  CreatorStoryAllowedActionsDto,
+  CreatorTrashActionResultDto,
+  CreatorTrashedStoryDto,
+  CreatorTrashKind,
+  ModerationStoryOutcome,
+  ViolatedPart,
+};
 
 /** Luồng 5 Bước 5.8 — truyện Content Creator soạn thủ công (`/creator/stories`), theo docs backend CONTENT_CREATOR_MANUAL_API_FRONTEND_GUIDE.md. */
 
@@ -46,6 +67,19 @@ export interface CreatorDraft {
   openItemId?: number | null;
   openItemType?: string | null;
   openItemStatus?: string | null;
+  isArchived?: boolean;
+  moderationOutcome?: ModerationStoryOutcome | string;
+  violatedParts?: ViolatedPart[];
+  targetVersionId?: number | null;
+  targetVersionNo?: number | null;
+  isLocked?: boolean;
+  hasSavedInput?: boolean;
+  canReuseIdea?: boolean;
+  canMoveToTrash?: boolean;
+  isTrashed?: boolean;
+  trashedAt?: string | null;
+  restoreDeadlineAt?: string | null;
+  allowedActions?: CreatorStoryAllowedActionsDto;
 }
 
 /** `GET /creator/stories/{id}/publication`. `reviewStatus`: None, Pending, Approved, ChangesRequested, Rejected. */
@@ -59,6 +93,18 @@ export interface CreatorPublication {
   openItemType: string | null;
   /** Pending hoặc Claimed. */
   openItemStatus: string | null;
+  isArchived?: boolean;
+  moderationOutcome?: ModerationStoryOutcome | string;
+  violatedParts?: ViolatedPart[];
+  targetVersionId?: number | null;
+  targetVersionNo?: number | null;
+  isLocked?: boolean;
+  isTrashed?: boolean;
+  trashedAt?: string | null;
+  restoreDeadlineAt?: string | null;
+  allowedActions?: CreatorStoryAllowedActionsDto;
+  priorApprovals?: CreatorApprovalHistoryItemDto[];
+  removalHistory?: CreatorModerationDecisionHistoryItemDto[];
 }
 
 export interface CreatorPublicationResult { storyId: number; versionId: number; itemId: number | null; status: string; revisionToken: string }
@@ -103,6 +149,7 @@ export interface CreateDraftInput {
   genre: string;
   experienceMode?: ExperienceMode;
   language?: 'vi' | 'en';
+  sourceStoryId?: number | null;
 }
 
 export interface ManualVocabularyState {
@@ -147,3 +194,11 @@ export interface SaveVersionInput { assistanceReferences?: import('@/app/types/b
  * `code`: mã lỗi ổn định của backend (errors[0] hoặc message dạng MÃ_LỖI), dùng để quyết định UX thay cho câu chữ.
  */
 export interface CreatorResult<T> { ok: boolean; status: number; message: string; data: T | null; code?: string }
+
+export interface CreatorSavedStoryInput {
+  topic: string;
+  lesson: string;
+  genre: string | null;
+  characters: string[];
+  setting: string | null;
+}

@@ -1,6 +1,6 @@
 import type { ReadingTimeStatus } from './readingSchedule';
 import type { ReadAloudPractice } from './kidReflection';
-export interface ChildStory { storyId:number; title:string; coverImageUrl:string|null; description:string|null; source:string }
+export interface ChildStory { storyId:number; title:string; coverImageUrl:string|null; description:string|null; source:string; inProgress?: boolean; lastPage?: number | null; totalPages?: number | null; completionPercent?: number | null }
 export interface ChildStoryPage { isLocked:boolean; unlockStoryId:number|null; message:string|null; items:ChildStory[]; totalCount:number; pageIndex:number; pageSize:number }
 export interface ReadingStart { storyId?:number; communitySubmissionId?:number }
 export interface ReadingFlags { isBookmarked:boolean; isFavorited:boolean; listenOnly?:boolean }
@@ -248,7 +248,10 @@ export interface ParentReadingFeedbackItem {
   retell: ParentRetellBrief | null;
   /** Con đã làm gì ở từng tương tác khi nghe trong lần đọc này (Backend cũ không có). */
   listeningInteractions?: ParentListeningFeedback[];
+  /** Tương tác bé được hỏi trong truyện nhưng chưa làm ở lần đọc này, theo thứ tự truyện (Backend cũ không có). */
+  skippedListeningInteractions?: ParentSkippedListening[];
 }
+export interface ParentSkippedListening { interactionId:number; type:InteractionType|string; prompt:string|null; graded:boolean; sceneIndex:number }
 /** Một lần chọn của con; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect; orderedOptionIds: EventOrdering/SentenceBuilder. */
 export interface ParentListeningChoice { selectedOptionId:number|null; answerText:string|null; isMatch:boolean|null; answeredAt:string; truth?:boolean|null; actionTargetOptionId?:number|null; orderedOptionIds?:number[]|null }
 export interface ParentListeningTap { x:number; y:number; isMatch:boolean|null; answeredAt:string }

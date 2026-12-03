@@ -105,6 +105,16 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
   const storyTitle = storyTitleOf(p);
   const titleQuoted = storyTitle ? ` “${storyTitle}”` : "";
   switch (key) {
+    case "account_security_changed": {
+      if (p.change !== "PayoutAccountChanged" || typeof p.bankName !== "string" || typeof p.accountNumber !== "string") return null;
+      const deadline = typeof p.holdUntil === "string" && p.holdUntil ? new Date(p.holdUntil) : null;
+      const holdText = deadline && Number.isFinite(deadline.getTime())
+        ? ` Các lần chi tạm giữ đến ${deadline.toLocaleString("vi-VN", {
+          day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+        })}.`
+        : "";
+      return `Thông tin nhận tiền vừa được đổi sang ${p.bankName} · ${p.accountNumber}.${holdText} Nếu không phải bạn, hãy liên hệ quản trị viên.`;
+    }
     case "roadmap_template_review_requested":
       return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
     case "child_aged_up":

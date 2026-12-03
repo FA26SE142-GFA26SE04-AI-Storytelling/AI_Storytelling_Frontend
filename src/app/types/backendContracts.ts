@@ -536,8 +536,20 @@ export interface ContentReportDecisionResultDto {
   'reportId': number;
   'storyId': number;
   'decision': string;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'storyPublished'?: boolean;
   'storyArchived': boolean;
   'decidedAt': string;
+}
+
+export interface ContentReportStoryDecisionRequestDto {
+  'outcome': Exclude<ModerationStoryOutcome, 'None' | 'Approved'>;
+  'violatedParts': (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'archiveReason'?: ArchivedReasonName | null;
+  'reason': string;
 }
 
 export interface ContentReportDetailDto {
@@ -729,6 +741,19 @@ export interface CreatorDraftDto {
   'coverImageUrl'?: string | null;
   'isPublished'?: boolean;
   'reviewStatus'?: string | null;
+  'isArchived'?: boolean;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'isLocked'?: boolean;
+  'hasSavedInput'?: boolean;
+  'canReuseIdea'?: boolean;
+  'canMoveToTrash'?: boolean;
+  'isTrashed'?: boolean;
+  'trashedAt'?: string | null;
+  'restoreDeadlineAt'?: string | null;
+  'allowedActions'?: CreatorStoryAllowedActionsDto;
 }
 
 export interface CreatorImportFileForm {
@@ -1721,6 +1746,9 @@ export interface RejectOutlineRequestDto {
 
 export interface RejectRequestDto {
   'reason': string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'archiveReason'?: ArchivedReasonName | null;
 }
 
 export interface RenderGuideRequest {
@@ -1790,6 +1818,8 @@ export interface ReportedVocabularyDto {
 export interface RequestChangesDto {
   'generalNote': string;
   'parts': (ChangeRequestPartDto)[];
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
 }
 
 export interface RequestEmailChangeRequestDto {
@@ -2111,6 +2141,7 @@ export interface SubmitAIStoryInputRequestDto {
 
 export interface SubmitCreatorAIStoryInputRequestDto {
   'eventId'?: number | null;
+  'sourceStoryId'?: number | null;
   /** Tuổi cụ thể 6–10 nằm trong ageBand; quyết định bộ tương tác của truyện học tập. */
   'age'?: number | null;
   'generationMode'?: string;
@@ -2498,6 +2529,98 @@ export interface CreatorPublicationResult {
   'revisionToken': string;
 }
 
+export type ViolatedPart = 'input' | 'content' | 'cover' | 'illustration' | 'audio';
+export type ModerationStoryOutcome = 'None' | 'Approved' | 'RequestEditAndResubmit' | 'RemoveAndLock';
+
+export interface CreatorStoryAllowedActionsDto {
+  'canCreateRevision'?: boolean;
+  'canViewRemovalReason'?: boolean;
+  'canEditContent'?: boolean;
+  'canEditMedia'?: boolean;
+  'canEditCover'?: boolean;
+  'canSubmitReview'?: boolean;
+  'canResumeAi'?: boolean;
+  'canReuseIdea'?: boolean;
+  'hasSavedInput'?: boolean;
+  'canMoveToTrash'?: boolean;
+  'canRestoreFromTrash'?: boolean;
+}
+
+export interface CreatorApprovalHistoryItemDto {
+  'itemId'?: number | null;
+  'versionId': number;
+  'versionNo': number;
+  'approvedAt': string;
+  'decidedByName'?: string | null;
+}
+
+export interface CreatorModerationDecisionHistoryItemDto {
+  'itemId'?: number | null;
+  'decisionType': string;
+  'outcome': string;
+  'status'?: string | null;
+  'archivedReason'?: string | null;
+  'reason': string | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'decidedAt': string;
+  'decidedByName'?: string | null;
+}
+
+export interface IdeaReuseReviewDto {
+  'reviewId': number;
+  'storyId': number;
+  'storyGenerationRequestId': number;
+  'noCopyrightInfringement': boolean;
+  'noBlockedSensitiveContent': boolean;
+  'isAllowed': boolean;
+  'reviewerUserId': number;
+  'reviewerName'?: string | null;
+  'reviewedAt': string;
+  'reason': string;
+}
+
+export interface SavedInputReviewDetailDto {
+  'storyId': number;
+  'title': string;
+  'storyLocked': boolean;
+  'hasSavedInput': boolean;
+  'savedInput'?: {
+    'topic': string;
+    'lesson': string;
+    'genre': string | null;
+    'characters': (string)[];
+    'setting': string | null;
+  } | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'currentReview'?: IdeaReuseReviewDto | null;
+  'history'?: (IdeaReuseReviewDto)[];
+}
+
+export interface ReviewSavedInputRequestDto {
+  'noCopyrightInfringement': boolean;
+  'noBlockedSensitiveContent': boolean;
+  'allowReuse': boolean;
+  'reason': string;
+}
+
+export interface RemovalRecordSummaryDto {
+  'storyId': number;
+  'title': string;
+  'authorUserId': number;
+  'authorName'?: string | null;
+  'archivedAt'?: string | null;
+  'archivedReason'?: string | null;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'decisionReason'?: string | null;
+  'hasSavedInput': boolean;
+  'currentReview'?: IdeaReuseReviewDto | null;
+}
+
 export interface CreatorPublicationStatus {
   'safetyCheck'?: CreatorSafetyCheckDto;
   'storyId': number;
@@ -2523,6 +2646,42 @@ export interface CreatorPublicationStatus {
   'latestDecisionReason'?: string | null;
   'latestDecidedAt'?: string | null;
   'reviewFeedback'?: string | null;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'isLocked'?: boolean;
+  'isTrashed'?: boolean;
+  'trashedAt'?: string | null;
+  'restoreDeadlineAt'?: string | null;
+  'allowedActions'?: CreatorStoryAllowedActionsDto;
+  'priorApprovals'?: (CreatorApprovalHistoryItemDto)[];
+  'removalHistory'?: (CreatorModerationDecisionHistoryItemDto)[];
+}
+
+export type CreatorTrashKind = 'UnsentDraft' | 'RemovedAndLocked';
+
+export interface CreatorTrashedStoryDto {
+  'storyId': number;
+  'title': string;
+  'source': string;
+  'status': string;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'trashKind': CreatorTrashKind | string;
+  'trashedAt': string;
+  'restoreDeadlineAt': string;
+  'coverImageUrl'?: string | null;
+  'lastVersionNo': number;
+  'archivedReason'?: string | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'canRestore': boolean;
+}
+
+export interface CreatorTrashActionResultDto {
+  'storyId': number;
+  'trashKind': CreatorTrashKind | string;
+  'trashedAt': string;
+  'restoreDeadlineAt': string;
 }
 export interface CreatorSafetyCheckDto {
   required: boolean;
@@ -3057,12 +3216,13 @@ export interface SaveRoadmapRequestDto {
 export interface RoadmapSkillDto { code: string; name: string; scoringMode: string; interactionTypes: string[] }
 export interface RoadmapDomainDto { code: string; name: string; skills: RoadmapSkillDto[] }
 export interface RoadmapSkillCatalogDto { age: number; domains: RoadmapDomainDto[] }
-export interface ChildSkillResultDto { code: string; name: string; domain: string; domainName: string; scoringMode: string; label: string; labelText: string; score: number | null; observedScore: number | null; validTurns: number; storyCount: number; participatedCount: number; note: string | null }
+export interface ChildSkillVoiceDto { recordings: number; goodWords: number; retryWords: number; skippedWords: number; totalWords: number }
+export interface ChildSkillResultDto { code: string; name: string; domain: string; domainName: string; scoringMode: string; label: string; labelText: string; score: number | null; observedScore: number | null; validTurns: number; storyCount: number; participatedCount: number; voice: ChildSkillVoiceDto | null; note: string | null }
 export interface ChildSkillProfileDto { childProfileId: number; age: number | null; windowDays: number; skills: ChildSkillResultDto[]; message: string | null }
 export interface ChildRoadmapEnrollmentDto { id: number; childProfileId: number; roadmapId: number; roadmapName: string; targetAge: number | null; domain: RoadmapDomainDto | null; skills: RoadmapSkillDto[]; outcomeGoal: string | null; status: string; enrolledAt: string; startedAt: string | null; completedAt: string | null; cancelledAt: string | null; totalCount: number; completedCount: number; skippedCount: number; removedCount: number }
 export interface ChildRoadmapEnrollmentDetailDto extends ChildRoadmapEnrollmentDto { stories: { itemId: number; storyId: number; title: string | null; status: string; position: number; phase: string | null; focusInteractionType: string | null; openedAt: string | null; completedAt: string | null }[] }
 export interface ChildSkillComparisonDto { status: string; reason: string | null; beforeScore: number | null; afterScore: number | null; beforeTurns: number; afterTurns: number; delta: number | null; smallSample: boolean; note: string | null }
-export interface ChildEnrollmentReportDto { enrollment: ChildRoadmapEnrollmentDetailDto; validInteractionCount: number; neededRetryCount: number; skills: { code: string; name: string; scoringMode: string; overallScore: number | null; overallTurns: number; participatedCount: number; comparison: ChildSkillComparisonDto }[] }
+export interface ChildEnrollmentReportDto { enrollment: ChildRoadmapEnrollmentDetailDto; validInteractionCount: number; neededRetryCount: number; skills: { code: string; name: string; scoringMode: string; overallScore: number | null; overallTurns: number; participatedCount: number; voice: ChildSkillVoiceDto | null; comparison: ChildSkillComparisonDto }[] }
 export interface RoadmapRecommendationDto { roadmapId: number; name: string; targetAge: number | null; domain: RoadmapDomainDto | null; skills: RoadmapSkillDto[]; outcomeGoal: string | null; storyCount: number; totalDays: number; matchedSkillCodes: string[]; completedBefore: boolean; reason: string | null }
 export interface ChildRoadmapRecommendationsDto { childProfileId: number; age: number | null; mode: string; message: string | null; weakSkills: ChildSkillResultDto[]; roadmaps: RoadmapRecommendationDto[] }
 

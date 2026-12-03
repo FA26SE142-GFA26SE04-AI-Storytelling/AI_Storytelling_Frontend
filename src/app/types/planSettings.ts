@@ -48,6 +48,7 @@ export interface PlanSettings {
   minimumPayoutVnd: number;
   /** Ngày trong tháng (1–28, giờ Việt Nam) chốt kỳ thu nhập Creator của tháng trước */
   creatorPeriodCloseDay: number;
+  payoutAccountChangeHoldDays?: number;
   /** Số lượt AI hàng tháng của Creator */
   creatorMonthlyAiCredits: number;
   /** Số lượt gửi duyệt hàng tháng của Creator */

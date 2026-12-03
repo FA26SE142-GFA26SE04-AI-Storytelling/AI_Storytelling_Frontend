@@ -69,7 +69,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   );
   const statusText = m
     ? m.isReady ? ""
-      : m.isAwaitingConfirmation ? "Xem tranh, nghe giọng đọc rồi tick ô xác nhận và bấm nút bên dưới."
+      : m.isAwaitingConfirmation ? locked ? "Phiên bản hiện tại chưa có quyền xác nhận gói media." : "Xem tranh, nghe giọng đọc rồi tick ô xác nhận và bấm nút bên dưới."
       : mediaCanRetry(m) ? ""
       : "Đang tạo, bạn có thể rời màn hình này."
     : media.error ?? "Đang kiểm tra…";
@@ -77,7 +77,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   return (
     <>
       <div className="center">
-        {m && mediaCanRetry(m) && <button className="btn btn-p studio-retry-corner" disabled={busy} onClick={onRetry}><RefreshCw className="ic" />Thử lại</button>}
+        {m && mediaCanRetry(m) && <button className="btn btn-p studio-retry-corner" disabled={busy || locked} onClick={onRetry}><RefreshCw className="ic" />Thử lại</button>}
         <div className="board">
           <div className="board-stack">
           {scenes.length > 0 ? (
@@ -114,7 +114,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="studio-completion">
             {c.note && <p className="notice" role="status">{c.note}</p>}
             {c.canConfirm && <>
-              <label className="row"><input type="checkbox" checked={c.reviewed} disabled={c.busy || c.blocked} onChange={(e) => c.setReviewed(e.target.checked)} />Tôi đã xem tranh và nghe giọng đọc của gói media này</label>
+              <label className="row"><input type="checkbox" checked={c.reviewed} disabled={c.busy || c.blocked || locked} onChange={(e) => c.setReviewed(e.target.checked)} />Tôi đã xem tranh và nghe giọng đọc của gói media này</label>
               <button className="btn btn-p" disabled={!c.reviewed || c.busy || c.blocked || locked} onClick={() => void c.confirm()}>{c.busy ? "Đang xác nhận…" : "Xác nhận gói media"}</button>
             </>}
             {c.blocked && <button className="btn btn-s" onClick={reload}>Tải lại</button>}

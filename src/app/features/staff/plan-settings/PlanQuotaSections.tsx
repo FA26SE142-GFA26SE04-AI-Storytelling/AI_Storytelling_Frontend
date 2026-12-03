@@ -1,7 +1,9 @@
 "use client";
 
 import { Coins, Handshake, Sparkles } from "lucide-react";
-import { MAX_CREATOR_PERIOD_CLOSE_DAY, MAX_MINIMUM_PAYOUT_VND, type DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import {
+  MAX_CREATOR_PERIOD_CLOSE_DAY, MAX_MINIMUM_PAYOUT_VND, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS, type DraftState,
+} from "@/app/features/staff/PlanSettingsDialog";
 import PlanNumberField from "./PlanNumberField";
 
 export interface PlanQuotaSectionsProps {
@@ -75,6 +77,14 @@ export default function PlanQuotaSections({ draft, onChange }: PlanQuotaSections
                 raw === "" ? "" : Math.floor(Number(raw))
               )
             }
+            required
+          />
+          <PlanNumberField
+            label="Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền * (0 = không giữ)"
+            min={0}
+            max={MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS}
+            value={draft.payoutAccountChangeHoldDays}
+            onChange={(raw) => onChange("payoutAccountChangeHoldDays", raw)}
             required
           />
         </div>

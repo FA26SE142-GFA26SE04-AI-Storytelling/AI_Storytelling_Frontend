@@ -23,6 +23,7 @@ export interface DraftState {
   creativeFundPercent: number | string;
   minimumPayoutVnd: number | string;
   creatorPeriodCloseDay: number | string;
+  payoutAccountChangeHoldDays: number | string;
   creatorMonthlyAiCredits: number | string;
   creatorMonthlySubmitCredits: number | string;
   creatorWritingAssistPerDay: number | string;
@@ -50,6 +51,7 @@ const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "creativeFundPercent",
   "minimumPayoutVnd",
   "creatorPeriodCloseDay",
+  "payoutAccountChangeHoldDays",
   "creatorMonthlyAiCredits",
   "creatorMonthlySubmitCredits",
   "creatorWritingAssistPerDay",
@@ -78,6 +80,7 @@ function toDraft(settings: PlanSettings): DraftState {
     creativeFundPercent: settings.creativeFundPercent,
     minimumPayoutVnd: settings.minimumPayoutVnd,
     creatorPeriodCloseDay: settings.creatorPeriodCloseDay,
+    payoutAccountChangeHoldDays: settings.payoutAccountChangeHoldDays ?? 0,
     creatorMonthlyAiCredits: settings.creatorMonthlyAiCredits,
     creatorMonthlySubmitCredits: settings.creatorMonthlySubmitCredits,
     creatorWritingAssistPerDay: settings.creatorWritingAssistPerDay,
@@ -105,6 +108,7 @@ function toDraft(settings: PlanSettings): DraftState {
 export const MAX_MINIMUM_PAYOUT_VND = 1_000_000_000;
 /** Ngày chốt kỳ muộn nhất: tháng nào cũng có ngày 28. */
 export const MAX_CREATOR_PERIOD_CLOSE_DAY = 28;
+export const MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS = 30;
 
 function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
   if (typeof val === "number") {
@@ -185,6 +189,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
     const isCreativeFundValid = isValidInteger(draft.creativeFundPercent, 0, 100);
     const isMinimumPayoutValid = isValidInteger(draft.minimumPayoutVnd, 0, MAX_MINIMUM_PAYOUT_VND);
     const isPeriodCloseDayValid = isValidInteger(draft.creatorPeriodCloseDay, 1, MAX_CREATOR_PERIOD_CLOSE_DAY);
+    const isHoldDaysValid = isValidInteger(draft.payoutAccountChangeHoldDays, 0, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS);
     const isCreatorAiValid = isValidInteger(draft.creatorMonthlyAiCredits, 0);
     const isCreatorSubmitValid = isValidInteger(draft.creatorMonthlySubmitCredits, 0);
     const isCreatorWritingValid = isValidInteger(draft.creatorWritingAssistPerDay, 0);
@@ -212,6 +217,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
       isCreativeFundValid &&
       isMinimumPayoutValid &&
       isPeriodCloseDayValid &&
+      isHoldDaysValid &&
       isCreatorAiValid &&
       isCreatorSubmitValid &&
       isCreatorWritingValid &&
@@ -248,7 +254,8 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
       }
       const raw = draft[key];
       if (raw === "" || raw === null || raw === undefined) return true;
-      return Number(raw) !== original[key];
+      const originalValue = key === "payoutAccountChangeHoldDays" ? original[key] ?? 0 : original[key];
+      return Number(raw) !== originalValue;
     });
   }
 
@@ -266,6 +273,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         creativeFundPercent: Math.floor(Number(draft.creativeFundPercent)),
         minimumPayoutVnd: Math.floor(Number(draft.minimumPayoutVnd)),
         creatorPeriodCloseDay: Math.floor(Number(draft.creatorPeriodCloseDay)),
+        payoutAccountChangeHoldDays: Number(draft.payoutAccountChangeHoldDays),
         creatorMonthlyAiCredits: Math.floor(Number(draft.creatorMonthlyAiCredits)),
         creatorMonthlySubmitCredits: Math.floor(Number(draft.creatorMonthlySubmitCredits)),
         creatorWritingAssistPerDay: Math.floor(Number(draft.creatorWritingAssistPerDay)),

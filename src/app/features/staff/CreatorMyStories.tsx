@@ -3,37 +3,44 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
-import StoryTrashView from "@/app/features/trash/StoryTrashView";
-import { moveStoryToTrash } from "@/app/features/trash/trashActions";
+import { ChevronLeft, Eye, FilePen, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
+import { confirmDialog } from "@/app/lib/confirm";
+import { showToast } from "@/app/lib/toast";
+import { purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
 import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
+import CreatorModerationTimeline from "./CreatorModerationTimeline";
+import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
 import { creatorPublicationService } from "@/app/services/creatorPublicationService";
-import type { CreatorPublicationStatus } from "@/app/types/backendContracts";
+import type { CreatorPublicationStatus, CreatorTrashedStoryDto } from "@/app/types/backendContracts";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
+import StoryDetailDock from "@/app/features/created/StoryDetailDock";
 import Frog from "@/app/components/brand/Frog";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
 import { archivedReasonLabel } from "@/app/lib/notifications";
-import { showToast } from "@/app/lib/toast";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { fmt } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
 import type { CreatorPageProps } from "./CreatorStories";
-import { creatorPublicationState } from './creatorPublicationState';
+import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
+import { canReuseStoryIdea, startIdeaReuseFlow } from './creatorIdeaReuse';
+import CreatorTrashView from './CreatorTrashView';
+import { filterActiveStories } from './creatorTrash';
 
 const AGE: Record<string, string> = { "6-8": "6–8 tuổi", "9-10": "9–10 tuổi" };
-const AGES_IN_BAND: Record<string, number[]> = { "6-8": [6, 7, 8], "9-10": [9, 10] };
 const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", combined: "Đọc và nghe" };
 const isAi = (s: CreatorDraft) => s.source?.toLowerCase() === "ai";
 /** Màu nhãn theo trạng thái Moderator duyệt phiên bản hiện tại. */
@@ -131,6 +138,9 @@ export function CreatorModerationNotice({
   const decStatus = pub.latestDecisionStatus;
   const decWhen = pub.archivedAt ?? pub.latestDecidedAt;
   const reasonNote = pub.latestDecisionReason?.trim() || feedback.generalNote;
+  const lockedByModeration = isStoryLockedByModeration(pub) || isStoryLockedByModeration(story);
+  const violatedParts = (pub.violatedParts?.length ? pub.violatedParts : story.violatedParts) ?? [];
+  const targetVersionNo = pub.targetVersionNo ?? story.targetVersionNo ?? null;
 
   let tone = "notice";
   let heading = "";
@@ -138,21 +148,33 @@ export function CreatorModerationNotice({
   let mainReason: string | null = reasonNote ?? null;
   let archiveTypeText: string | null = null;
 
-  if (pub.isArchived) {
+  const currentVersionId = pub.versionId ?? story.selectedVersionId ?? null;
+  const targetVerId = pub.targetVersionId ?? story.targetVersionId ?? null;
+  const targetsCurrent = targetVerId == null || currentVersionId == null || currentVersionId === targetVerId;
+  const isPendingRequestEdit =
+    pub.moderationOutcome === "RequestEditAndResubmit"
+    && targetsCurrent
+    && pub.allowedActions?.canCreateRevision !== false;
+
+  if (lockedByModeration) {
     tone = "notice err";
-    heading = "Truyện đã bị gỡ sau kiểm duyệt";
+    heading = "Truyện đã bị gỡ sau kiểm duyệt (Đã khóa)";
     const reasonLabel = archivedReasonLabel(pub.archivedReason);
     archiveTypeText = reasonLabel ? reasonLabel.charAt(0).toUpperCase() + reasonLabel.slice(1) : null;
     reasonTitle = "Chi tiết từ kiểm duyệt viên";
+  } else if (isPendingRequestEdit || (decType === "PublicStoryReview" && decStatus === "ChangesRequested") || (!decType && (pub.reviewStatus === "ChangesRequested" || story.reviewStatus === "ChangesRequested"))) {
+    tone = "notice warn";
+    heading = "Kiểm duyệt viên yêu cầu chỉnh sửa";
+    reasonTitle = "Góp ý chung";
+  } else if (pub.moderationOutcome === "RequestEditAndResubmit" && !targetsCurrent && pub.reviewStatus !== "Pending" && pub.reviewStatus !== "Approved") {
+    tone = "notice warn";
+    heading = "Hướng dẫn chỉnh sửa từ lần kiểm duyệt trước";
+    reasonTitle = "Góp ý chung";
   } else if (decType === "PublicStoryReview" && decStatus === "Rejected" || (!decType && (pub.reviewStatus === "Rejected" || story.reviewStatus === "Rejected"))) {
     tone = "notice err";
     heading = "Truyện đã bị từ chối duyệt";
     reasonTitle = "Lý do từ chối";
     mainReason = mainReason || "Không có ghi chú cụ thể.";
-  } else if (decType === "PublicStoryReview" && decStatus === "ChangesRequested" || (!decType && (pub.reviewStatus === "ChangesRequested" || story.reviewStatus === "ChangesRequested"))) {
-    tone = "notice warn";
-    heading = "Kiểm duyệt viên yêu cầu chỉnh sửa";
-    reasonTitle = "Góp ý chung";
   } else if (decType === "PublicStoryRemoval" && decStatus === "Approved") {
     tone = "notice warn";
     heading = "Yêu cầu gỡ truyện đã được chấp thuận";
@@ -172,7 +194,16 @@ export function CreatorModerationNotice({
   return (
     <div className={tone} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <b>{heading}</b>
+      {targetVersionNo != null && <span>Phiên bản áp dụng: <b>V{targetVersionNo}</b></span>}
       {archiveTypeText && <span>Nhóm vi phạm: <b>{archiveTypeText}</b></span>}
+      {violatedParts.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <span>Phần vi phạm:</span>
+          {violatedParts.map((part) => (
+            <span key={part} className={lockedByModeration ? "pill flag" : "pill wait"}>{violatedPartLabel(part)}</span>
+          ))}
+        </div>
+      )}
       {mainReason && <span>{reasonTitle}: {mainReason}</span>}
       {feedback.parts.length > 0 && (
         <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
@@ -182,6 +213,7 @@ export function CreatorModerationNotice({
         </ul>
       )}
       {decWhen && <small style={{ opacity: 0.85 }}>Thời điểm: {fmt(decWhen)}</small>}
+      <CreatorModerationTimeline priorApprovals={pub.priorApprovals} removalHistory={pub.removalHistory} compact />
     </div>
   );
 }
@@ -190,35 +222,23 @@ export function CreatorModerationNotice({
 export function CreatorStoryDetailMeta({
   story,
   pub,
-  onAgeChange,
 }: {
   story: CreatorDraft;
   pub: CreatorPublicationStatus | null;
-  /** Có thì cho chọn tuổi cụ thể trong nhóm tuổi của truyện (chỉ truyện chế độ đọc; truyện có bộ nghe riêng theo tuổi thì tuổi đã cố định). */
-  onAgeChange?: (age: number) => void;
 }) {
   const merged = resolveStoryDisplayState(story, pub);
   const shelf = creatorShelfOf(merged);
-  const reviewKey = pub?.reviewStatus ?? merged.reviewStatus ?? (shelf.id === "rejected" ? "Rejected" : null);
-  const published = pub ? pub.isPublished : merged.isPublished;
   const state = creatorPublicationState(merged);
+  const reviewKey = merged.reviewStatus ?? (shelf.id === "rejected" ? "Rejected" : null);
+  const reviewLabel = state?.label ?? (reviewKey && (REVIEW[reviewKey] ?? reviewKey));
+  const isLocked = shelf.id === "removed_locked";
+  const reviewTone = isLocked ? shelf.tone : REVIEW_TONE[reviewKey ?? ""] ?? "draft";
+  const published = merged.isPublished;
   const modeInfo = merged.outputMode ? OUTPUT_MODE[merged.outputMode as keyof typeof OUTPUT_MODE] : undefined;
   return (
     <div className="meta">
       <span>Cách tạo</span><b>{isAi(merged) ? "Do AI tạo" : "Thủ công"}</b>
-      <span>Độ tuổi</span>
-      {onAgeChange && merged.experienceMode === "reading" && AGES_IN_BAND[merged.ageBand] ? (
-        <Select
-          ariaLabel="Độ tuổi của truyện"
-          portal
-          value={merged.age != null ? String(merged.age) : ""}
-          placeholder={AGE[merged.ageBand] ?? merged.ageBand}
-          options={AGES_IN_BAND[merged.ageBand].map((age) => ({ value: String(age), label: `${age} tuổi` }))}
-          onChange={(value) => onAgeChange(Number(value))}
-        />
-      ) : (
-        <b>{merged.age != null ? `${merged.age} tuổi` : AGE[merged.ageBand] ?? merged.ageBand}</b>
-      )}
+      <span>Độ tuổi</span><b>{merged.age != null ? `${merged.age} tuổi` : AGE[merged.ageBand] ?? merged.ageBand}</b>
       {merged.readingLevel != null && <><span>Mức đọc</span><b>Mức {merged.readingLevel}</b></>}
       <span>Thể loại</span><b>{merged.genre || "Khác"}</b>
       <span>{modeInfo ? "Kiểu truyện" : "Trải nghiệm"}</span><b>{modeInfo ? modeInfo.label : MODE[merged.experienceMode] ?? merged.experienceMode}</b>
@@ -226,15 +246,16 @@ export function CreatorStoryDetailMeta({
       <span>Tạo lúc</span><b>{fmt(merged.createdAt)}</b>
       {merged.updatedAt && <><span>Cập nhật</span><b>{fmt(merged.updatedAt)}</b></>}
       <span>Trạng thái</span><span className={`pill ${shelf.tone}`} style={{ width: "fit-content" }}>{shelf.title}</span>
-      <span>Kiểm duyệt</span>{reviewKey ? <span className={`pill ${REVIEW_TONE[reviewKey] ?? "draft"}`} style={{ width: "fit-content" }}>{state?.label ?? REVIEW[reviewKey] ?? reviewKey}</span> : <b>…</b>}
+      <span>Kiểm duyệt</span>{reviewLabel ? <span className={`pill ${reviewTone}`} style={{ width: "fit-content" }}>{reviewLabel}</span> : <b>…</b>}
       {state?.hint && <><span>Hướng xử lý</span><span>{state.hint}</span></>}
-      <span>Công khai</span>{published !== undefined ? <span className={`pill ${published ? "ok" : "flag"}`} style={{ width: "fit-content" }}>{published ? "Đã công khai" : "Chưa công khai"}</span> : <b>…</b>}
+      <span>Công khai</span>{published !== undefined ? <span className={`pill ${published ? "ok" : "flag"}`} style={{ width: "fit-content" }}>{published ? "Đã công khai" : isLocked ? "Không công khai" : "Chưa công khai"}</span> : <b>…</b>}
     </div>
   );
 }
 
 /** Trang "Truyện của tôi" của Content Creator: mọi truyện đã tạo (AI và thủ công), tách section kiểm duyệt và Bị từ chối, xem chi tiết rồi mở soạn tiếp. */
 export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProps, "go" | "target" | "focusTick">) {
+  const { user } = useAuth();
   const [list, setList] = useState<CreatorDraft[] | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -245,8 +266,16 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [selected, setSelected] = useState<number | null>(target ?? null);
   const [reading, setReading] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [trashOpen, setTrashOpen] = useState(false);
+  const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
+  const [revising, setRevising] = useState(false);
+  const [reusing, setReusing] = useState(false);
+  const [tab, setTab] = useState<"active" | "trash">("active");
+  const [trashItems, setTrashItems] = useState<CreatorTrashedStoryDto[]>([]);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [trashError, setTrashError] = useState("");
   const [trashing, setTrashing] = useState(false);
+  const [restoringId, setRestoringId] = useState<number | null>(null);
+  const trashLoadSequence = useRef(0);
   /** Trạng thái phát hành của truyện đang chọn (đã công khai / đang chờ duyệt) để biết có khóa đổi ảnh bìa không. */
   const [publicationSnapshot, setPublicationSnapshot] = useState<CreatorPublicationSnapshot | null>(null);
   const [pubTick, setPubTick] = useState(0);
@@ -261,7 +290,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setSource("all");
     setPubTick((n) => n + 1);
   }, [target, focusTick]);
-  const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed]);
+  const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed, setCollapsed]);
   const [statsMap, setStatsMap] = useState<Map<number, { viewCount: number; favoriteCount: number }>>(new Map());
   const [ratingSummary, setRatingSummary] = useState<StoryRatingSummaryDto | null>(null);
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -321,20 +350,48 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     if (stats !== null) setStatsMap(stats);
     setLoading(false);
   }, []);
+
+  const loadTrash = useCallback(async (signal?: AbortSignal, silent = false) => {
+    const sequence = ++trashLoadSequence.current;
+    const stale = () => signal?.aborted || !aliveRef.current || sequence !== trashLoadSequence.current;
+    if (!silent) {
+      setTrashLoading(true);
+      setTrashError("");
+    }
+    const collected: CreatorTrashedStoryDto[] = [];
+    for (let pageIndex = 1; pageIndex <= 20; pageIndex++) {
+      if (stale()) return;
+      const r = await creatorService.listTrash(pageIndex, 50);
+      if (stale()) return;
+      if (!r.ok) {
+        if (!silent) setTrashError(r.message);
+        setTrashLoading(false);
+        return;
+      }
+      collected.push(...(r.data?.items ?? []));
+      if (!r.data?.hasNextPage) break;
+    }
+    if (stale()) return;
+    setTrashItems(collected);
+    setTrashLoading(false);
+  }, []);
+
   useEffect(() => {
     const c = new AbortController();
     void load(c.signal);
+    void loadTrash(c.signal);
     return () => c.abort();
-  }, [load]);
+  }, [load, loadTrash]);
 
   const silentReload = useCallback(() => {
     void load(undefined, true);
+    void loadTrash(undefined, true);
     setPubTick((t) => t + 1);
-  }, [load]);
+  }, [load, loadTrash]);
 
   useRealtimeActivity(["creator_stories", "community_library"], silentReload);
 
-  const all = useMemo(() => [...(list ?? [])].sort((a, b) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [list]);
+  const all = useMemo(() => filterActiveStories([...(list ?? [])]).sort((a, b) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [list]);
   const needle = q.trim().toLowerCase();
   const shown = all
     .filter((s) => (source === "all" || (source === "ai") === isAi(s)) && (!needle || (s.title || "").toLowerCase().includes(needle)))
@@ -343,18 +400,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const openShelf = shelves.find((g) => g.id === expanded) ?? null;
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
-  const changeAge = async (age: number) => {
-    if (!sel || age === sel.age) return;
-    const r = await creatorService.setTargetAge(sel.storyId, age);
-    if (!r.ok || !r.data) {
-      showToast(/TARGET_AGE_LOCKED/.test(r.message) ? "Truyện đã có bộ nghe riêng theo tuổi nên không đổi được tuổi." : r.message || "Không đổi được độ tuổi của truyện.", "err");
-      return;
-    }
-    const saved = r.data;
-    setList((current) => current && current.map((s) => (s.storyId === saved.storyId ? { ...s, age: saved.age } : s)));
-    showToast("Đã cập nhật độ tuổi của truyện.");
-  };
-  const ratingEligible = !!sel && (pub ? pub.isPublished : sel.isPublished);
+  const ratingEligible = sel?.isPublished === true;
   const ratingStoryId = sel?.storyId;
   useEffect(() => {
     if (!ratingEligible || ratingStoryId === undefined) {
@@ -368,7 +414,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     }).catch(() => {});
     return () => controller.abort();
   }, [ratingEligible, ratingStoryId]);
-  const pick = (s: CreatorDraft) => { setSelected(s.storyId); if (collapsed) setCollapsed(false); };
+  const pick = (s: CreatorDraft) => { setSelected(s.storyId); setRemovalReasonOpen(false); if (collapsed) setCollapsed(false); };
   useEffect(() => {
     setPublicationSnapshot(null);
     if (selected === null) return;
@@ -378,7 +424,21 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     }).catch(() => undefined);
     return () => c.abort();
   }, [selected, pubTick, list]);
-  const canRemove = !!pub && pub.isPublished && !pub.openItemId;
+  const lockedByModeration = isStoryLockedByModeration(sel);
+  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration;
+  const activeReviewStatus = pub?.reviewStatus ?? sel?.reviewStatus;
+  const currentVersionId = pub?.versionId ?? sel?.selectedVersionId ?? null;
+  const targetVerId = pub?.targetVersionId ?? sel?.targetVersionId ?? null;
+  const matchesTargetVersion = targetVerId == null || currentVersionId == null || currentVersionId === targetVerId;
+  const isRequestEditActive =
+    (pub?.moderationOutcome ?? sel?.moderationOutcome) === "RequestEditAndResubmit"
+    && matchesTargetVersion
+    && (pub?.allowedActions?.canCreateRevision ?? sel?.allowedActions?.canCreateRevision) !== false;
+  const needsRevision = !!sel && !lockedByModeration && !pub?.openItemId && !(pub ? pub.isPublished : sel.isPublished)
+    && (activeReviewStatus === "ChangesRequested"
+      || isRequestEditActive
+      || (activeReviewStatus === "Approved" && (pub ? !pub.isPublished : sel.isPublished === false)));
+  const canCreateRev = !!sel && needsRevision && (pub ? canCreateRevisionFromPub(pub, sel.status) : sel.allowedActions?.canCreateRevision !== false);
   const card = (s: CreatorDraft) => (
     <CreatorStoryCard
       key={s.storyId}
@@ -389,65 +449,166 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     />
   );
   const open = (s: CreatorDraft) => go(isAi(s) ? "create-ai" : "create-manual", s.storyId);
-
-  // Chỉ truyện chưa công khai mới vào được thùng rác; backend còn kiểm tra đã gửi duyệt hay còn việc đang chạy.
-  const canTrash = !!sel && !(pub ? pub.isPublished : sel.isPublished);
-  const trashSel = async () => {
-    if (!sel || trashing) return;
-    setTrashing(true);
-    const moved = await moveStoryToTrash("creator", sel.storyId, sel.title);
-    setTrashing(false);
-    if (!moved) return;
-    setSelected(null);
-    await load();
+  const createRevisionAndOpen = async (s: CreatorDraft) => {
+    if (revising) return;
+    const isReqEdit = (pub?.moderationOutcome ?? s.moderationOutcome) === "RequestEditAndResubmit";
+    const sourceVersionId = isReqEdit
+      ? (pub?.versionId ?? s.selectedVersionId ?? null)
+      : (s.selectedVersionId ?? pub?.versionId ?? null);
+    if (!sourceVersionId) { open(s); return; }
+    if (!(await confirmDialog("Tạo bản chỉnh sửa mới từ phiên bản này? Bạn sẽ được chuyển sang Studio để chỉnh sửa và gửi duyệt lại."))) return;
+    setRevising(true);
+    const r = await creatorPublicationService.revision(s.storyId, sourceVersionId);
+    setRevising(false);
+    if (!r.success) {
+      showToast(r.message || "Không tạo được bản chỉnh sửa.", "err");
+      return;
+    }
+    showToast("Đã tạo bản chỉnh sửa mới. Đang mở Studio…", "ok");
+    setPubTick((n) => n + 1);
+    open(s);
   };
 
-  if (trashOpen) return <StoryTrashView role="creator" onBack={() => { setTrashOpen(false); void load(); }} />;
-  if (sel && reading) return <CreatorPreview story={sel} onClose={() => setReading(false)} />;
+  const reuseIdea = async (s: CreatorDraft) => {
+    if (reusing) return;
+    setReusing(true);
+    await startIdeaReuseFlow({
+      storyId: s.storyId,
+      userId: user?.id,
+      onNavigate: (pageId) => go(pageId),
+      onDenied: () => { setPubTick((n) => n + 1); void load(undefined, true); },
+    });
+    setReusing(false);
+  };
+  const canReuse = !!sel && canReuseStoryIdea({
+    ...sel,
+    hasSavedInput: pub?.allowedActions?.hasSavedInput ?? sel.hasSavedInput,
+    canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea,
+    allowedActions: pub?.allowedActions ?? sel.allowedActions,
+  });
+  const canMoveToTrash = !!sel && !sel.trashedAt && !sel.isTrashed && ((pub ? pub.allowedActions?.canMoveToTrash : sel.canMoveToTrash) === true);
+
+  const moveToTrash = async (s: CreatorDraft) => {
+    if (trashing) return;
+    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày (theo giờ UTC) để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
+    setTrashing(true);
+    const r = await creatorService.moveToTrash(s.storyId);
+    setTrashing(false);
+    if (!r.ok) {
+      showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err");
+      setPubTick((n) => n + 1);
+      return;
+    }
+    showToast("Đã chuyển truyện vào thùng rác (giữ trong 15 ngày).", "ok");
+    setList((cur) => cur ? cur.filter((x) => x.storyId !== s.storyId) : cur);
+    if (selected === s.storyId) {
+      setSelected(null);
+      setCollapsed(true);
+    }
+    void loadTrash(undefined, true);
+  };
+
+  const restoreFromTrash = async (item: CreatorTrashedStoryDto) => {
+    if (restoringId !== null) return;
+    setRestoringId(item.storyId);
+    const r = await creatorService.restoreFromTrash(item.storyId);
+    setRestoringId(null);
+    if (!r.ok || !r.data) {
+      showToast(r.message || "Không khôi phục được truyện.", "err");
+      void loadTrash();
+      return;
+    }
+    const isRemoved = item.trashKind === "RemovedAndLocked" || isStoryLockedByModeration(r.data);
+    showToast(isRemoved ? "Đã khôi phục ở trạng thái Đã gỡ & khóa" : "Đã khôi phục bản nháp để tiếp tục soạn", "ok");
+    setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
+    void load(undefined, true);
+    void loadTrash(undefined, true);
+  };
+
+  // Xóa ngay khỏi thùng rác (không khôi phục được).
+  const purgeFromTrash = async (item: CreatorTrashedStoryDto) => {
+    if (restoringId !== null) return;
+    setRestoringId(item.storyId);
+    const done = await purgeStory("creator", item.storyId, item.title);
+    setRestoringId(null);
+    if (done) {
+      setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
+      void loadTrash(undefined, true);
+    }
+  };
+
+  if (sel && reading) return <CreatorPreview story={{ ...sel, hasSavedInput: pub?.allowedActions?.hasSavedInput ?? sel.hasSavedInput, canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea, allowedActions: pub?.allowedActions ?? sel.allowedActions }} onReuseIdea={canReuse ? () => void reuseIdea(sel) : undefined} onClose={() => setReading(false)} />;
 
   return (
     <AsideContext.Provider value={aside}>
-      <section className="ws dock lib" data-aside={collapsed ? "collapsed" : undefined}>
+      <StoryDetailDock collapsed={collapsed} onCollapsedChange={setCollapsed} showDetails={tab === "active"}>
         <div className="pane"><div className="lib-scroll created">
           <div className="created-bar">
-            <label className="lsearch created-search">
-              <Search className="ic" aria-hidden />
-              <input className="inp grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên truyện" aria-label="Tìm theo tên truyện" style={{ border: 0, background: "none" }} />
-              {q && <button className="btn btn-g icon-only" aria-label="Xoá tìm kiếm" onClick={() => setQ("")}><X className="ic" /></button>}
-            </label>
+            <div className="seg created-view-tabs" role="tablist" aria-label="Danh mục truyện">
+              <button type="button" role="tab" aria-selected={tab === "active"} className={tab === "active" ? "on" : ""} onClick={() => setTab("active")}>
+                Truyện của tôi
+              </button>
+              <button type="button" role="tab" aria-selected={tab === "trash"} className={tab === "trash" ? "on" : ""} onClick={() => { setTab("trash"); void loadTrash(); }}>
+                Thùng rác{trashItems.length > 0 ? ` (${trashItems.length})` : ""}
+              </button>
+            </div>
+            {tab === "active" && (
+              <label className="lsearch created-search">
+                <Search className="ic" aria-hidden />
+                <input className="inp grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên truyện" aria-label="Tìm theo tên truyện" style={{ border: 0, background: "none" }} />
+                {q && <button className="btn btn-g icon-only" aria-label="Xoá tìm kiếm" onClick={() => setQ("")}><X className="ic" /></button>}
+              </label>
+            )}
             <div className="created-actions">
-              <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
-              <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
-              <button className="btn btn-g" onClick={() => setTrashOpen(true)}><Trash2 className="ic" />Thùng rác</button>
+              {tab === "active" && (
+                <>
+                  <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
+                  <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
+                </>
+              )}
               <button className="btn btn-s" onClick={() => go("create-manual")}><PencilLine className="ic" />Tự viết</button>
               <button className="btn btn-p" onClick={() => go("create-ai")}><WandSparkles className="ic" />Viết bằng AI</button>
             </div>
           </div>
 
-          {error && <p className="notice err" role="alert">{error}</p>}
-          {loading && !all.length && <p className="sub" role="status">Đang tải truyện…</p>}
+          {tab === "trash" ? (
+            <CreatorTrashView
+              items={trashItems}
+              loading={trashLoading}
+              error={trashError}
+              busyId={restoringId}
+              onReload={() => void loadTrash()}
+              onRestore={(item) => void restoreFromTrash(item)}
+              onPurge={(item) => void purgeFromTrash(item)}
+            />
+          ) : (
+            <>
+              {error && <p className="notice err" role="alert">{error}</p>}
+              {loading && !all.length && <p className="sub" role="status">Đang tải truyện…</p>}
 
-          {openShelf ? (
-            <Shelf title={openShelf.title} sub={`${openShelf.items.length} truyện`} items={openShelf.items.map((x) => ({ id: x.storyId }))}>
-              <button className="shelf-back" onClick={() => setExpanded(null)}><ChevronLeft className="ic" />Quay lại</button>
-              <div className="created-grid">{openShelf.items.map(card)}</div>
-            </Shelf>
-          ) : shelves.length > 0 ? (
-            shelves.map((g) => (
-              <Shelf key={g.id} title={g.title} sub={`${g.items.length} truyện`} items={g.items.map((x) => ({ id: x.storyId }))} onAll={g.items.length > 5 ? () => setExpanded(g.id) : undefined}>
-                <ShelfRow>{g.items.map(card)}</ShelfRow>
-              </Shelf>
-            ))
-          ) : !loading && (
-            <div className="empty">
-              <Frog size={110} mood="think" />
-              <b className="display">{all.length ? "Không có truyện phù hợp" : "Bạn chưa tạo truyện nào"}</b>
-              <span>{all.length ? "Thử đổi từ khoá hoặc nguồn truyện." : "Tạo truyện bằng AI hoặc tự viết, truyện sẽ nằm ở đây."}</span>
-            </div>
+              {openShelf ? (
+                <Shelf title={openShelf.title} sub={`${openShelf.items.length} truyện`} items={openShelf.items.map((x) => ({ id: x.storyId }))}>
+                  <button className="shelf-back" onClick={() => setExpanded(null)}><ChevronLeft className="ic" />Quay lại</button>
+                  <div className="created-grid">{openShelf.items.map(card)}</div>
+                </Shelf>
+              ) : shelves.length > 0 ? (
+                shelves.map((g) => (
+                  <Shelf key={g.id} title={g.title} sub={`${g.items.length} truyện`} items={g.items.map((x) => ({ id: x.storyId }))} onAll={g.items.length > 5 ? () => setExpanded(g.id) : undefined}>
+                    <ShelfRow>{g.items.map(card)}</ShelfRow>
+                  </Shelf>
+                ))
+              ) : !loading && (
+                <div className="empty">
+                  <Frog size={110} mood="think" />
+                  <b className="display">{all.length ? "Không có truyện phù hợp" : "Bạn chưa tạo truyện nào"}</b>
+                  <span>{all.length ? "Thử đổi từ khoá hoặc nguồn truyện." : "Tạo truyện bằng AI hoặc tự viết, truyện sẽ nằm ở đây."}</span>
+                </div>
+              )}
+            </>
           )}
         </div></div>
 
-        <AsidePane title="Chi tiết" icon={Info}>
+        {tab === "active" && <AsidePane title="Chi tiết" icon={Info}>
           {sel ? (
             <>
               <div className="cover cover-portrait" style={{ background: coverFor(sel.coverImageUrl) }} />
@@ -468,18 +629,28 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorModerationNotice story={sel} pub={pub} />
-              <CreatorStoryDetailMeta story={sel} pub={pub} onAgeChange={(age) => void changeAge(age)} />
+              <CreatorStoryDetailMeta story={sel} pub={pub} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
+              {canReuse && <button className="btn btn-s btn-c" disabled={reusing} onClick={() => void reuseIdea(sel)}><Sparkles className="ic" />{reusing ? "Đang tải ý tưởng…" : "Dùng lại ý tưởng"}</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
-              {canTrash && <button className="btn btn-no btn-c" disabled={trashing} onClick={() => void trashSel()}><Trash2 className="ic" />{trashing ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
-              <button className="btn btn-p btn-c" onClick={() => open(sel)}>{isAi(sel) ? <WandSparkles className="ic" /> : <PencilLine className="ic" />}Mở để soạn tiếp</button>
+              {lockedByModeration ? (
+                <button className="btn btn-p btn-c" onClick={() => setRemovalReasonOpen(true)}><ShieldAlert className="ic" />Xem lý do gỡ</button>
+              ) : canCreateRev ? (
+                <button className="btn btn-p btn-c" disabled={revising} onClick={() => void createRevisionAndOpen(sel)}><FilePen className="ic" />{revising ? "Đang tạo bản chỉnh sửa…" : "Tạo bản chỉnh sửa"}</button>
+              ) : (
+                <button className="btn btn-p btn-c" onClick={() => open(sel)}>{isAi(sel) ? <WandSparkles className="ic" /> : <PencilLine className="ic" />}Mở để soạn tiếp</button>
+              )}
+              {canMoveToTrash && (
+                <button className="btn btn-no btn-c" disabled={trashing} onClick={() => void moveToTrash(sel)}><Trash2 className="ic" />{trashing ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>
+              )}
             </>
           ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
-        </AsidePane>
+        </AsidePane>}
         {sel && removing && <RemovalRequestDialog storyId={sel.storyId} title={sel.title} onClose={() => setRemoving(false)} onDone={() => { setPubTick((n) => n + 1); void load(); }} />}
+        {sel && removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={sel.title} pub={pub} draft={sel} canReuseIdea={canReuse} reusing={reusing} onReuseIdea={() => void reuseIdea(sel)} onClose={() => setRemovalReasonOpen(false)} />}
         {sel && ratingOpen && <StoryRatingDialog storyId={sel.storyId} title={sel.title} mode="creator" onClose={() => setRatingOpen(false)} />}
-      </section>
+      </StoryDetailDock>
     </AsideContext.Provider>
   );
 }

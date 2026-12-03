@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Eye, CheckCheck, Percent, BadgeCheck, Heart } from 'lucide-react';
-import StatCard from '@/app/components/stats/StatCard';
+import KpiCard from '@/app/components/stats/KpiCard';
+import FunnelChart from '@/app/components/stats/FunnelChart';
 import MonthBars from '@/app/components/stats/MonthBars';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
@@ -15,22 +16,13 @@ import { CreatorReadingTable } from '@/app/features/staff/creator-reading/Creato
 import {
   defaultFilters, defaultSort, filterStories, sortStories, sumStories, type SortKey,
 } from '@/app/features/staff/creator-reading/readingFilters';
+import { readingFunnel } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
+import { metric } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
+import { useCreatorPeriodStats } from '@/app/features/staff/creator-statistics/useCreatorPeriodStats';
 import '@/app/styles/features/staff/CreatorReadingTab.css';
 
-export function CreatorReadingTab({
-  period,
-  months,
-}: {
-  period: Period;
-  months: MonthPeriod[];
-}) {
-  const periodKey = `${period.start}/${period.end}`;
-  const [loadedPeriod, setLoadedPeriod] = useState<{
-    key: string;
-    data: CreatorReadingStatisticsDto;
-  } | null>(null);
-  const data = loadedPeriod?.key === periodKey ? loadedPeriod.data : null;
-
+export function CreatorReadingTab({ period, months }: { period: Period; months: MonthPeriod[] }) {
+  const { data, previous, previousLabel, loading, error, retry } = useCreatorPeriodStats(creatorStatisticsService.reading, period);
   const [filters, setFilters] = useState(defaultFilters);
   const [sort, setSort] = useState(defaultSort);
   const [selection, setSelection] = useState<{
@@ -55,34 +47,9 @@ export function CreatorReadingTab({
     [selectedStoryId],
   );
 
+  // Truyện đã gỡ và không có hoạt động có thể vắng mặt trong danh sách của kỳ.
   useEffect(() => {
-    let alive = true;
-    const ctrl = new AbortController();
-
-    creatorStatisticsService
-      .reading(period.start, period.end, ctrl.signal)
-      .then((r) => {
-        if (!alive || ctrl.signal.aborted) return;
-        if (r.success && r.data) {
-          setLoadedPeriod({ key: periodKey, data: r.data });
-        } else {
-          showToast(r.message, 'err');
-        }
-      })
-      .catch((err) => {
-        if (!alive || ctrl.signal.aborted) return;
-        showToast(err instanceof Error ? err.message : 'Không tải được thống kê lượt đọc.', 'err');
-      });
-
-    return () => {
-      alive = false;
-      ctrl.abort();
-    };
-  }, [period.start, period.end, periodKey]);
-
-  // An unpublished story with no activity can be absent from the new period's list.
-  useEffect(() => {
-    if (!data || missingStoryId === undefined) return;
+    if (!data || loading || error || missingStoryId === undefined) return;
     const ctrl = new AbortController();
     const save = (story?: CreatorStoryReadingDto) => {
       setDetail({ periodData: data, storyId: missingStoryId, story });
@@ -102,18 +69,26 @@ export function CreatorReadingTab({
       });
 
     return () => ctrl.abort();
-  }, [data, missingStoryId, period.start, period.end]);
+  }, [data, loading, error, missingStoryId, period.start, period.end]);
 
   if (!data) {
-    return <p className="sub">Đang tải…</p>;
+    return error ? (
+      <div className="st-card crs-error">
+        <p role="alert">{error}</p>
+        <button type="button" className="btn btn-g" onClick={retry}>Thử lại</button>
+      </div>
+    ) : <p className="sub">Đang tải…</p>;
   }
 
   const visibleStories = sortStories(filterStories(stories, filters), sort);
   const scopedRow = selectedRow
-    ?? (detail && detail.periodData === data && detail.storyId === selectedStoryId ? detail.story : undefined);
-  const totals = selectedStoryId === undefined
-    ? sumStories(visibleStories)
-    : scopedRow ? sumStories([scopedRow]) : null;
+    ?? (detail?.periodData === data && detail.storyId === selectedStoryId ? detail.story : undefined);
+  const totals = sumStories(selectedStoryId === undefined ? visibleStories : scopedRow ? [scopedRow] : []);
+  const previousTotals = previous && sumStories(selectedStoryId === undefined
+    ? filterStories(previous.stories, filters)
+    : previous.stories.filter((story) => story.storyId === selectedStoryId));
+  const empty = [data.validReads, data.views, data.completedReadings, data.completionRate]
+    .every((value) => value === 0);
 
   function selectStory(story: CreatorStoryReadingDto | null) {
     if (story?.storyId === selectedStoryId) return;
@@ -133,7 +108,7 @@ export function CreatorReadingTab({
   }
 
   return (
-    <div className="creator-reading-tab">
+    <div className="creator-reading-tab crs-tab" aria-busy={loading}>
       <CreatorReadingFilters stories={stories} filters={filters} onChange={setFilters} />
       {selection?.story && (
         <div className="creator-reading-selection">
@@ -144,27 +119,56 @@ export function CreatorReadingTab({
         </div>
       )}
 
-      <div className="ce-stats">
-        <StatCard icon={Eye} label="Lượt xem" value={totals ? count(totals.views) : '—'} />
-        <StatCard icon={CheckCheck} label="Đọc xong" value={totals ? count(totals.completedReadings) : '—'} />
-        <StatCard icon={Percent} label="Tỉ lệ hoàn thành" value={totals ? pct(totals.completionRate) : '—'} />
-        <StatCard icon={BadgeCheck} label="Lượt đọc hợp lệ" value={totals ? count(totals.validReads) : '—'} />
-        <StatCard
-          icon={Heart}
-          label="Yêu thích"
-          value={totals ? count(totals.favorites) : '—'}
-          info="Số hiện tại, không tính theo kỳ"
-        />
-      </div>
+      {empty ? <StatsEmpty /> : (
+        <>
+          <div className="crs-kpis">
+            <KpiCard
+              hero
+              label="Lượt đọc hợp lệ"
+              metric={metric(totals.validReads, previousTotals?.validReads ?? null)}
+              previousLabel={previousLabel ?? ''}
+              showChange={Boolean(previousLabel)}
+            />
+            <KpiCard
+              label="Lượt xem"
+              metric={metric(totals.views, previousTotals?.views ?? null)}
+              previousLabel={previousLabel ?? ''}
+              showChange={Boolean(previousLabel)}
+              sub={`${count(totals.favorites)} lượt yêu thích (số hiện tại)`}
+            />
+            <KpiCard
+              label="Đọc xong"
+              metric={metric(totals.completedReadings, previousTotals?.completedReadings ?? null)}
+              previousLabel={previousLabel ?? ''}
+              showChange={Boolean(previousLabel)}
+            />
+            <KpiCard
+              label="Tỉ lệ hoàn thành"
+              metric={metric(totals.completionRate, previousTotals?.completionRate ?? null)}
+              previousLabel={previousLabel ?? ''}
+              showChange={Boolean(previousLabel)}
+              format={pct}
+            />
+          </div>
 
-      <MonthBars
-        title="Lượt đọc hợp lệ 6 tháng gần nhất"
-        months={months}
-        values={selection?.previousMonthly === monthly ? months.map(() => undefined) : monthly}
-        format={count}
-      />
-      {selectedStoryId === undefined && (
-        <p className="creator-reading-chart-note">Tính trên tất cả truyện</p>
+          <div className="crs-grid">
+            <div className="crs-main">
+              <MonthBars
+                title="Lượt đọc hợp lệ 6 tháng gần nhất"
+                months={months}
+                values={selection?.previousMonthly === monthly ? months.map(() => undefined) : monthly}
+                format={count}
+              />
+              {selectedStoryId === undefined && (
+                <p className="creator-reading-chart-note">Tính trên tất cả truyện</p>
+              )}
+            </div>
+            <div className="st-card crs-aside">
+              <FunnelChart title="Từ lượt xem đến lượt hợp lệ" steps={readingFunnel(totals)} />
+              <p className="sub">Lượt hợp lệ là lượt đọc hết truyện và đủ thời gian, được dùng để chia quỹ.</p>
+            </div>
+          </div>
+        </>
       )}
 
       <h3 className="sec-h">Theo từng truyện</h3>

@@ -134,6 +134,7 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(html).not.toContain('Truyện chia sẻ đã gỡ');
     expect(html).toContain('không gộp theo');
     expect(html).toContain('chưa trả về ngày ra quyết định');
+    expect(html).toContain('Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)');
 
     const recordA: QueueItem = { ...grayZoneClaimedOther, id: 801, itemType: 'PublicStoryRemoval', status: 'Approved', storyId: 900 };
     const recordB: QueueItem = { ...grayZoneClaimedOther, id: 802, itemType: 'ContentReport', status: 'Archived', storyId: 900 };
@@ -370,6 +371,10 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     // Backend đã bỏ discussionQuestions khỏi gói report (thay bằng listening); thiếu trường này không được làm crash panel.
     expect(modPanelHtml).toContain('Bỏ qua báo cáo');
     expect(modPanelHtml).toContain('Gỡ truyện vi phạm');
+    expect(modPanelHtml).toContain('Yêu cầu chỉnh sửa &amp; gửi lại');
+    expect(modPanelHtml).toContain('Gỡ &amp; khóa truyện');
+    expect(modPanelHtml).toContain('Phần vi phạm');
+    expect(modPanelHtml).toContain('Phiên bản V1');
     expect(modPanelHtml).not.toContain('Chuyển Administrator');
     expect(modPanelHtml).toContain('Người yêu cầu rà soát');
     expect(modPanelHtml).toContain('Moderator An');

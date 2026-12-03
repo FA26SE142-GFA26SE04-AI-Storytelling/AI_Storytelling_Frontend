@@ -2,6 +2,7 @@
 import '@/app/styles/features/studio/studio.css';
 import '@/app/styles/features/review/review.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ShieldAlert, Sparkles } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
 import { creatorInputService } from '@/app/services/creatorPublicationService';
 import { creatorService } from '@/app/services/creatorService';
@@ -16,7 +17,7 @@ import { useStoryProgressPolling } from '@/app/features/story-workflow/useStoryP
 import { ApproveSlot, type ApproveAction } from '@/app/features/story-workflow/approveSlot';
 import { mediaKeepPolling } from '@/app/features/story-workflow/mediaPackage';
 import { useAuth } from '@/app/context/AuthContext';
-import { writeCreatorAiStory } from '@/app/features/story-workflow/storyStudioSession';
+import { readCreatorIdeaReuse, writeCreatorAiStory, writeCreatorIdeaReuse } from '@/app/features/story-workflow/storyStudioSession';
 import OutlinePanel from '@/app/features/studio/OutlinePanel';
 import ReviewGate from '@/app/features/review/ReviewGate';
 import CreatorPublication from './CreatorPublication';
@@ -29,18 +30,22 @@ import StudioControls from '@/app/features/studio/StudioControls';
 import StageProgress from '@/app/features/studio/StageProgress';
 import CreatorBrief from './CreatorBrief';
 import CreatorMedia from './CreatorMedia';
-import { creatorPublicationState } from './creatorPublicationState';
+import CreatorModerationTimeline from './CreatorModerationTimeline';
+import { buildReuseBriefSeed, canReuseStoryIdea, isIdeaReuseDeniedResponse } from './creatorIdeaReuse';
+import { canEditCreatorMedia, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
+import { violatedPartLabel } from './ModerationStoryOutcomeFields';
+import RemovalReasonDialog from './RemovalReasonDialog';
 import { generationFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 const continueMedia = mediaKeepPolling;
 
 /** Ý tưởng đã nhập, giữ lại khi quay về form (sửa ý tưởng); null = form trống. */
-type Seed = { topic: string; lesson: string; genre: string; charactersText: string; setting: string; outputMode: string; generationMode: GenerationMode; quizQuestionCount: number } | null;
+type Seed = { topic: string; lesson: string; genre: string; charactersText: string; setting: string; outputMode: string; generationMode: GenerationMode; quizQuestionCount: number; sourceStoryId?: number | null } | null;
 
 /**
  * Vỏ ngoài: "bỏ truyện / quay lại sửa ý tưởng" dựng lại toàn bộ luồng bằng key mới, nên mọi trạng thái cũ (dàn ý, tiến trình) sạch hẳn.
  * Content Creator không có API huỷ truyện, nên đây chỉ là làm mới form; bản nháp vẫn nằm trong Thư viện.
  */
-export default function CreatorGeneration({ initialId = null, eventId = null, onBuyCredits }: { initialId?: number | null; eventId?: number | null; onBack: () => void; onBuyCredits?: () => void }) {
+export default function CreatorGeneration({ initialId = null, eventId = null, reuseFrom = null, onBack, onOpenMyStories, onBuyCredits, onReuseIdea }: { initialId?: number | null; eventId?: number | null; reuseFrom?: number | null; onBack: () => void; onOpenMyStories?: () => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void }) {
   const [run, setRun] = useState(0);
   const [seed, setSeed] = useState<Seed>(null);
   const [activeStoryId, setActiveStoryId] = useState<number | null>(initialId);
@@ -49,14 +54,17 @@ export default function CreatorGeneration({ initialId = null, eventId = null, on
       key={run}
       initialId={activeStoryId}
       eventId={eventId}
+      reuseFrom={run === 0 ? reuseFrom : null}
       seed={seed}
       onReset={(next) => { setSeed(next); setActiveStoryId(null); setRun((n) => n + 1); }}
       onOpenStory={(storyId) => { setSeed(null); setActiveStoryId(storyId); setRun((n) => n + 1); }}
+      onOpenMyStories={onOpenMyStories ?? onBack}
       onBuyCredits={onBuyCredits}
+      onReuseIdea={onReuseIdea}
     />
   );
 }
-function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, onBuyCredits }: { initialId: number | null; eventId: number | null; seed: Seed; onReset: (seed: Seed) => void; onOpenStory: (storyId: number) => void; onBuyCredits?: () => void }) {
+function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, onOpenStory, onOpenMyStories, onBuyCredits, onReuseIdea }: { initialId: number | null; eventId: number | null; reuseFrom: number | null; seed: Seed; onReset: (seed: Seed) => void; onOpenStory: (storyId: number) => void; onOpenMyStories: () => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void }) {
   const flow = useCreatorGeneration(initialId);
   const capacityState = useAiGenerationCapacity(true, `${flow.stage}:${flow.id ?? 'new'}:${flow.concurrencyLimitReached}`);
   // Nhớ truyện AI đang soạn để tải lại trang vẫn mở lại đúng truyện (truyện mới bắt đầu thì xóa).
@@ -73,6 +81,8 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   const [charactersText, setCharactersText] = useState(seed?.charactersText ?? '');
   const [setting, setSetting] = useState(seed?.setting ?? '');
   const [lesson, setLesson] = useState(seed?.lesson ?? '');
+  const [sourceStoryId, setSourceStoryId] = useState<number | null>(seed?.sourceStoryId ?? null);
+  const [reuseError, setReuseError] = useState<string | null>(null);
   const [targetLength, setTargetLength] = useState(500);
   const [vocabularyLevel, setVocabularyLevel] = useState('basic');
   const [outputMode, setOutputMode] = useState(seed?.outputMode ?? 'reading_media_only');
@@ -84,8 +94,43 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   const [savedStatus, setSavedStatus] = useState('');
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [publicationStatus, setPublicationStatus] = useState<B.CreatorPublicationStatus | null>(null);
+  const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [submitted, setSubmitted] = useState<B.SubmitCreatorAIStoryInputRequestDto | null>(null);
+  useEffect(() => {
+    if (initialId !== null || seed !== null) return;
+    const cached = sessionUserId !== null ? readCreatorIdeaReuse(sessionUserId) : null;
+    if (cached && (!reuseFrom || cached.sourceStoryId === reuseFrom)) {
+      if (sessionUserId !== null) writeCreatorIdeaReuse(sessionUserId, null);
+      const next = buildReuseBriefSeed(cached.input, cached.sourceStoryId);
+      setSourceStoryId(next.sourceStoryId);
+      setTopic(next.topic);
+      setLesson(next.lesson);
+      setGenre(next.genre);
+      setCharactersText(next.charactersText);
+      setSetting(next.setting);
+      setReuseError(null);
+      return;
+    }
+    if (reuseFrom == null) return;
+    const controller = new AbortController();
+    void creatorService.getSavedInput(reuseFrom, controller.signal).then((r) => {
+      if (controller.signal.aborted) return;
+      if (!r.success || !r.data) {
+        setReuseError(r.message || 'Không thể dùng lại ý tưởng từ truyện này.');
+        return;
+      }
+      const next = buildReuseBriefSeed(r.data, reuseFrom);
+      setSourceStoryId(next.sourceStoryId);
+      setTopic(next.topic);
+      setLesson(next.lesson);
+      setGenre(next.genre);
+      setCharactersText(next.charactersText);
+      setSetting(next.setting);
+      setReuseError(null);
+    });
+    return () => controller.abort();
+  }, [initialId, reuseFrom, seed, sessionUserId]);
   useEffect(() => {
     const controller = new AbortController(); let alive = true; setContext(null);
     void creatorInputService.context(ageBand, readingLevel, 'vi', controller.signal).then(r => { if (!alive) return; if (r.success && r.data) { setContext(r.data); setContextError(''); setVocabularyLevel(r.data.availableVocabularyLevels[0] ?? 'basic'); setTargetLength(lengthPresets(r.data.maximumLength, r.data.readingLevel, r.data.recommendedTargetLength).medium); } else setContextError(r.message); });
@@ -107,14 +152,24 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
     return { topic, genre: genre || null, characterMode: characters.length ? 'specified' : 'ai_suggested', characters, settingMode: place ? 'specified' : 'ai_suggested', setting: place || null, lesson, vocabularyLevel, language: 'vi', targetLength };
   };
   const start = () => {
-    const body = {
+    if (reuseError || (reuseFrom && sourceStoryId !== reuseFrom)) return;
+    const body: B.SubmitCreatorAIStoryInputRequestDto = {
       ...creative(), ageBand, age, readingLevel, outputMode,
       ...generationOptions(outputMode, generationMode, quizQuestionCount),
       existingStoryId: null, idempotencyKey: `creator-${crypto.randomUUID()}`,
       ...(eventId ? { eventId } : {}),
+      ...(sourceStoryId ? { sourceStoryId } : {}),
     };
+    setReuseError(null);
     // Tải lại số lượt sau khi Backend nhận yêu cầu (đã trừ lượt), không phải ngay lúc bấm.
-    setSubmitted(body); void Promise.resolve(flow.submit(body)).finally(notifyCreatorQuotaChanged);
+    setSubmitted(body);
+    void Promise.resolve(flow.submit(body))
+      .then((r) => {
+        if (r && !r.data && isIdeaReuseDeniedResponse(r)) {
+          setReuseError(r.message || 'Quyền dùng lại ý tưởng từ truyện gốc đã bị thu hồi.');
+        }
+      })
+      .finally(notifyCreatorQuotaChanged);
   };
   const outline = flow.snapshot?.outline?.currentVersion ?? null;
   const storyStatus = media.data?.storyStatus ?? savedStatus;
@@ -132,11 +187,15 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
   const reviewing = flow.id !== null && flow.stage === 'review' && stage === 'review';
   // Bước Tranh & giọng đọc có bố cục riêng như phụ huynh: khung giữa + cột phải cuộn riêng (không còn một trang dài cuộn dọc).
   const mediaStage = flow.id !== null && flow.stage === 'media' && stage === 'media';
-  const publication = (hidden: boolean) => flow.id !== null && <CreatorPublication storyId={flow.id} versionId={versionId} storyStatus={storyStatus} onLockChange={setLocked} onPublicationChange={setPublicationStatus} onRevision={refreshState} hidden={hidden} onBuyCredits={onBuyCredits} />;
+  const publication = (hidden: boolean) => flow.id !== null && <CreatorPublication storyId={flow.id} versionId={versionId} storyStatus={storyStatus} storySource="Ai" onLockChange={setLocked} onPublicationChange={setPublicationStatus} onRevision={refreshState} hidden={hidden} onBuyCredits={onBuyCredits} onReuseIdea={onReuseIdea} />;
+  const moderationLocked = isStoryLockedByModeration(publicationStatus);
+  const effectiveLocked = locked || moderationLocked;
+  const mediaLocked = !canEditCreatorMedia(publicationStatus, flow.id, versionId, effectiveLocked);
+  const canReuse = flow.id !== null && !!onReuseIdea && canReuseStoryIdea({ ...publicationStatus, source: 'Ai' });
   const waiting = flow.id !== null && !flow.failure && ['checking', 'outline_wait', 'generating', 'moderation'].includes(stage);
   // Thử lại bước AI vừa lỗi (như phụ huynh): viết truyện / học liệu qua generation/retry, hoặc tạo dàn ý lần đầu qua outline/retry.
   // Lỗi khi viết lại dàn ý đã có thì không có ở đây: bấm "Viết lại" trong dàn ý.
-  const canRetry = flow.id !== null && flow.failure !== null && (flow.failure.kind === 'generation' || !outline);
+  const canRetry = !effectiveLocked && flow.id !== null && flow.failure !== null && (flow.failure.kind === 'generation' || !outline);
   const retryFailed = async () => {
     if (flow.id === null || !flow.failure) return;
     const storyId = flow.id, kind = flow.failure.kind;
@@ -155,16 +214,46 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
       {canRetry && <button type="button" className="btn btn-s" disabled={flow.busy} onClick={() => void retryFailed()}>{flow.busy ? 'Đang gửi yêu cầu…' : 'Thử lại'}</button>}
     </div>}
     {flow.stage === 'stopped' && <p className="notice" role="status">Luồng đã dừng theo trạng thái backend; không tự tạo lệnh thử lại.</p>}
+    {moderationLocked && (
+      <div className="notice err" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span>Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể tiếp tục soạn, tạo media hoặc gửi duyệt lại.</span>
+        <div className="row st-wrap">
+          {canReuse && flow.id !== null && (
+            <button type="button" className="btn btn-s" onClick={() => onReuseIdea?.(flow.id!)}>
+              <Sparkles className="ic" />Dùng lại ý tưởng
+            </button>
+          )}
+          <button type="button" className="btn btn-s" onClick={() => setRemovalReasonOpen(true)}>
+            <ShieldAlert className="ic" />Xem lý do gỡ
+          </button>
+        </div>
+      </div>
+    )}
+    {!moderationLocked && publicationStatus && (publicationStatus.moderationOutcome === 'RequestEditAndResubmit' || publicationStatus.reviewStatus === 'ChangesRequested' || (publicationStatus.violatedParts?.length ?? 0) > 0) && (
+      <div className="notice warn" role="status" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <b>Kiểm duyệt viên yêu cầu chỉnh sửa{publicationStatus.targetVersionNo != null ? ` (từ V${publicationStatus.targetVersionNo})` : ''}</b>
+        {(publicationStatus.violatedParts?.length ?? 0) > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+            <span>Phần vi phạm:</span>
+            {publicationStatus.violatedParts!.map((part) => (
+              <span key={part} className="pill wait">{violatedPartLabel(part)}</span>
+            ))}
+          </div>
+        )}
+        {publicationStatus.latestDecisionReason?.trim() && <span>Lý do: {publicationStatus.latestDecisionReason.trim()}</span>}
+        <CreatorModerationTimeline priorApprovals={publicationStatus.priorApprovals} removalHistory={publicationStatus.removalHistory} compact />
+      </div>
+    )}
   </>;
   // Cụm nút điều khiển giống phụ huynh (quay lại / bỏ / duyệt, chỉ có biểu tượng). Creator không có API huỷ truyện,
   // nên "bỏ" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
-  const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount };
+  const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId };
   const controls = <StudioControls stage={stage} valuesKnown={submitted !== null} localOnly failed={failed !== null}
     onEditIdea={() => onReset(currentSeed)}
     onRestart={async (keepIdea) => { onReset(keepIdea ? currentSeed : null); return null; }}
     onLeave={(keepIdea) => onReset(keepIdea ? currentSeed : null)}
     onStartNew={() => onReset(null)}
-    approve={approve ? { ...approve, disabled: approve.disabled || locked } : null} />;
+    approve={approve ? { ...approve, disabled: approve.disabled || effectiveLocked } : null} />;
   return <section className="ws with-steps" style={reviewing || mediaStage ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
     <StudioSteps progress={progress} context={flow.error || flow.timedOut ? <button className="btn btn-s" onClick={refreshState}>Tải lại</button> : undefined}>
       {/* Màn duyệt truyện tự hiện cụm nút ở thanh tab của nó (như phụ huynh); các bước khác hiện ngay trên thanh tiến trình. */}
@@ -172,12 +261,12 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
     </StudioSteps>
     <TabActions.Provider value={controls}>
     <ApproveSlot.Provider value={setApprove}>
-      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" onApproved={refreshState} />}
+      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} />}
       {/* Nút duyệt bị tắt khi `locked`, mà `locked` chỉ được tính bởi CreatorPublication. Ở bước duyệt phải luôn có nó chạy (ẩn, không vẽ gì),
           nếu không `locked` giữ giá trị cũ (thường là "khóa") cho tới khi tải lại trang nên dấu ✓ không bật dù đã đủ điều kiện. */}
       {reviewing && publication(true)}
       {mediaStage && flow.id !== null && (
-        <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={locked} busy={flow.busy}
+        <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={mediaLocked} busy={flow.busy}
           onRetry={() => void flow.command(() => api.retryMedia(flow.id!)).then(() => media.refresh())}
           onChanged={() => { media.refresh(); refreshState(); }}>
           {publication(false)}
@@ -210,18 +299,22 @@ function CreatorGenerationRun({ initialId, eventId, seed, onReset, onOpenStory, 
             if (v.generationMode !== undefined) setGenerationMode(v.generationMode);
             if (v.quizQuestionCount !== undefined) setQuizQuestionCount(v.quizQuestionCount);
           }}
-          onSubmit={start} onBuyCredits={onBuyCredits} />
+          onSubmit={start} onBuyCredits={onBuyCredits}
+          sourceStoryId={sourceStoryId}
+          reuseError={reuseError}
+          onExitReuse={onOpenMyStories} />
         </>}
         {/* Lúc AI đang làm: thẻ chờ giống phụ huynh (con cóc ngồi chờ + bước hiện tại). */}
         {waiting && <div style={{ height: '100%', minHeight: 380 }}><StageProgress stage={stage} snapshot={flow.snapshot} outputMode={outputMode} message={flow.error || flow.message} onRetry={refreshState} /></div>}
         <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
           {notices}
-          {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!locked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
+          {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!effectiveLocked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
           {/* Chưa tới bước media: chỉ chạy ngầm để tính trạng thái khóa chỉnh sửa, không vẽ gì. */}
           {publication(true)}
         </div>
       </div></div></div>}
     </ApproveSlot.Provider>
     </TabActions.Provider>
+    {removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={outline?.title ?? ''} pub={publicationStatus} canReuseIdea={canReuse} onReuseIdea={flow.id !== null ? () => { setRemovalReasonOpen(false); onReuseIdea?.(flow.id!); } : undefined} onClose={() => setRemovalReasonOpen(false)} />}
   </section>;
 }

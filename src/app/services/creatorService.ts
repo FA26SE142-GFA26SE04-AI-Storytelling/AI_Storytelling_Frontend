@@ -3,7 +3,7 @@ import type { PagedResult, StoryFilterRequest } from '@/app/types/story';
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
 import type { QuizQuestionDto, VocabularyItemDto } from '@/app/types/aiStory';
 import type {
-  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, ManualLearningPackage, SaveVersionInput,
+  ContentSaved, CreateDraftInput, CreatorDraft, CreatorSavedStoryInput, CreatorResult, CreatorTrashActionResultDto, CreatorTrashedStoryDto, CreatorVersion, ImportPreview, ManualLearningPackage, SaveVersionInput,
 } from '@/app/types/creator';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
@@ -26,7 +26,7 @@ async function send<T>(path: string, fallback: string, init: { method?: string; 
     try { parsed = text.trim() ? JSON.parse(text) : null; } catch { parsed = null; }
     const ok = res.ok && parsed?.success !== false;
     const message = parsed?.errors?.length ? `${viBackendMessage(parsed.message) ?? fallback} ${parsed.errors.join(' ')}`.trim() : viBackendMessage(parsed?.message) || (ok ? '' : fallback);
-    return { ok, status: res.status, message: res.status === 413 ? 'Tệp hoặc nội dung quá lớn.' : message, data: (parsed?.data ?? null) as T | null };
+    return { ok, status: res.status, message: res.status === 413 ? 'Tệp hoặc nội dung quá lớn.' : message, data: (parsed?.data ?? null) as T | null, code: parsed?.errors?.[0] };
   } catch {
     return { ok: false, status: 0, message: 'Không kết nối được máy chủ. Nội dung đang sửa vẫn còn; bấm thử lại.', data: null };
   }
@@ -38,11 +38,19 @@ export const creatorService = {
   list: (pageIndex = 1, pageSize = 50): Promise<CreatorResult<PagedResult<CreatorDraft>>> =>
     send(`/creator/stories?pageIndex=${pageIndex}&pageSize=${pageSize}`, 'Không tải được danh sách truyện.'),
 
+  listTrash: (pageIndex = 1, pageSize = 20): Promise<CreatorResult<PagedResult<CreatorTrashedStoryDto>>> =>
+    send(`/creator/stories/trash?pageIndex=${pageIndex}&pageSize=${pageSize}`, 'Không tải được thùng rác.'),
+
+  moveToTrash: (storyId: number): Promise<CreatorResult<CreatorTrashActionResultDto>> =>
+    send(`${base(storyId)}/trash`, 'Không chuyển được truyện vào thùng rác.', { method: 'POST' }),
+
+  restoreFromTrash: (storyId: number): Promise<CreatorResult<CreatorDraft>> =>
+    send(`${base(storyId)}/restore`, 'Không khôi phục được truyện từ thùng rác.', { method: 'POST' }),
+
   get: (storyId: number): Promise<CreatorResult<CreatorDraft>> => send(base(storyId), 'Không mở được truyện.'),
 
-  /** `PUT /creator/stories/{id}/target-age`: đặt tuổi cụ thể, chỉ trong nhóm tuổi hiện tại của truyện (không đổi nhóm tuổi). */
-  setTargetAge: (storyId: number, age: number): Promise<CreatorResult<CreatorDraft>> =>
-    send(`${base(storyId)}/target-age`, 'Không đổi được độ tuổi của truyện.', { method: 'PUT', body: { age } }),
+  getSavedInput: (storyId: number, signal?: AbortSignal) =>
+    apiRequest<CreatorSavedStoryInput>(`/creator/ai-story-input/stories/${storyId}/saved-input`, 'Không tải được thông tin đầu vào.', { signal }),
 
   create: (operationId: string, input: CreateDraftInput): Promise<CreatorResult<CreatorDraft>> =>
     send('/creator/stories/manual', 'Không tạo được truyện.', {
@@ -58,6 +66,7 @@ export const creatorService = {
         readingLevel: input.readingLevel,
         outputMode: input.outputMode,
         experienceMode: input.experienceMode ?? 'combined',
+        ...(input.sourceStoryId ? { sourceStoryId: input.sourceStoryId } : {}),
       },
     }),
 

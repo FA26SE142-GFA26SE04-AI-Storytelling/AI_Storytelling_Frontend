@@ -364,3 +364,36 @@ describe("PlanSettingsDialog valid read limits", () => {
     }));
   });
 });
+
+describe("PlanSettingsDialog payout account change hold", () => {
+  afterEach(() => {
+    host.reset();
+    vi.resetAllMocks();
+  });
+
+  it.each(["31", "0"])("validates and submits hold days set to %s", async (value) => {
+    const response = { ...settings, payoutAccountChangeHoldDays: 3 };
+    host.settings.mockResolvedValue({ success: true, data: response });
+    host.updateSettings.mockResolvedValue({ success: true, data: response });
+    renderSettings();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    const label = "Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền * (0 = không giữ)";
+    const input = find(renderSettings().sections, (_, props) => props.label === label);
+    expect(input?.value).toBe(3);
+    (input?.onChange as unknown as (raw: string) => void)(value);
+    const { form } = renderSettings();
+    const save = find(form?.children, (type, props) => type === "button" && props.children === "Lưu thay đổi");
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+
+    if (value === "31") {
+      expect(save).toBeUndefined();
+      expect(host.updateSettings).not.toHaveBeenCalled();
+    } else {
+      expect(save?.disabled).toBe(false);
+      expect(host.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutAccountChangeHoldDays: 0 }),
+      );
+    }
+  });
+});

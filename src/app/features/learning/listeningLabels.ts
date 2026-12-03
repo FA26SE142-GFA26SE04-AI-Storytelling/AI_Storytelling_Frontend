@@ -1,4 +1,4 @@
-import type { ParentListeningChoice } from "@/app/types/childReading";
+import type { ParentListeningChoice, ParentListeningFeedback } from "@/app/types/childReading";
 
 // shortcut: nhãn riêng của phụ huynh; phía review (features/review) có map tương tự, sau này gom về một chỗ.
 /** Tên tương tác khi nghe theo tài liệu "Tương tác truyện cho trẻ 6–10 tuổi". */
@@ -47,6 +47,14 @@ export function listeningOutcome(choices: ParentListeningChoice[]): { text: stri
   if (first === 0) return { text: "Đúng ngay", tone: "ok" };
   if (first > 0) return { text: `Đúng ở lần ${first + 1}`, tone: "wait" };
   return { text: "Đã xem đáp án", tone: "draft" };
+}
+
+// Mỗi thẻ (câu đúng/sai, cặp nguyên nhân) có lượt thử riêng nên chấm theo từng thẻ, không có kết quả chung.
+export const PER_CARD = new Set(["TrueFalse", "CauseEffect"]);
+
+/** Kết quả hiện ở huy hiệu của cả tương tác; null khi không chấm hoặc chấm theo từng thẻ. */
+export function listeningOutcomeOf(it: ParentListeningFeedback) {
+  return it.graded && !PER_CARD.has(it.type) ? listeningOutcome(it.choices) : null;
 }
 
 /** Chuyển đổi mã vị trí (slotKey) sang nhãn tiếng Việt dễ hiểu. */
