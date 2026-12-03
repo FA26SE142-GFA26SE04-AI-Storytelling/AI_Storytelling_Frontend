@@ -5,7 +5,7 @@ import Dialog from "@/app/components/Dialog";
 import type * as B from "@/app/types/backendContracts";
 import { LISTENING_TYPE_LABELS } from "@/app/types/aiStory";
 import { ageLabel } from "@/app/lib/storyView";
-import { useStoryCovers, useTemplateDetail } from "./roadmapData";
+import { PHASE_LABELS, useStoryCovers, useTemplateDetail } from "./roadmapData";
 
 /** Popup của một album lộ trình mẫu: các truyện theo đúng thứ tự, nút thêm cả bộ cho bé. */
 export default function TemplateDialog({ item, onClose, onAdd }: { item: B.RoadmapLibraryItemDto; onClose: () => void; onAdd: (detail: B.RoadmapLibraryDetailDto) => void }) {
@@ -35,7 +35,7 @@ export default function TemplateDialog({ item, onClose, onAdd }: { item: B.Roadm
               <li key={s.storyId} className={`rm-step${s.isAvailable ? "" : " off"}`}>
                 <span className="rm-step-n">{i + 1}</span>
                 <span className="rm-step-cover" style={{ background: cover(s.storyId) }} aria-hidden />
-                <span className="grow"><b>{s.title ?? "Truyện không còn khả dụng"}</b>{s.phase && <small> · {s.phase}</small>}{s.focusInteractionType && <small> · {LISTENING_TYPE_LABELS[s.focusInteractionType] ?? s.focusInteractionType}</small>}</span>
+                <span className="grow"><b>{s.title ?? "Truyện không còn khả dụng"}</b>{s.phase && <small> · {PHASE_LABELS[s.phase] ?? s.phase}</small>}{s.focusInteractionType && <small> · {LISTENING_TYPE_LABELS[s.focusInteractionType] ?? s.focusInteractionType}</small>}</span>
                 {!s.isAvailable && <span className="pill flag">Không còn đọc được</span>}
                 {s.days ? <span className="pill draft">{s.days} ngày</span> : null}
               </li>
