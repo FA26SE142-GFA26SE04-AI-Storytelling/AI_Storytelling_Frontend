@@ -6,7 +6,6 @@ import {
   BookOpen,
   CircleHelp,
   Clock,
-  FileText,
   Headphones,
   Heart,
   Mic,
@@ -20,6 +19,7 @@ import { quizPill } from "./resultPills";
 import { ReflectionBody } from "./ReflectionDialog";
 import { ReadAloudBody } from "./ReadAloudDialog";
 import QuizDetailDialog from "./QuizDetailDialog";
+import SessionRings from "./SessionRings";
 import SessionRetell from "./SessionRetell";
 import { SessionWords } from "./SessionWords";
 
@@ -47,8 +47,6 @@ export default function SessionDetail({
     completedAt,
     startedAt,
     timeSpentSeconds,
-    pagesCompleted,
-    totalPages,
     readOrdinal,
     expEarned,
     readingMode,
@@ -67,7 +65,6 @@ export default function SessionDetail({
       ? `${timeSpentSeconds} giây`
       : `${Math.max(1, Math.round(timeSpentSeconds / 60))} phút`;
 
-  const percent = totalPages > 0 ? Math.min(100, Math.max(0, (pagesCompleted / totalPages) * 100)) : 0;
   const hasFeeling = reflection != null || (item.emotions?.length ?? 0) > 0 || !!item.feeling;
   const recCount = item.readAloudRecordingCount ?? 0;
   const pageTitle = readOrdinal != null ? `${title} · Lần ${readOrdinal}` : title;
@@ -91,12 +88,6 @@ export default function SessionDetail({
             <span className="pill draft">
               <Clock className="ic" aria-hidden />
               {timeText}
-            </span>
-          )}
-          {totalPages > 0 && (
-            <span className="pill draft">
-              <FileText className="ic" aria-hidden />
-              {pagesCompleted}/{totalPages} trang
             </span>
           )}
           {readOrdinal != null && readOrdinal >= 2 && (
@@ -126,23 +117,10 @@ export default function SessionDetail({
           <span className="pill draft">{shortDate(completedAt ?? startedAt)}</span>
         </div>
 
+        <SessionRings item={item} />
+
         {status !== "Completed" && (
           <>
-            {totalPages > 0 && (
-              <div className="rm-progress">
-                <div
-                  className="rm-progress-bar"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={totalPages}
-                  aria-valuenow={pagesCompleted}
-                  aria-label="Tiến độ đọc"
-                >
-                  <i style={{ width: percent + "%" }} />
-                </div>
-                <b>{pagesCompleted}/{totalPages}</b>
-              </div>
-            )}
             {laterCompleted && <span className="pill ok">Đã đọc xong sau đó</span>}
             {(status === "Abandoned" || status === "ForceExited") && (
               <span className="pill flag">Đã dừng giữa chừng</span>
@@ -176,19 +154,6 @@ export default function SessionDetail({
           {readAloud && (
             <>
               <p>{readAloud.segmentsPracticed} đoạn · {readAloud.attempts} lần thử</p>
-              <div className="rm-progress">
-                <div
-                  className="rm-progress-bar"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={readAloud.goodPercent}
-                  aria-label="Tỉ lệ chữ đọc tốt"
-                >
-                  <i style={{ width: readAloud.goodPercent + "%" }} />
-                </div>
-              </div>
-              <span>{readAloud.goodPercent}% chữ đọc tốt</span>
               <span className="pill wait">{readAloud.retryWords} chữ cần đọc lại</span>
             </>
           )}
@@ -209,7 +174,7 @@ export default function SessionDetail({
         <div className="lr-sum-part">
           <b className="lr-sum-h">
             <CircleHelp className="ic" aria-hidden />
-            Câu đố
+            Câu đố của truyện
           </b>
           {quizRunCount === 0 ? (
             <p className="sub">Bé chưa làm câu đố</p>
