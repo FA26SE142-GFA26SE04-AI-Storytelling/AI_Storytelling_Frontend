@@ -173,7 +173,7 @@ export default function ChildReadingLibrary({
               busy={reader.busy}
               unlockTitle={unlockTitle}
               refreshKey={revision}
-              onOpen={(storyId) => void reader.open({ storyId })}
+              onOpen={(storyId, page) => void reader.open({ storyId }, page)}
               onLockChange={onLockChange}
             />
             {libraryExtra}
