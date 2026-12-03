@@ -1,3 +1,5 @@
+import type { CreatorSavedStoryInput } from '@/app/types/creator';
+
 export const STORY_SESSION_PREFIX = 'ai-story-studio:v1:';
 export interface StoryStudioSnapshot { storyId: number; requestId: number | null }
 export function storySessionKey(userId: number, childId: number): string { return `${STORY_SESSION_PREFIX}${userId}:${childId}`; }
@@ -72,5 +74,37 @@ export function writeCreatorAiStory(userId: number, storyId: number | null) {
   try {
     if (storyId === null) sessionStorage.removeItem(creatorAiKey(userId));
     else sessionStorage.setItem(creatorAiKey(userId), String(storyId));
+  } catch { /* Optional browser storage. */ }
+}
+
+export interface CreatorIdeaReuseDraft {
+  sourceStoryId: number;
+  input: CreatorSavedStoryInput;
+}
+
+const creatorReuseKey = (userId: number) => `${STORY_SESSION_PREFIX}creator-reuse:${userId}`;
+export function readCreatorIdeaReuse(userId: number): CreatorIdeaReuseDraft | null {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(creatorReuseKey(userId)) ?? 'null');
+    if (
+      raw &&
+      Number.isSafeInteger(raw.sourceStoryId) &&
+      raw.sourceStoryId > 0 &&
+      raw.input &&
+      typeof raw.input.topic === 'string' &&
+      typeof raw.input.lesson === 'string'
+    ) {
+      return raw as CreatorIdeaReuseDraft;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCreatorIdeaReuse(userId: number, payload: CreatorIdeaReuseDraft | null) {
+  try {
+    if (payload === null) sessionStorage.removeItem(creatorReuseKey(userId));
+    else sessionStorage.setItem(creatorReuseKey(userId), JSON.stringify(payload));
   } catch { /* Optional browser storage. */ }
 }

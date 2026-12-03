@@ -9,13 +9,15 @@ import { useModerationSectionQueue } from './useModerationSectionQueue';
 /** Tài liệu 06 — Trang Báo cáo nội dung (cố định ContentReport). */
 export default function ContentReportsWorkspace() {
   const q = useModerationSectionQueue({ itemType: 'ContentReport', initialStatus: 'Open', pageSize: 10 });
-  const [outcomeBanner, setOutcomeBanner] = useState<'Dismissed' | 'Archived' | null>(null);
+  const [outcomeBanner, setOutcomeBanner] = useState<'Dismissed' | 'Archived' | 'ChangesRequested' | null>(null);
   const current = q.selectedItem;
   const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Archived'
-    ? 'Hồ sơ báo cáo đã xử lý gỡ vi phạm. Truyện đã được ngừng hiển thị và các hồ sơ liên quan đã được đóng.'
-    : item.status === 'Dismissed'
-      ? 'Báo cáo đã được bác; nội dung giữ nguyên trạng thái.'
-      : undefined;
+    ? 'Hồ sơ báo cáo đã xử lý gỡ vi phạm & khóa truyện. Truyện đã được ngừng hiển thị và các hồ sơ liên quan đã được đóng.'
+    : item.status === 'ChangesRequested'
+      ? 'Hồ sơ báo cáo đã yêu cầu nhà sáng tạo chỉnh sửa & gửi duyệt lại.'
+      : item.status === 'Dismissed'
+        ? 'Báo cáo đã được bác; nội dung giữ nguyên trạng thái.'
+        : undefined;
 
   const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <ContentReportReviewPanel
@@ -48,7 +50,9 @@ export default function ContentReportsWorkspace() {
       <span>
         {outcomeBanner === 'Dismissed'
           ? 'Đã bác báo cáo; nội dung được giữ nguyên.'
-          : 'Đã xử lý gỡ nội dung vi phạm và lưu hồ sơ báo cáo.'}
+          : outcomeBanner === 'ChangesRequested'
+            ? 'Đã tạm gỡ công khai (nếu có) và yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.'
+            : 'Đã xử lý gỡ nội dung vi phạm, khóa chỉnh sửa và lưu hồ sơ báo cáo.'}
       </span>
     </div>
   ) : null;

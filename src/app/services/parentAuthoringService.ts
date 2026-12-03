@@ -5,6 +5,9 @@ export interface ParentMediaGeneration { storyId:number; storyVersionId:number; 
 export const parentAuthoringService = {
   create: (body: B.CreateParentDraftRequest, signal?: AbortSignal) => apiRequest<B.ParentDraftDto>(`/parent/stories/manual`, 'Không thực hiện được thao tác.', { method: 'POST', signal, body }),
   mine: (pageIndex: number = 1, pageSize: number = 20, signal?: AbortSignal) => apiRequest<B.PagedResult<B.CreatorDraftDto>>(`/parent/stories${apiQuery({ pageIndex, pageSize })}`, 'Không thực hiện được thao tác.', { method: 'GET', signal }),
+  trash: (pageIndex = 1, pageSize = 100) => apiRequest<B.PagedResult<B.CreatorTrashedStoryDto>>(`/parent/stories/trash${apiQuery({ pageIndex, pageSize })}`, 'Không tải được thùng rác.'),
+  moveToTrash: (storyId: number) => apiRequest<B.CreatorTrashActionResultDto>(`/parent/stories/${storyId}/trash`, 'Không chuyển được truyện vào thùng rác.', { method: 'POST' }),
+  restoreFromTrash: (storyId: number) => apiRequest<boolean>(`/parent/stories/${storyId}/restore`, 'Không khôi phục được truyện.', { method: 'POST' }),
   get: (storyId: number, signal?: AbortSignal) => apiRequest<B.ParentDraftDto>(`/parent/stories/${storyId}`, 'Không thực hiện được thao tác.', { method: 'GET', signal }),
   workflow: (storyId: number, signal?: AbortSignal) => apiRequest<B.ParentOperationDto[]>(`/parent/stories/${storyId}/workflow`, 'Không thực hiện được thao tác.', { method: 'GET', signal }),
   setup: (storyId: number, body: B.ParentSetupRequest, signal?: AbortSignal) => apiRequest<B.ParentDraftDto>(`/parent/stories/${storyId}/setup`, 'Không thực hiện được thao tác.', { method: 'PATCH', signal, body }),

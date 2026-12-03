@@ -211,7 +211,7 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
       setReportOpen(false);
       setCreatedReportId(r.data.reportId);
       const nextLabel = user?.role === 'Administrator' ? 'Hàng đợi dự phòng' : 'Báo cáo nội dung';
-      showToast(`Đã tạo báo cáo #${r.data.reportId}. Mở ${nextLabel} để nhận xử lý.`, 'ok');
+      showToast(`Đã gửi báo cáo thành công. Bạn có thể xem và xử lý tại mục ${nextLabel}.`, 'ok');
     } else {
       handleUnavailable(r.status, r.message);
     }
