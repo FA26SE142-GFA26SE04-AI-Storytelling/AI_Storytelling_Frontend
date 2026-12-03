@@ -36,16 +36,19 @@ type Props = {
   onSubmit: () => void;
   /** Mở trang Gói và lượt khi hết lượt AI. */
   onBuyCredits?: () => void;
+  sourceStoryId?: number | null;
+  reuseError?: string | null;
+  onExitReuse?: () => void;
 };
 
 /** Form ý tưởng cho Content Creator: cùng bố cục và kiểu chữ với form của phụ huynh trong Studio (xem studio/BriefForm). */
-export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits }: Props) {
+export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits, sourceStoryId = null, reuseError = null, onExitReuse }: Props) {
   const loaded = !!context;
   const max = context ? Math.min(context.maximumLength, 5000) : 1000;
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
   const missingText = !values.topic.trim() || !values.lesson.trim() || !values.genre.trim();
-  const disabled = !loaded || busy || missingText;
+  const disabled = !loaded || busy || missingText || !!reuseError;
   const reason = !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
   const pii = piiMessage(detectPii([values.topic, values.charactersText, values.setting, values.lesson].join("\n"), ""));
   const copyright = copyrightHits([values.topic, values.charactersText, values.setting, values.lesson].join("\n"));
@@ -65,6 +68,21 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
         <CreatorQuotaChip kind="ai" onBuy={onBuyCredits} />
       </div>
       {contextError && <div className="notice err" role="alert">{contextError}</div>}
+      {sourceStoryId != null && (
+        <div className="notice" role="status" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span>Đang dùng lại ý tưởng từ truyện #{sourceStoryId}. Bạn có thể chỉnh sửa ý tưởng, bài học, thể loại, nhân vật và bối cảnh trước khi gửi.</span>
+        </div>
+      )}
+      {reuseError && (
+        <div className="notice err" role="alert" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span>{reuseError}</span>
+          <div className="row st-wrap">
+            {onExitReuse && (
+              <button type="button" className="btn btn-g" disabled={busy} onClick={onExitReuse}>Quay lại Truyện của tôi</button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="brief-flow">
         <fieldset className="brief-group">

@@ -1,6 +1,8 @@
 import type * as B from '@/app/types/backendContracts';
 import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
 
+export type ViolatedPart = B.ViolatedPart;
+
 export type ChangeReviewItem =
   | { kind: 'PublicStoryReview'; data: B.PublicReviewPackageDto }
   | { kind: 'RoadmapTemplateReview'; data: B.RoadmapReviewPackageDto };
@@ -34,14 +36,30 @@ export interface ChangeDialogState {
   targetId: string;
   note: string;
   localError: string;
+  violatedParts: ViolatedPart[];
+  violatedPartsTouched: boolean;
+  targetVersionId: number | null;
 }
 
 export type ChangeDialogAction =
-  | { type: 'setPartType'; partType: string }
+  | { type: 'setPartType'; partType: string; isPublicStory?: boolean }
   | { type: 'setTargetId'; targetId: string }
   | { type: 'setNote'; note: string }
+  | { type: 'setViolatedParts'; violatedParts: ViolatedPart[] }
+  | { type: 'setTargetVersionId'; targetVersionId: number | null }
   | { type: 'setError'; error: string }
   | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string };
+
+export function defaultViolatedPartsForPartType(partType: string): ViolatedPart[] {
+  switch (partType) {
+    case 'scene_image':
+      return ['illustration'];
+    case 'scene_audio':
+      return ['audio'];
+    default:
+      return ['content'];
+  }
+}
 
 const PUBLIC_PARTS: ChangePartConfig[] = [
   { value: 'metadata', label: 'Thông tin chung (tiêu đề, mô tả, nhãn)', requiresTarget: false },
@@ -217,31 +235,43 @@ export function buildChangeRequestPayload(
   partType: string,
   targetId: string,
   rawNote: string,
+  options?: { violatedParts?: ViolatedPart[]; targetVersionId?: number | null },
 ): ChangeRequestBuildResult {
   const note = rawNote.trim();
   if (!note) return { ok: false, error: 'Vui lòng nhập nội dung cần sửa.' };
   if (note.length > 1000) return { ok: false, error: 'Nội dung cần sửa tối đa 1.000 ký tự.' };
 
+  if (item.kind === 'PublicStoryReview' && options?.violatedParts !== undefined && options.violatedParts.length === 0) {
+    return { ok: false, error: 'Vui lòng chọn ít nhất một phần vi phạm.' };
+  }
+
   const cfg = changePartConfigs(item.kind).find(c => c.value === partType);
   if (!cfg) return { ok: false, error: 'Loại phần cần sửa không hợp lệ.' };
 
+  const publicOutcomeExtras = item.kind === 'PublicStoryReview' && options
+    ? {
+        ...(options.violatedParts ? { violatedParts: options.violatedParts } : {}),
+        targetVersionId: options.targetVersionId ?? item.data.storyVersionId,
+      }
+    : {};
+
   if (!cfg.requiresTarget) {
     return item.kind === 'PublicStoryReview'
-      ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: null, note }] } }
+      ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: null, note }], ...publicOutcomeExtras } }
       : { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: null, action: null, note }] } };
   }
 
-  const options = changeTargetOptions(item, partType);
-  if (options.length === 0) {
+  const optionsList = changeTargetOptions(item, partType);
+  if (optionsList.length === 0) {
     return { ok: false, error: cfg.emptyMessage ?? 'Không có nội dung phù hợp trong gói duyệt.' };
   }
-  const chosen = options.find(o => o.value === targetId);
+  const chosen = optionsList.find(o => o.value === targetId);
   if (!chosen) {
     return { ok: false, error: 'Vui lòng chọn nội dung cần sửa thuộc gói duyệt hiện tại.' };
   }
 
   return item.kind === 'PublicStoryReview'
-    ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: chosen.id, note }] } }
+    ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: chosen.id, note }], ...publicOutcomeExtras } }
     : { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: chosen.id, action: 'replace', note }] } };
 }
 
@@ -258,17 +288,32 @@ export function createChangeDialogState(
     targetId: initialTargetId,
     note: initialNote,
     localError: '',
+    violatedParts: item.kind === 'PublicStoryReview' ? defaultViolatedPartsForPartType(validPart) : [],
+    violatedPartsTouched: false,
+    targetVersionId: item.kind === 'PublicStoryReview' ? item.data.storyVersionId : null,
   };
 }
 
 export function changeDialogReducer(state: ChangeDialogState, action: ChangeDialogAction): ChangeDialogState {
   switch (action.type) {
     case 'setPartType':
-      return { ...state, partType: action.partType, targetId: '', localError: '' };
+      return {
+        ...state,
+        partType: action.partType,
+        targetId: '',
+        localError: '',
+        violatedParts: action.isPublicStory && !state.violatedPartsTouched
+          ? defaultViolatedPartsForPartType(action.partType)
+          : state.violatedParts,
+      };
     case 'setTargetId':
       return { ...state, targetId: action.targetId, localError: '' };
     case 'setNote':
       return { ...state, note: action.note, localError: '' };
+    case 'setViolatedParts':
+      return { ...state, violatedParts: action.violatedParts, violatedPartsTouched: true, localError: '' };
+    case 'setTargetVersionId':
+      return { ...state, targetVersionId: action.targetVersionId, localError: '' };
     case 'setError':
       return { ...state, localError: action.error };
     case 'reset':

@@ -19,6 +19,7 @@ function StaffSectionInner() {
 
   const section = Array.isArray(params?.section) ? params.section[0] : params?.section;
   const target = positiveStoryId(searchParams.get("storyId"));
+  const reuseFrom = positiveStoryId(searchParams.get("reuseFrom"));
 
   useEffect(() => {
     if (isLoading) return;
@@ -50,6 +51,7 @@ function StaffSectionInner() {
       role={user.role as StaffRole}
       initialSection={section}
       initialTarget={target}
+      initialReuseFrom={reuseFrom}
       onNavigate={onNavigate}
     />
   );

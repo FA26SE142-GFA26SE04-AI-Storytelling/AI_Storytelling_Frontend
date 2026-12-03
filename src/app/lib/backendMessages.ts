@@ -89,6 +89,21 @@ const EXACT: Record<string, string> = {
   "Story không ở trạng thái outline_review.": "Truyện không ở bước duyệt dàn ý.",
   "StoryVersion không còn là current version.": "Dữ liệu vừa được cập nhật ở nơi khác. Bạn tải lại trang rồi thử lại nhé.",
   "StoryVersion này đã được approve bằng một approval key khác.": "Phiên bản truyện này đã được duyệt trước đó. Bạn tải lại trang nhé.",
+  "STORY_REMOVED_AND_LOCKED": "Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể chỉnh sửa hoặc gửi duyệt lại.",
+  "EDIT_LOCKED_BY_MODERATION": "Truyện đang bị khóa chỉnh sửa theo quyết định kiểm duyệt.",
+  "MODERATION_DECISION_INVALID": "Quyết định kiểm duyệt không hợp lệ. Vui lòng kiểm tra phần vi phạm, phiên bản và lý do.",
+  "VIOLATED_PARTS_REQUIRED": "Vui lòng chọn ít nhất một phần vi phạm.",
+  "TARGET_VERSION_INVALID": "Phiên bản được chọn không thuộc truyện này hoặc không hợp lệ.",
+  "STORY_IN_TRASH": "Truyện đang nằm trong thùng rác, không thể thao tác.",
+  "IDEA_REUSE_NOT_PERMITTED": "Bạn không còn quyền dùng lại ý tưởng từ truyện này.",
+  "IDEA_REUSE_CHECK_REQUIRED": "Cần xác nhận không vi phạm bản quyền và không chứa nội dung nhạy cảm bị chặn trước khi cho phép dùng lại ý tưởng.",
+  "IDEA_REUSE_INPUT_VIOLATED": "Không thể cho phép dùng lại ý tưởng vì phần đầu vào / ý tưởng đã bị đánh dấu vi phạm.",
+  "SAVED_INPUT_MISSING": "Truyện này không có dữ liệu đầu vào AI đã lưu để dùng lại.",
+  "TRASH_NOT_ELIGIBLE": "Chỉ chuyển được vào thùng rác bản nháp chưa từng gửi duyệt hoặc truyện đã gỡ & khóa.",
+  "PARENT_TRASH_NOT_ELIGIBLE": "Truyện đang công khai hoặc còn hoạt động xử lý nên chưa thể chuyển vào thùng rác.",
+  "TRASH_OPEN_RECORDS": "Truyện đang có phiên kiểm duyệt, báo cáo, sự kiện hoặc tiến trình xử lý đang mở nên chưa chuyển vào thùng rác được.",
+  "TRASH_RESTORE_EXPIRED": "Truyện đã hết hạn khôi phục 15 ngày trong thùng rác.",
+  "TRASH_ALREADY_ACTIVE": "Truyện hiện không nằm trong thùng rác.",
 };
 
 const PATTERNS: ReadonlyArray<[RegExp, string]> = [

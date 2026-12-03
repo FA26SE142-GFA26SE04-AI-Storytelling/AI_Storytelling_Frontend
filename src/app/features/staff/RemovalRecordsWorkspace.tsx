@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Select from '@/app/components/Select';
 import { REMOVAL_RECORD_SOURCES, type RemovalRecordSourceDef } from './moderationConfig';
 import { ModerationQueueFrame, QueueSummaryCard } from './ModerationQueuePrimitives';
+import RemovalRecordsReuseView from './RemovalRecordsReuseView';
+import SavedInputReviewCard from './SavedInputReviewCard';
 import { useModerationSectionQueue, type QueuePriorityFilter } from './useModerationSectionQueue';
 
 const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
@@ -15,14 +17,20 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
 
 /** Tài liệu 04 — Hồ sơ gỡ truyện: 3 danh sách tóm tắt độc lập theo nguồn, không gộp hay khử trùng storyId. */
 export default function RemovalRecordsWorkspace() {
+  const [viewMode, setViewMode] = useState<'queue' | 'reuse'>('queue');
   const [sourceId, setSourceId] = useState<RemovalRecordSourceDef['id']>(REMOVAL_RECORD_SOURCES[0].id);
   const activeSource = REMOVAL_RECORD_SOURCES.find(s => s.id === sourceId) ?? REMOVAL_RECORD_SOURCES[0];
+
+  if (viewMode === 'reuse') {
+    return <RemovalRecordsReuseView onBackToQueue={() => setViewMode('queue')} />;
+  }
 
   return (
     <RemovalRecordSourceView
       key={activeSource.id}
       source={activeSource}
       onSelectSource={setSourceId}
+      onOpenReuseView={() => setViewMode('reuse')}
     />
   );
 }
@@ -30,9 +38,11 @@ export default function RemovalRecordsWorkspace() {
 function RemovalRecordSourceView({
   source,
   onSelectSource,
+  onOpenReuseView,
 }: {
   source: RemovalRecordSourceDef;
   onSelectSource: (id: RemovalRecordSourceDef['id']) => void;
+  onOpenReuseView: () => void;
 }) {
   const q = useModerationSectionQueue({
     itemType: source.itemType,
@@ -61,6 +71,12 @@ function RemovalRecordSourceView({
           );
         })}
       </div>
+      <div className="mod-nav-group">
+        <span className="mod-nav-title">Đánh giá lại ý tưởng</span>
+        <button type="button" onClick={onOpenReuseView}>
+          <span>Truyện đã gỡ &amp; khóa (tất cả)</span>
+        </button>
+      </div>
     </aside>
   );
 
@@ -78,6 +94,9 @@ function RemovalRecordSourceView({
         options={PRIORITY_OPTIONS}
         onChange={q.setPriority}
       />
+      <button type="button" className="btn btn-s" onClick={onOpenReuseView}>
+        Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)
+      </button>
     </div>
   );
 
@@ -92,16 +111,26 @@ function RemovalRecordSourceView({
   );
 
   const detail = current ? (
-    <QueueSummaryCard
-      item={current}
-      me={q.user?.id}
-      myName={q.user?.fullName || q.user?.username}
-      busy={false}
-      summaryNotice={source.summaryNotice}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <QueueSummaryCard
+        item={current}
+        me={q.user?.id}
+        myName={q.user?.fullName || q.user?.username}
+        busy={false}
+        summaryNotice={source.summaryNotice}
+      />
+      {current.storyId != null && (
+        <SavedInputReviewCard key={current.storyId} storyId={current.storyId} storyTitle={current.storyTitle} />
+      )}
+    </div>
   ) : null;
   const renderCard = (item: (typeof q.items)[number]) => (
-    <QueueSummaryCard item={item} me={q.user?.id} myName={q.user?.fullName || q.user?.username} busy={false} summaryNotice={source.summaryNotice} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <QueueSummaryCard item={item} me={q.user?.id} myName={q.user?.fullName || q.user?.username} busy={false} summaryNotice={source.summaryNotice} />
+      {item.storyId != null && (
+        <SavedInputReviewCard key={item.storyId} storyId={item.storyId} storyTitle={item.storyTitle} />
+      )}
+    </div>
   );
 
   return (

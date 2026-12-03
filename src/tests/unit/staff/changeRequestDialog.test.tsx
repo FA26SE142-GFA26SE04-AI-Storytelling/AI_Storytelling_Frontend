@@ -366,5 +366,22 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(htmlPreview).toContain('Cảnh hai rất dài');
     expect(htmlPreview).toContain('Lỗi từ backend');
     expect(htmlPreview).toContain('maxLength="1000"');
+    expect(htmlPreview).toContain('Phần vi phạm');
+    expect(htmlPreview).toContain('Phiên bản V4');
+
+    expect(buildChangeRequestPayload(publicStoryItem, 'metadata', '', 'Thiếu phần vi phạm', { violatedParts: [], targetVersionId: 100 })).toEqual({
+      ok: false,
+      error: 'Vui lòng chọn ít nhất một phần vi phạm.',
+    });
+    expect(buildChangeRequestPayload(publicStoryItem, 'scene_image', '701', 'Sửa tranh cảnh 1', { violatedParts: ['illustration', 'cover'], targetVersionId: 100 })).toEqual({
+      ok: true,
+      kind: 'PublicStoryReview',
+      body: {
+        generalNote: 'Sửa tranh cảnh 1',
+        parts: [{ partType: 'scene_image', partId: 701, note: 'Sửa tranh cảnh 1' }],
+        violatedParts: ['illustration', 'cover'],
+        targetVersionId: 100,
+      },
+    });
   });
 });

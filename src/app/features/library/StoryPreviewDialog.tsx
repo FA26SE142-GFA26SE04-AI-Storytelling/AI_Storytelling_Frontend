@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRiseIn, useSwap } from "@/app/lib/motion";
 import AudioRing from "./AudioRing";
@@ -15,10 +15,12 @@ export function Preview({
   story,
   onClose,
   loadContent,
+  headerAction,
 }: {
   story: PreviewStory;
   onClose: () => void;
   loadContent?: () => Promise<string>;
+  headerAction?: ReactNode;
 }) {
   const [page, setPage] = useState(0);
   const [shot, setShot] = useState(0);
@@ -71,6 +73,7 @@ export function Preview({
               Quay lại
             </button>
             <h2 className="display grow preview-title">{story.title}</h2>
+            {headerAction}
             <PreviewAgeChips ages={ages} age={age} onChange={setAge} />
             <span className="pill draft">Xem trước — không tính lượt đọc</span>
           </div>

@@ -24,6 +24,11 @@
 
 /* Một hàng duy nhất: nhãn trạng thái bên trái co giãn, ô chọn nguồn và các nút bên phải; ô chọn cùng kiểu với các nút. */
 .created-bar { flex-wrap: nowrap; align-items: center; }
+.created-bar .created-view-tabs { flex: none; }
+.created-view-tabs button { white-space: nowrap; }
+.story-trash-list { display: flex; flex-direction: column; gap: 12px; }
+.story-trash-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.story-trash-card .st-wrap { flex-wrap: wrap; }
 .created-bar .created-pills { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .created-bar .created-actions { flex: none; flex-wrap: nowrap; }
 .created-actions .sel { flex: none; width: auto; min-width: 140px; }
@@ -77,3 +82,44 @@
 .created-bar .created-search { flex: 0 1 420px; min-height: 42px; padding-left: 16px; }
 .created-search .inp { font-size: var(--fs-md); }
 .created .shelf-row > .bk { flex-basis: 190px; }
+
+.story-detail-handle { display: none; }
+.story-detail-dock:not([data-details]) { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 721px) {
+  .story-detail-dock[data-details] {
+    --story-detail-track: min(var(--story-detail-width), 52%);
+    grid-template-columns: minmax(0, 1fr) var(--story-detail-track);
+  }
+  .story-detail-dock[data-details][data-aside="collapsed"] { --story-detail-track: 52px; }
+  .story-detail-dock[data-resizing] { transition: none; user-select: none; }
+  .story-detail-dock[data-details] > .aside.collapsible .aside-body { width: auto; }
+  .story-detail-dock[data-details] > .pane:first-child { container-type: inline-size; }
+
+  .story-detail-handle {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    right: var(--story-detail-track);
+    display: grid;
+    place-items: center;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .story-detail-handle::after {
+    content: "";
+    width: 4px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--line-2);
+  }
+  .story-detail-handle:is(:hover, :focus-visible)::after,
+  .story-detail-dock[data-resizing] .story-detail-handle::after { background: var(--primary); }
+  .story-detail-handle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+}
+
+@container (max-width: 620px) {
+  .story-detail-dock .created-bar { flex-wrap: wrap; }
+  .story-detail-dock .created-bar .created-actions { flex-wrap: wrap; min-width: 0; }
+}
