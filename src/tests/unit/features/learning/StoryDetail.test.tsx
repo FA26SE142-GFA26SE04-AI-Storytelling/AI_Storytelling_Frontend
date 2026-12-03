@@ -45,13 +45,24 @@ const setup = (items: ParentReadingFeedbackItem[]) => {
 describe('StoryDetail', () => {
   const items = [run({ sessionId: 2, readOrdinal: 2 }), run({ sessionId: 1, readOrdinal: 1, status: 'Abandoned', pagesCompleted: 2, quizRunCount: 0, quizBestPercent: null })];
 
-  it('vòng của lần gần nhất kèm vòng Câu đố tốt nhất', () => {
-    const { html } = setup(items);
+  it('vòng của lần đọc tốt nhất (không phải lần mới nhất) kèm vòng Câu đố tốt nhất', () => {
+    // Lần 2 (mới nhất) dừng giữa chừng 33%, lần 1 đọc 83% nên lần 1 là tốt nhất.
+    const { html } = setup([run({ sessionId: 2, readOrdinal: 2, pagesCompleted: 2 }), run({ sessionId: 1, readOrdinal: 1 })]);
     expect(html).toContain('Sóc Bông');
-    expect(html).toContain('Lần gần nhất · Lần 2');
+    expect(html).toContain('Lần tốt nhất · Lần 1');
     expect(html).toContain('83%');
+    expect(html).not.toContain('trang, 33%'); // vòng không lấy lần mới nhất
+    expect(html).toContain('Lần gần nhất');
+    expect(html.match(/Tốt nhất<\/span>/g)).toHaveLength(1);
     expect(html).toContain('90%');
     expect(html).toContain('Tốt nhất · 4 lần làm');
+  });
+
+  it('mọi lần đều 0%: vòng lấy lần gần nhất, không có nhãn Tốt nhất', () => {
+    const { html } = setup([run({ sessionId: 2, readOrdinal: 2, pagesCompleted: 0 }), run({ sessionId: 1, readOrdinal: 1, pagesCompleted: 0 })]);
+    expect(html).toContain('Lần gần nhất · Lần 2');
+    expect(html).not.toContain('Lần tốt nhất');
+    expect(html).not.toContain('Tốt nhất</span>');
   });
 
   it('không có vòng Câu đố khi bé chưa làm', () => {

@@ -260,7 +260,7 @@
 .lr-run {
   width: 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -344,4 +344,5 @@
 /* Trang chi tiết truyện: bìa nhỏ cạnh các nhãn; số liệu chính của mỗi lần đọc màu nhạt hơn. */
 .lr-sd-top { display: flex; flex-direction: row; align-items: center; gap: 12px; }
 .lr-sd-cover { flex: none; width: 64px; aspect-ratio: 3 / 4; border-radius: 12px; border: 2px solid var(--line-2); background-color: var(--surface-2); }
-.lr-run > .lr-run-stats { flex: 0 1 auto; color: var(--muted); font-weight: 700; }
+.lr-run > .lr-run-stats { flex: none; white-space: nowrap; color: var(--muted); font-weight: 700; }
+.lr-run .lr-run-best { margin-left: 6px; }

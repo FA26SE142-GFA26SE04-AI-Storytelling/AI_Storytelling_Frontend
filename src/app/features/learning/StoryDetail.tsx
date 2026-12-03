@@ -5,7 +5,7 @@ import { useRiseIn } from "@/app/lib/motion";
 import type { ParentReadingFeedbackItem, ReadingFeedbackFilter } from "@/app/types/childReading";
 import { shortDate, useReadingFeedback } from "./learningData";
 import { feelingPill } from "./resultPills";
-import SessionRings, { ringStats } from "./SessionRings";
+import SessionRings, { bestReading, ringStats } from "./SessionRings";
 
 export interface StoryDetailProps {
   storyId: number;
@@ -26,7 +26,7 @@ function runStats(i: ParentReadingFeedbackItem) {
   return [i.totalPages > 0 && `Đọc ${s.readPct}%`, s.listenTotal > 0 && `Tương tác ${s.listenPct}%`].filter(Boolean).join(" · ");
 }
 
-/** Trang chi tiết một truyện: vòng của lần đọc gần nhất, câu đố tốt nhất và danh sách các lần đọc. */
+/** Trang chi tiết một truyện: vòng của lần đọc tốt nhất, câu đố tốt nhất và danh sách các lần đọc. */
 export default function StoryDetail({ storyId, items: pageItems, childId, filter, cover, onBack, onSelect }: StoryDetailProps) {
   // Tải đủ các lần đọc của riêng truyện này (lọc storyId), không chỉ những lần nằm trong trang đang xem.
   // shortcut: chỉ lấy 50 lần mới nhất (pageSize tối đa của API), khi có bé đọc một truyện hơn 50 lần thì thêm phân trang trong danh sách.
@@ -37,6 +37,8 @@ export default function StoryDetail({ storyId, items: pageItems, childId, filter
 
   const latest = items[0];
   if (!latest) return null;
+  const best = bestReading(items);
+  const shown = best ?? latest; // không có lần nào > 0% thì hiện lần gần nhất, không gắn "Tốt nhất"
   const total = fetched?.totalCount ?? items.length;
   const ordinalOf = (i: ParentReadingFeedbackItem, idx: number) => i.readOrdinal ?? items.length - idx;
   const latestDate = shortDate(latest.completedAt ?? latest.startedAt);
@@ -64,9 +66,9 @@ export default function StoryDetail({ storyId, items: pageItems, childId, filter
       <div className="lr-sum-part">
         <b className="lr-sum-h">
           <Trophy className="ic" aria-hidden />
-          Lần gần nhất · Lần {ordinalOf(latest, 0)} · {latestDate}
+          {best ? "Lần tốt nhất" : "Lần gần nhất"} · Lần {ordinalOf(shown, items.indexOf(shown))} · {shortDate(shown.completedAt ?? shown.startedAt)}
         </b>
-        <SessionRings item={latest} quiz={showQuiz ? { percent: latest.quizBestPercent as number, runs: latest.quizRunCount } : undefined} />
+        <SessionRings item={shown}quiz={showQuiz ? { percent: latest.quizBestPercent as number, runs: latest.quizRunCount } : undefined} />
       </div>
 
       <div className="lr-sum-part">
@@ -78,10 +80,13 @@ export default function StoryDetail({ storyId, items: pageItems, childId, filter
           {items.map((i, idx) => (
             <li key={i.sessionId} style={{ "--i": Math.min(idx, 8) } as React.CSSProperties}>
               <button type="button" className="lr-run" onClick={() => onSelect(i)}>
-                <span>Lần {ordinalOf(i, idx)} · {shortDate(i.completedAt ?? i.startedAt)}</span>
+                <span>
+                  Lần {ordinalOf(i, idx)} · {shortDate(i.completedAt ?? i.startedAt)}
+                  {i === best && items.length > 1 && <span className="pill gold-pill lr-run-best">Tốt nhất</span>}
+                </span>
                 <span className="lr-run-stats">{runStats(i)}</span>
                 {i.status !== "Completed" && (
-                  <span className="pill draft">Dừng ở {i.pagesCompleted}/{i.totalPages} trang</span>
+                  <span className="pill draft">{i.totalPages > 0 ? `Dừng ở ${i.pagesCompleted}/${i.totalPages} trang` : "Dừng giữa chừng"}</span>
                 )}
                 <ChevronRight className="ic" aria-hidden />
               </button>

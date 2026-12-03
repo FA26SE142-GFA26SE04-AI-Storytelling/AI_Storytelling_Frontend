@@ -88,6 +88,20 @@ export function ringStats(item: ParentReadingFeedbackItem) {
   };
 }
 
+/** Lần đọc tốt nhất: trung bình các vòng phần trăm đang có cao nhất; bằng nhau thì lấy lần mới hơn (đứng trước); không lần nào có điểm trung bình > 0 thì trả null (lần 0% không bao giờ là "tốt nhất"). */
+export function bestReading(items: ParentReadingFeedbackItem[]): ParentReadingFeedbackItem | null {
+  let best: ParentReadingFeedbackItem | null = null;
+  let bestAvg = 0;
+  for (const i of items) {
+    const s = ringStats(i);
+    const pcts = [i.totalPages > 0 && s.readPct, s.listenTotal > 0 && s.listenPct, i.readAloud != null && s.goodPct].filter((v) => v !== false);
+    if (pcts.length === 0) continue;
+    const avg = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+    if (avg > bestAvg) { best = i; bestAvg = avg; }
+  }
+  return best;
+}
+
 /** Vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to (và Câu đố của truyện khi có `quiz`). Không có số liệu thì không hiện. */
 export default function SessionRings({ item, quiz }: { item: ParentReadingFeedbackItem; quiz?: { percent: number; runs: number } }) {
   const { pagesCompleted, totalPages, readAloud } = item;

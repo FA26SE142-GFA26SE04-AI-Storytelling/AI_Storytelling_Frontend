@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import SessionRings from '@/app/features/learning/SessionRings';
+import SessionRings, { bestReading } from '@/app/features/learning/SessionRings';
 import type { ParentListeningChoice, ParentListeningFeedback, ParentReadingFeedbackItem, ParentSkippedListening } from '@/app/types/childReading';
 
 const at = '2026-11-27T08:00:00Z';
@@ -76,5 +76,33 @@ describe('SessionRings', () => {
     const out = render({ readAloud: { attempts: 3, segmentsPracticed: 2, goodWords: 18, retryWords: 7, totalWords: 25, goodPercent: 72 } });
     expect(out).toContain('72%');
     expect(out).toContain('chữ đọc tốt');
+  });
+});
+
+describe('bestReading', () => {
+  const read = (sessionId: number, pagesCompleted: number, over: Partial<ParentReadingFeedbackItem> = {}) =>
+    ({ sessionId, totalPages: 6, pagesCompleted, readAloud: null, ...over }) as ParentReadingFeedbackItem;
+
+  it('lấy lần có trung bình các vòng cao nhất, kể cả lần cũ', () => {
+    const items = [read(3, 2), read(2, 6), read(1, 3)];
+    expect(bestReading(items)?.sessionId).toBe(2);
+  });
+
+  it('trung bình gồm cả vòng nghe và đọc to khi có', () => {
+    // Lần 2: đọc 100%, nghe 0% -> 50. Lần 1: đọc 67% -> 67.
+    const half = read(2, 6, { listeningInteractions: [fb(1, [choice(false), choice(false)])] });
+    expect(bestReading([half, read(1, 4)])?.sessionId).toBe(1);
+  });
+
+  it('bằng điểm thì lấy lần mới hơn (đứng trước)', () => {
+    expect(bestReading([read(2, 3), read(1, 3)])?.sessionId).toBe(2);
+  });
+
+  it('lần không có vòng nào hoặc 0% không được chọn; không lần nào > 0% thì trả null', () => {
+    expect(bestReading([read(3, 0, { totalPages: 0 }), read(2, 1)])?.sessionId).toBe(2);
+    expect(bestReading([read(3, 0), read(2, 1)])?.sessionId).toBe(2);
+    expect(bestReading([read(3, 0, { totalPages: 0 }), read(2, 0, { totalPages: 0 })])).toBeNull();
+    expect(bestReading([read(2, 0), read(1, 0)])).toBeNull();
+    expect(bestReading([])).toBeNull();
   });
 });
