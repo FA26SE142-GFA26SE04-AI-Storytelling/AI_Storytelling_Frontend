@@ -64,7 +64,8 @@ export default function ChangeRequestDialog({
   if (!open) return null;
 
   const locked = busy || submitting;
-  const partConfigs = changePartConfigs(item.kind);
+  const readingMediaOnly = item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true;
+  const partConfigs = changePartConfigs(item.kind, readingMediaOnly);
   const activePart = partConfigs.find(c => c.value === state.partType) ?? partConfigs[0];
   const targetOptions = activePart.requiresTarget ? changeTargetOptions(item, activePart.value) : [];
   const selectedOption = activePart.requiresTarget
@@ -72,7 +73,8 @@ export default function ChangeRequestDialog({
     : null;
   const missingTargets = activePart.requiresTarget && targetOptions.length === 0;
   const hasViolatedParts = item.kind !== 'PublicStoryReview' || state.violatedParts.length > 0;
-  const canSubmit = !!state.note.trim() && hasViolatedParts && (!activePart.requiresTarget || !!selectedOption);
+  const canSubmit = !!state.note.trim() && hasViolatedParts && (!activePart.requiresTarget || !!selectedOption)
+    && (!readingMediaOnly || state.readingMediaOnlyVerified);
   const displayError = state.localError || errorMessage || '';
 
   const handleSubmit = async () => {
@@ -86,6 +88,7 @@ export default function ChangeRequestDialog({
         ? {
             violatedParts: state.violatedParts,
             targetVersionId: state.targetVersionId,
+            readingMediaOnlyVerified: state.readingMediaOnlyVerified,
           }
         : undefined,
     );
@@ -134,6 +137,10 @@ export default function ChangeRequestDialog({
             versionOptions={[{ versionId: item.data.storyVersionId, versionNo: item.data.versionNo }]}
             targetVersionId={state.targetVersionId}
             onTargetVersionIdChange={(targetVersionId) => dispatch({ type: 'setTargetVersionId', targetVersionId })}
+            readingMediaOnlyVerification={readingMediaOnly ? {
+              verified: state.readingMediaOnlyVerified,
+              onChange: (verified) => dispatch({ type: 'verifyReadingMediaOnly', verified }),
+            } : undefined}
             disabled={locked}
           />
         )}

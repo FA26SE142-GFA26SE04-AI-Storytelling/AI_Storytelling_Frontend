@@ -32,6 +32,7 @@ export type ChangeRequestBuildResult =
   | { ok: false; error: string };
 
 export interface ChangeDialogState {
+  readingMediaOnlyVerified: boolean;
   partType: string;
   targetId: string;
   note: string;
@@ -42,6 +43,7 @@ export interface ChangeDialogState {
 }
 
 export type ChangeDialogAction =
+  | { type: 'verifyReadingMediaOnly'; verified: boolean }
   | { type: 'setPartType'; partType: string; isPublicStory?: boolean }
   | { type: 'setTargetId'; targetId: string }
   | { type: 'setNote'; note: string }
@@ -108,8 +110,11 @@ function disambiguateLabels(items: ChangeTargetOption[]): ChangeTargetOption[] {
   });
 }
 
-export function changePartConfigs(kind: ChangeReviewItem['kind']): ChangePartConfig[] {
-  return kind === 'PublicStoryReview' ? PUBLIC_PARTS : ROADMAP_PARTS;
+export function changePartConfigs(kind: ChangeReviewItem['kind'], readingMediaOnly = false): ChangePartConfig[] {
+  if (kind === 'RoadmapTemplateReview') return ROADMAP_PARTS;
+  return readingMediaOnly
+    ? PUBLIC_PARTS.filter(({ value }) => !['quiz', 'vocabulary', 'listening'].includes(value))
+    : PUBLIC_PARTS;
 }
 
 export function defaultPartTypeFor(kind: ChangeReviewItem['kind']): string {
@@ -235,7 +240,7 @@ export function buildChangeRequestPayload(
   partType: string,
   targetId: string,
   rawNote: string,
-  options?: { violatedParts?: ViolatedPart[]; targetVersionId?: number | null },
+  options?: { violatedParts?: ViolatedPart[]; targetVersionId?: number | null; readingMediaOnlyVerified?: boolean },
 ): ChangeRequestBuildResult {
   const note = rawNote.trim();
   if (!note) return { ok: false, error: 'Vui lòng nhập nội dung cần sửa.' };
@@ -245,13 +250,15 @@ export function buildChangeRequestPayload(
     return { ok: false, error: 'Vui lòng chọn ít nhất một phần vi phạm.' };
   }
 
-  const cfg = changePartConfigs(item.kind).find(c => c.value === partType);
+  const readingMediaOnly = item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true;
+  const cfg = changePartConfigs(item.kind, readingMediaOnly).find(c => c.value === partType);
   if (!cfg) return { ok: false, error: 'Loại phần cần sửa không hợp lệ.' };
 
   const publicOutcomeExtras = item.kind === 'PublicStoryReview' && options
     ? {
         ...(options.violatedParts ? { violatedParts: options.violatedParts } : {}),
         targetVersionId: options.targetVersionId ?? item.data.storyVersionId,
+        ...(readingMediaOnly ? { readingMediaOnlyVerified: options.readingMediaOnlyVerified } : {}),
       }
     : {};
 
@@ -281,9 +288,10 @@ export function createChangeDialogState(
   initialPartType?: string,
   initialTargetId = '',
 ): ChangeDialogState {
-  const configs = changePartConfigs(item.kind);
+  const configs = changePartConfigs(item.kind, item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true);
   const validPart = configs.some(c => c.value === initialPartType) ? initialPartType! : configs[0].value;
   return {
+    readingMediaOnlyVerified: false,
     partType: validPart,
     targetId: initialTargetId,
     note: initialNote,
@@ -296,9 +304,12 @@ export function createChangeDialogState(
 
 export function changeDialogReducer(state: ChangeDialogState, action: ChangeDialogAction): ChangeDialogState {
   switch (action.type) {
+    case 'verifyReadingMediaOnly':
+      return { ...state, readingMediaOnlyVerified: action.verified, localError: '' };
     case 'setPartType':
       return {
         ...state,
+        readingMediaOnlyVerified: false,
         partType: action.partType,
         targetId: '',
         localError: '',
@@ -307,13 +318,13 @@ export function changeDialogReducer(state: ChangeDialogState, action: ChangeDial
           : state.violatedParts,
       };
     case 'setTargetId':
-      return { ...state, targetId: action.targetId, localError: '' };
+      return { ...state, targetId: action.targetId, localError: '', readingMediaOnlyVerified: false };
     case 'setNote':
-      return { ...state, note: action.note, localError: '' };
+      return { ...state, note: action.note, localError: '', readingMediaOnlyVerified: false };
     case 'setViolatedParts':
-      return { ...state, violatedParts: action.violatedParts, violatedPartsTouched: true, localError: '' };
+      return { ...state, violatedParts: action.violatedParts, violatedPartsTouched: true, localError: '', readingMediaOnlyVerified: false };
     case 'setTargetVersionId':
-      return { ...state, targetVersionId: action.targetVersionId, localError: '' };
+      return { ...state, targetVersionId: action.targetVersionId, localError: '', readingMediaOnlyVerified: false };
     case 'setError':
       return { ...state, localError: action.error };
     case 'reset':

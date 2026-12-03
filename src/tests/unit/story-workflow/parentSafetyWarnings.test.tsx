@@ -1,0 +1,214 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { safetyHighlightRanges, splitParagraphHighlights } from '@/app/features/story-workflow/safetyWarnings';
+import { paragraphsWithOffsets } from '@/app/features/story-workflow/storySelection';
+import { StoryView } from '@/app/features/review/StoryTab';
+import type { StoryReviewDto, StorySafetyWarningDto } from '@/app/types/aiStory';
+
+const { mockUseStoryReview } = vi.hoisted(() => ({
+  mockUseStoryReview: vi.fn(),
+}));
+
+vi.mock('@/app/features/story-workflow/useStoryReview', () => ({
+  useStoryReview: mockUseStoryReview,
+}));
+
+vi.mock('@/app/features/staff/staffAccess', () => ({
+  useAccessLookup: () => () => ({ state: 'Enabled' }),
+}));
+
+vi.mock('@/app/features/story-workflow/approveSlot', () => ({
+  useRegisterApprove: () => false,
+}));
+
+vi.mock('@/app/features/story-workflow/tabActions', () => ({
+  useTabActions: () => null,
+}));
+
+import ReviewGate from '@/app/features/review/ReviewGate';
+
+const sampleContent = 'Mở đầu nhẹ nhàng.\n\nBé lạc vào khu rừng tối.\n\nCuối cùng bé về nhà.';
+const paragraphStart = sampleContent.indexOf('Bé lạc vào khu rừng tối.');
+const paragraphEnd = paragraphStart + 'Bé lạc vào khu rừng tối.'.length;
+
+const sampleWarnings: StorySafetyWarningDto[] = [
+  {
+    category: 'GZ03',
+    reason: 'Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.',
+    kind: 'paragraph',
+    name: 'paragraph:1',
+    startOffset: paragraphStart,
+    endOffset: paragraphEnd,
+  },
+  {
+    category: 'GZ04',
+    reason: 'Tiêu đề cần xem lại sắc thái.',
+    kind: 'section',
+    name: 'title',
+    startOffset: null,
+    endOffset: null,
+  },
+];
+
+function makeStory(warnings?: StorySafetyWarningDto[]): StoryReviewDto {
+  return {
+    storyId: 10,
+    outputMode: 'reading_media_only',
+    versionId: 20,
+    title: 'Đêm trong rừng',
+    content: sampleContent,
+    lesson: 'Luôn đi cùng người lớn.',
+    readabilityAlgorithm: 'fkgl',
+    readabilityFkgl: 2.1,
+    readabilityFre: 85,
+    safetyWarnings: warnings,
+  };
+}
+
+function makeReviewState(warnings?: StorySafetyWarningDto[]) {
+  return {
+    bundle: {
+      summary: {
+        storyId: 10,
+        outputMode: 'reading_media_only',
+        storyVersionId: 20,
+        storyStatus: 'ContentReview',
+        title: 'Đêm trong rừng',
+        content: sampleContent,
+        lesson: 'Luôn đi cùng người lớn.',
+        readabilityAlgorithm: 'fkgl',
+        readabilityFkgl: 2.1,
+        readabilityFre: 85,
+        vocabulary: { state: 'skipped', itemCount: 0 },
+        quiz: { state: 'skipped', itemCount: 0 },
+        listening: { state: 'skipped', itemCount: 0 },
+        canEdit: true,
+        canApprove: true,
+        canConfirmContent: false,
+        canReject: true,
+      },
+      story: makeStory(warnings),
+      vocabulary: { storyId: 10, versionId: 20, items: [] },
+      quiz: { storyId: 10, versionId: 20, items: [] },
+      listening: null,
+    },
+    busy: false,
+    aiTask: null,
+    error: null,
+    validation: null,
+    proposal: null,
+    approve: vi.fn(),
+    refresh: vi.fn(),
+  };
+}
+
+describe('parent safety warnings in Studio review', () => {
+  it('filters valid content offset ranges and ignores null or out-of-bounds offsets', () => {
+    const ranges = safetyHighlightRanges(sampleContent, [
+      ...sampleWarnings,
+      { category: 'GZ01', reason: 'Âm', kind: 'paragraph', name: 'p', startOffset: -1, endOffset: 5 },
+      { category: 'GZ01', reason: 'Vượt độ dài', kind: 'paragraph', name: 'p', startOffset: 0, endOffset: 9999 },
+      { category: 'GZ01', reason: 'Rỗng', kind: 'paragraph', name: 'p', startOffset: 5, endOffset: 5 },
+    ]);
+    expect(ranges).toEqual([
+      {
+        start: paragraphStart,
+        endExclusive: paragraphEnd,
+        reasons: ['Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.'],
+      },
+    ]);
+  });
+
+  it('splits paragraph highlights accurately without losing selection overlap', () => {
+    const paragraphs = paragraphsWithOffsets(sampleContent);
+    const ranges = safetyHighlightRanges(sampleContent, sampleWarnings);
+    const segments = splitParagraphHighlights(
+      paragraphs[1],
+      { start: paragraphStart + 3, endExclusive: paragraphStart + 10, text: 'lạc vào' },
+      ranges,
+    );
+    expect(segments.map((s) => s.text).join('')).toBe(paragraphs[1].text);
+    expect(segments).toEqual([
+      { text: 'Bé ', picked: false, warningReasons: ['Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.'] },
+      { text: 'lạc vào', picked: true, warningReasons: ['Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.'] },
+      { text: ' khu rừng tối.', picked: false, warningReasons: ['Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.'] },
+    ]);
+  });
+
+  it('highlights only matching offset span in StoryView and skips null offsets', () => {
+    const html = renderToStaticMarkup(
+      <StoryView story={makeStory(sampleWarnings)} selection={null} selectable={false} onSelect={() => {}} />,
+    );
+    expect(html).toContain('<mark class="safety-hl" data-safety-warning="true" title="Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.">Bé lạc vào khu rừng tối.</mark>');
+    expect(html).toContain('Mở đầu nhẹ nhàng.');
+    expect(html).not.toContain('Tiêu đề cần xem lại sắc thái.</mark>');
+  });
+
+  it('does not highlight in StoryView when showSafetyWarnings is false', () => {
+    const html = renderToStaticMarkup(
+      <StoryView story={makeStory(sampleWarnings)} selection={null} selectable={false} showSafetyWarnings={false} onSelect={() => {}} />,
+    );
+    expect(html).not.toContain('safety-hl');
+  });
+
+  it('renders advisory box with all warnings (including null offsets) and no blocking controls for parent', () => {
+    mockUseStoryReview.mockReturnValue(makeReviewState(sampleWarnings));
+    const html = renderToStaticMarkup(
+      <ReviewGate storyId={10} ageBand="6-8" actor="parent" onApproved={() => {}} />,
+    );
+    expect(html).toContain('Lưu ý an toàn (tham khảo)');
+    expect(html).toContain('Chi tiết đi lạc trong rừng tối có thể làm trẻ nhỏ sợ.');
+    expect(html).toContain('Tiêu đề cần xem lại sắc thái.');
+    expect(html).toContain('Đoạn 2');
+    expect(html).toContain('Tiêu đề truyện');
+    expect(html).toContain('safety-hl');
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).toContain('Duyệt và tạo minh hoạ');
+    expect(html).toMatch(/<button class="btn btn-ok btn-c"[^>]*>(?:(?!<\/button>).)*Duyệt và tạo minh hoạ/);
+    expect(html).not.toMatch(/<button class="btn btn-ok btn-c"[^>]*disabled[^>]*>/);
+  });
+
+  it('hides advisory box when story has no safety warnings or when actor is creator', () => {
+    mockUseStoryReview.mockReturnValue(makeReviewState([]));
+    const cleanHtml = renderToStaticMarkup(
+      <ReviewGate storyId={10} ageBand="6-8" actor="parent" onApproved={() => {}} />,
+    );
+    expect(cleanHtml).not.toContain('Lưu ý an toàn (tham khảo)');
+
+    mockUseStoryReview.mockReturnValue(makeReviewState(sampleWarnings));
+    const creatorHtml = renderToStaticMarkup(
+      <ReviewGate storyId={10} ageBand="6-8" actor="creator" onApproved={() => {}} />,
+    );
+    expect(creatorHtml).not.toContain('Lưu ý an toàn (tham khảo)');
+    expect(creatorHtml).not.toContain('safety-hl');
+  });
+
+  it('formats coded reasons consistently in advisory box and highlight title, and handles whitespace reasons and overlapping ranges', () => {
+    const codedAndOverlapWarnings: StorySafetyWarningDto[] = [
+      {
+        category: 'GZ03',
+        reason: 'age_band_review',
+        kind: 'paragraph',
+        name: 'paragraph:1',
+        startOffset: paragraphStart,
+        endOffset: paragraphEnd,
+      },
+      {
+        category: 'GZ01',
+        reason: '   ',
+        kind: 'paragraph',
+        name: 'paragraph:1',
+        startOffset: paragraphStart + 3,
+        endOffset: paragraphStart + 10,
+      },
+    ];
+    mockUseStoryReview.mockReturnValue(makeReviewState(codedAndOverlapWarnings));
+    const html = renderToStaticMarkup(
+      <ReviewGate storyId={10} ageBand="6-8" actor="parent" onApproved={() => {}} />,
+    );
+    expect(html).toContain('Cần rà soát mức độ phù hợp với nhóm tuổi mục tiêu.');
+    expect(html).toContain('Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé.');
+    expect(html).not.toContain('kiểm duyệt viên');
+    expect(html).toContain('title="Cần rà soát mức độ phù hợp với nhóm tuổi mục tiêu. • Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé."');
+  });
+});
