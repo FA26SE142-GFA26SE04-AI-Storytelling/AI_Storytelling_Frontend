@@ -5,7 +5,8 @@ import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
 import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
-import { confirmDialog } from "@/app/lib/confirm";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
+import { moveStoryToTrash, purgeStory } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -59,15 +60,15 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [restoringId, setRestoringId] = useState<number | null>(null);
   const trashLoadSequence = useRef(0);
 
-  const loadTrash = async () => {
+  // silent: tải ngầm khi nhận tín hiệu realtime, giữ danh sách đang hiện để trang không nháy.
+  const loadTrash = async (silent = false) => {
     const sequence = ++trashLoadSequence.current;
-    setTrashLoading(true);
-    setTrashError("");
+    if (!silent) { setTrashLoading(true); setTrashError(""); }
     const items: CreatorTrashedStoryDto[] = [];
     for (let page = 1; page <= 50; page++) {
       const r = await parentAuthoringService.trash(page);
       if (sequence !== trashLoadSequence.current) return;
-      if (!r.success) { setTrashError(r.message); setTrashLoading(false); return; }
+      if (!r.success) { if (!silent) setTrashError(r.message); setTrashLoading(false); return; }
       items.push(...(r.data?.items ?? []));
       if (!r.data?.hasNextPage) break;
     }
@@ -75,13 +76,13 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     setTrashLoading(false);
   };
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
+  const load = useCallback(async (silent = false) => {
+    if (!silent) { setLoading(true); setError(""); }
     const mine: StoryCard[] = [];
     // Truyện AI: lấy từ GET /Story (tối đa 100 truyện mỗi trang) rồi chỉ giữ truyện của chính phụ huynh.
     for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
       const r = await storyService.getStories({ pageIndex, pageSize: 100, isDescending: true });
-      if (!r.success) { setError(r.message); break; }
+      if (!r.success) { if (!silent) setError(r.message); break; }
       const items = r.data?.items ?? [];
       mine.push(...items.filter((s) => s.authorUserId === user?.id).map(toCard));
       if (items.length === 0 || pageIndex * 100 >= (r.data?.totalCount ?? 0)) break;
@@ -90,13 +91,15 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     const family: StoryCard[] = [];
     for (let page = 1; page <= 50; page++) {
       const r = await parentAuthoringService.mine(page, 100);
-      if (!r.success) { setError((e) => e || r.message); break; }
+      if (!r.success) { if (!silent) setError((e) => e || r.message); break; }
       family.push(...(r.data?.items ?? []).map(familyToCard));
       if (!r.data?.hasNextPage) break;
     }
     setAi(mine); setManual(family); setLoading(false);
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
+  // Tab/thiết bị khác chuyển truyện vào/ra thùng rác, khôi phục hoặc xóa ngay: tải ngầm lại cả hai danh sách, không nháy.
+  useRealtimeActivity(["parent_stories"], () => { void load(true); void loadTrash(true); });
 
   const all = useMemo(() => {
     const seen = new Set(manual.map((s) => s.id));
@@ -177,11 +180,11 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [deleting, setDeleting] = useState(false);
   const canDelete = (s: StoryCard) => !s.raw.isPublished && !["media_processing", "published"].includes(statusKey(s.raw));
   const remove = async (s: StoryCard) => {
-    if (deleting || !(await confirmDialog(`Chuyển truyện "${s.title || "chưa đặt tên"}" vào thùng rác? Truyện sẽ ẩn khỏi danh sách đọc. Bạn có thể khôi phục trong 15 ngày.`))) return;
+    if (deleting) return;
     setDeleting(true);
-    const r = await parentAuthoringService.moveToTrash(s.id);
+    const moved = await moveStoryToTrash("parent", s.id, s.title);
     setDeleting(false);
-    if (!r.success) { showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err"); return; }
+    if (!moved) return;
     if (urlStoryId.current === s.id) {
       urlStoryId.current = null;
       window.history.replaceState(null, "", appWorkspaceRoute("created"));
@@ -191,8 +194,16 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
       setEditing(false);
       setPickingCover(false);
     }
-    showToast("Đã chuyển truyện vào thùng rác.");
     await load();
+  };
+
+  // Xóa ngay khỏi thùng rác (không khôi phục được); backend cảnh báo thêm nếu bé đã đọc truyện.
+  const purge = async (item: CreatorTrashedStoryDto) => {
+    if (restoringId != null) return;
+    setRestoringId(item.storyId);
+    const done = await purgeStory("parent", item.storyId, item.title);
+    setRestoringId(null);
+    if (done) setTrashItems((items) => items.filter((entry) => entry.storyId !== item.storyId));
   };
 
   const restore = async (item: CreatorTrashedStoryDto) => {
@@ -232,7 +243,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
           </div>
         </div>
 
-        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} /> : <>
+        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} /> : <>
         {error && <p className="notice err" role="alert">{error}</p>}
         {loading && !all.length && <p className="sub" role="status">Đang tải truyện đã tạo…</p>}
 

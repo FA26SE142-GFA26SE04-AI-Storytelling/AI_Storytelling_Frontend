@@ -18,6 +18,7 @@ export default function CreatorTrashView({
   busyId,
   onReload,
   onRestore,
+  onPurge,
   nowMs,
   parent = false,
 }: {
@@ -27,6 +28,8 @@ export default function CreatorTrashView({
   busyId: number | null;
   onReload: () => void;
   onRestore: (item: CreatorTrashedStoryDto) => void;
+  /** Xóa ngay khỏi thùng rác (không khôi phục được); không truyền thì ẩn nút. */
+  onPurge?: (item: CreatorTrashedStoryDto) => void;
   nowMs?: number;
   parent?: boolean;
 }) {
@@ -114,6 +117,11 @@ export default function CreatorTrashView({
                     <RotateCcw className="ic" />
                     {busyId === item.storyId ? 'Đang khôi phục…' : 'Khôi phục'}
                   </button>
+                  {onPurge && (
+                    <button type="button" className="btn btn-no" disabled={busyId !== null} onClick={() => onPurge(item)}>
+                      <Trash2 className="ic" />Xóa ngay
+                    </button>
+                  )}
                 </div>
               </div>
             );
