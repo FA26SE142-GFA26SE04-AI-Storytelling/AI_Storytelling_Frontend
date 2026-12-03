@@ -983,3 +983,45 @@
   pointer-events: none;
 }
 
+/*
+ * Xem cả trang: mọi nút cách rìa --cap-edge; loa đứng cạnh "Chỉ nghe" (thanh trên chừa chỗ bên phải cho loa) thay vì đè lên nhau;
+ * nút lật trang ở giữa hai bên; số trang gọn ở góc phải dưới; phụ đề sát đáy.
+ */
+/* Chế độ này chỉ bật khi màn ngang rộng ≥ 720px (ChildReader canCaption), không cần luật cho màn hẹp. */
+.kid-theater.is-caption { --cap-edge: clamp(12px, 2vw, 24px); --cap-narr: 68px; --cap-side: clamp(48px, 5vw, 72px); }
+
+.kid-theater.is-caption .kid-theater-top {
+  min-height: calc(var(--cap-narr) + 2 * var(--cap-edge));
+  padding: var(--cap-edge);
+  padding-right: calc(var(--cap-edge) + var(--cap-narr) + 12px);
+  pointer-events: none; /* khoảng trống của thanh trên không chặn nút loa nằm dưới */
+}
+.kid-theater.is-caption .kid-theater-top > * { pointer-events: auto; }
+.kid-theater.is-caption.kid-caption-idle .kid-theater-top > * { pointer-events: none; }
+.kid-theater.is-caption .kid-narrator-corner { top: var(--cap-edge); right: var(--cap-edge); }
+
+.kid-theater.is-caption .kid-reader-side { padding: 32px var(--cap-edge) max(var(--cap-edge), env(safe-area-inset-bottom)); }
+.kid-theater.is-caption .kid-caption-sub { max-width: min(80%, calc(100% - 192px)); margin-bottom: 0; }
+
+/* Khung đọc cao đúng 100dvh và .kid-reader-side bám đáy khung: đáy + 50dvh là giữa màn hình. */
+.kid-theater.is-caption .kid-side-nav { position: absolute; bottom: calc(50dvh - var(--cap-side) / 2); width: var(--cap-side); height: var(--cap-side); }
+.kid-theater.is-caption .kid-side-nav.is-prev { left: var(--cap-edge); }
+.kid-theater.is-caption .kid-side-nav.is-next { right: var(--cap-edge); }
+
+.kid-theater.is-caption .kid-story-navigation .kid-scene-count {
+  position: absolute;
+  right: var(--cap-edge);
+  bottom: max(var(--cap-edge), env(safe-area-inset-bottom));
+  padding: 6px 16px;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
