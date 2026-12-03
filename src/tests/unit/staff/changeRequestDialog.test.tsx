@@ -168,6 +168,21 @@ const roadmapItem: ChangeReviewItem = {
 };
 
 describe('ChangeRequestDialog target selection & contract mapping', () => {
+  it('limits changes for reading-only stories and includes moderator verification', () => {
+    const item: ChangeReviewItem = { kind: 'PublicStoryReview', data: { ...publicStoryItem.data, readingMediaOnly: true } };
+    const parts = changePartConfigs(item.kind, true).map(p => p.value);
+    expect(parts).toEqual(['metadata', 'scene_text', 'scene_image', 'scene_audio']);
+    expect(buildChangeRequestPayload(item, 'quiz', '401', 'Sửa câu hỏi').ok).toBe(false);
+
+    const state = createChangeDialogState(item, 'Sửa tranh', 'scene_image', '701');
+    const verified = changeDialogReducer(state, { type: 'verifyReadingMediaOnly', verified: true });
+    const result = buildChangeRequestPayload(item, verified.partType, verified.targetId, verified.note, {
+      violatedParts: verified.violatedParts,
+      readingMediaOnlyVerified: verified.readingMediaOnlyVerified,
+    });
+    expect(result).toMatchObject({ ok: true, body: { readingMediaOnlyVerified: true, violatedParts: ['illustration'] } });
+    expect(changeDialogReducer(verified, { type: 'setNote', note: 'Lý do mới' }).readingMediaOnlyVerified).toBe(false);
+  });
   it('maps scene_text, scene_image, and scene_audio to sceneId instead of assetId or segmentId', () => {
     for (const partType of ['scene_text', 'scene_image', 'scene_audio'] as const) {
       const opts = changeTargetOptions(publicStoryItem, partType);

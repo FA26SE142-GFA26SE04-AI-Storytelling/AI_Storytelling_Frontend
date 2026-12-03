@@ -3,13 +3,14 @@ import { useTabActions } from "@/app/features/story-workflow/tabActions";
 
 import "@/app/styles/features/review/review.css";
 import { useEffect, useState } from "react";
-import { BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw, WandSparkles } from "lucide-react";
+import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw, WandSparkles } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import { hasMissingLearning } from "@/app/features/story-workflow/storyReviewLearning";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
 import { countWords, normalizeSelection, type StorySelection } from "@/app/features/story-workflow/storySelection";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
+import { formatFlagCriterion, formatFlagName, formatFlagReason } from "@/app/features/staff/moderationFlagDisplay";
 import Frog from "@/app/components/brand/Frog";
 import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
@@ -152,7 +153,32 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
                 <>
                   <h2 className="display">{story.title}</h2>
                   <p style={{ margin: 0 }}><b>Bài học:</b> {story.lesson || "—"}</p>
-                  <StoryView story={story} selection={selection} selectable={canEdit} onSelect={setSelection} />
+                  {actor === "parent" && (story.safetyWarnings?.length ?? 0) > 0 && (
+                    <aside className="safety-advisory" aria-label="Lưu ý an toàn (tham khảo)">
+                      <div className="safety-advisory-h">
+                        <AlertTriangle className="ic" aria-hidden />
+                        <b>Lưu ý an toàn (tham khảo)</b>
+                      </div>
+                      <p className="sub">Một số phần dưới đây được đánh dấu để bạn cân nhắc thêm trước khi duyệt cho bé. Cảnh báo này chỉ để tham khảo và không chặn bạn chỉnh sửa hay duyệt truyện.</p>
+                      <ul className="safety-advisory-list">
+                        {story.safetyWarnings!.map((w, idx) => {
+                          const location = formatFlagName(w.name, w.kind);
+                          const criterion = formatFlagCriterion(w.category);
+                          const reason = w.reason?.trim() ? formatFlagReason(w.reason) : "Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé.";
+                          return (
+                            <li key={`${w.kind}-${w.name}-${idx}`}>
+                              <div className="row safety-advisory-meta">
+                                <b>{location}</b>
+                                {criterion && <span className="pill wait">{criterion}</span>}
+                              </div>
+                              <p className="safety-advisory-reason">{reason}</p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </aside>
+                  )}
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} onSelect={setSelection} />
                 </>
               )}
             </article>
