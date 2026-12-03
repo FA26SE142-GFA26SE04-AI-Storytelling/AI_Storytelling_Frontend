@@ -49,7 +49,7 @@ function Ring({ title, segs, total, percent, aria, caption, legend }: {
             <li key={s.key}>
               <i style={{ background: s.color }} />
               <span>{s.label}</span>
-              <b>{s.count}</b>
+              <b>{`${s.count}/${total} câu`}</b>
             </li>
           ))}
         </ul>

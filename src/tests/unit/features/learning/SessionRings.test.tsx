@@ -37,9 +37,9 @@ describe('SessionRings', () => {
       fb(5, [choice(true)], { type: 'TrueFalse' }),
     ] });
     expect(out).toContain('75%');
-    expect(out).toContain('Đúng ngay</span><b>2</b>');
-    expect(out).toContain('Đúng sau</span><b>1</b>');
-    expect(out).toContain('Xem đáp án</span><b>1</b>');
+    expect(out).toContain('Đúng ngay</span><b>2/4 câu</b>');
+    expect(out).toContain('Đúng sau</span><b>1/4 câu</b>');
+    expect(out).toContain('Xem đáp án</span><b>1/4 câu</b>');
   });
 
   it('vòng Đọc to: chỉ hiện khi có dữ liệu', () => {
