@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '@/app/lib/motion';
 import type { StatMetric } from '@/app/types/adminStatistics';
+import InfoTip from '@/app/components/InfoTip';
 import Sparkline from './Sparkline';
 import { count } from './statFormat';
 import '@/app/styles/components/stats/KpiCard.css';
@@ -82,6 +83,8 @@ type KpiCardProps = {
   invert?: boolean;
   sub?: string;
   unit?: string;
+  showChange?: boolean;
+  info?: string;
 };
 
 export default function KpiCard({
@@ -95,6 +98,8 @@ export default function KpiCard({
   invert = false,
   sub,
   unit,
+  showChange = true,
+  info,
 }: KpiCardProps) {
   const displayValue = useCountUp(metric.value);
   const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
@@ -102,28 +107,28 @@ export default function KpiCard({
   const change = changeState(metric);
   const directional = change.kind === 'up' || change.kind === 'down';
   const color = directional ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad') : '';
-  const period = previousLabel && `so với ${previousLabel}`;
+  const period = showChange && previousLabel && `so với ${previousLabel}`;
   const comparison = change.kind === 'new'
     ? changeDescriptions.new
     : change.kind !== 'none'
       ? `${changeDescriptions[change.kind]} ${change.text.replace(' %', '%')}`
       : '';
-  const description = comparison && period ? `${comparison} ${period}` : comparison;
+  const description = period && comparison ? `${comparison} ${period}` : showChange ? comparison : "";
 
   return (
     <article
       className={hero ? 'kpi-card kpi-card--hero' : 'kpi-card'}
       aria-label={description ? `${label} ${spokenValue}, ${description}` : `${label} ${spokenValue}`}
     >
-      <span className="kpi-card-label">{label}</span>
+      <span className="kpi-card-label">{label}{info && <> <InfoTip text={info} /></>}</span>
       <div className="kpi-card-main">
         <strong className="kpi-card-value display" aria-label={spokenValue}>
           <span aria-hidden="true">{format(displayValue)}{unit ? ` ${unit}` : ''}</span>
         </strong>
-        <span className={`kpi-card-change kpi-card-change--${change.kind}${color ? ` ${color}` : ''}`}>
+        {showChange && <span className={`kpi-card-change kpi-card-change--${change.kind}${color ? ` ${color}` : ''}`}>
           {directional && <span aria-hidden="true">{change.kind === 'up' ? '▲' : '▼'}</span>}
           {change.text}
-        </span>
+        </span>}
       </div>
       {period && <span className="kpi-card-context">{period}</span>}
       {sub && <span className="kpi-card-context">{sub}</span>}

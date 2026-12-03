@@ -6,15 +6,17 @@ import { Page } from "./ui";
 import { defaultPeriod, lastMonths, type Period } from "@/app/lib/monthPeriods";
 import PeriodPicker from "@/app/components/stats/PeriodPicker";
 import StatTabs from "@/app/components/stats/StatTabs";
+import { CreatorOverviewTab } from './creator-statistics/CreatorOverviewTab';
+import '@/app/styles/features/staff/creator-statistics/CreatorStatistics.css';
 import { CreatorReadingTab } from "./CreatorReadingTab";
 import { CreatorIncomeTab } from "./CreatorIncomeTab";
 import CreatorContentTab from "./CreatorContentTab";
 import { CreatorPayoutsTab } from "./CreatorPayoutsTab";
 
-export function CreatorStatistics(_props: CreatorPageProps) {
+export function CreatorStatistics({ go }: CreatorPageProps) {
   const [period, setPeriod] = useState<Period>(() => defaultPeriod());
   const [months] = useState(() => lastMonths(6));
-  const [tab, setTab] = useState<"reading" | "income" | "content" | "payouts">("reading");
+  const [tab, setTab] = useState<"overview" | "reading" | "income" | "content" | "payouts">("overview");
 
   return (
     <Page title="Thống kê">
@@ -23,6 +25,7 @@ export function CreatorStatistics(_props: CreatorPageProps) {
       <StatTabs
         label="Thống kê"
         items={[
+          { id: "overview", label: "Tổng quan" },
           { id: "reading", label: "Lượt đọc" },
           { id: "income", label: "Thu nhập" },
           { id: "content", label: "Nội dung" },
@@ -31,12 +34,14 @@ export function CreatorStatistics(_props: CreatorPageProps) {
         value={tab}
         onChange={(val) => setTab(val as typeof tab)}
       />
-      {tab === "reading" ? (
+      {tab === "overview" ? (
+        <CreatorOverviewTab period={period} months={months} go={go} onOpenTab={setTab} />
+      ) : tab === "reading" ? (
         <CreatorReadingTab period={period} months={months} />
       ) : tab === "income" ? (
         <CreatorIncomeTab period={period} months={months} />
       ) : tab === "content" ? (
-        <CreatorContentTab period={period} />
+        <CreatorContentTab period={period} go={go} />
       ) : (
         <CreatorPayoutsTab />
       )}

@@ -64,3 +64,10 @@ it('keeps KPI values on one line and hides sparklines on small screens', () => {
   expect(mobile).toMatch(/\.kpi-card-value\s*\{[^}]*white-space:\s*nowrap[^}]*font-size:\s*var\(--fs-xl\)/);
   expect(mobile).toMatch(/\.kpi-card-trend\s*\{[^}]*display:\s*none/);
 });
+
+it('hides the change pill and comparison when showChange is false', () => {
+  const html = renderToStaticMarkup(<KpiCard {...props} showChange={false} />);
+  expect(html).not.toContain('kpi-card-change');
+  expect(html).not.toContain('so với');
+  expect(html).toContain('aria-label="Doanh thu 128.000 đồng"');
+});
