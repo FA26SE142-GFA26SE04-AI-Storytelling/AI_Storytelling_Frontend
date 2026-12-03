@@ -47,14 +47,14 @@ export const shortDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 
 /** Chia lộ trình thành đã đọc / đang đọc / chờ / đã gỡ hoặc bỏ qua. */
-export function splitRoadmap(items: RoadmapItem[] | undefined) {
+export function splitRoadmap(items: RoadmapItem[] | undefined, counts?: { completed: number; total: number }) {
   const list = items ?? [];
   const done = list.filter((i) => i.status === "completed").sort((a, b) => Date.parse(a.completedAt ?? "") - Date.parse(b.completedAt ?? ""));
   const opens = list.filter((i) => i.status === "open").sort((a, b) => a.id - b.id);
   const open = opens[0] ?? null;
   const queued = list.filter((i) => i.status === "queued").sort((a, b) => a.position - b.position || a.id - b.id);
   const off = list.filter((i) => i.status === "skipped" || i.status === "removed");
-  return { done, open, opens, queued, off, stages: groupStages(list), total: done.length + opens.length + queued.length };
+  return { done, open, opens, queued, off, stages: groupStages(list), doneCount: counts?.completed ?? done.length, total: counts?.total ?? (done.length + opens.length + queued.length) };
 }
 
 type Paged<T> = { data: T | null; error: string; reload: () => void };

@@ -32,7 +32,7 @@ const TABS: { id: LearningTabId; label: string }[] = [
 ];
 const CHILD_STATUS: Record<string, string> = { Draft: "Chưa kích hoạt", Suspended: "Tạm dừng", Archived: "Đã lưu trữ" };
 
-type RoadmapState = { items: RoadmapItem[]; error: string | null };
+type RoadmapState = { items: RoadmapItem[]; error: string | null; counts?: { completed: number; total: number } };
 
 /**
  * Luồng 4 — "Học tập của bé": mỗi bé một chỗ xem bé đang đọc gì, lộ trình đọc (Luồng 4a),
@@ -54,7 +54,7 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
   const loadRoadmaps = useCallback(async () => {
     const pairs = await Promise.all(kids.map(async (k) => {
       const r = await guardianService.roadmap(k.id);
-      return [k.id, { items: r.data ?? [], error: r.success ? null : r.message }] as const;
+      return [k.id, { items: r.data ?? [], error: r.success ? null : r.message, counts: r.counts }] as const;
     }));
     setRoadmaps(Object.fromEntries(pairs));
   }, [kids]);
@@ -62,7 +62,7 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
 
   const reloadOne = useCallback(async (id: number) => {
     const r = await guardianService.roadmap(id);
-    setRoadmaps((m) => ({ ...m, [id]: { items: r.data ?? [], error: r.success ? null : r.message } }));
+    setRoadmaps((m) => ({ ...m, [id]: { items: r.data ?? [], error: r.success ? null : r.message, counts: r.counts } }));
   }, []);
 
   const listRef = useRiseIn<HTMLUListElement>(".rm-kidcard", [kids.length]);
@@ -82,7 +82,7 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
         <ul ref={listRef} className="rm-side-list">
           {kids.map((k) => {
             const state = roadmaps[k.id];
-            const { done, open, total } = splitRoadmap(state?.items);
+            const { open, total, doneCount } = splitRoadmap(state?.items, state?.counts);
             return (
               <li key={k.id}>
                 <button className={`rm-kidcard${child.id === k.id ? " on" : ""}`} aria-pressed={child.id === k.id} onClick={() => setSelId(k.id)}>
@@ -90,9 +90,9 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
                   <span className="grow">
                     <b>{k.nickname}</b>
                     <span className="rm-kidcard-sub">{state === undefined ? "Đang tải…" : open ? `Đang đọc: ${open.title}` : total ? "Đã đọc hết" : "Lộ trình trống"}</span>
-                    <span className="rm-mini" aria-hidden><i style={{ width: `${total ? (done.length / total) * 100 : 0}%` }} /></span>
+                    <span className="rm-mini" aria-hidden><i style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} /></span>
                   </span>
-                  <span className="rm-kidcard-n">{done.length}/{total}</span>
+                  <span className="rm-kidcard-n">{doneCount}/{total}</span>
                   {k.status !== "Active" && <span className="pill draft">{CHILD_STATUS[k.status] ?? k.status}</span>}
                 </button>
               </li>
@@ -136,8 +136,8 @@ function LearningMain({ child, tab: pickedTab, setTab, bodyRef, roadmap, canEdit
       </div>
       <div ref={bodyRef} className="pb children-body">
         <div key={tab} className="tab-pane lr-pane" role="tabpanel">
-          {tab === "overview" && <OverviewTab child={child} items={roadmap?.items} wishCount={wishCount} onTab={setTab} />}
-          {tab === "roadmap" && <RoadmapTab child={child} items={roadmap?.items} error={roadmap?.error ?? null} canEdit={canEdit} onChanged={onRoadmapChanged} go={go} />}
+          {tab === "overview" && <OverviewTab child={child} items={roadmap?.items} counts={roadmap?.counts} wishCount={wishCount} onTab={setTab} />}
+          {tab === "roadmap" && <RoadmapTab child={child} items={roadmap?.items} counts={roadmap?.counts} error={roadmap?.error ?? null} canEdit={canEdit} onChanged={onRoadmapChanged} go={go} />}
           {tab === "results" && <ResultsTab child={child} />}
           {tab === "wishes" && <WishesTab child={child} wishes={wishes.data} making={wishes.making} error={wishes.error} canEdit={canEdit} go={go} onChanged={wishes.reload} />}
         </div>

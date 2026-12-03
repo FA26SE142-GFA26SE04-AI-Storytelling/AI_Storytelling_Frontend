@@ -12,22 +12,23 @@ import { feelingPill, quizPill } from "./resultPills";
 import type { LearningTabId } from "./LearningWorkspace";
 
 /** Tab "Tổng quan": bé đang đọc gì, đã đọc bao nhiêu, kết quả gần đây và việc bố mẹ cần xem. */
-export default function OverviewTab({ child, items, wishCount, onTab }: {
+export default function OverviewTab({ child, items, counts, wishCount, onTab }: {
   child: ChildProfile;
   items: RoadmapItem[] | undefined;
+  counts?: { completed: number; total: number };
   wishCount: number | null;
   onTab: (t: LearningTabId) => void;
 }) {
-  const { done, open, opens, queued, total } = splitRoadmap(items);
+  const { open, opens, queued, total, doneCount } = splitRoadmap(items, counts);
   const canFeedback = useAccessLookup()("parent.feedback.manage").state !== "Hidden";
   const feedback = useReadingFeedback(child.id, 1, 3, undefined, canFeedback);
   const summaries = useStorySummaries(child.id, 1, 1, canFeedback);
   const next = queued.slice(0, 3);
   const cover = useStoryCovers([...(open ? [open] : []), ...next].map((i) => i.storyId));
-  const percent = total ? Math.round((done.length / total) * 100) : 0;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
 
   const tiles: { id: LearningTabId; icon: typeof Route; label: string; value: string; alert?: boolean }[] = [
-    { id: "roadmap", icon: Route, label: "Lộ trình", value: items === undefined ? "…" : `${done.length}/${total}` },
+    { id: "roadmap", icon: Route, label: "Lộ trình", value: items === undefined ? "…" : `${doneCount}/${total}` },
     { id: "results", icon: BookOpenCheck, label: "Đã đọc xong", value: feedback.data ? String(feedback.data.totalCount) : "…" },
     { id: "results", icon: Mic, label: "Bé kể lại", value: summaries.data ? String(summaries.data.totalCount) : "…" },
     { id: "wishes", icon: Sparkles, label: "Điều ước chờ", value: wishCount === null ? "…" : String(wishCount), alert: !!wishCount },
@@ -67,8 +68,8 @@ export default function OverviewTab({ child, items, wishCount, onTab }: {
                 {open.dueAt && <span className={`pill ${Date.parse(open.dueAt) < Date.now() ? "flag" : "draft"}`}>Hạn {fmtDate(open.dueAt)}</span>}
               </div>
               <div className="rm-progress">
-                <div className="rm-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length} aria-label="Tiến độ lộ trình"><i style={{ width: `${percent}%` }} /></div>
-                <b>{done.length}/{total}</b>
+                <div className="rm-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount} aria-label="Tiến độ lộ trình"><i style={{ width: `${percent}%` }} /></div>
+                <b>{doneCount}/{total}</b>
               </div>
               {next.length > 0 && (
                 <div className="lr-next" aria-label="Truyện tiếp theo">
