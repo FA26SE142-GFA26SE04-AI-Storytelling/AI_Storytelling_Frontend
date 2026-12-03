@@ -52,9 +52,13 @@ export function CreatorPayoutsTab() {
 
   if (error) return <div className="notice err" role="status">{error}</div>;
   if (!data) return <p className="sub">Đang tải…</p>;
+  const holdDays = data.accountChangeHoldDays ?? 0;
   return (
     <div className="creator-payouts-tab">
       {data.reminder && <div className="notice" data-inline-notice>{data.reminder}</div>}
+      {current?.holdUntil != null && <div className="notice" data-inline-notice>
+        Thông tin nhận tiền vừa được đổi. Để bảo vệ bạn, các lần chi được tạm giữ đến {fmt(current.holdUntil)}. Nếu không phải bạn đổi, hãy đổi mật khẩu và liên hệ quản trị viên ngay.
+      </div>}
       <div className="st-card">
         <div className="row">
           <h3 className="grow"><Landmark className="ic" />Thông tin nhận tiền</h3>
@@ -74,6 +78,7 @@ export function CreatorPayoutsTab() {
       <div className="st-card st-scroll"><CreatorPayoutTables data={data} /></div>
 
       {editing && <Dialog title="Thông tin nhận tiền" onClose={() => setEditing(false)}>
+        {current && holdDays > 0 && <p className="sub">Đổi thông tin nhận tiền sẽ tạm giữ các lần chi trong {holdDays} ngày.</p>}
         <label className="field"><span className="lbl">Ngân hàng</span>
           <input className="inp" maxLength={100} value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} placeholder="VD: Vietcombank" />
         </label>

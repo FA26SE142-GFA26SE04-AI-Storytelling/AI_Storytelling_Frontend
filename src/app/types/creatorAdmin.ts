@@ -45,6 +45,7 @@ export interface CreatorPayoutAccount {
   accountNumber: string;
   accountHolderName: string;
   updatedAt: string;
+  holdUntil?: string | null;
 }
 
 export interface CreatorPayout {
@@ -84,6 +85,7 @@ export interface CreatorPayoutOverview {
   hasPayoutAccount: boolean;
   reminder: string | null;
   payoutAccount: CreatorPayoutAccount | null;
+  accountChangeHoldDays?: number;
   payouts: CreatorPayout[];
   earnings: CreatorPeriodEarningEntry[];
 }
@@ -108,6 +110,7 @@ export interface CreatorPayoutDue {
   bankName: string;
   accountNumber: string;
   accountHolderName: string;
+  holdUntil?: string | null;
 }
 
 export interface PayoutAccountInput {
@@ -121,6 +124,9 @@ export interface MarkPaidInput {
   bankTransactionCode: string;
   /** yyyy-MM-dd, ngày Việt Nam. */
   transferredOn: string;
+  expectedBankName: string;
+  expectedAccountNumber: string;
+  expectedAccountHolderName: string;
 }
 
 // ---------- Thống kê Creator cho Admin (5e) ----------
