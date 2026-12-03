@@ -138,7 +138,7 @@ function LearningMain({ child, tab: pickedTab, setTab, bodyRef, roadmap, canEdit
         <div key={tab} className="tab-pane lr-pane" role="tabpanel">
           {tab === "overview" && <OverviewTab child={child} items={roadmap?.items} counts={roadmap?.counts} wishCount={wishCount} onTab={setTab} />}
           {tab === "roadmap" && <RoadmapTab child={child} items={roadmap?.items} counts={roadmap?.counts} error={roadmap?.error ?? null} canEdit={canEdit} onChanged={onRoadmapChanged} go={go} />}
-          {tab === "results" && <ResultsTab child={child} />}
+          {tab === "results" && <ResultsTab key={child.id} child={child} />}
           {tab === "wishes" && <WishesTab child={child} wishes={wishes.data} making={wishes.making} error={wishes.error} canEdit={canEdit} go={go} onChanged={wishes.reload} />}
         </div>
       </div>

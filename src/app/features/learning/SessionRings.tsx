@@ -64,10 +64,11 @@ function Ring({ title, segs, total, percent, aria, caption, legend }: {
   );
 }
 
-/** Vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to. Không có số liệu thì không hiện. */
-export default function SessionRings({ item }: { item: ParentReadingFeedbackItem }) {
-  const { pagesCompleted, totalPages, readAloud } = item;
+const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
 
+/** Số liệu các vòng của một lần đọc; dùng chung để dòng tóm tắt khớp với vòng. */
+export function ringStats(item: ParentReadingFeedbackItem) {
+  const { pagesCompleted, totalPages, readAloud } = item;
   const outcomes = (item.listeningInteractions ?? []).map(listeningOutcomeOf).filter((o) => o != null);
   const count = (tone: string) => outcomes.filter((o) => o.tone === tone).length;
   const segs: Seg[] = [
@@ -79,13 +80,21 @@ export default function SessionRings({ item }: { item: ParentReadingFeedbackItem
   const skipped = (item.skippedListeningInteractions ?? []).filter((s) => s.graded && !PER_CARD.has(s.type)).length;
   segs.push({ key: "todo", label: "Chưa làm", count: skipped, color: TRACK, track: true });
   const listenTotal = outcomes.length + skipped;
-  const listenPct = listenTotal > 0 ? Math.round(((segs[0].count + segs[1].count) / listenTotal) * 100) : 0;
+  return {
+    segs, skipped, listenTotal,
+    listenPct: listenTotal > 0 ? Math.round(((segs[0].count + segs[1].count) / listenTotal) * 100) : 0,
+    readPct: totalPages > 0 ? clamp((pagesCompleted / totalPages) * 100) : 0,
+    goodPct: readAloud ? clamp(readAloud.goodPercent) : 0,
+  };
+}
 
-  const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
-  const readPct = totalPages > 0 ? clamp((pagesCompleted / totalPages) * 100) : 0;
-  const goodPct = readAloud ? clamp(readAloud.goodPercent) : 0;
+/** Vòng phần trăm của một lần đọc: Đọc, Tương tác khi nghe, Đọc to (và Câu đố của truyện khi có `quiz`). Không có số liệu thì không hiện. */
+export default function SessionRings({ item, quiz }: { item: ParentReadingFeedbackItem; quiz?: { percent: number; runs: number } }) {
+  const { pagesCompleted, totalPages, readAloud } = item;
+  const { segs, skipped, listenTotal, listenPct, readPct, goodPct } = ringStats(item);
+  const quizPct = quiz ? clamp(quiz.percent) : 0;
 
-  if (totalPages <= 0 && listenTotal === 0 && !readAloud) return null;
+  if (totalPages <= 0 && listenTotal === 0 && !readAloud && !quiz) return null;
 
   return (
     <div className="lr-rings">
@@ -117,6 +126,16 @@ export default function SessionRings({ item }: { item: ParentReadingFeedbackItem
           segs={[{ key: "good", label: "Đọc tốt", count: goodPct, color: "var(--primary)" }]}
           aria={`Đọc to: ${goodPct}% chữ đọc tốt`}
           caption="chữ đọc tốt"
+        />
+      )}
+      {quiz && (
+        <Ring
+          title="Câu đố"
+          total={100}
+          percent={quizPct}
+          segs={[{ key: "quiz", label: "Tốt nhất", count: quizPct, color: "var(--gold)" }]}
+          aria={`Câu đố: tốt nhất ${quizPct}% sau ${quiz.runs} lần làm`}
+          caption={`Tốt nhất · ${quiz.runs} lần làm`}
         />
       )}
     </div>
