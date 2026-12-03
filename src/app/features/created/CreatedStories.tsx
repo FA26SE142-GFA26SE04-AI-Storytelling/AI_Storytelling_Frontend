@@ -3,7 +3,8 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
+import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { confirmDialog } from "@/app/lib/confirm";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
@@ -20,6 +21,7 @@ import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
 import StoryDetailDock from "./StoryDetailDock";
+import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import { familyToCard, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 import CreatorTrashView from "@/app/features/staff/CreatorTrashView";
@@ -110,8 +112,11 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [selected, setSelected] = useState<number | null>(resumeStoryId);
   const [collapsed, setCollapsed] = useState(resumeStoryId === null);
   const [reading, setReading] = useState(false);
+  // id trên URL do chính trang ghi khi chọn truyện: không mở lại từ đầu (giữ ô tìm kiếm, bộ lọc, kệ đang mở).
+  const urlStoryId = useRef(resumeStoryId);
   useEffect(() => {
-    if (resumeStoryId == null) return;
+    if (resumeStoryId == null || resumeStoryId === urlStoryId.current) return;
+    urlStoryId.current = resumeStoryId;
     setTab("active");
     setSelected(resumeStoryId);
     setCollapsed(false);
@@ -121,7 +126,12 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   }, [resumeStoryId]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed, setCollapsed]);
   const sel = all.find((s) => s.id === selected) ?? null;
-  const pick = (s: StoryCard) => { setSelected(s.id); if (collapsed) setCollapsed(false); };
+  const pick = (s: StoryCard) => {
+    setSelected(s.id); if (collapsed) setCollapsed(false);
+    // Giữ ?storyId= đúng truyện đang chọn để tải lại không mở nhầm truyện cũ; replace để nút Back không đi qua từng truyện.
+    urlStoryId.current = s.id;
+    window.history.replaceState(null, "", appWorkspaceRoute("created", s.id));
+  };
   // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên lấy từ chi tiết bản nháp (truyện thủ công, GET /parent/stories/{id})
   // hoặc từ tiến trình dàn ý (truyện AI, GET outline; backend trả childProfileId cho người có quyền xem truyện).
   const [kidOf, setKidOf] = useState<Record<number, number | null>>({});
@@ -152,6 +162,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const canEdit = (s: StoryCard) => !s.family;
+  // Đổi ảnh bìa: chọn một tranh minh họa của chính truyện (PUT /stories/{id}/cover), nên chỉ mở khi truyện AI đã xong phần tranh.
+  const [pickingCover, setPickingCover] = useState(false);
   const saveInfo = async (s: StoryCard, v: StoryInfoEdit) => {
     if (saving) return;
     setSaving(true);
@@ -170,7 +182,16 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     const r = await parentAuthoringService.moveToTrash(s.id);
     setDeleting(false);
     if (!r.success) { showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err"); return; }
-    setSelected(null); setReading(false); setCollapsed(true); showToast("Đã chuyển truyện vào thùng rác.");
+    if (urlStoryId.current === s.id) {
+      urlStoryId.current = null;
+      window.history.replaceState(null, "", appWorkspaceRoute("created"));
+      setSelected(null);
+      setReading(false);
+      setCollapsed(true);
+      setEditing(false);
+      setPickingCover(false);
+    }
+    showToast("Đã chuyển truyện vào thùng rác.");
     await load();
   };
 
@@ -261,12 +282,14 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
             {canKids && groupOf(sel) === "done" && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
+            {canEdit(sel) && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
           </>
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>}
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
+      {sel && pickingCover && canEdit(sel) && <CoverPickerDialog key={sel.id} storyId={sel.id} cover={sel.raw.coverImageUrl} onClose={() => setPickingCover(false)} onSaved={() => void load()} />}
     </StoryDetailDock>
     </AsideContext.Provider>
   );

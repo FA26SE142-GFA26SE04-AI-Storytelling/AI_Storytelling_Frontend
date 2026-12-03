@@ -1,0 +1,59 @@
+.funnel-chart {
+  min-width: 0;
+}
+
+.funnel-chart-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.funnel-chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.funnel-chart-rate,
+.funnel-chart-transition {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.funnel-chart-transition {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 6px;
+}
+
+.funnel-chart-track {
+  position: relative;
+  container-type: inline-size;
+  height: 8px;
+  margin-top: 4px;
+  overflow: clip;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+/* useGrowBars animates height. Rotate the fill so it grows to the right. */
+.funnel-chart-axis {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 8px;
+  height: 100cqw;
+  border-radius: inherit;
+  transform: rotate(-90deg);
+  transform-origin: top left;
+}
+
+.funnel-chart-fill {
+  max-height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}

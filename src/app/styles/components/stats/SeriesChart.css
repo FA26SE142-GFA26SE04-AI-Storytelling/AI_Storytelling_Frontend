@@ -40,6 +40,42 @@
   fill: var(--primary);
 }
 
+.series-chart-previous-line {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.series-chart-previous-dot {
+  fill: var(--faint);
+  pointer-events: none;
+}
+
+.series-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.series-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.series-chart-legend > span > span {
+  width: 1em;
+  border-top: 2px solid var(--primary);
+}
+
+.series-chart-legend > span:last-child > span {
+  border-top: 2px dashed var(--faint);
+}
+
 .series-chart-point.on .series-chart-bar {
   fill: var(--primary-strong);
 }

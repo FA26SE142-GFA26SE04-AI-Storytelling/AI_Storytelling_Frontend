@@ -248,7 +248,10 @@ export interface ParentReadingFeedbackItem {
   retell: ParentRetellBrief | null;
   /** Con đã làm gì ở từng tương tác khi nghe trong lần đọc này (Backend cũ không có). */
   listeningInteractions?: ParentListeningFeedback[];
+  /** Tương tác bé được hỏi trong truyện nhưng chưa làm ở lần đọc này, theo thứ tự truyện (Backend cũ không có). */
+  skippedListeningInteractions?: ParentSkippedListening[];
 }
+export interface ParentSkippedListening { interactionId:number; type:InteractionType|string; prompt:string|null; graded:boolean; sceneIndex:number }
 /** Một lần chọn của con; truth: TrueFalse; actionTargetOptionId: FollowAction/CauseEffect; orderedOptionIds: EventOrdering/SentenceBuilder. */
 export interface ParentListeningChoice { selectedOptionId:number|null; answerText:string|null; isMatch:boolean|null; answeredAt:string; truth?:boolean|null; actionTargetOptionId?:number|null; orderedOptionIds?:number[]|null }
 export interface ParentListeningTap { x:number; y:number; isMatch:boolean|null; answeredAt:string }

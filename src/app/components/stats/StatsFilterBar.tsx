@@ -1,7 +1,9 @@
 'use client';
 
-import { useId, useState, type KeyboardEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  allTimeRange,
   bucketCount,
   MAX_BUCKETS,
   presetRange,
@@ -10,12 +12,12 @@ import {
   type StatPreset,
   type StatRange,
 } from '@/app/lib/statPeriods';
-import type { StatGroupBy } from '@/app/types/adminStatistics';
+import type { StatGroupBy, StatsMeta } from '@/app/types/adminStatistics';
 import '@/app/styles/components/stats/StatsFilterBar.css';
 
-export type StatsFilterValue = { range: StatRange; groupBy: StatGroupBy | 'auto'; compare: boolean };
+export type StatsFilterValue = { range: StatRange; groupBy: StatGroupBy | 'auto' };
 
-const presets = Object.keys(STAT_PRESET_LABEL) as StatPreset[];
+const presets = ['last7', 'last30', 'thisMonth', 'thisQuarter', 'thisYear', 'all', 'custom'] as const satisfies readonly StatPreset[];
 const groupOptions = [
   { value: 'auto', label: 'Tự động' },
   { value: 'day', label: 'Ngày' },
@@ -28,29 +30,32 @@ function exceedsBucketLimit(range: StatRange, groupBy: StatsFilterValue['groupBy
   return groupBy !== 'auto' && bucketCount(range.from, range.to, groupBy) > MAX_BUCKETS;
 }
 
-function navigatePresets(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+function navigatePresets(event: KeyboardEvent<HTMLButtonElement>) {
   const { key, currentTarget } = event;
+  const buttons = Array.from(currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+  const current = buttons.indexOf(currentTarget);
+  if (current < 0) return;
   let next: number;
   switch (key) {
     case 'ArrowLeft':
     case 'ArrowUp':
-      next = (index + presets.length - 1) % presets.length;
+      next = (current + buttons.length - 1) % buttons.length;
       break;
     case 'ArrowRight':
     case 'ArrowDown':
-      next = (index + 1) % presets.length;
+      next = (current + 1) % buttons.length;
       break;
     case 'Home':
       next = 0;
       break;
     case 'End':
-      next = presets.length - 1;
+      next = buttons.length - 1;
       break;
     default:
       return;
   }
   event.preventDefault();
-  const button = currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[next];
+  const button = buttons[next];
   button?.focus();
   button?.click();
 }
@@ -58,12 +63,22 @@ function navigatePresets(event: KeyboardEvent<HTMLButtonElement>, index: number)
 export default function StatsFilterBar({
   value,
   onChange,
+  meta,
+  filters,
+  activeFilterCount = 0,
+  onClearFilters,
 }: {
   value: StatsFilterValue;
   onChange: (next: StatsFilterValue) => void;
+  meta: StatsMeta | null;
+  filters?: ReactNode;
+  activeFilterCount?: number;
+  onClearFilters?: () => void;
 }) {
-  const errorId = useId();
-  const { range, groupBy, compare } = value;
+  const id = useId();
+  const errorId = `${id}-error`;
+  const popoverId = `${id}-filters`;
+  const { range, groupBy } = value;
   const rangeKey = `${range.preset}:${range.from}:${range.to}`;
   const [draft, setDraft] = useState<{ source: string; range: StatRange } | null>(null);
   const displayedRange = draft?.source === rangeKey ? draft.range : range;
@@ -80,94 +95,101 @@ export default function StatsFilterBar({
     }
 
     setDraft(null);
-    onChange({ range: next, groupBy: exceedsBucketLimit(next, groupBy) ? 'auto' : groupBy, compare });
+    onChange({ range: next, groupBy: exceedsBucketLimit(next, groupBy) ? 'auto' : groupBy });
   }
+
+  const hasFilters = filters !== null && filters !== undefined && filters !== false;
+  const canFocusSelected = presets.some((preset) => preset === displayedRange.preset && (preset !== 'all' || meta));
 
   return (
     <div className="stats-filter-bar">
-      <div className="stats-filter-presets" role="radiogroup" aria-label="Lọc theo thời gian">
-        {presets.map((preset, index) => {
-          const selected = displayedRange.preset === preset;
-          return (
-            <button
-              key={preset}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              className={selected ? 'btn btn-p' : 'btn btn-s'}
-              onKeyDown={(event) => navigatePresets(event, index)}
-              onClick={() => {
-                if (selected) return;
-                selectRange(preset === 'custom' ? { ...range, preset } : presetRange(preset));
-              }}
-            >
-              {STAT_PRESET_LABEL[preset]}
-            </button>
-          );
-        })}
-      </div>
-      <div className="stats-filter-options">
-        {custom && (
-          <div className="stats-filter-custom">
-            <div className="stats-filter-dates">
-              {([
-                ['from', 'Từ', 'Từ ngày'],
-                ['to', 'Đến', 'Đến ngày'],
-              ] as const).map(([field, label, ariaLabel]) => (
-                <label key={field}>
-                  {label}
-                  <input
-                    type="date"
-                    className="inp"
-                    aria-label={ariaLabel}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={error ? errorId : undefined}
-                    value={displayedRange[field]}
-                    onChange={(event) => selectRange({ ...displayedRange, [field]: event.target.value })}
-                  />
-                </label>
-              ))}
-            </div>
-            {error && <span id={errorId} role="alert" className="notice warn" data-inline-notice>{error}</span>}
-          </div>
-        )}
-        <div className="stats-filter-grouping" role="group" aria-label="Xem theo">
-          <span aria-hidden="true">Xem theo</span>
-          <div className="seg">
-            {groupOptions.map(({ value: option, label }) => {
-              const overLimit = exceedsBucketLimit(displayedRange, option);
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={groupBy === option}
-                  className={groupBy === option ? 'on' : undefined}
-                  disabled={Boolean(error) || overLimit}
-                  title={overLimit ? tooManyBuckets : undefined}
-                  onClick={() => {
-                    if (!error && !overLimit && groupBy !== option) onChange({ ...value, groupBy: option });
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+      <div className="stats-filter-row">
+        <div className="stats-filter-presets" role="radiogroup" aria-label="Lọc theo thời gian">
+          {presets.map((preset) => {
+            const selected = displayedRange.preset === preset;
+            const unavailable = preset === 'all' && !meta;
+            return (
+              <button
+                key={preset}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                tabIndex={!unavailable && (selected || (!canFocusSelected && preset === 'last7')) ? 0 : -1}
+                className={selected ? 'btn btn-p' : 'btn btn-s'}
+                disabled={unavailable}
+                title={unavailable ? 'Chưa lấy được mốc dữ liệu' : undefined}
+                onKeyDown={navigatePresets}
+                onClick={() => {
+                  if (selected || unavailable) return;
+                  if (preset === 'all') {
+                    if (meta) selectRange(allTimeRange(meta));
+                  } else {
+                    selectRange(preset === 'custom' ? { ...range, preset } : presetRange(preset));
+                  }
+                }}
+              >
+                {STAT_PRESET_LABEL[preset]}
+              </button>
+            );
+          })}
         </div>
-        <label className="stats-filter-compare">
-          <input
-            type="checkbox"
-            aria-label="So với kỳ trước"
-            checked={compare}
+        <label className="stats-filter-grouping">
+          Xem theo
+          <select
+            className="inp"
+            aria-label="Xem theo"
+            value={groupBy}
             disabled={Boolean(error)}
             onChange={(event) => {
-              if (!error) onChange({ ...value, compare: event.target.checked });
+              const option = groupOptions.find(({ value }) => value === event.target.value)?.value;
+              if (option && option !== groupBy && !error && !exceedsBucketLimit(displayedRange, option)) {
+                onChange({ ...value, groupBy: option });
+              }
             }}
-          />
-          So với kỳ trước
+          >
+            {groupOptions.map(({ value: option, label }) => {
+              const overLimit = exceedsBucketLimit(displayedRange, option);
+              return <option key={option} value={option} disabled={overLimit} title={overLimit ? tooManyBuckets : undefined}>{label}</option>;
+            })}
+          </select>
         </label>
+        {hasFilters && (
+          <>
+            <button type="button" className="btn btn-s stats-filter-trigger" popoverTarget={popoverId}>
+              {activeFilterCount > 0 ? `Lọc (${activeFilterCount})` : 'Lọc'}
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+            <div className="stats-filter-popover" id={popoverId} popover="auto" role="region" aria-label="Bộ lọc">
+              {filters}
+              <button type="button" className="btn btn-g" onClick={onClearFilters} disabled={!onClearFilters}>Xoá lọc</button>
+            </div>
+          </>
+        )}
       </div>
+      {custom && (
+        <div className="stats-filter-custom">
+          <div className="stats-filter-dates">
+            {([
+              ['from', 'Từ', 'Từ ngày'],
+              ['to', 'Đến', 'Đến ngày'],
+            ] as const).map(([field, label, ariaLabel]) => (
+              <label key={field}>
+                {label}
+                <input
+                  type="date"
+                  className="inp"
+                  aria-label={ariaLabel}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? errorId : undefined}
+                  value={displayedRange[field]}
+                  onChange={(event) => selectRange({ ...displayedRange, [field]: event.target.value })}
+                />
+              </label>
+            ))}
+          </div>
+          {error && <span id={errorId} role="alert" className="notice warn" data-inline-notice>{error}</span>}
+        </div>
+      )}
     </div>
   );
 }

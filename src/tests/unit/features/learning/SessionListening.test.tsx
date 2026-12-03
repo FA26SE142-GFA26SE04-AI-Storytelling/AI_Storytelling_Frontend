@@ -29,6 +29,21 @@ describe('SessionListening', () => {
     expect(html([])).toBe('');
   });
 
+  it('chưa làm: liệt kê sau các tương tác đã làm, kể cả không chấm; chỉ có chưa làm vẫn hiện', () => {
+    const skipped = [
+      { interactionId: 7, type: 'Checkpoint', prompt: 'Ai đang khóc?', graded: true, sceneIndex: 1 },
+      { interactionId: 8, type: 'PicturePrediction', prompt: null, graded: false, sceneIndex: 2 },
+    ];
+    const only = renderToStaticMarkup(<SessionListening items={[]} skipped={skipped} />);
+    expect(only).toContain('Điểm dừng nghĩa đen');
+    expect(only).toContain('Ai đang khóc?');
+    expect(only).toContain('Đoán tiếp bằng tranh');
+    expect(only.match(/Chưa làm/g)).toHaveLength(2);
+
+    const both = renderToStaticMarkup(<SessionListening items={[fb({ interactionId: 1, type: 'FillBlank' })]} skipped={skipped} />);
+    expect(both.indexOf('Điền từ còn thiếu')).toBeLessThan(both.indexOf('Điểm dừng nghĩa đen'));
+  });
+
   it('loại có chấm: tên loại, câu hỏi, con chọn, số lần thử, kết quả', () => {
     const out = html([fb({ type: 'Checkpoint', prompt: 'Ai đang khóc?', graded: true, choiceCount: 2,
       choices: [choice('Thỏ', false), choice('Gấu', true)] })]);

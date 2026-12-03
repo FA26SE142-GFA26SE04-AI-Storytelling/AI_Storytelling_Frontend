@@ -1,51 +1,33 @@
+import type { StatMetric } from '@/app/types/adminStatistics';
 import { count, money } from '@/app/components/stats/statFormat';
 
 export const SUMMARY_LABEL: Record<string, string> = {
+  activeParents: 'Phụ huynh hoạt động',
+  activeChildren: 'Bé đọc truyện',
+  completedReadings: 'Lượt đọc hoàn thành',
+  newParents: 'Phụ huynh mới',
+  avgMinutesPerChild: 'Phút đọc / bé',
+  quizAccuracy: 'Tỉ lệ trả lời đúng',
+  wordsCollected: 'Từ mới đã học',
+  aiStoriesCreated: 'Truyện AI tạo ra',
+  humanApproved: 'Truyện AI được người duyệt',
+  avgReviewHours: 'Thời gian duyệt TB',
+  guardrailBlocked: 'Yêu cầu bị chặn tự động',
+  contentReports: 'Báo cáo nội dung',
   revenue: 'Doanh thu',
   paidTransactions: 'Giao dịch đã thanh toán',
-  pendingTransactions: 'Giao dịch chờ thanh toán',
-  expiredTransactions: 'Giao dịch hết hạn',
-  mismatchTransactions: 'Giao dịch sai số tiền',
-  averageOrderValue: 'Giá trị giao dịch trung bình',
-  buyingParents: 'Phụ huynh mua gói',
-  repeatBuyingParents: 'Phụ huynh mua lại',
-  manualPaidRevenue: 'Doanh thu xác nhận tay',
-  creatorFund: 'Quỹ nhà sáng tạo',
-  totalAccounts: 'Tổng tài khoản',
-  newAccounts: 'Tài khoản mới',
-  activeAccounts: 'Tài khoản hoạt động',
-  suspendedAccounts: 'Tài khoản bị vô hiệu hoá',
-  childProfiles: 'Hồ sơ trẻ em',
-  buyers: 'Người mua',
-  conversionRate: 'Tỷ lệ mua gói',
+  averageOrderValue: 'Giá trị TB / giao dịch',
+  buyingParents: 'Phụ huynh trả phí',
+  creatorFund: 'Quỹ chi trả',
   storiesCreated: 'Truyện được tạo',
-  storiesInReview: 'Truyện đang duyệt',
-  storiesApproved: 'Truyện đã duyệt',
-  storiesRejected: 'Truyện bị từ chối',
-  approvalRate: 'Tỷ lệ duyệt',
-  readingSessionsCompleted: 'Lượt đọc hoàn thành',
-  totalCreators: 'Tổng nhà sáng tạo',
-  activeCreators: 'Nhà sáng tạo đang hoạt động',
-  partnerCreators: 'Nhà sáng tạo đối tác',
-  creatorsWithActivity: 'Nhà sáng tạo có hoạt động trong kỳ',
+  approvalRate: 'Tỉ lệ duyệt',
   publishedStories: 'Truyện đã xuất bản',
-  views: 'Lượt xem',
-  favorites: 'Lượt yêu thích',
   validReads: 'Lượt đọc hợp lệ',
-  estimatedEarnings: 'Thu nhập dự kiến',
-  granted: 'Lượt đã cấp',
-  used: 'Lượt đã dùng',
-  refunded: 'Lượt đã hoàn',
-  usageRate: 'Tỷ lệ sử dụng',
+  repeatRate: 'Tỉ lệ mua lại',
+  aiCreditsUsed: 'Lượt AI đã dùng',
 };
 
-export const MONEY_KEYS: ReadonlySet<string> = new Set([
-  'revenue', 'averageOrderValue', 'manualPaidRevenue', 'creatorFund', 'estimatedEarnings',
-]);
-
-export const PERCENT_KEYS: ReadonlySet<string> = new Set([
-  'conversionRate', 'approvalRate', 'usageRate',
-]);
+const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund']);
 
 export const PLAN_TYPE_LABEL: Record<string, string> = {
   Reading: 'Gói Đọc',
@@ -53,13 +35,6 @@ export const PLAN_TYPE_LABEL: Record<string, string> = {
   AddOn: 'Gói bổ sung',
   CreatorPack: 'Gói nhà sáng tạo',
   Legacy: 'Gói cũ',
-};
-
-export const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  Paid: 'Đã thanh toán',
-  Pending: 'Chờ thanh toán',
-  Expired: 'Hết hạn',
-  MismatchAmount: 'Sai số tiền',
 };
 
 export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
@@ -70,30 +45,9 @@ export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
   AwaitingApproval: 'Chờ duyệt',
 };
 
-export const PURCHASE_STATUS_LABEL: Record<string, string> = {
-  Buyer: 'Đã mua',
-  NonBuyer: 'Chưa mua',
-};
-
-export const STORY_STATUS_LABEL: Record<string, string> = {
-  Draft: 'Nháp',
-  InReview: 'Đang duyệt',
-  Approved: 'Đã duyệt',
-  Rejected: 'Bị từ chối',
-};
-
-export const STORY_STATUS_GROUP_LABEL: Record<string, string> = {
-  ...STORY_STATUS_LABEL,
-  draft: 'Nháp',
-  inReview: 'Đang duyệt',
-  approved: 'Đã duyệt',
-  rejected: 'Bị từ chối',
-};
-
 export const STORY_SOURCE_LABEL: Record<string, string> = { Ai: 'AI', Manual: 'Thủ công' };
 export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh', Creator: 'Nhà sáng tạo' };
-export const STORY_SCOPE_FILTER_LABEL: Record<string, string> = { ...STORY_SCOPE_LABEL, Creator: 'Creator' };
-export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Creator', Partner: 'Đối tác' };
+export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   Trial: 'Dùng thử',
@@ -108,8 +62,10 @@ export const CREDIT_SOURCE_LABEL: Record<string, string> = {
 };
 
 export function formatMetric(key: string, value: number): string {
+  const unit = key === 'avgReviewHours' ? 'giờ' : key === 'avgMinutesPerChild' ? 'phút' : '';
+  if (unit) return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${unit}`;
   if (MONEY_KEYS.has(key)) return money(value);
-  if (PERCENT_KEYS.has(key)) {
+  if (/(?:Rate|Accuracy)$/.test(key)) {
     return `${value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
   return count(value);
@@ -117,4 +73,52 @@ export function formatMetric(key: string, value: number): string {
 
 export function optionsOf(labels: Record<string, string>) {
   return Object.entries(labels).map(([value, label]) => ({ value, label }));
+}
+
+export const AGE_BAND_CHIP = (label: string) => `${label} tuổi`;
+
+export const FEELING_LABEL: Record<string, string> = {
+  VeryLike: 'Rất thích',
+  Like: 'Thích',
+  Neutral: 'Bình thường',
+  Dislike: 'Chưa thích',
+  None: 'Không chọn',
+};
+
+export const QUIZ_BAND_LABEL: Record<string, string> = {
+  '0-49': 'Dưới 50%',
+  '50-69': '50–69%',
+  '70-89': '70–89%',
+  '90-100': 'Từ 90%',
+};
+
+export const REPORT_REASON_LABEL: Record<string, string> = {
+  SafetyConcern: 'Không an toàn',
+  Inappropriate: 'Nội dung không phù hợp',
+  WrongAgeBand: 'Sai độ tuổi',
+  Copyright: 'Vi phạm bản quyền',
+  Cultural: 'Không phù hợp văn hóa',
+  Other: 'Khác',
+};
+
+export const REVIEW_OUTCOME_LABEL: Record<string, string> = {
+  Pending: 'Chờ duyệt',
+  Claimed: 'Đang duyệt',
+  Approved: 'Đã duyệt',
+  ChangesRequested: 'Yêu cầu chỉnh sửa',
+  Rejected: 'Bị từ chối',
+  Cleared: 'Đã thông qua',
+  Blocked: 'Đã chặn',
+  Dismissed: 'Đã bác bỏ',
+  Archived: 'Đã lưu trữ',
+  Escalated: 'Đã chuyển cấp',
+  Withdrawn: 'Đã rút',
+  Removed: 'Đã gỡ',
+  Closed: 'Đã đóng',
+};
+
+export const INVERT_KEYS = new Set(['avgReviewHours', 'guardrailBlocked', 'contentReports']);
+
+export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
+  return keys.every((key) => summary[key]?.value === 0);
 }

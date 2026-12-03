@@ -1,6 +1,7 @@
 .stats-filter-bar {
   display: grid;
   gap: 10px;
+  min-width: 0;
   padding: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -8,33 +9,42 @@
   font-size: var(--fs-sm);
 }
 
-.stats-filter-presets,
-.stats-filter-options,
-.stats-filter-dates,
-.stats-filter-grouping {
+.stats-filter-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-.stats-filter-options {
-  column-gap: 16px;
-  align-items: flex-start;
-}
-
-.stats-filter-custom {
-  display: grid;
+.stats-filter-presets {
+  display: flex;
+  flex: 1 1 auto;
   gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 3px;
 }
 
-.stats-filter-dates label,
-.stats-filter-compare {
-  display: inline-flex;
+.stats-filter-presets .btn,
+.stats-filter-trigger {
+  flex: none;
+  white-space: nowrap;
+}
+
+.stats-filter-presets .btn {
+  max-width: none;
+}
+
+.stats-filter-grouping {
+  display: flex;
   align-items: center;
   gap: 6px;
+  flex: none;
+  white-space: nowrap;
 }
 
+.stats-filter-grouping .inp,
 .stats-filter-dates .inp {
   width: auto;
   max-width: 100%;
@@ -45,19 +55,67 @@
   border-color: var(--danger);
 }
 
-.stats-filter-compare {
-  align-self: center;
+.stats-filter-custom {
+  display: grid;
+  gap: 6px;
 }
 
-.stats-filter-compare input {
-  accent-color: var(--primary);
+.stats-filter-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.stats-filter-grouping .seg button {
-  white-space: nowrap;
+.stats-filter-dates label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.stats-filter-grouping button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.stats-filter-popover {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  margin: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.stats-filter-popover:popover-open {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+@media (width < 768px) {
+  .stats-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .stats-filter-presets {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+}
+
+@supports (position-area: bottom span-left) {
+  .stats-filter-popover {
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    margin: 6px 0;
+    justify-self: end;
+  }
+
+  @media (max-width: 767px) {
+    .stats-filter-popover {
+      position-area: bottom span-all;
+      justify-self: center;
+    }
+  }
 }

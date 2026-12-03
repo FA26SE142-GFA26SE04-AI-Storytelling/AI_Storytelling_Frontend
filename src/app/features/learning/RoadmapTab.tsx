@@ -34,9 +34,10 @@ const band = (v: string) => v.replace(/^Age_/, "").replace("_", "-");
  * Luồng 4a — lộ trình đọc của một bé: các truyện theo thứ tự, bé đã đọc tới đâu.
  * Chủ hồ sơ sắp xếp, gỡ, làm trống, thêm truyện hoặc thêm cả một lộ trình mẫu. Hồ sơ không Active thì không thêm được.
  */
-export default function RoadmapTab({ child, items, error, canEdit, onChanged, go }: {
+export default function RoadmapTab({ child, items, counts, error, canEdit, onChanged, go }: {
   child: ChildProfile;
   items: RoadmapItem[] | undefined;
+  counts?: { completed: number; total: number };
   error: string | null;
   canEdit: boolean;
   onChanged: () => void;
@@ -48,7 +49,7 @@ export default function RoadmapTab({ child, items, error, canEdit, onChanged, go
   const [emptyStage, setEmptyStage] = useState(false);
   const [insightsKey, setInsightsKey] = useState(0);
 
-  const { done, opens, queued, off, stages, total } = splitRoadmap(items);
+  const { done, opens, queued, off, stages, total, doneCount } = splitRoadmap(items, counts);
   const all = [...done, ...opens, ...queued];
   const cover = useStoryCovers(all.map((i) => i.storyId));
   const active = child.status === "Active";
@@ -123,7 +124,7 @@ export default function RoadmapTab({ child, items, error, canEdit, onChanged, go
         {!active && <p className="notice warn lr-notice" role="status" data-inline-notice><Lock className="ic" aria-hidden /> Hồ sơ của {child.nickname} {CHILD_STATUS[child.status] ?? "không hoạt động"} nên chưa thêm truyện được.</p>}
         {error && <p className="notice err lr-notice" role="alert">{error}</p>}
 
-        {items === undefined ? <p className="sub">Đang tải lộ trình…</p> : <LilyPondRoadmap steps={steps} mode="parent" storageKey={`parent:${child.id}`} done={done.length} total={total} emptyText="Lộ trình đang trống. Thêm một truyện hoặc chọn một lộ trình mẫu bên dưới."
+        {items === undefined ? <p className="sub">Đang tải lộ trình…</p> : <LilyPondRoadmap steps={steps} mode="parent" storageKey={`parent:${child.id}`} done={doneCount} total={total} emptyText="Lộ trình đang trống. Thêm một truyện hoặc chọn một lộ trình mẫu bên dưới."
           onStepClick={(s) => { if (s.empty) pickStoryInLibrary(go, child.id, "new"); else setPicked(s.key); }}
           onAddStage={canAddStage && !emptyStage ? () => setEmptyStage(true) : undefined}
           draggable={(s) => canEdit && !busy && s.status === "next" && !s.empty}

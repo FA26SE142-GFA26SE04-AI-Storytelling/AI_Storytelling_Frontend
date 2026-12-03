@@ -232,6 +232,82 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/AdminStatistics/meta",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Meta",
+    "controllerLine": 18,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/meta",
+        "service": "adminStatisticsService",
+        "operation": "getMeta",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 55,
+        "callers": []
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/ai-safety",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "AiSafety",
+    "controllerLine": 29,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/ai-safety",
+        "service": "adminStatisticsService",
+        "operation": "getAiSafety",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 49,
+        "callers": []
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/learning",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Learning",
+    "controllerLine": 41,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/learning",
+        "service": "adminStatisticsService",
+        "operation": "getLearning",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 47,
+        "callers": []
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/AdminStatistics/overview",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "Overview",
+    "controllerLine": 53,
+    "evidence": [
+      {
+        "key": "GET /api/v1/AdminStatistics/overview",
+        "service": "adminStatisticsService",
+        "operation": "getOverview",
+        "file": "app/services/adminStatisticsService.ts",
+        "line": 45,
+        "callers": []
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/AdminStatistics/revenue",
     "authorization": "Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
@@ -253,48 +329,6 @@
   },
   {
     "method": "GET",
-    "route": "/api/v1/AdminStatistics/users",
-    "authorization": "Permission = Permissions.Admin.BusinessReportView",
-    "controller": "AdminStatisticsController.cs",
-    "action": "Users",
-    "controllerLine": 32,
-    "evidence": [
-      {
-        "key": "GET /api/v1/AdminStatistics/users",
-        "service": "adminStatisticsService",
-        "operation": "users",
-        "file": "app/services/adminStatisticsService.ts",
-        "line": 19,
-        "callers": [
-          "app/features/staff/admin-statistics/UsersStatsTab.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/AdminStatistics/content",
-    "authorization": "Permission = Permissions.Admin.BusinessReportView",
-    "controller": "AdminStatisticsController.cs",
-    "action": "Content",
-    "controllerLine": 45,
-    "evidence": [
-      {
-        "key": "GET /api/v1/AdminStatistics/content",
-        "service": "adminStatisticsService",
-        "operation": "content",
-        "file": "app/services/adminStatisticsService.ts",
-        "line": 21,
-        "callers": [
-          "app/features/staff/admin-statistics/ContentStatsTab.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
     "route": "/api/v1/AdminStatistics/creators",
     "authorization": "Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
@@ -309,27 +343,6 @@
         "line": 23,
         "callers": [
           "app/features/staff/admin-statistics/CreatorsStatsTab.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/AdminStatistics/credits",
-    "authorization": "Permission = Permissions.Admin.BusinessReportView",
-    "controller": "AdminStatisticsController.cs",
-    "action": "Credits",
-    "controllerLine": 71,
-    "evidence": [
-      {
-        "key": "GET /api/v1/AdminStatistics/credits",
-        "service": "adminStatisticsService",
-        "operation": "credits",
-        "file": "app/services/adminStatisticsService.ts",
-        "line": 25,
-        "callers": [
-          "app/features/staff/admin-statistics/CreditsStatsTab.tsx"
         ]
       }
     ],
@@ -2057,6 +2070,16 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/listening/{interactionId}/replay",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "ReplayListening",
+    "controllerLine": 141,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
     "method": "PATCH",
     "route": "/api/v1/child/reading/sessions/{sessionId}/listening/{interactionId}/steps",
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
@@ -3505,6 +3528,48 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/manual/listening",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "ListeningStatus",
+    "controllerLine": 21,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/manual/listening",
+        "service": "creatorService",
+        "operation": "listeningStatus",
+        "file": "app/services/creatorService.ts",
+        "line": 45,
+        "callers": [
+          "app/features/staff/CreatorListeningPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/manual/listening/{type}",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "GenerateListening",
+    "controllerLine": 27,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/manual/listening/{}",
+        "service": "creatorService",
+        "operation": "generateListening",
+        "file": "app/services/creatorService.ts",
+        "line": 48,
+        "callers": [
+          "app/features/staff/CreatorListeningPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/confirm-content",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
@@ -3595,6 +3660,16 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "PUT",
+    "route": "/api/v1/creator/stories/{storyId}/target-age",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "UpdateTargetAge",
+    "controllerLine": 66,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/versions",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
@@ -3614,6 +3689,66 @@
       }
     ],
     "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "GetLearningPackage",
+    "controllerLine": 75,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning/vocabulary/generate",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "GenerateLearningVocabulary",
+    "controllerLine": 81,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning/vocabulary",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "UpdateLearningVocabulary",
+    "controllerLine": 88,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning/quiz/generate",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "GenerateLearningQuiz",
+    "controllerLine": 94,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning/quiz",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "UpdateLearningQuiz",
+    "controllerLine": 101,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/manual/learning/listening/{type}/generate",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "GenerateLearningListening",
+    "controllerLine": 107,
+    "evidence": [],
+    "disposition": "MISSING"
   },
   {
     "method": "GET",
@@ -9864,6 +9999,16 @@
       }
     ],
     "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/Story/community/{id}/learning",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Creator.CommunityManage",
+    "controller": "StoryCommunityController.cs",
+    "action": "GetStoryLearning",
+    "controllerLine": 60,
+    "evidence": [],
+    "disposition": "MISSING"
   },
   {
     "method": "GET",

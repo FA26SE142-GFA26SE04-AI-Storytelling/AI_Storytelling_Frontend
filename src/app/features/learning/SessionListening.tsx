@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Ear, Mic } from "lucide-react";
-import type { ParentListeningChoice, ParentListeningFeedback } from "@/app/types/childReading";
-import { LISTENING_TYPE_LABEL, STEP_LABEL, VERDICT_LABEL, listeningOutcome, slotLabel } from "./listeningLabels";
+import type { ParentListeningChoice, ParentListeningFeedback, ParentSkippedListening } from "@/app/types/childReading";
+import {
+  LISTENING_TYPE_LABEL, PER_CARD, STEP_LABEL, VERDICT_LABEL, listeningOutcome, listeningOutcomeOf, slotLabel,
+} from "./listeningLabels";
 
-// Mỗi thẻ (câu đúng/sai, cặp nguyên nhân) có lượt thử riêng nên chấm theo từng thẻ.
-const PER_CARD = new Set(["TrueFalse", "CauseEffect"]);
 // answerText của các loại này là JSON hoặc trống, hoặc đã có trường riêng để hiển thị.
 const NO_PICK_TEXT = new Set([
   "CharacterTrial", "AlternateReading", "PictureSearch", "RelationshipMap", "StoryEditor", "EventOrdering", "SentenceBuilder",
@@ -55,13 +55,14 @@ function ListeningCard({ it }: { it: ParentListeningFeedback }) {
     : it.choices.filter((c) => c.selectedOptionId != null || it.type === "FillBlank").map((c) => c.answerText).filter(Boolean);
   const tries = it.type === "AlternateReading" || perCard ? 0 : it.choiceCount;
   const steps = Object.entries(it.steps ?? {}).filter(([, v]) => v);
+  const outcome = listeningOutcomeOf(it);
 
   return (
     <li>
       <div className="lr-listen-h">
         <b>{LISTENING_TYPE_LABEL[it.type] ?? "Tương tác"}</b>
         {tries > 0 && <span className="pill draft">{tries} lần thử</span>}
-        {it.graded && !perCard && <OutcomePill choices={it.choices} />}
+        {outcome && <span className={`pill ${outcome.tone}`}>{outcome.text}</span>}
         {!it.graded && it.choices.length > 0 && !hasWords && <span className="pill draft">Không chấm</span>}
       </div>
       {it.prompt && <span className="lr-q">{it.prompt}</span>}
@@ -170,8 +171,8 @@ function ListeningCard({ it }: { it: ParentListeningFeedback }) {
 }
 
 /** Con đã làm gì ở từng tương tác khi nghe trong lần đọc này (chỉ phụ huynh xem). */
-export function SessionListening({ items }: { items: ParentListeningFeedback[] }) {
-  if (items.length === 0) return null;
+export function SessionListening({ items, skipped = [] }: { items: ParentListeningFeedback[]; skipped?: ParentSkippedListening[] }) {
+  if (items.length === 0 && skipped.length === 0) return null;
   return (
     <div className="lr-sum-part">
       <b className="lr-sum-h">
@@ -181,6 +182,15 @@ export function SessionListening({ items }: { items: ParentListeningFeedback[] }
       <ul className="lr-answers lr-listen">
         {items.map((it) => (
           <ListeningCard key={it.interactionId} it={it} />
+        ))}
+        {skipped.map((s) => (
+          <li key={`skip-${s.interactionId}`}>
+            <div className="lr-listen-h">
+              <b>{LISTENING_TYPE_LABEL[s.type] ?? s.type}</b>
+              <span className="pill draft">Chưa làm</span>
+            </div>
+            {s.prompt && <span className="lr-q">{s.prompt}</span>}
+          </li>
         ))}
       </ul>
     </div>

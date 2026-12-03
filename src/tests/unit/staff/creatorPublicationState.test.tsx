@@ -89,7 +89,7 @@ describe('Creator publication lifecycle', () => {
     };
     for (const pub of [null, publication]) {
       expect(resolveStoryDisplayState(locked, pub)).toMatchObject({ isPublished: false, reviewStatus: 'Approved' });
-      const html = renderToStaticMarkup(<CreatorStoryDetailMeta story={locked} pub={pub} onAgeChange={() => {}} />);
+      const html = renderToStaticMarkup(<CreatorStoryDetailMeta story={locked} pub={pub} />);
       expect(html).toContain('Không công khai');
       expect(html).not.toContain('Đã công khai');
       expect(html).toContain('pill flag');

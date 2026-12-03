@@ -72,6 +72,19 @@
 .lr-sum-part { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lr-sum-h { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; }
 .lr-sum-h .ic { width: 16px; height: 16px; color: var(--primary); }
+/* Vòng phần trăm của một lần đọc (SessionRings) */
+.lr-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); gap: 10px; }
+.lr-ring { --lr-track: var(--line); display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; }
+:root[data-theme="dark"] .lr-ring { --lr-track: var(--line-2); }
+.lr-ring-wrap { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+.lr-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.lr-ring-pct { position: relative; font-size: var(--fs-lg); font-weight: 800; color: var(--gold-deep); }
+.lr-ring-h { font-size: var(--fs-md); text-align: center; }
+.lr-ring-cap { font-size: var(--fs-sm); color: var(--muted); text-align: center; }
+.lr-ring-legend { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+.lr-ring-legend li { display: flex; align-items: center; gap: 6px; }
+.lr-ring-legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.lr-ring-legend span { flex: 1; min-width: 0; }
 .lr-flag-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
 /* Câu bé hỏi chưa được trả lời: viền trái và nền vàng nhạt. */
 .lr-flags li.is-open { border-left-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 10%, transparent); }

@@ -296,7 +296,12 @@ span.kid-emotion b { font-size: var(--fs-2xl); line-height: 1; }
 .kid-compare-subject .kid-answer-listen { position: static; transform: none; flex: none; }
 .kid-compare-col-body > .kid-card, .kid-plan-slot > .kid-card, .kid-chain-slot > .kid-card, .kid-track-slot > .kid-card { width: 100%; }
 
-/* Câu đố logic: dữ kiện đánh số */
+/* Câu đố logic: khối "Gợi ý" (dữ kiện đánh số) tách khỏi khối "Chọn câu trả lời" */
+.kid-puzzle-group { display: grid; gap: 10px; }
+.kid-puzzle-group-title { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; }
+.kid-puzzle-group-title svg { flex: none; width: 24px; height: 24px; }
+.kid-puzzle-group-title.hints svg { color: var(--gold-deep); }
+.kid-puzzle-group-title.answers svg { color: var(--primary); }
 .kid-puzzle-facts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .kid-puzzle-fact { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 3px solid var(--gold); border-radius: 18px; background: color-mix(in srgb, var(--gold) 12%, var(--paper)); transition: background .2s, border-color .2s; }
 .kid-puzzle-fact[data-reading="true"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 28%, var(--paper)); }
@@ -352,19 +357,29 @@ span.kid-emotion b { font-size: var(--fs-2xl); line-height: 1; }
 .kid-chain-extra { display: grid; gap: 10px; }
 .kid-chain-extra-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); }
 
-/* Hai hành trình song song + điểm gặp nhau */
-.kid-track { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: stretch; gap: 10px; padding: 10px; border: 3px solid var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--paper) 90%, transparent); }
-.kid-track-who { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
-.kid-track-who img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: var(--surface); }
-.kid-track-who b { font-family: var(--font-display); font-size: var(--fs-md); text-align: center; overflow-wrap: anywhere; }
-.kid-track-events { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
-.kid-track-event, .kid-track-slot { flex: 1 0 150px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 88px; padding: 10px; border-radius: 18px; }
-.kid-track-event { border: 3px solid var(--line-2); background: var(--paper); font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; }
+/* Hai hành trình song song (mỗi hành trình một cột dọc) + điểm gặp nhau + khay thẻ dính đáy */
+.kid-track-lanes { display: grid; grid-template-columns: repeat(var(--lanes, 2), minmax(0, 1fr)); gap: 12px; }
+.kid-track { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 3px solid var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--paper) 90%, transparent); }
+.kid-track-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kid-track-who img { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: var(--surface); }
+.kid-track-who b { font-family: var(--font-display); font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.kid-track-events { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kid-track-step { display: flex; min-width: 0; }
+.kid-track-event, .kid-track-slot { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; padding: 8px 10px; border-radius: 16px; }
+.kid-track-event { border: 3px solid var(--line-2); background: var(--paper); font-size: var(--fs-md); font-weight: 700; line-height: 1.35; }
 .kid-track-event span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kid-track-slot { border: 3px dashed var(--gold-deep); background: color-mix(in srgb, var(--paper) 80%, transparent); transition: background .15s; }
-.kid-track-meet { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border: 3px solid var(--gold-deep); border-radius: 22px; background: color-mix(in srgb, var(--gold) 16%, var(--paper)); }
-.kid-track-meet-title { font-family: var(--font-display); font-size: var(--fs-xl); }
-.kid-track-slot.is-meet { flex: none; width: min(100%, 320px); min-height: 96px; }
+.kid-track-slot > .kid-card { min-height: 52px; padding: 8px 12px; }
+.kid-track-meet { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 3px solid var(--gold-deep); border-radius: 20px; background: color-mix(in srgb, var(--gold) 16%, var(--paper)); }
+.kid-track-meet-title { flex: none; display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: var(--fs-lg); }
+.kid-track-meet-title svg { width: 24px; height: 24px; color: var(--gold-deep); }
+.kid-track-slot.is-meet { flex: 1; }
+/* Dính ở đáy khung cuộn (.kid-stage, padding-bottom 16px) để thẻ luôn trong tầm kéo */
+.kid-track-dock { position: sticky; bottom: -16px; z-index: 2; display: flex; flex-direction: column; gap: 8px; margin: 0 -6px -16px; padding: 10px 6px 16px; border-top: 3px dashed var(--line-2); background: var(--panel); }
+.kid-track-dock .kid-pool { min-height: 0; gap: 8px; }
+.kid-track-dock .kid-pool > .kid-card { min-height: 48px; padding: 6px 14px; }
+.kid-track-dock .kid-card-text { font-size: var(--fs-md); }
+.kid-track-hint { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .kid-track-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .kid-track-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 3px solid var(--gold-deep); border-radius: 999px; background: color-mix(in srgb, var(--gold) 22%, var(--paper)); font-family: var(--font-display); font-size: var(--fs-lg); }
 .kid-track-link svg { width: 24px; height: 24px; color: var(--gold-deep); }
@@ -383,9 +398,9 @@ span.kid-emotion b { font-size: var(--fs-2xl); line-height: 1; }
   .kid-plan-slot > .kid-card { flex: 1; width: auto; }
   .kid-plan-label { flex: 0 0 78px; }
   .kid-plan-slot > .kid-slot-plus { margin: 0 auto; }
-  .kid-track { grid-template-columns: 1fr; }
-  .kid-track-event, .kid-track-slot { flex-basis: 190px; }
-  .kid-track-who { flex-direction: row; justify-content: flex-start; }
+  .kid-track-lanes { grid-template-columns: 1fr; }
+  .kid-track-meet { flex-direction: column; align-items: stretch; }
+  .kid-track-meet-title { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kid-puzzle-fact, .kid-compare-col, .kid-plan-slot, .kid-chain-slot, .kid-track-slot { transition: none; }
