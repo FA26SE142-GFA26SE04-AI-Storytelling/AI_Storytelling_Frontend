@@ -97,12 +97,14 @@ vi.mock('@/app/services/creatorStatisticsService', () => ({
 vi.mock('@/app/lib/motion', () => ({
   useGrowBars: () => ({ current: null }),
   usePop: () => ({ current: null }),
+  prefersReducedMotion: () => true,
 }));
 
 vi.mock('@/app/lib/toast', () => ({
   showToast: host.showToast,
 }));
 
+import { previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { CreatorReadingTab } from '@/app/features/staff/CreatorReadingTab';
 import { CreatorIncomeTab } from '@/app/features/staff/CreatorIncomeTab';
 import CreatorContentTab from '@/app/features/staff/CreatorContentTab';
@@ -358,16 +360,16 @@ describe('Creator Statistics Tabs', () => {
       (search.props.onChange as (event: unknown) => void)({ target: { value: 'không có kết quả' } });
       const filtered = renderReading();
       expect(allText(filtered)).toContain('Không có truyện nào khớp bộ lọc.');
-      const [views] = nodes(filtered, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
-      expect(views.props.value).toBe('80');
+      const [views] = nodes(filtered, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);
+      expect((views.props.metric as { value: number }).value).toBe(80);
       expect(host.reading).toHaveBeenCalledTimes(testMonths.length);
 
       const [reset] = nodes(filtered, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
       (reset.props.onClick as () => void)();
       const all = renderReading();
       expect(allText(all)).toContain('Tính trên tất cả truyện');
-      const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
-      expect(emptyViews.props.value).toBe('0');
+      const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);
+      expect((emptyViews.props.metric as { value: number }).value).toBe(0);
     });
 
     it('(a) displays views, "120", "Ếch con" and places "Ếch con" before "Đầm sen" sorted by validReads descending', async () => {
@@ -514,5 +516,100 @@ describe('Creator Statistics Tabs', () => {
       const text2 = allText(renderContent());
       expect(text2).not.toContain('Đã xuất bản');
     });
+  });
+});
+
+describe('So sánh thống kê nhà sáng tạo', () => {
+  const today = new Date(2026, 11, 3);
+  const comparison = previousPeriod(testPeriod, today)!;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(today);
+    host.reading.mockResolvedValue({ success: true, data: readingFixture });
+    host.revenue.mockResolvedValue({ success: true, data: revenueFixture });
+    host.content.mockResolvedValue({ success: true, data: contentFixture });
+  });
+
+  afterEach(() => {
+    host.reset();
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('hiện phễu lượt đọc theo thứ tự và số liệu', async () => {
+    renderReading();
+    await tick();
+    const rows = nodes(renderReading(), (node) => node.props.className === 'funnel-chart-row');
+    expect(rows.map(allText)).toEqual([
+      expect.stringMatching(/Lượt xem.*120/),
+      expect.stringMatching(/Đọc xong.*30/),
+      expect.stringMatching(/Lượt hợp lệ.*25/),
+    ]);
+  });
+
+  it('tính thay đổi lượt xem từ số kỳ trước', async () => {
+    host.reading.mockImplementation(async (start: string, end: string) => ({
+      success: true,
+      data: start === comparison.start && end === comparison.end
+        ? { ...readingFixture, stories: readingFixture.stories.map((story) => ({ ...story, views: story.views / 2 })) }
+        : readingFixture,
+    }));
+    renderReading();
+    await tick();
+    expect(allText(renderReading())).toContain('100,0 %');
+  });
+
+  it('giữ số và nhãn so sánh cũ trong lúc đổi kỳ', async () => {
+    renderReading();
+    await tick();
+    renderReading();
+
+    const nextPeriod: Period = { preset: 'custom', start: '2026-12-01', end: '2026-12-03' };
+    host.reading.mockReturnValue(new Promise(() => {}));
+    const pending = renderReading(nextPeriod);
+
+    expect(pending.props['aria-busy']).toBe(true);
+    expect(allText(pending)).toContain('120');
+    expect(allText(pending)).toContain('so với cùng kỳ tháng trước (01/10–30/10)');
+    expect(allText(pending)).toContain('0,0 %');
+  });
+
+  it('hiện dấu gạch ngang và không báo lỗi khi chỉ kỳ trước thất bại', async () => {
+    host.reading.mockImplementation(async (start: string, end: string, _signal: AbortSignal, ...scope: unknown[]) =>
+      scope.length === 0 && start === comparison.start && end === comparison.end
+        ? { success: false, message: 'Lỗi kỳ trước' }
+        : { success: true, data: readingFixture });
+    renderReading();
+    await tick();
+    const tree = renderReading();
+    expect(host.reading).toHaveBeenCalledWith(comparison.start, comparison.end, expect.any(AbortSignal));
+    const pills = nodes(tree, (node) => node.props.className === 'kpi-card-change kpi-card-change--none');
+    expect(pills.map((pill) => allText(pill).trim())).toEqual(Array(4).fill('—'));
+    expect(host.showToast).not.toHaveBeenCalled();
+  });
+
+  it('ẩn so sánh trên cả bốn thẻ trạng thái nội dung', async () => {
+    renderContent();
+    await tick();
+    const cards = nodes(renderContent(), (node) => node.type === 'article');
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(nodes(card, (node) => String(node.props.className).includes('kpi-card-change'))).toHaveLength(0);
+    }
+  });
+
+  it('hiện thu nhập mỗi lượt hợp lệ và so sánh với kỳ trước', async () => {
+    const label = 'Thu nhập mỗi lượt hợp lệ';
+    host.revenue.mockImplementation(async (start: string, end: string) => ({
+      success: true,
+      data: start === comparison.start && end === comparison.end
+        ? { ...revenueFixture, estimatedEarningsVnd: 3009, myValidReads: 10 }
+        : { ...revenueFixture, estimatedEarningsVnd: 6187, myValidReads: 15 },
+    }));
+
+    const tree = await loadIncome();
+    const [card] = nodes(tree, (node) => node.props.label === label && node.props.metric !== undefined);
+    expect(card?.props.metric).toMatchObject({ value: 412, previous: 300 });
+    expect(allText(card)).toContain('412 đ');
   });
 });

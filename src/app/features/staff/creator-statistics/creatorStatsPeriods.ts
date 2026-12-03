@@ -1,0 +1,63 @@
+import { toIsoDay, type Period } from '@/app/lib/monthPeriods';
+import type { StatMetric } from '@/app/types/adminStatistics';
+
+type ComparisonPeriod = { start: string; end: string; label: string };
+
+function parseDay(value: string) {
+  return new Date(`${value}T00:00:00Z`);
+}
+
+function shiftMonths(date: Date, offset: number) {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + offset;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
+}
+
+function isoDay(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function shortDay(date: string) {
+  return `${date.slice(8)}/${date.slice(5, 7)}`;
+}
+
+export function previousPeriod(period: Period, today: Date): ComparisonPeriod | null {
+  const todayIso = toIsoDay(today);
+  const effectiveEnd = period.end < todayIso ? period.end : todayIso;
+  if (period.start > effectiveEnd) return null;
+
+  const start = parseDay(period.start);
+  const end = parseDay(effectiveEnd);
+  if (period.preset === 'lastMonth') {
+    const year = start.getUTCFullYear();
+    const month = start.getUTCMonth();
+    const previousStart = new Date(Date.UTC(year, month - 1, 1));
+    return {
+      start: isoDay(previousStart),
+      end: isoDay(new Date(Date.UTC(year, month, 0))),
+      label: `tháng trước đó (T${previousStart.getUTCMonth() + 1}/${previousStart.getUTCFullYear()})`,
+    };
+  }
+
+  let previousStart: string;
+  let previousEnd: string;
+  let label: string;
+  if (period.preset === 'custom') {
+    const inclusiveDuration = end.getTime() - start.getTime() + 86_400_000;
+    previousStart = isoDay(new Date(start.getTime() - inclusiveDuration));
+    previousEnd = isoDay(new Date(start.getTime() - 86_400_000));
+    label = 'kỳ liền trước';
+  } else {
+    const offset = period.preset === 'thisMonth' ? -1 : -3;
+    previousStart = isoDay(shiftMonths(start, offset));
+    previousEnd = isoDay(shiftMonths(end, offset));
+    label = period.preset === 'thisMonth' ? 'cùng kỳ tháng trước' : 'cùng kỳ 3 tháng trước';
+  }
+
+  return { start: previousStart, end: previousEnd, label: `${label} (${shortDay(previousStart)}–${shortDay(previousEnd)})` };
+}
+
+export function metric(value: number, previous: number | null): StatMetric {
+  return { value, previous, changePercent: previous ? ((value - previous) / previous) * 100 : null };
+}
