@@ -2,7 +2,8 @@
 
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
 import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { confirmDialog } from "@/app/lib/confirm";
 import Select from "@/app/components/Select";
@@ -86,8 +87,11 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [selected, setSelected] = useState<number | null>(resumeStoryId);
   const [collapsed, setCollapsed] = useState(resumeStoryId === null);
   const [reading, setReading] = useState(false);
+  // id trên URL do chính trang ghi khi chọn truyện: không mở lại từ đầu (giữ ô tìm kiếm, bộ lọc, kệ đang mở).
+  const urlStoryId = useRef(resumeStoryId);
   useEffect(() => {
-    if (resumeStoryId == null) return;
+    if (resumeStoryId == null || resumeStoryId === urlStoryId.current) return;
+    urlStoryId.current = resumeStoryId;
     setSelected(resumeStoryId);
     setCollapsed(false);
     setExpanded(null);
@@ -96,7 +100,12 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   }, [resumeStoryId]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed]);
   const sel = all.find((s) => s.id === selected) ?? null;
-  const pick = (s: StoryCard) => { setSelected(s.id); if (collapsed) setCollapsed(false); };
+  const pick = (s: StoryCard) => {
+    setSelected(s.id); if (collapsed) setCollapsed(false);
+    // Giữ ?storyId= đúng truyện đang chọn để tải lại không mở nhầm truyện cũ; replace để nút Back không đi qua từng truyện.
+    urlStoryId.current = s.id;
+    window.history.replaceState(null, "", appWorkspaceRoute("created", s.id));
+  };
   // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên lấy từ chi tiết bản nháp (truyện thủ công, GET /parent/stories/{id})
   // hoặc từ tiến trình dàn ý (truyện AI, GET outline; backend trả childProfileId cho người có quyền xem truyện).
   const [kidOf, setKidOf] = useState<Record<number, number | null>>({});
