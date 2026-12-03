@@ -103,6 +103,7 @@ vi.mock('@/app/services/authService', () => ({
 import {
   resetRealtimeConnectionForTests,
   subscribeActivity,
+  subscribeChildActivity,
   subscribeNotifications,
 } from '@/app/services/notificationRealtime';
 
@@ -205,5 +206,21 @@ describe('notificationRealtime', () => {
 
     unsubQ();
     unsubL();
+  });
+  it('bé nhận tín hiệu riêng trên kết nối độc lập và ngắt kết nối khi hủy đăng ký', () => {
+    const onEvent = vi.fn();
+    const unsub = subscribeChildActivity('child-jwt', onEvent);
+
+    expect(signalrMock.instances).toHaveLength(1);
+    const conn = signalrMock.instances[0];
+    conn.emit('ReceiveActivityUpdate', { Topic: 'child_story', Action: 'story_trashed', StoryId: 7 });
+    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ topic: 'child_story', action: 'story_trashed', storyId: 7 }));
+
+    unsub();
+    conn.emit('ReceiveActivityUpdate', { Topic: 'child_story', Action: 'story_trashed', StoryId: 8 });
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(conn.stop).toHaveBeenCalled();
+    expect(subscribeChildActivity('', onEvent)).toBeTypeOf('function');
+    expect(signalrMock.instances).toHaveLength(1);
   });
 });

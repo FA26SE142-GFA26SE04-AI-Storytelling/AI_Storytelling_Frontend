@@ -4,7 +4,8 @@ import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
-import { confirmDialog } from "@/app/lib/confirm";
+import StoryTrashView from "@/app/features/trash/StoryTrashView";
+import { moveStoryToTrash } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -12,6 +13,7 @@ import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { storyService } from "@/app/services/storyService";
+import { subscribeActivity } from "@/app/services/notificationRealtime";
 import { parentAuthoringService } from "@/app/services/parentAuthoringService";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
@@ -49,13 +51,14 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
+  // silent: tải ngầm khi nhận tín hiệu realtime, không bật loading nên danh sách không nháy.
+  const load = useCallback(async (silent = false) => {
+    if (!silent) { setLoading(true); setError(""); }
     const mine: StoryCard[] = [];
     // Truyện AI: lấy từ GET /Story (tối đa 100 truyện mỗi trang) rồi chỉ giữ truyện của chính phụ huynh.
     for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
       const r = await storyService.getStories({ pageIndex, pageSize: 100, isDescending: true });
-      if (!r.success) { setError(r.message); break; }
+      if (!r.success) { if (!silent) setError(r.message); break; }
       const items = r.data?.items ?? [];
       mine.push(...items.filter((s) => s.authorUserId === user?.id).map(toCard));
       if (items.length === 0 || pageIndex * 100 >= (r.data?.totalCount ?? 0)) break;
@@ -64,13 +67,15 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     const family: StoryCard[] = [];
     for (let page = 1; page <= 50; page++) {
       const r = await parentAuthoringService.mine(page, 100);
-      if (!r.success) { setError((e) => e || r.message); break; }
+      if (!r.success) { if (!silent) setError((e) => e || r.message); break; }
       family.push(...(r.data?.items ?? []).map(familyToCard));
       if (!r.data?.hasNextPage) break;
     }
     setAi(mine); setManual(family); setLoading(false);
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
+  // Tab/thiết bị khác chuyển truyện vào hoặc ra khỏi thùng rác: tải lại ngay thay vì chờ bấm reload.
+  useEffect(() => subscribeActivity(["parent_stories"], () => { void load(true); }), [load]);
 
   const all = useMemo(() => {
     const seen = new Set(manual.map((s) => s.id));
@@ -139,19 +144,21 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     await load();
   };
 
-  // Xóa: backend chỉ xóa được truyện AI (xóa mềm, chỉ tác giả). Không cho xóa khi đang tạo media hoặc đã xuất bản.
+  // Xóa = chuyển vào thùng rác 15 ngày (khôi phục được). Không cho xóa khi đang tạo media hoặc đã xuất bản; backend còn kiểm thêm việc đang chạy.
   const [deleting, setDeleting] = useState(false);
-  const canDelete = (s: StoryCard) => !s.family && !["media_processing", "published"].includes(statusKey(s.raw));
+  const [trashOpen, setTrashOpen] = useState(false);
+  const canDelete = (s: StoryCard) => !["media_processing", "published"].includes(statusKey(s.raw));
   const remove = async (s: StoryCard) => {
-    if (deleting || !(await confirmDialog(`Xóa truyện "${s.title || "chưa đặt tên"}"? Truyện sẽ biến mất khỏi danh sách và Thư viện. Bạn không hoàn tác được thao tác này.`))) return;
+    if (deleting) return;
     setDeleting(true);
-    const r = await storyService.deleteStory(s.id);
+    const moved = await moveStoryToTrash("parent", s.id, s.title);
     setDeleting(false);
-    if (!r.success) { showToast(r.message || "Không xóa được truyện.", "err"); return; }
-    setSelected(null); setReading(false); showToast("Đã xóa truyện.");
+    if (!moved) return;
+    setSelected(null); setReading(false);
     await load();
   };
 
+  if (trashOpen) return <StoryTrashView role="parent" onBack={() => { setTrashOpen(false); void load(); }} />;
   if (sel && reading && groupOf(sel) === "done") return <Preview story={sel} onClose={() => setReading(false)} />;
 
   return (
@@ -167,6 +174,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
           <div className="created-actions">
             <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
             <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
+            <button className="btn btn-g" onClick={() => setTrashOpen(true)}><Trash2 className="ic" />Thùng rác</button>
             <button className="btn btn-s" onClick={() => go("authoring")}><PencilLine className="ic" />Tự viết</button>
             <button className="btn btn-gold" onClick={() => go("studio")}><WandSparkles className="ic" />Viết bằng AI</button>
           </div>
@@ -222,7 +230,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
             {canEdit(sel) && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
-            {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang xóa…" : "Xóa truyện"}</button>}
+            {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
           </>
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>

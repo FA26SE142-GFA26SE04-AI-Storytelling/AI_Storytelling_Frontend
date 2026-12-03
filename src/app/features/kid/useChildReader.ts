@@ -4,6 +4,7 @@ import { childReadingService as api, childNotebookService as notebook } from '@/
 import type * as D from '@/app/types/childReading';
 import type { ApiResponse } from '@/app/types/auth';
 import { confirmDialog } from '@/app/lib/confirm';
+import { subscribeChildActivity } from '@/app/services/notificationRealtime';
 import { isAuthedMediaUrl } from '@/app/lib/useAuthedMediaUrl';
 import { blockedStateOf } from '@/app/lib/readingTime';
 import type { ReadingTimeStatus } from '@/app/types/readingSchedule';
@@ -78,6 +79,17 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     void check(); const timer=setInterval(() => void check(),8000);
     return () => { controller.abort(); clearInterval(timer); };
   },[token,session,onLibrary,nudge]);
+  // Phụ huynh cất truyện vào thùng rác: backend ngắt phiên và đẩy tín hiệu SignalR tới bé để thoát ngay, không chờ vòng hỏi 8 giây.
+  const sessionStoryId = useRef<number | null>(null);
+  useEffect(() => { sessionStoryId.current = session?.storyId ?? null; },[session]);
+  useEffect(() => subscribeChildActivity(token, event => {
+    if (event.topic !== 'child_story' || event.action !== 'story_trashed') return;
+    if (sessionStoryId.current !== null && event.storyId === sessionStoryId.current) {
+      scope.current++; ticket.current++; lock.current=false; setBusy(false); setContent(null); setSession(null); setDefinition(null); setTimeStatus(null);
+      setNote('Ba mẹ vừa cất truyện này vào thùng rác. Mình đọc truyện khác nhé!');
+      onLibrary(); // chỉ quay về thư viện khi đúng truyện đang đọc; truyện khác không làm gián đoạn bé
+    }
+  }),[token,onLibrary]);
   const execute = async <T,>(call:()=>Promise<ApiResponse<T>>, apply:(data:T)=>void) => {
     if (lock.current || blocked) return false;
     lock.current=true; setBusy(true); setNote(''); const run=scope.current; const mine=++ticket.current;

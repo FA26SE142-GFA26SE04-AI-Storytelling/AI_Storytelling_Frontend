@@ -3,7 +3,9 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, Star, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, Info, PencilLine, RefreshCw, Search, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import StoryTrashView from "@/app/features/trash/StoryTrashView";
+import { moveStoryToTrash } from "@/app/features/trash/trashActions";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
@@ -243,6 +245,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [selected, setSelected] = useState<number | null>(target ?? null);
   const [reading, setReading] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashing, setTrashing] = useState(false);
   /** Trạng thái phát hành của truyện đang chọn (đã công khai / đang chờ duyệt) để biết có khóa đổi ảnh bìa không. */
   const [publicationSnapshot, setPublicationSnapshot] = useState<CreatorPublicationSnapshot | null>(null);
   const [pubTick, setPubTick] = useState(0);
@@ -386,6 +390,19 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   );
   const open = (s: CreatorDraft) => go(isAi(s) ? "create-ai" : "create-manual", s.storyId);
 
+  // Chỉ truyện chưa công khai mới vào được thùng rác; backend còn kiểm tra đã gửi duyệt hay còn việc đang chạy.
+  const canTrash = !!sel && !(pub ? pub.isPublished : sel.isPublished);
+  const trashSel = async () => {
+    if (!sel || trashing) return;
+    setTrashing(true);
+    const moved = await moveStoryToTrash("creator", sel.storyId, sel.title);
+    setTrashing(false);
+    if (!moved) return;
+    setSelected(null);
+    await load();
+  };
+
+  if (trashOpen) return <StoryTrashView role="creator" onBack={() => { setTrashOpen(false); void load(); }} />;
   if (sel && reading) return <CreatorPreview story={sel} onClose={() => setReading(false)} />;
 
   return (
@@ -401,6 +418,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
             <div className="created-actions">
               <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
               <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
+              <button className="btn btn-g" onClick={() => setTrashOpen(true)}><Trash2 className="ic" />Thùng rác</button>
               <button className="btn btn-s" onClick={() => go("create-manual")}><PencilLine className="ic" />Tự viết</button>
               <button className="btn btn-p" onClick={() => go("create-ai")}><WandSparkles className="ic" />Viết bằng AI</button>
             </div>
@@ -454,6 +472,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
+              {canTrash && <button className="btn btn-no btn-c" disabled={trashing} onClick={() => void trashSel()}><Trash2 className="ic" />{trashing ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
               <button className="btn btn-p btn-c" onClick={() => open(sel)}>{isAi(sel) ? <WandSparkles className="ic" /> : <PencilLine className="ic" />}Mở để soạn tiếp</button>
             </>
           ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
