@@ -199,11 +199,13 @@ export default function StaffApp({
   role,
   initialSection,
   initialTarget = null,
+  initialReuseFrom = null,
   onNavigate,
 }: {
   role: StaffRole;
   initialSection?: string;
   initialTarget?: number | null;
+  initialReuseFrom?: number | null;
   onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
 }) {
   const { user } = useAuth();
@@ -214,6 +216,7 @@ export default function StaffApp({
       userId={user?.id ?? null}
       initialSection={initialSection}
       initialTarget={initialTarget}
+      initialReuseFrom={initialReuseFrom}
       onNavigate={onNavigate}
     />
   );
@@ -224,12 +227,14 @@ function StaffAppInner({
   userId,
   initialSection,
   initialTarget = null,
+  initialReuseFrom = null,
   onNavigate,
 }: {
   role: StaffRole;
   userId: number | null;
   initialSection?: string;
   initialTarget?: number | null;
+  initialReuseFrom?: number | null;
   onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
@@ -256,6 +261,7 @@ function StaffAppInner({
   const [pageId, setPageId] = useState(initial.pageId);
   // Id truyện cần mở khi chuyển trang (ví dụ bấm Mở trong Thư viện truyện mẫu); null là tạo mới.
   const [target, setTarget] = useState<number | null>(initial.target);
+  const [reuseFrom, setReuseFrom] = useState<number | null>(initialReuseFrom);
   const [focusTick, setFocusTick] = useState(0);
   // Truyện AI đang soạn dở trước khi tải lại; chỉ dùng cho lần mở đầu, điều hướng sau đó thì bỏ.
   const [resumeId, setResumeId] = useState<number | null>(initial.resumeId);
@@ -263,7 +269,8 @@ function StaffAppInner({
     if (!initialSection || !pages.some((p) => p.id === initialSection)) return;
     setPageId(initialSection);
     setTarget(initialTarget);
-  }, [initialSection, initialTarget, pages]);
+    setReuseFrom(initialReuseFrom);
+  }, [initialSection, initialTarget, initialReuseFrom, pages]);
   const { map: granted, ready: accessReady } = useMyAccess(userId, pageId);
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
@@ -271,6 +278,7 @@ function StaffAppInner({
     if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
+    setReuseFrom(null);
     setResumeId(null);
     onNavigate?.(id, storyId, eventTarget);
     return true;
@@ -406,7 +414,7 @@ function StaffAppInner({
         {allowed ? (
           <StaffAccessProvider value={granted}>
             <AccessReadyProvider value={accessReady}><LeaveGuardProvider value={registerGuard}>
-            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}`} go={(id, storyId) => void go(id, storyId)} target={target} focusTick={focusTick} resumeId={resumeId} />
+            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId) => void go(id, storyId)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
             </LeaveGuardProvider></AccessReadyProvider>
           </StaffAccessProvider>
         ) : (

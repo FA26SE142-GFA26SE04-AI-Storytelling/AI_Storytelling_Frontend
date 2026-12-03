@@ -49,6 +49,7 @@ type Props = {
   storyId: number;
   /** Nhóm tuổi của bé, quyết định dạng câu đố khi sửa học liệu. */
   ageBand: string;
+  locked?: boolean;
   onApproved: () => void;
 };
 
@@ -56,7 +57,7 @@ type Props = {
  * Cổng duyệt (Luồng 2 mục 6.6): đọc bản thảo và học liệu, chỉnh sửa theo chủ đích hoặc sửa tay,
  * sinh lại học liệu có xem trước, rồi Duyệt. Trả về 2 cột: vùng đọc và cột quyết định.
  */
-export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'parent' }: Props) {
+export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'parent', locked = false }: Props) {
   const r = useStoryReview(storyId, actor);
   const { bundle, busy, aiTask, error, validation, proposal } = r;
   const [tab, setTab] = useState<Tab>("story");
@@ -71,6 +72,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   const content = bundle?.story.content ?? "";
   // Lý do chưa duyệt được; tính trước khi return sớm vì hook đăng ký duyệt phải chạy ở mọi lần render.
   const approveBlock = !bundle ? "Đang tải bản thảo…"
+    : locked ? "Truyện đang bị khóa, không thể chỉnh sửa hoặc xác nhận."
     : !canDecide ? "Quản trị viên đã tắt quyền duyệt truyện của bạn."
     : proposal ? "Hãy áp dụng hoặc bỏ đề xuất của AI trước khi duyệt."
     : editing ? "Hãy lưu hoặc huỷ bản sửa tay trước khi duyệt."
@@ -81,7 +83,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   // Trong Studio, nút duyệt nằm trên thanh tiến trình (cạnh nút huỷ); ở màn "Duyệt nội dung" thì tự vẽ trong cột phải.
   const approveInBar = useRegisterApprove({
     label: actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ',
-    disabled: busy || approveBlock !== null,
+    disabled: busy || locked || approveBlock !== null,
     reason: approveBlock,
     run: () => void r.approve(onApproved),
   });
@@ -106,7 +108,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   // Truyện "Chỉ để đọc" không có từ vựng / câu đố (backend từ chối mọi thao tác học liệu).
   const learning = !isReadingOnly(summary.outputMode);
   const artifacts = learning ? ARTIFACTS : [];
-  const canEdit = summary.canEdit && !proposal && !editing;
+  const canEdit = !locked && summary.canEdit && !proposal && !editing;
   const whole = normalizeSelection(content, 0, content.length);
   const wholeStory = !!selection && !!whole && selection.start === whole.start && selection.endExclusive === whole.endExclusive;
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
@@ -155,13 +157,13 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
               )}
             </article>
           ) : tab === "listening" ? (
-            listening && <ListeningPanel listening={listening} busy={busy || !!proposal || editing} canConfirm={!!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
-              canRegenerate={summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+            listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
+              canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : (
             <article className="sheet">
               <div className="row">
                 <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
-                {summary.canEdit && items[tab].length > 0 && (
+                {!locked && summary.canEdit && items[tab].length > 0 && (
                   <button className="btn btn-s" disabled={busy || !!proposal || editing} onClick={() => { void r.regenerateArtifact(tab); }}>
                     <WandSparkles className="ic" />Sinh lại bằng AI
                   </button>
@@ -197,7 +199,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
             ))}
           </div>
 
-          {summary.canEdit && tab === "story" && (
+          {!locked && summary.canEdit && tab === "story" && (
             <>
               <RevisionPanel selection={selection} wholeStory={wholeStory} disabled={busy || !canEdit}
                 onSelectAll={() => setSelection(whole)} onClear={() => setSelection(null)}
@@ -214,11 +216,11 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
 
           <div className="sec">
             <div className="sec-h">Quyết định</div>
-            {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
-            {summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
-            {missing && <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal} onClick={() => void r.generateMissingLearning()}><RefreshCw className="ic" />Tạo học liệu còn thiếu</button>}
+            {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||locked||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
+            {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
+            {!locked && missing && <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal} onClick={() => void r.generateMissingLearning()}><RefreshCw className="ic" />Tạo học liệu còn thiếu</button>}
             {!approveInBar && (
-              <button className="btn btn-ok btn-c" disabled={busy || approveBlock !== null} onClick={() => void r.approve(onApproved)}>
+              <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} onClick={() => void r.approve(onApproved)}>
                 <Check className="ic" />{actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ'}
               </button>
             )}

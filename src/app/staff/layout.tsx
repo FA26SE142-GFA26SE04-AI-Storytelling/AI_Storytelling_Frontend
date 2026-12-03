@@ -17,6 +17,7 @@ function StaffSectionInner({ section }: { section: string }) {
   const { user, isLoading } = useAuth();
 
   const target = positiveStoryId(searchParams.get("storyId"));
+  const reuseFrom = positiveStoryId(searchParams.get("reuseFrom"));
 
   useEffect(() => {
     if (isLoading) return;
@@ -48,6 +49,7 @@ function StaffSectionInner({ section }: { section: string }) {
       role={user.role as StaffRole}
       initialSection={section}
       initialTarget={target}
+      initialReuseFrom={reuseFrom}
       onNavigate={onNavigate}
     />
   );

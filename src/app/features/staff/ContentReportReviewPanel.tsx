@@ -1,15 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Archive, Check, ExternalLink, RefreshCw } from 'lucide-react';
-import Select from '@/app/components/Select';
+import { Archive, Check, ExternalLink, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { useRiseIn } from '@/app/lib/motion';
 import { moderationService } from '@/app/services/moderationService';
+import type * as B from '@/app/types/backendContracts';
 import type { QueueItem } from '@/app/types/staff';
+import ModerationStoryOutcomeFields, {
+  ARCHIVE_REASON_OPTIONS,
+  validateModerationStoryOutcome,
+  type ModerationStoryDecisionOutcome,
+} from './ModerationStoryOutcomeFields';
 import { EditorialReviewSplit, ModerationCallout } from './ModerationInspectionPrimitives';
-import { Warn } from './PublicReviewEvidence';
 import ReportedContentSection from './ReportedContentSection';
 import { ReviewPanelHeader } from './ReviewPanelHeader';
+import SavedInputReviewCard from './SavedInputReviewCard';
 import { moderationStatusLabel } from './moderationConfig';
 import { formatSubmittedAt } from './moderationQueueDisplay';
 import { useReviewItem } from './useReviewItem';
@@ -22,12 +27,6 @@ const REPORT_REASON: Record<string, string> = {
   Cultural: 'Văn hóa',
   Other: 'Khác',
 };
-
-const ARCHIVE_OPTIONS = [
-  { value: 'SafetyConcern', label: 'Không an toàn' },
-  { value: 'Copyright', label: 'Vi phạm bản quyền' },
-  { value: 'Inappropriate', label: 'Nội dung không phù hợp' },
-] as const;
 
 /** Chỉ cho phép liên kết HTTP(S) hợp lệ để tránh javascript:/data: khi hiển thị minh chứng báo cáo. */
 export function safeHttpUrl(raw?: string | null): string | null {
@@ -49,7 +48,7 @@ export default function ContentReportReviewPanel({
 }: {
   id: number;
   queueItem?: QueueItem;
-  onDecision: (outcome?: 'Dismissed' | 'Archived') => void;
+  onDecision: (outcome?: 'Dismissed' | 'Archived' | 'ChangesRequested') => void;
 }) {
   const { item, message, claimBlocked, busy, act, refresh } = useReviewItem(
     'ContentReport',
@@ -58,12 +57,28 @@ export default function ContentReportReviewPanel({
   );
   const riseRef = useRiseIn<HTMLDivElement>('.st-group', [id, item ? 1 : 0], { delay: 40, distance: 10 });
   const [reason, setReason] = useState('');
+  const [outcome, setOutcome] = useState<ModerationStoryDecisionOutcome>('RemoveAndLock');
+  const [violatedParts, setViolatedParts] = useState<B.ViolatedPart[]>([]);
+  const [targetVersionId, setTargetVersionId] = useState<number | null>(null);
   const [archiveReason, setArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('SafetyConcern');
+  const [validationError, setValidationError] = useState('');
+  const [savedInputOpen, setSavedInputOpen] = useState(false);
 
   useEffect(() => {
     setReason('');
+    setOutcome('RemoveAndLock');
+    setViolatedParts([]);
+
+    setTargetVersionId(null);
     setArchiveReason('SafetyConcern');
+    setValidationError('');
+    setSavedInputOpen(false);
   }, [id]);
+
+  const loadedVersionId = item?.kind === 'ContentReport' ? (item.data.version?.versionId ?? null) : null;
+  useEffect(() => {
+    setTargetVersionId(loadedVersionId);
+  }, [loadedVersionId]);
 
   if (!item || item.kind !== 'ContentReport') {
     return (
@@ -80,24 +95,47 @@ export default function ContentReportReviewPanel({
   const story = d.story;
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
+  const canSubmitStoryOutcome = usableReason && violatedParts.length > 0;
   const locked = busy || claimBlocked;
+  const versionOptions = d.version
+    ? [{ versionId: d.version.versionId, versionNo: d.version.versionNo }]
+    : [];
 
-  const submitAction = async (action: 'dismiss' | 'archive') => {
-    const selectedLabel = ARCHIVE_OPTIONS.find(opt => opt.value === archiveReason)?.label ?? archiveReason;
-    const prompts = {
-      dismiss: 'Bác báo cáo này? Truyện giữ nguyên trạng thái hiện tại và hồ sơ chuyển sang Đã bác báo cáo.',
-      archive: `Gỡ truyện vi phạm (${selectedLabel})? Thao tác sẽ đánh dấu lưu trữ để ngừng hiển thị công khai (không xóa vật lý dữ liệu gốc) và đóng hồ sơ liên quan.`,
-    };
-    if (!(await confirmDialog(prompts[action]))) return;
+  const submitDismiss = async () => {
+    if (!usableReason) return;
+    if (!(await confirmDialog('Bác báo cáo này? Truyện giữ nguyên trạng thái hiện tại và hồ sơ chuyển sang Đã bác báo cáo.'))) return;
     const trimmed = reason.trim();
     const ok = await act(
-      () => moderationService.reportDecision(id, action, trimmed, archiveReason),
+      () => moderationService.reportDecision(id, 'dismiss', trimmed),
       true,
     );
-    if (ok) {
-      const outcomeMap = { dismiss: 'Dismissed', archive: 'Archived' } as const;
-      onDecision(outcomeMap[action]);
+    if (ok) onDecision('Dismissed');
+  };
+
+  const submitStoryOutcome = async () => {
+    const err = validateModerationStoryOutcome({ violatedParts, reason });
+    if (err) {
+      setValidationError(err);
+      return;
     }
+    setValidationError('');
+    const selectedLabel = ARCHIVE_REASON_OPTIONS.find(opt => opt.value === archiveReason)?.label ?? archiveReason;
+    const prompt = outcome === 'RequestEditAndResubmit'
+      ? 'Yêu cầu nhà sáng tạo chỉnh sửa & gửi lại? Truyện sẽ tạm ngừng hiển thị công khai (nếu đang đăng) cho tới khi bản chỉnh sửa được duyệt lại.'
+      : `Gỡ truyện vi phạm & khóa (${selectedLabel})? Thao tác sẽ gỡ khỏi thư viện công khai, khóa chỉnh sửa vĩnh viễn và đóng hồ sơ liên quan.`;
+    if (!(await confirmDialog(prompt))) return;
+    const trimmed = reason.trim();
+    const ok = await act(
+      () => moderationService.reportStoryDecision(id, {
+        outcome,
+        violatedParts,
+        targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
+        archiveReason: outcome === 'RemoveAndLock' ? archiveReason : null,
+        reason: trimmed,
+      }),
+      true,
+    );
+    if (ok) onDecision(outcome === 'RemoveAndLock' ? 'Archived' : 'ChangesRequested');
   };
 
   return (
@@ -156,40 +194,45 @@ export default function ContentReportReviewPanel({
                 <span>Phiên giữ hoặc trạng thái hồ sơ đã thay đổi (403/409). Nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ.</span>
               </div>
             )}
-            <div className="field">
-              <span className="lbl">Phân loại lý do gỡ vi phạm (chỉ áp dụng khi chọn Gỡ truyện vi phạm)</span>
-              <Select<typeof archiveReason>
-                ariaLabel="Phân loại lý do gỡ vi phạm"
-                disabled={locked}
-                value={archiveReason}
-                options={[...ARCHIVE_OPTIONS]}
-                onChange={setArchiveReason}
-              />
-            </div>
-            <label className="field">
-              <span className="lbl">
-                Ghi chú / căn cứ quyết định
-                {!usableReason && !claimBlocked && <Warn why="Bắt buộc nhập căn cứ quyết định trước khi gửi" />}
-              </span>
-              <textarea
-                className="inp"
-                rows={4}
-                maxLength={1000}
-                readOnly={claimBlocked}
-                placeholder="Ghi rõ kết quả đối chiếu minh chứng hoặc mức độ vi phạm (tối đa 1000 ký tự)."
-                value={reason}
-                onChange={e => setReason(e.target.value)}
-              />
-            </label>
+            <ModerationStoryOutcomeFields
+              outcome={outcome}
+              onOutcomeChange={(next) => { setOutcome(next); setValidationError(''); }}
+              showArchiveReason
+              violatedParts={violatedParts}
+              onViolatedPartsChange={(parts) => { setViolatedParts(parts); setValidationError(''); }}
+              versionOptions={versionOptions}
+              targetVersionId={targetVersionId}
+              onTargetVersionIdChange={(value) => { setTargetVersionId(value); }}
+              archiveReason={archiveReason}
+              onArchiveReasonChange={(value) => { setArchiveReason(value); }}
+              reason={reason}
+              onReasonChange={(val) => { setReason(val); setValidationError(''); }}
+              readOnlyReason={claimBlocked}
+              disabled={locked}
+            />
+            {validationError && <div className="notice err" role="alert" data-inline-notice>{validationError}</div>}
             <div className="row st-wrap">
-              <button type="button" className="btn btn-ok" disabled={locked || !usableReason} onClick={() => void submitAction('dismiss')}>
+              <button type="button" className="btn btn-ok" disabled={locked || !usableReason} onClick={() => void submitDismiss()}>
                 <Check className="ic" />Bỏ qua báo cáo
               </button>
-              <button type="button" className="btn btn-no" disabled={locked || !usableReason} onClick={() => void submitAction('archive')}>
-                <Archive className="ic" />Gỡ truyện vi phạm
+              <button
+                type="button"
+                className={outcome === 'RemoveAndLock' ? 'btn btn-no' : 'btn btn-p'}
+                disabled={locked || !canSubmitStoryOutcome}
+                onClick={() => void submitStoryOutcome()}
+              >
+                {outcome === 'RemoveAndLock' ? <Archive className="ic" /> : <Pencil className="ic" />}
+                {outcome === 'RemoveAndLock' ? 'Gỡ truyện vi phạm & khóa' : 'Yêu cầu sửa & gửi lại'}
               </button>
             </div>
           </div>
+
+          {story.scope === 'Creator' && story.storyId != null && (
+            <details className="st-group" onToggle={(e) => setSavedInputOpen(e.currentTarget.open)}>
+              <summary><b>Đánh giá đầu vào AI (Dùng lại ý tưởng)</b></summary>
+              {savedInputOpen && <div style={{ marginTop: 10 }}><SavedInputReviewCard key={story.storyId} storyId={story.storyId} storyTitle={story.title} /></div>}
+            </details>
+          )}
         </>
       }
     />

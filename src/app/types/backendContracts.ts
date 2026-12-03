@@ -536,8 +536,20 @@ export interface ContentReportDecisionResultDto {
   'reportId': number;
   'storyId': number;
   'decision': string;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'storyPublished'?: boolean;
   'storyArchived': boolean;
   'decidedAt': string;
+}
+
+export interface ContentReportStoryDecisionRequestDto {
+  'outcome': Exclude<ModerationStoryOutcome, 'None' | 'Approved'>;
+  'violatedParts': (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'archiveReason'?: ArchivedReasonName | null;
+  'reason': string;
 }
 
 export interface ContentReportDetailDto {
@@ -729,6 +741,19 @@ export interface CreatorDraftDto {
   'coverImageUrl'?: string | null;
   'isPublished'?: boolean;
   'reviewStatus'?: string | null;
+  'isArchived'?: boolean;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'isLocked'?: boolean;
+  'hasSavedInput'?: boolean;
+  'canReuseIdea'?: boolean;
+  'canMoveToTrash'?: boolean;
+  'isTrashed'?: boolean;
+  'trashedAt'?: string | null;
+  'restoreDeadlineAt'?: string | null;
+  'allowedActions'?: CreatorStoryAllowedActionsDto;
 }
 
 export interface CreatorImportFileForm {
@@ -1721,6 +1746,9 @@ export interface RejectOutlineRequestDto {
 
 export interface RejectRequestDto {
   'reason': string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'archiveReason'?: ArchivedReasonName | null;
 }
 
 export interface RenderGuideRequest {
@@ -1790,6 +1818,8 @@ export interface ReportedVocabularyDto {
 export interface RequestChangesDto {
   'generalNote': string;
   'parts': (ChangeRequestPartDto)[];
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
 }
 
 export interface RequestEmailChangeRequestDto {
@@ -2111,6 +2141,7 @@ export interface SubmitAIStoryInputRequestDto {
 
 export interface SubmitCreatorAIStoryInputRequestDto {
   'eventId'?: number | null;
+  'sourceStoryId'?: number | null;
   /** Tuổi cụ thể 6–10 nằm trong ageBand; quyết định bộ tương tác của truyện học tập. */
   'age'?: number | null;
   'generationMode'?: string;
@@ -2498,8 +2529,96 @@ export interface CreatorPublicationResult {
   'revisionToken': string;
 }
 
+export type ViolatedPart = 'input' | 'content' | 'cover' | 'illustration' | 'audio';
+export type ModerationStoryOutcome = 'None' | 'Approved' | 'RequestEditAndResubmit' | 'RemoveAndLock';
+
 export interface CreatorStoryAllowedActionsDto {
+  'canCreateRevision'?: boolean;
+  'canViewRemovalReason'?: boolean;
+  'canEditContent'?: boolean;
   'canEditMedia'?: boolean;
+  'canEditCover'?: boolean;
+  'canSubmitReview'?: boolean;
+  'canResumeAi'?: boolean;
+  'canReuseIdea'?: boolean;
+  'hasSavedInput'?: boolean;
+  'canMoveToTrash'?: boolean;
+  'canRestoreFromTrash'?: boolean;
+}
+
+export interface CreatorApprovalHistoryItemDto {
+  'itemId'?: number | null;
+  'versionId': number;
+  'versionNo': number;
+  'approvedAt': string;
+  'decidedByName'?: string | null;
+}
+
+export interface CreatorModerationDecisionHistoryItemDto {
+  'itemId'?: number | null;
+  'decisionType': string;
+  'outcome': string;
+  'status'?: string | null;
+  'archivedReason'?: string | null;
+  'reason': string | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'decidedAt': string;
+  'decidedByName'?: string | null;
+}
+
+export interface IdeaReuseReviewDto {
+  'reviewId': number;
+  'storyId': number;
+  'storyGenerationRequestId': number;
+  'noCopyrightInfringement': boolean;
+  'noBlockedSensitiveContent': boolean;
+  'isAllowed': boolean;
+  'reviewerUserId': number;
+  'reviewerName'?: string | null;
+  'reviewedAt': string;
+  'reason': string;
+}
+
+export interface SavedInputReviewDetailDto {
+  'storyId': number;
+  'title': string;
+  'storyLocked': boolean;
+  'hasSavedInput': boolean;
+  'savedInput'?: {
+    'topic': string;
+    'lesson': string;
+    'genre': string | null;
+    'characters': (string)[];
+    'setting': string | null;
+  } | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'currentReview'?: IdeaReuseReviewDto | null;
+  'history'?: (IdeaReuseReviewDto)[];
+}
+
+export interface ReviewSavedInputRequestDto {
+  'noCopyrightInfringement': boolean;
+  'noBlockedSensitiveContent': boolean;
+  'allowReuse': boolean;
+  'reason': string;
+}
+
+export interface RemovalRecordSummaryDto {
+  'storyId': number;
+  'title': string;
+  'authorUserId': number;
+  'authorName'?: string | null;
+  'archivedAt'?: string | null;
+  'archivedReason'?: string | null;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
+  'decisionReason'?: string | null;
+  'hasSavedInput': boolean;
+  'currentReview'?: IdeaReuseReviewDto | null;
 }
 
 export interface CreatorPublicationStatus {
@@ -2527,10 +2646,42 @@ export interface CreatorPublicationStatus {
   'latestDecisionReason'?: string | null;
   'latestDecidedAt'?: string | null;
   'reviewFeedback'?: string | null;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'violatedParts'?: (ViolatedPart)[];
+  'targetVersionId'?: number | null;
+  'targetVersionNo'?: number | null;
   'isLocked'?: boolean;
   'isTrashed'?: boolean;
   'trashedAt'?: string | null;
+  'restoreDeadlineAt'?: string | null;
   'allowedActions'?: CreatorStoryAllowedActionsDto;
+  'priorApprovals'?: (CreatorApprovalHistoryItemDto)[];
+  'removalHistory'?: (CreatorModerationDecisionHistoryItemDto)[];
+}
+
+export type CreatorTrashKind = 'UnsentDraft' | 'RemovedAndLocked';
+
+export interface CreatorTrashedStoryDto {
+  'storyId': number;
+  'title': string;
+  'source': string;
+  'status': string;
+  'moderationOutcome'?: ModerationStoryOutcome | string;
+  'trashKind': CreatorTrashKind | string;
+  'trashedAt': string;
+  'restoreDeadlineAt': string;
+  'coverImageUrl'?: string | null;
+  'lastVersionNo': number;
+  'archivedReason'?: string | null;
+  'violatedParts'?: (ViolatedPart)[];
+  'canRestore': boolean;
+}
+
+export interface CreatorTrashActionResultDto {
+  'storyId': number;
+  'trashKind': CreatorTrashKind | string;
+  'trashedAt': string;
+  'restoreDeadlineAt': string;
 }
 export interface CreatorSafetyCheckDto {
   required: boolean;
