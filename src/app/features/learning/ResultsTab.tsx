@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BookOpenCheck } from "lucide-react";
 import Pager from "@/app/components/Pager";
 import Frog from "@/app/components/brand/Frog";
 import { showToast } from "@/app/lib/toast";
@@ -96,7 +97,7 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
       <section ref={boxRef} className="lr-card">
         <div className="lr-card-h">
           <h3 className="display">
-            {filter.status === "Completed" ? "Truyện đã đọc xong" : "Truyện chưa đọc xong"}
+            <BookOpenCheck className="ic lr-h-ic" aria-hidden />{filter.status === "Completed" ? "Truyện đã đọc xong" : "Truyện chưa đọc xong"}
           </h3>
           {fb && <span className="pill ok">{fb.totalCount} lần đọc</span>}
         </div>

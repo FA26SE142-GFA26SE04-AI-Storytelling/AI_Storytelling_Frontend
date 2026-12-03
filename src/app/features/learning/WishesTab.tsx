@@ -26,7 +26,7 @@ export default function WishesTab({ child, wishes, making, error, canEdit, go, o
   return (
     <>
       <section className="lr-card">
-        <div className="lr-card-h"><h3 className="display">Điều ước đang chờ</h3>{wishes && <span className="pill wait">{wishes.length}</span>}</div>
+        <div className="lr-card-h"><h3 className="display"><Sparkles className="ic lr-h-ic" aria-hidden />Điều ước đang chờ</h3>{wishes && <span className="pill wait">{wishes.length}</span>}</div>
         {!wishes ? <p className="sub">{error ? "" : "Đang tải…"}</p>
           : wishes.length === 0 ? (
             <div className="lr-empty"><Frog size={72} mood="happy" /><b>{child.nickname} chưa có điều ước nào đang chờ</b></div>
@@ -41,7 +41,7 @@ export default function WishesTab({ child, wishes, making, error, canEdit, go, o
 
       {making.length > 0 && (
         <section className="lr-card">
-          <div className="lr-card-h"><h3 className="display">Đang tạo truyện</h3><span className="pill draft">{making.length}</span></div>
+          <div className="lr-card-h"><h3 className="display"><WandSparkles className="ic lr-h-ic" aria-hidden />Đang tạo truyện</h3><span className="pill draft">{making.length}</span></div>
           <div className="lr-list">{making.map((w) => <WishMaking key={w.wishId} wish={w} go={go} onDone={onChanged} />)}</div>
         </section>
       )}
