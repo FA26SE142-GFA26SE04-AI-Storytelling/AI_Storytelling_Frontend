@@ -7,7 +7,9 @@ export function SessionWords({ item }: { item: ParentReadingFeedbackItem }) {
   const answers = item.conversationAnswers ?? [];
   const listening = item.listeningInteractions ?? [];
 
-  if (words.length === 0 && answers.length === 0 && listening.length === 0) return null;
+  const skipped = item.skippedListeningInteractions ?? [];
+
+  if (words.length === 0 && answers.length === 0 && listening.length === 0 && skipped.length === 0) return null;
 
   return (
     <>
@@ -45,7 +47,7 @@ export function SessionWords({ item }: { item: ParentReadingFeedbackItem }) {
         </div>
       )}
 
-      <SessionListening items={listening} />
+      <SessionListening items={listening} skipped={skipped} />
     </>
   );
 }

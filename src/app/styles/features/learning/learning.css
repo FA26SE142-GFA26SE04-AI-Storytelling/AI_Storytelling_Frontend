@@ -74,7 +74,8 @@
 .lr-sum-h .ic { width: 16px; height: 16px; color: var(--primary); }
 /* Vòng phần trăm của một lần đọc (SessionRings) */
 .lr-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); gap: 10px; }
-.lr-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; }
+.lr-ring { --lr-track: var(--line); display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; }
+:root[data-theme="dark"] .lr-ring { --lr-track: var(--line-2); }
 .lr-ring-wrap { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
 .lr-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .lr-ring-pct { position: relative; font-size: var(--fs-lg); font-weight: 800; color: var(--gold-deep); }

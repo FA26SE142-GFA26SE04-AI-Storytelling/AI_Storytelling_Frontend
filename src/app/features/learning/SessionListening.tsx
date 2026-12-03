@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Ear, Mic } from "lucide-react";
-import type { ParentListeningChoice, ParentListeningFeedback } from "@/app/types/childReading";
+import type { ParentListeningChoice, ParentListeningFeedback, ParentSkippedListening } from "@/app/types/childReading";
 import {
   LISTENING_TYPE_LABEL, PER_CARD, STEP_LABEL, VERDICT_LABEL, listeningOutcome, listeningOutcomeOf, slotLabel,
 } from "./listeningLabels";
@@ -171,8 +171,8 @@ function ListeningCard({ it }: { it: ParentListeningFeedback }) {
 }
 
 /** Con đã làm gì ở từng tương tác khi nghe trong lần đọc này (chỉ phụ huynh xem). */
-export function SessionListening({ items }: { items: ParentListeningFeedback[] }) {
-  if (items.length === 0) return null;
+export function SessionListening({ items, skipped = [] }: { items: ParentListeningFeedback[]; skipped?: ParentSkippedListening[] }) {
+  if (items.length === 0 && skipped.length === 0) return null;
   return (
     <div className="lr-sum-part">
       <b className="lr-sum-h">
@@ -182,6 +182,15 @@ export function SessionListening({ items }: { items: ParentListeningFeedback[] }
       <ul className="lr-answers lr-listen">
         {items.map((it) => (
           <ListeningCard key={it.interactionId} it={it} />
+        ))}
+        {skipped.map((s) => (
+          <li key={`skip-${s.interactionId}`}>
+            <div className="lr-listen-h">
+              <b>{LISTENING_TYPE_LABEL[s.type] ?? s.type}</b>
+              <span className="pill draft">Chưa làm</span>
+            </div>
+            {s.prompt && <span className="lr-q">{s.prompt}</span>}
+          </li>
         ))}
       </ul>
     </div>
