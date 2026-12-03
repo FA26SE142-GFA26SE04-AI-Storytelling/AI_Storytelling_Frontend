@@ -417,3 +417,29 @@
   .kl-row:hover:not(:disabled), .kl-family-item:hover:not(:disabled) { transform: none; }
   .kls-hero { translate: none; }
 }
+
+/* Popup truyện (KidStoryPopup) */
+.kid-quiz-modal.kid-story-pop { width: min(520px, 100%); padding: 24px 22px 22px; display: flex; flex-direction: column; gap: 16px; }
+.kid-story-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kid-story-pop-title { margin: 0; flex: 1; min-width: 0; font-size: clamp(24px, 3vw, 30px); line-height: 1.2; overflow-wrap: anywhere; }
+.kid-story-pop-row { display: flex; align-items: center; gap: 12px; }
+.kid-story-pop-road { position: relative; flex: 1; min-width: 0; height: 12px; display: flex; gap: 3px; margin-top: 26px; }
+.kid-story-pop-seg { flex: 1 1 0; min-width: 0; height: 100%; border-radius: 6px; background: var(--line); }
+.kid-story-pop-frog { position: absolute; bottom: 14px; transform: translateX(-50%); animation: kid-story-pop-hop .6s ease-out 1 both; }
+@keyframes kid-story-pop-hop { from { transform: translate(-50%, -10px); } to { transform: translate(-50%, 0); } }
+.kid-story-pop-count { white-space: nowrap; font-weight: 700; flex: none; }
+.kid-story-pop-bar { position: relative; flex: 1; min-width: 0; height: 18px; border-radius: 999px; overflow: hidden; background: var(--panel); border: 2px solid var(--line); }
+.kid-story-pop-fill { display: block; height: 100%; background: var(--gold); border-right: 2px solid var(--gold-deep); border-radius: 999px; transition: width .8s ease-out; }
+.kid-story-pop-pct { white-space: nowrap; font-weight: 700; flex: none; }
+.kid-story-pop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kid-story-pop-actions > * { min-width: 0; white-space: nowrap; justify-content: center; }
+.kid-story-pop-actions > :only-child { grid-column: 1 / -1; }
+
+@media (max-width: 420px) {
+  .kid-story-pop-actions { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kid-story-pop-fill { transition: none; }
+  .kid-story-pop-frog { animation: none; }
+}

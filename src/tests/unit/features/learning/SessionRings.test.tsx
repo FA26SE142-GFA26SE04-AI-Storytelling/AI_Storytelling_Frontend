@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import SessionRings, { bestReading } from '@/app/features/learning/SessionRings';
+import SessionRings, { bestReading, storyCompletion } from '@/app/features/learning/SessionRings';
 import type { ParentListeningChoice, ParentListeningFeedback, ParentReadingFeedbackItem, ParentSkippedListening } from '@/app/types/childReading';
 
 const at = '2026-11-27T08:00:00Z';
@@ -104,5 +104,32 @@ describe('bestReading', () => {
     expect(bestReading([read(3, 0, { totalPages: 0 }), read(2, 0, { totalPages: 0 })])).toBeNull();
     expect(bestReading([read(2, 0), read(1, 0)])).toBeNull();
     expect(bestReading([])).toBeNull();
+  });
+});
+
+describe('storyCompletion', () => {
+  const read = (pagesCompleted: number, over: Partial<ParentReadingFeedbackItem> = {}) =>
+    ({ totalPages: 4, pagesCompleted, readAloud: null, quizTotalQuestions: 0, quizBestPercent: null, ...over }) as ParentReadingFeedbackItem;
+
+  it('đọc hết, tương tác đúng hết, câu đố 100% thì 100%', () => {
+    expect(storyCompletion([read(4, { listeningInteractions: [fb(1, [choice(true)])], quizTotalQuestions: 5, quizBestPercent: 100 })])).toBe(100);
+  });
+
+  it('chỉ đo đã làm, không đo đúng; câu đố chưa làm tính 0, không có câu đố thì bỏ qua', () => {
+    // Đọc 50%, nghe đã làm (dù chưa đúng) 100%, câu đố chưa làm 0% -> 50. Câu đố đã làm (dù điểm thấp) là đủ.
+    expect(storyCompletion([read(2, { listeningInteractions: [fb(1, [choice(false), choice(false)])], quizTotalQuestions: 3 })])).toBe(50);
+    expect(storyCompletion([read(4, { quizTotalQuestions: 3, quizBestPercent: 20 })])).toBe(100);
+    expect(storyCompletion([read(2)])).toBe(50);
+  });
+
+  it('mỗi phần lấy lần cao nhất giữa các lần đọc', () => {
+    const a = read(4, { skippedListeningInteractions: [skip(1)] });
+    const b = read(1, { listeningInteractions: [fb(1, [choice(true)])] });
+    expect(storyCompletion([a, b])).toBe(100);
+  });
+
+  it('không phần nào có số liệu thì null', () => {
+    expect(storyCompletion([read(0, { totalPages: 0 })])).toBeNull();
+    expect(storyCompletion([])).toBeNull();
   });
 });
