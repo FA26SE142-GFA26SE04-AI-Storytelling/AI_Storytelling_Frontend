@@ -1,6 +1,15 @@
+import type { CreatorPublicationStatus } from '@/app/types/backendContracts';
 import type { CreatorDraft } from '@/app/types/creator';
 
 type State = Pick<CreatorDraft, 'reviewStatus' | 'isPublished' | 'openItemType' | 'openItemStatus'>;
+
+export function canEditCreatorMedia(
+  publication: CreatorPublicationStatus | null, storyId: number | null, versionId: number | null, fallbackLocked: boolean,
+): boolean {
+  if (!publication || publication.storyId !== storyId || publication.versionId !== versionId) return false;
+  if ((publication.isLocked ?? publication.isArchived) || publication.isTrashed || publication.trashedAt != null) return false;
+  return publication.allowedActions?.canEditMedia ?? !fallbackLocked;
+}
 
 /** Publication and media readiness are separate; never infer removal history from Ready. */
 export function creatorPublicationState(s: State) {

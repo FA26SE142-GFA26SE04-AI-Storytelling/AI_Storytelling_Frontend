@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { creatorPublicationState } from '@/app/features/staff/creatorPublicationState';
+import { canEditCreatorMedia, creatorPublicationState } from '@/app/features/staff/creatorPublicationState';
 import { creatorShelfOf, resolveStoryDisplayState } from '@/app/features/staff/creatorStoryShelves';
 import { CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
 import { notificationText } from '@/app/lib/notifications';
@@ -13,6 +13,17 @@ const story: CreatorDraft = { storyId: 44, authorUserId: 1, title: 'Mái Nhà �
   status: 'Ready', isPublished: false, reviewStatus: 'Approved' };
 
 describe('Creator publication lifecycle', () => {
+  it('uses the current revision media permission independently of the content lock', () => {
+    const status = {
+      storyId: 44, versionId: 102, isPublished: false, reviewStatus: 'None', isLocked: false,
+      openItemId: null, openItemType: null, openItemStatus: null,
+      allowedActions: { canEditContent: false, canEditMedia: true },
+    };
+    expect(canEditCreatorMedia(status, 44, 102, true)).toBe(true);
+    expect(canEditCreatorMedia(status, 44, 101, false)).toBe(false);
+    expect(canEditCreatorMedia({ ...status, isLocked: true }, 44, 102, false)).toBe(false);
+    expect(canEditCreatorMedia({ ...status, allowedActions: { canEditMedia: false } }, 44, 102, false)).toBe(false);
+  });
   it('keeps an approved unpublished version out of the ready shelf and explains the next action', () => {
     expect(creatorShelfOf(story).id).toBe('revision_required');
     expect(creatorPublicationState(story)?.kind).toBe('revision');
