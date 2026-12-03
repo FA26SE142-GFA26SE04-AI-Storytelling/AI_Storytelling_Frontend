@@ -5,7 +5,7 @@ import { useRiseIn } from "@/app/lib/motion";
 import type { ParentReadingFeedbackItem, ReadingFeedbackFilter } from "@/app/types/childReading";
 import { shortDate, useReadingFeedback } from "./learningData";
 import { feelingPill } from "./resultPills";
-import SessionRings, { bestReading, ringStats } from "./SessionRings";
+import SessionRings, { bestReading, ringStats, storyCompletion } from "./SessionRings";
 
 export interface StoryDetailProps {
   storyId: number;
@@ -68,7 +68,7 @@ export default function StoryDetail({ storyId, items: pageItems, childId, filter
           <Trophy className="ic" aria-hidden />
           {best ? "Lần tốt nhất" : "Lần gần nhất"} · Lần {ordinalOf(shown, items.indexOf(shown))} · {shortDate(shown.completedAt ?? shown.startedAt)}
         </b>
-        <SessionRings item={shown}quiz={showQuiz ? { percent: latest.quizBestPercent as number, runs: latest.quizRunCount } : undefined} />
+        <SessionRings item={shown} completion={storyCompletion(items)} quiz={showQuiz ? { percent: latest.quizBestPercent as number, runs: latest.quizRunCount } : undefined} />
       </div>
 
       <div className="lr-sum-part">

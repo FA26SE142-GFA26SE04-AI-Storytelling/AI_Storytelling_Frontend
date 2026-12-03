@@ -32,6 +32,8 @@
 .lr-now-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .lr-now-title { font-size: var(--fs-xl); }
 .lr-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Thẻ truyện hẹp (2 cột ở điện thoại): nhãn dài xuống dòng trong nhãn thay vì bị cắt ở mép thẻ. */
+.lr-story .lr-pills .pill { max-width: 100%; white-space: normal; border-radius: 12px; }
 .lr-pills .ic { width: 13px; height: 13px; }
 .lr-next { display: flex; flex-wrap: wrap; gap: 10px; }
 .lr-next-item { display: flex; align-items: center; gap: 8px; max-width: 220px; padding: 4px 12px 4px 4px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-2); font-size: var(--fs-sm); font-weight: 600; }
@@ -73,7 +75,7 @@
 .lr-sum-h { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; }
 .lr-sum-h .ic { width: 16px; height: 16px; color: var(--primary); }
 /* Vòng phần trăm của một lần đọc (SessionRings) */
-.lr-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); gap: 10px; }
+.lr-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .lr-ring { --lr-track: var(--line); display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; }
 :root[data-theme="dark"] .lr-ring { --lr-track: var(--line-2); }
 .lr-ring-wrap { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
