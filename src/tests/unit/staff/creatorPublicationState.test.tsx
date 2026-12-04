@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { canCreateRevisionFromPub, canEditCreatorMedia, creatorPublicationState, isStoryLockedByModeration } from '@/app/features/staff/creatorPublicationState';
+import { canCreateRevisionFromPub, canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from '@/app/features/staff/creatorPublicationState';
 import { creatorShelfOf, resolveStoryDisplayState } from '@/app/features/staff/creatorStoryShelves';
 import { CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
 import { notificationText } from '@/app/lib/notifications';
@@ -13,6 +13,38 @@ const story: CreatorDraft = { storyId: 44, authorUserId: 1, title: 'Mái Nhà �
   status: 'Ready', isPublished: false, reviewStatus: 'Approved' };
 
 describe('Creator publication lifecycle', () => {
+  it('shows edit guidance for the current target and hides a previous version’s request', () => {
+    const returned = {
+      storyId: 89, versionId: 102, targetVersionId: 102, isPublished: false, reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit', openItemId: null, openItemType: null, openItemStatus: null,
+    };
+    const revision = { ...returned, versionId: 103 };
+    expect(shouldShowCreatorEditGuidance(returned, 102)).toBe(true);
+    expect(shouldShowCreatorEditGuidance(returned, 103)).toBe(false);
+    expect(shouldShowCreatorEditGuidance(revision, 103)).toBe(false);
+    expect(shouldShowCreatorEditGuidance({ ...revision, reviewStatus: 'ChangesRequested' }, 103)).toBe(true);
+  });
+
+  it('opens the existing review tools only for the editable revision missing listening', () => {
+    const publication = {
+      storyId: 89, versionId: 103, targetVersionId: 102, isPublished: false, reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit', openItemId: null, openItemType: null, openItemStatus: null,
+      allowedActions: { canEditContent: true, canCreateRevision: false },
+    };
+    const generation = {
+      storyId: 89, stableStoryVersionId: 103, storyStatus: 'content_review', currentStep: 'failed_listening',
+      content: 'stable', vocabulary: 'completed', quiz: 'completed', isComplete: false,
+      lastErrorCode: 'LISTENING_PACKAGE_INCOMPLETE', qualityFailure: null,
+    };
+    expect(canReviewRevisionMissingListening(publication, generation)).toBe(true);
+    expect(canReviewRevisionMissingListening({ ...publication, targetVersionId: 103 }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, targetVersionId: null }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, isLocked: true }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, versionId: 104 }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening(publication, { ...generation, storyStatus: 'outline_review' })).toBe(false);
+    expect(canReviewRevisionMissingListening(publication, { ...generation, lastErrorCode: 'LISTENING_VALIDATION_FAILED' })).toBe(false);
+  });
+
   it('uses the current revision media permission independently of the content lock', () => {
     const status = {
       storyId: 44, versionId: 102, isPublished: false, reviewStatus: 'None', isLocked: false,

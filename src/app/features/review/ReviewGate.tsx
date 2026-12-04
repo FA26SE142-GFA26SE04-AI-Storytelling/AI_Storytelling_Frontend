@@ -60,7 +60,8 @@ type Props = {
  */
 export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'parent', locked = false }: Props) {
   const r = useStoryReview(storyId, actor);
-  const { bundle, busy, aiTask, error, validation, proposal } = r;
+  const { bundle, busy, aiTask, learningFeedback, error, validation, proposal } = r;
+  const generatingLearning = learningFeedback?.tone === 'pending';
   const [tab, setTab] = useState<Tab>("story");
   const tabActions = useTabActions();
   const canDecide = useAccessLookup()("story.review.approve").state !== "Hidden" || actor !== "parent";
@@ -244,7 +245,20 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
             <div className="sec-h">Quyết định</div>
             {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||locked||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
             {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
-            {!locked && missing && <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal} onClick={() => void r.generateMissingLearning()}><RefreshCw className="ic" />Tạo học liệu còn thiếu</button>}
+            {!locked && missing && (
+              <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal}
+                aria-busy={generatingLearning} onClick={() => void r.generateMissingLearning()}>
+                <RefreshCw className={generatingLearning ? 'ic spin' : 'ic'} aria-hidden="true" />
+                {generatingLearning ? 'Đang tạo học liệu…' : 'Tạo học liệu còn thiếu'}
+              </button>
+            )}
+            <div role="status" data-inline-notice>
+              {learningFeedback && (
+                <p className={generatingLearning ? 'sr-only' : `notice ${learningFeedback.tone}`}>
+                  {viIssues(learningFeedback.message)}
+                </p>
+              )}
+            </div>
             {!approveInBar && (
               <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} onClick={() => void r.approve(onApproved)}>
                 <Check className="ic" />{actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ'}
