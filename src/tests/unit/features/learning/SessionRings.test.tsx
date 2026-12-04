@@ -27,6 +27,7 @@ describe('SessionRings', () => {
     const out = render({ totalPages: 6, pagesCompleted: 5 });
     expect(out).toContain('83%');
     expect(out).toContain('5/6 trang');
+    expect(out).toContain('role="progressbar"');
     expect(out).not.toContain('Tương tác khi nghe');
   });
 
@@ -53,7 +54,8 @@ describe('SessionRings', () => {
     expect(out).toContain('Đúng ngay</span><b>2/4 câu</b>');
     expect(out).toContain('Chưa làm</span><b>2/4 câu</b>');
     expect(out).toContain('2 chưa làm');
-    expect(out.match(/data-d=/g)).toHaveLength(1);
+    expect(out.match(/style="flex-grow:\d+" class="lr-seg-ok"/g)).toHaveLength(1);
+    expect(out).toContain('class="lr-seg-todo"');
   });
 
   it('chưa làm không chấm hoặc chấm theo thẻ: không tính vào vòng', () => {
@@ -69,7 +71,7 @@ describe('SessionRings', () => {
     const out = render({ skippedListeningInteractions: [skip(1), skip(2)] });
     expect(out).toContain('0%');
     expect(out).toContain('Chưa làm</span><b>2/2 câu</b>');
-    expect(out).not.toContain('data-d=');
+    expect(out).not.toContain('class="lr-seg-ok"');
   });
 
   it('vòng Đọc to: chỉ hiện khi có dữ liệu', () => {

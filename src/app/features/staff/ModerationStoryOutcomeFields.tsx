@@ -80,6 +80,7 @@ export interface ModerationStoryOutcomeFieldsProps {
   hideReason?: boolean;
   readOnlyReason?: boolean;
   disabled?: boolean;
+  readingMediaOnlyVerification?: { verified: boolean; onChange: (verified: boolean) => void };
 }
 
 /** Khối nhập quyết định kiểm duyệt theo phần vi phạm & phiên bản mục tiêu (dùng chung cho Báo cáo nội dung & Duyệt truyện công khai). */
@@ -102,6 +103,7 @@ export default function ModerationStoryOutcomeFields({
   hideReason = false,
   readOnlyReason = false,
   disabled = false,
+  readingMediaOnlyVerification,
 }: ModerationStoryOutcomeFieldsProps) {
   const selectedVersion = versionOptions.find((v) => v.versionId === targetVersionId) ?? versionOptions[0] ?? null;
 
@@ -160,7 +162,7 @@ export default function ModerationStoryOutcomeFields({
                   disabled={disabled}
                   onChange={() => onViolatedPartsChange(toggleViolatedPart(violatedParts, opt.value))}
                 />
-                <span>{opt.label}</span>
+                <span>{readingMediaOnlyVerification && opt.value === 'content' ? 'Nội dung truyện' : opt.label}</span>
               </label>
             );
           })}
@@ -223,6 +225,16 @@ export default function ModerationStoryOutcomeFields({
             onChange={(e) => onReasonChange(e.target.value)}
           />
         </label>
+      )}
+      {readingMediaOnlyVerification && (
+        <div className="notice warn" data-inline-notice>
+          <p>Truyện Chỉ đọc/nghe được kiểm duyệt theo nội dung, tranh và giọng đọc. Từ vựng, câu hỏi đọc hiểu và tương tác khi nghe là học liệu tùy chế độ.</p>
+          <label className="row">
+            <input type="checkbox" checked={readingMediaOnlyVerification.verified} disabled={disabled}
+              onChange={event => readingMediaOnlyVerification.onChange(event.target.checked)} />
+            Tôi xác nhận lý do xử lý liên quan đến phần đã chọn và không dựa vào việc thiếu học liệu.
+          </label>
+        </div>
       )}
     </div>
   );

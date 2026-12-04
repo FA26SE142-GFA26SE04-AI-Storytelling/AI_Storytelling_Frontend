@@ -138,6 +138,14 @@ export interface ContentGenerationProgressDto {
   qualityFailure: ContentQualityFailureDto | null;
   stableStoryVersionId: number | null;
 }
+export interface StorySafetyWarningDto {
+  category: string;
+  reason: string;
+  kind: string;
+  name: string;
+  startOffset?: number | null;
+  endOffset?: number | null;
+}
 export interface StoryReviewDto {
   storyId: number;
   outputMode?: StoryOutputMode | string;
@@ -148,6 +156,7 @@ export interface StoryReviewDto {
   readabilityAlgorithm: string;
   readabilityFkgl: number | null;
   readabilityFre: number | null;
+  safetyWarnings?: StorySafetyWarningDto[];
 }
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string }
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null }
@@ -246,6 +255,8 @@ export interface MediaProgressDto extends MediaPackageState {
   mediaMode?: string;
   isAwaitingSelection?: boolean;
   issues?: MediaGenerationIssue[];
+  /** Tuổi còn thiếu bộ tương tác nghe riêng; gói media không thể hoàn tất cho tới khi có đủ. Backend cũ không trả. */
+  missingListeningAges?: number[];
   storyId: number;
   approvedStoryVersionId: number | null;
   storyStatus: string;

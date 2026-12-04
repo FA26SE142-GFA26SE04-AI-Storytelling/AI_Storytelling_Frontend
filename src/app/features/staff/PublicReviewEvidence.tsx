@@ -37,7 +37,7 @@ export function criterionEvidence(d: B.PublicReviewPackageDto, key: CheckKey): s
       return 'Chưa có kết quả quét AI trên phiên bản này';
     }
     case 'ageFit': return [AGE[d.story.ageBand] ?? d.story.ageBand, d.story.readingLevel ? `mức đọc ${d.story.readingLevel}` : null, d.story.vocabularyLevel ? `từ vựng ${d.story.vocabularyLevel}` : null].filter(Boolean).join(' · ');
-    case 'education': return `${d.vocabulary.length} từ vựng · ${d.quizzes.length} câu đố${d.story.moralLesson || d.version.lesson ? ' · có bài học' : ' · chưa có bài học'}`;
+    case 'education': return d.readingMediaOnly ? 'Đánh giá giá trị giáo dục qua nội dung và bài học của truyện.' : `${d.vocabulary.length} từ vựng · ${d.quizzes.length} câu đố${d.story.moralLesson || d.version.lesson ? ' · có bài học' : ' · chưa có bài học'}`;
     case 'language': { const warn = segs.filter((s) => s.hasPronunciationWarning).length; return `${d.story.language === 'vi' ? 'Tiếng Việt' : d.story.language}${warn ? ` · ${warn} đoạn cảnh báo phát âm` : ''}`; }
     case 'copyright': { const up = pics.filter((p) => !isAi(p.source)).length + segs.filter((s) => !isAi(s.audioSource)).length; return up ? `${up} tệp do nhà sáng tạo tải lên, xem cam kết ở từng cảnh` : 'Tranh và âm thanh đều do AI của nền tảng tạo'; }
     case 'image': return `${pics.filter((p) => p.url).length}/${pics.length} tranh · đã xem ${d.scenes.filter((s) => s.viewed).length}/${d.scenes.length} cảnh`;

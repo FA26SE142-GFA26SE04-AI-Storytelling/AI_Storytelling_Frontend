@@ -1,4 +1,5 @@
 import type { CreatorPublicationStatus } from '@/app/types/backendContracts';
+import type { ContentGenerationProgressDto } from '@/app/types/aiStory';
 import type { CreatorDraft, CreatorPublication } from '@/app/types/creator';
 
 type State = Pick<
@@ -50,6 +51,29 @@ export function canEditCreatorMedia(
   if (!publication || publication.storyId !== storyId || publication.versionId !== versionId) return false;
   if ((publication.isLocked ?? publication.isArchived) || publication.isTrashed || publication.trashedAt != null) return false;
   return publication.allowedActions?.canEditMedia ?? !fallbackLocked;
+}
+
+export function shouldShowCreatorEditGuidance(publication: CreatorPublicationStatus | null, versionId: number | null): boolean {
+  if (!publication || publication.versionId !== versionId) return false;
+  if (publication.reviewStatus === 'ChangesRequested') return true;
+  return (publication.targetVersionId == null || publication.targetVersionId === versionId) &&
+    (publication.moderationOutcome === 'RequestEditAndResubmit' || (publication.violatedParts?.length ?? 0) > 0);
+}
+
+/** A returned AI revision already has content to review and can build its missing listening set there. */
+export function canReviewRevisionMissingListening(
+  publication: CreatorPublicationStatus | null,
+  generation: ContentGenerationProgressDto | null | undefined,
+): boolean {
+  return !!publication && !!generation &&
+    generation.storyStatus === 'content_review' && generation.currentStep === 'failed_listening' &&
+    generation.lastErrorCode === 'LISTENING_PACKAGE_INCOMPLETE' &&
+    generation.storyId === publication.storyId && generation.stableStoryVersionId === publication.versionId &&
+    publication.moderationOutcome === 'RequestEditAndResubmit' &&
+    publication.targetVersionId != null && publication.targetVersionId !== publication.versionId &&
+    publication.reviewStatus === 'None' && publication.allowedActions?.canEditContent === true &&
+    !publication.isPublished && publication.openItemId == null && !publication.isTrashed &&
+    publication.trashedAt == null && !isStoryLockedByModeration(publication);
 }
 
 /** Publication and media readiness are separate; never infer removal history from Ready. */

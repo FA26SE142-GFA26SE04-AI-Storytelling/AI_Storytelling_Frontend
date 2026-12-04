@@ -32,7 +32,7 @@ import CreatorBrief from './CreatorBrief';
 import CreatorMedia from './CreatorMedia';
 import CreatorModerationTimeline from './CreatorModerationTimeline';
 import { buildReuseBriefSeed, canReuseStoryIdea, isIdeaReuseDeniedResponse } from './creatorIdeaReuse';
-import { canEditCreatorMedia, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
+import { canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from './creatorPublicationState';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
 import { generationFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
@@ -174,17 +174,19 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const outline = flow.snapshot?.outline?.currentVersion ?? null;
   const storyStatus = media.data?.storyStatus ?? savedStatus;
   const versionId = media.data?.approvedStoryVersionId ?? savedVersion;
-  const failed = flow.failure?.code ?? null;
+  const reviewIncompleteRevision = flow.stage === 'generating'
+    && canReviewRevisionMissingListening(publicationStatus, flow.snapshot?.generation);
+  const failed = reviewIncompleteRevision ? null : flow.failure?.code ?? null;
   const stage: Stage = flow.id === null ? 'brief'
     : flow.input && flow.input.inputStatus !== 'input_accepted' ? (['input_blocked', 'input_check_failed'].includes(flow.input.inputStatus) ? 'blocked' : 'checking')
-    : flow.stage;
+    : reviewIncompleteRevision ? 'review' : flow.stage;
   const baseProgress = studioProgress(stage, flow.snapshot, media.data, stage === 'media' ? null : failed);
   const publicationState = publicationStatus?.storyId === flow.id && publicationStatus.versionId === versionId
     ? creatorPublicationState(publicationStatus) : null;
   const progress = useSteppedProgress(baseProgress.mode === 'done'
     ? { ...baseProgress, caption: publicationState?.kind === 'revision' ? 'Cần tạo bản chỉnh sửa để gửi lại' : publicationState?.label ?? 'Nội dung và media đã hoàn tất' }
     : baseProgress);
-  const reviewing = flow.id !== null && flow.stage === 'review' && stage === 'review';
+  const reviewing = flow.id !== null && stage === 'review';
   // Bước Tranh & giọng đọc có bố cục riêng như phụ huynh: khung giữa + cột phải cuộn riêng (không còn một trang dài cuộn dọc).
   const mediaStage = flow.id !== null && flow.stage === 'media' && stage === 'media';
   const publication = (hidden: boolean) => flow.id !== null && <CreatorPublication storyId={flow.id} versionId={versionId} storyStatus={storyStatus} storySource="Ai" onLockChange={setLocked} onPublicationChange={setPublicationStatus} onRevision={refreshState} hidden={hidden} onBuyCredits={onBuyCredits} onReuseIdea={onReuseIdea} />;
@@ -229,7 +231,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
         </div>
       </div>
     )}
-    {!moderationLocked && publicationStatus && (publicationStatus.moderationOutcome === 'RequestEditAndResubmit' || publicationStatus.reviewStatus === 'ChangesRequested' || (publicationStatus.violatedParts?.length ?? 0) > 0) && (
+    {!moderationLocked && publicationStatus && shouldShowCreatorEditGuidance(publicationStatus, versionId) && (
       <div className="notice warn" role="status" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <b>Kiểm duyệt viên yêu cầu chỉnh sửa{publicationStatus.targetVersionNo != null ? ` (từ V${publicationStatus.targetVersionNo})` : ''}</b>
         {(publicationStatus.violatedParts?.length ?? 0) > 0 && (
@@ -262,9 +264,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     <TabActions.Provider value={controls}>
     <ApproveSlot.Provider value={setApprove}>
       {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} />}
-      {/* Nút duyệt bị tắt khi `locked`, mà `locked` chỉ được tính bởi CreatorPublication. Ở bước duyệt phải luôn có nó chạy (ẩn, không vẽ gì),
-          nếu không `locked` giữ giá trị cũ (thường là "khóa") cho tới khi tải lại trang nên dấu ✓ không bật dù đã đủ điều kiện. */}
-      {reviewing && publication(true)}
+      {/* Giữ cùng bộ theo dõi quyền khi bản chỉnh sửa chuyển từ lỗi học liệu sang màn duyệt. */}
+      {!mediaStage && publication(true)}
       {mediaStage && flow.id !== null && (
         <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={mediaLocked} busy={flow.busy}
           onRetry={() => void flow.command(() => api.retryMedia(flow.id!)).then(() => media.refresh())}
@@ -309,8 +310,6 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
         <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
           {notices}
           {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!effectiveLocked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
-          {/* Chưa tới bước media: chỉ chạy ngầm để tính trạng thái khóa chỉnh sửa, không vẽ gì. */}
-          {publication(true)}
         </div>
       </div></div></div>}
     </ApproveSlot.Provider>

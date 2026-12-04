@@ -82,7 +82,8 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
   const audioTotal = audioSegments.length;
   const audioHeard = audioSegments.filter(s => s.heard).length;
   const openFlags = d.flags.filter(f => !f.resolved).length;
-  const checkKeys = (Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]);
+  const checkKeys = (Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[])
+    .filter(key => key !== 'interaction' || !d.readingMediaOnly);
   const checkedDone = checkKeys.filter(k => d.checklist[k] !== null).length;
 
   return [
@@ -155,6 +156,7 @@ export default function PublicStoryReviewPanel({
   const [changeFailed, setChangeFailed] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectParts, setRejectParts] = useState<B.ViolatedPart[]>([]);
+  const [rejectScopeVerified, setRejectScopeVerified] = useState(false);
   const [rejectArchiveReason, setRejectArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('Inappropriate');
   const [rejectError, setRejectError] = useState('');
   const [rejectFailed, setRejectFailed] = useState(false);
@@ -255,6 +257,7 @@ export default function PublicStoryReviewPanel({
       <div id="creator-sec-media" className="mod-anchor-target">
         <div className={showBrief ? '' : 'mod-hidden-section'}>
           <StoryFacts d={d} />
+          {d.readingMediaOnly && <p className="notice" data-inline-notice>Chế độ Chỉ đọc/nghe. Phạm vi duyệt gồm nội dung truyện, tranh minh họa và giọng đọc.</p>}
         </div>
         <div className={`st-group${showScenes ? '' : ' mod-hidden-section'}`}>
           <b className="st-group-title">
@@ -334,10 +337,10 @@ export default function PublicStoryReviewPanel({
       </div>
 
       <div id="creator-sec-learning" className={`mod-anchor-target${showLearning ? '' : ' mod-hidden-section'}`}>
-        <ListeningList items={d.listeningInteractions ?? []} />
+        {!d.readingMediaOnly && <ListeningList items={d.listeningInteractions ?? []} />}
         <div className="st-group">
-          <b className="st-group-title">Học liệu và so sánh phiên bản</b>
-          <details open>
+          <b className="st-group-title">{d.readingMediaOnly ? 'So sánh phiên bản' : 'Học liệu và so sánh phiên bản'}</b>
+          {!d.readingMediaOnly && <details open>
             <summary>Học liệu</summary>
             <LearningMaterials vocabulary={d.vocabulary} quizzes={d.quizzes} />
             {discussion.length > 0 && (
@@ -350,7 +353,7 @@ export default function PublicStoryReviewPanel({
                 </section>
               </div>
             )}
-          </details>
+          </details>}
           <div className="row">
             {(['previous', 'public'] as const).map(against => (
               <button
@@ -392,7 +395,7 @@ export default function PublicStoryReviewPanel({
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
         <div className="st-checks">
-          {(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).map(key => {
+          {(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).filter(key => key !== 'interaction' || !d.readingMediaOnly).map(key => {
             const evidence = criterionEvidence(d, key);
             return (
               <div className="field" key={key}>
@@ -485,7 +488,7 @@ export default function PublicStoryReviewPanel({
             type="button"
             className="btn btn-no"
             disabled={locked}
-            onClick={() => { setRejectError(''); setRejectFailed(false); setRejectOpen(true); }}
+            onClick={() => { setRejectError(''); setRejectFailed(false); setRejectScopeVerified(false); setRejectOpen(true); }}
           >
             <X className="ic" />Từ chối
           </button>
@@ -512,7 +515,7 @@ export default function PublicStoryReviewPanel({
               { id: 'all', label: 'Tất cả nội dung' },
               { id: 'brief', label: 'Thông tin & Dàn ý' },
               { id: 'scenes', label: `Cảnh & Media (${d.scenes.length})` },
-              { id: 'learning', label: 'Học liệu & So sánh' },
+              { id: 'learning', label: d.readingMediaOnly ? 'So sánh phiên bản' : 'Học liệu & So sánh' },
             ]}
           />
         }
@@ -550,15 +553,16 @@ export default function PublicStoryReviewPanel({
               hideOutcomeSelector
               showArchiveReason
               violatedParts={rejectParts}
-              onViolatedPartsChange={(parts) => { setRejectParts(parts); setRejectError(''); }}
+              onViolatedPartsChange={(parts) => { setRejectParts(parts); setRejectError(''); setRejectScopeVerified(false); }}
               versionOptions={[{ versionId: d.storyVersionId, versionNo: d.versionNo }]}
               targetVersionId={d.storyVersionId}
               archiveReason={rejectArchiveReason}
-              onArchiveReasonChange={(value) => { setRejectArchiveReason(value); }}
+              onArchiveReasonChange={(value) => { setRejectArchiveReason(value); setRejectScopeVerified(false); }}
               reason={reason}
-              onReasonChange={(val) => { setReason(val); setRejectError(''); }}
+              onReasonChange={(val) => { setReason(val); setRejectError(''); setRejectScopeVerified(false); }}
               reasonLabel="Lý do từ chối & khóa"
               disabled={locked}
+              readingMediaOnlyVerification={d.readingMediaOnly ? { verified: rejectScopeVerified, onChange: setRejectScopeVerified } : undefined}
             />
             {(rejectError || (rejectFailed && message)) && (
               <div className="notice err" role="alert">{rejectError || message}</div>
@@ -568,7 +572,7 @@ export default function PublicStoryReviewPanel({
               <button
                 type="button"
                 className="btn btn-no"
-                disabled={locked || rejectParts.length === 0 || !reason.trim()}
+                disabled={locked || rejectParts.length === 0 || !reason.trim() || (!!d.readingMediaOnly && !rejectScopeVerified)}
                 onClick={async () => {
                   const err = validateModerationStoryOutcome({ violatedParts: rejectParts, reason });
                   if (err) { setRejectError(err); return; }
@@ -581,6 +585,7 @@ export default function PublicStoryReviewPanel({
                       violatedParts: rejectParts,
                       targetVersionId: d.storyVersionId,
                       archiveReason: rejectArchiveReason,
+                      ...(d.readingMediaOnly && { readingMediaOnlyVerified: rejectScopeVerified }),
                     }),
                     false,
                   );

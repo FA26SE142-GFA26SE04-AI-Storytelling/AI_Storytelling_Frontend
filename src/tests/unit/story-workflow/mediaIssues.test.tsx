@@ -75,6 +75,20 @@ describe('Media diagnostics tied to backend scene and asset IDs', () => {
     const waiting = renderToStaticMarkup(<MediaIssues progress={{ ...progress, issues: [{ ...issue, status: 'Pending' }] }} retry={{ run: () => {}, disabled: false, blockedReason: null }}/>);
     expect(waiting).not.toContain('Vẽ lại tranh lỗi');
   });
+  it('names the missing age-specific listening sets instead of a generic media failure', () => {
+    const html = renderToStaticMarkup(<MediaIssues progress={{ ...progress, errorCode: 'MEDIA_PACKAGE_INCOMPLETE', issues: [],
+      missingListeningAges: [6, 7, 8] }}/>);
+    expect(html).toContain('Thiếu bộ tương tác nghe cho bé 6, 7, 8 tuổi');
+    expect(html).not.toContain('Hệ thống chưa hoàn tất tạo hình ảnh và giọng đọc');
+    expect(html).not.toContain('chưa thể xác định cảnh');
+    expect(html).toContain('Bấm Thử lại để hệ thống tạo bổ sung');
+  });
+  it('tells the user missing listening sets are being generated while the backend recovers them', () => {
+    const html = renderToStaticMarkup(<MediaIssues progress={{ ...progress, jobStatus: 'Pending', errorCode: null, issues: [],
+      missingListeningAges: [7, 8] }}/>);
+    expect(html).toContain('Đang tạo bổ sung bộ tương tác nghe cho bé 7, 8 tuổi');
+    expect(html).not.toContain('Bấm Thử lại');
+  });
   it('explains when the API cannot identify a scene instead of guessing one', () => {
     const html = renderToStaticMarkup(<MediaIssues progress={{ ...progress, issues: [] }}/>);
     expect(html).toContain('chưa thể xác định cảnh');

@@ -565,6 +565,7 @@ export interface ContentReportDecisionResultDto {
 }
 
 export interface ContentReportStoryDecisionRequestDto {
+  'readingMediaOnlyVerified'?: boolean;
   'outcome': Exclude<ModerationStoryOutcome, 'None' | 'Approved'>;
   'violatedParts': (ViolatedPart)[];
   'targetVersionId'?: number | null;
@@ -573,6 +574,7 @@ export interface ContentReportStoryDecisionRequestDto {
 }
 
 export interface ContentReportDetailDto {
+  'readingMediaOnly'?: boolean;
   'itemId': number;
   'reportId': number;
   'reason': string;
@@ -1581,6 +1583,7 @@ export interface PublicReviewLabelDto {
 }
 
 export interface PublicReviewPackageDto {
+  'readingMediaOnly'?: boolean;
   'itemId': number;
   'storyId': number;
   'storyVersionId': number;
@@ -1804,6 +1807,7 @@ export interface RejectOutlineRequestDto {
 }
 
 export interface RejectRequestDto {
+  'readingMediaOnlyVerified'?: boolean;
   'reason': string;
   'violatedParts'?: (ViolatedPart)[];
   'targetVersionId'?: number | null;
@@ -1875,6 +1879,7 @@ export interface ReportedVocabularyDto {
 }
 
 export interface RequestChangesDto {
+  'readingMediaOnlyVerified'?: boolean;
   'generalNote': string;
   'parts': (ChangeRequestPartDto)[];
   'violatedParts'?: (ViolatedPart)[];
@@ -2165,6 +2170,15 @@ export interface StoryReview_UpdateStoryRequestDto {
   'lesson': string;
 }
 
+export interface StorySafetyWarningDto {
+  'category': string;
+  'reason': string;
+  'kind': string;
+  'name': string;
+  'startOffset': number | null;
+  'endOffset': number | null;
+}
+
 export interface StoryReviewDto {
   'storyId': number;
   'outputMode': string;
@@ -2175,6 +2189,7 @@ export interface StoryReviewDto {
   'readabilityAlgorithm': string;
   'readabilityFkgl': number | null;
   'readabilityFre': number | null;
+  'safetyWarnings'?: StorySafetyWarningDto[];
 }
 
 export type StoryStatus = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;

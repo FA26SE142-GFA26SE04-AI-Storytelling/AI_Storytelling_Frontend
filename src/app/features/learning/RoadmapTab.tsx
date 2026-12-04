@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Lock, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, LibraryBig, Lock, Plus, Route, Search, Trash2, X } from "lucide-react";
 import { guardianService } from "@/app/services/guardianService";
 import { moveInLayout, roadmapTemplate, type RoadmapStage } from "@/app/services/roadmapAdapters";
 import { confirmDialog } from "@/app/lib/confirm";
@@ -112,7 +112,7 @@ export default function RoadmapTab({ child, items, counts, error, canEdit, onCha
     <>
       <section className="lr-card">
         <div className="lr-card-h">
-          <h3 className="display">Các truyện theo thứ tự</h3>
+          <h3 className="display"><Route className="ic lr-h-ic" aria-hidden />Các truyện theo thứ tự</h3>
           {canEdit && (
             <div className="lr-actions">
               {(queued.length > 0 || opens.length > 0) && <button className="btn btn-no icon-only" aria-label="Làm trống lộ trình" title="Làm trống lộ trình" disabled={busy} onClick={() => void clear()}><Trash2 className="ic" /></button>}
@@ -212,7 +212,7 @@ function TemplateShelf({ child, disabled, onAdded }: { child: ChildProfile; disa
   return (
     <section className="lr-card">
       <div className="lr-card-h">
-        <h3 className="display">Lộ trình mẫu</h3>
+        <h3 className="display"><LibraryBig className="ic lr-h-ic" aria-hidden />Lộ trình mẫu</h3>
         <div className="lr-actions">
           <label className="lsearch lr-search">
             <Search className="ic" aria-hidden />

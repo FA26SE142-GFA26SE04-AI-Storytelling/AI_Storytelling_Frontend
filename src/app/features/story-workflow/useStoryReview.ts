@@ -9,6 +9,8 @@ import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
 export type { StoryReviewBundle } from './storyReviewBundle';
 
+type LearningFeedback = { tone: 'pending' | 'ok' | 'warn' | 'err'; message: string };
+
 /** Các câu hỏi trong nội dung đề xuất của AI (`{ items: [...] }`), loại câu hỏi đưa về mã của backend; sai dạng thì trả null. */
 function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
   const raw = (content as { items?: unknown } | null)?.items;
@@ -33,6 +35,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const [validation, setValidation] = useState<ValidationResultDto | null>(null);
   const [busy, setBusy] = useState(true);
   const [aiTask, setAiTask] = useState<string | null>(null);
+  const [learningFeedback, setLearningFeedback] = useState<LearningFeedback | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lock = useRef(false);
   const controller = useRef<AbortController | null>(null);
@@ -42,19 +45,21 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     const next = await loadStoryReviewBundle(storyId, signal);
     if (signal.aborted) return;
     setBundle(next); setValidation(null);
+    return next;
   }, [storyId]);
 
   useEffect(() => {
     const c = new AbortController(); controller.current = c;
-    setBundle(null); setProposal(null); setValidation(null); setBusy(true); setError(null); lock.current = true;
+    setBundle(null); setProposal(null); setValidation(null); setBusy(true); setError(null);
+    setLearningFeedback(null); lock.current = true;
     void load(c.signal).catch(e => { if (!c.signal.aborted) setError((e as Error).message); })
       .finally(() => { if (!c.signal.aborted) { lock.current = false; setBusy(false); } });
     return () => { c.abort(); controller.current?.abort(); };
   }, [load]);
 
-  const run = async (action: (signal: AbortSignal) => Promise<void>) => {
+  const run = async (action: (signal: AbortSignal) => Promise<unknown>) => {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setError(null);
+    lock.current = true; setBusy(true); setError(null); setLearningFeedback(null);
     const c = new AbortController(); controller.current = c;
     try { await action(c.signal); }
     catch (e) { if (!c.signal.aborted) setError((e as Error).message); }
@@ -139,14 +144,37 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   const generateMissingLearning = () => run(async signal => {
-    if (!bundle || proposal || !bundle.summary.canEdit) return;
-    const result = requireData(await api.generateArtifacts(storyId, missingLearning(bundle), signal));
-    if (signal.aborted) return;
-    await load(signal);
-    if (!result.success) throw new Error(result.message || 'Chưa thể tạo đủ học liệu.');
+    if (!bundle || proposal || !bundle.summary.canEdit || !hasMissingLearning(bundle)) return;
+    const request = missingLearning(bundle);
+    setLearningFeedback({ tone: 'pending', message: 'Đang tạo học liệu còn thiếu…' });
+    let saved = false;
+    try {
+      const result = requireData(await api.generateArtifacts(storyId, request, signal));
+      if (signal.aborted) return;
+      if (!result.success) throw new Error(result.message || 'Máy chủ chưa trả kết quả tạo học liệu.');
+      if (result.storyId !== storyId || result.storyVersionId !== request.storyVersionId)
+        throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trang để kiểm tra.');
+      saved = true;
+
+      const updated = await load(signal);
+      if (!updated) return;
+      if (updated.summary.storyVersionId !== request.storyVersionId) {
+        setLearningFeedback({ tone: 'warn', message: 'Bản thảo đã thay đổi. Hãy kiểm tra học liệu của bản hiện tại.' });
+      } else if (hasMissingLearning(updated)) {
+        setLearningFeedback({ tone: 'warn', message: 'Đã cập nhật học liệu. Bản thảo vẫn còn mục cần bổ sung hoặc sửa.' });
+      } else {
+        setLearningFeedback({ tone: 'ok', message: 'Đã tạo đủ học liệu cho bản thảo này.' });
+      }
+    } catch (cause) {
+      if (signal.aborted) return;
+      const detail = cause instanceof Error ? cause.message : 'Hãy kiểm tra lại trạng thái bản thảo.';
+      setLearningFeedback(saved
+        ? { tone: 'warn', message: 'Máy chủ đã tạo học liệu nhưng chưa tải được bản cập nhật. Hãy tải lại trang để kiểm tra.' }
+        : { tone: 'err', message: `Chưa hoàn tất tạo học liệu. ${detail}` });
+    }
   });
 
-  return { bundle, proposal, validation, busy, aiTask, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, confirmListening, regenerateListening,
+  return { bundle, proposal, validation, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, confirmListening, regenerateListening,
     reviseStory, regenerateArtifact, saveStory,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

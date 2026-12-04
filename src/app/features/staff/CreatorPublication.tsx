@@ -17,7 +17,7 @@ import { coverFor } from '@/app/lib/storyView';
 import CreatorModerationTimeline from './CreatorModerationTimeline';
 import CreatorSafetyPanel from './CreatorSafetyPanel';
 import { canReuseStoryIdea } from './creatorIdeaReuse';
-import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
+import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from './creatorPublicationState';
 import { trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
@@ -152,6 +152,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const pendingReview = !isTrashed && !lockedByModeration && !!status && status.openItemType === 'PublicStoryReview' && status.openItemStatus === 'Pending' && !!status.openItemId;
   const grayWaiting = !isTrashed && !lockedByModeration && !!status && status.openItemType === 'GrayZoneStory' && ['Pending', 'Claimed'].includes(status.openItemStatus ?? '');
   const canRevise = !isTrashed && canCreateRevisionFromPub(status, storyStatus, submittedVersion === status?.versionId);
+  const showEditGuidance = shouldShowCreatorEditGuidance(status, versionId);
   // Chỉ tải danh sách nhãn khi thật sự có thể gửi duyệt.
   const labelsNeeded = canSubmit;
   useEffect(() => {
@@ -217,7 +218,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
       </div>
     )}
 
-    {(lockedByModeration || status?.moderationOutcome === 'RequestEditAndResubmit' || status?.reviewStatus === 'ChangesRequested' || ((status?.violatedParts?.length ?? 0) > 0)) && status && (
+    {status && (lockedByModeration || showEditGuidance) && (
       <div className={`notice ${lockedByModeration ? 'err' : 'warn'}`} role="status" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <b>{lockedByModeration ? 'Truyện đã bị gỡ & khóa sau kiểm duyệt' : 'Hướng dẫn chỉnh sửa từ kiểm duyệt viên'}</b>
         {status.targetVersionNo != null && <span>Phiên bản áp dụng: <b>V{status.targetVersionNo}</b></span>}

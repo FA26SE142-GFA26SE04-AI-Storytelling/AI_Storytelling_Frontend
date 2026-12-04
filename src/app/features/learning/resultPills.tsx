@@ -1,12 +1,13 @@
+import Meter from "@/app/components/Meter";
 import type { ParentReadingFeedbackItem } from "@/app/types/childReading";
 import { EMOTION_FACE, FEELING_FACE } from "./learningData";
 import { storyCompletion } from "./SessionRings";
 
-/** Nhãn % hoàn thành của truyện (xem storyCompletion); đủ 100% thì nhãn vàng. */
-export function completionPill(items: ParentReadingFeedbackItem[]) {
+/** Thanh % hoàn thành của truyện (xem storyCompletion). */
+export function completionMeter(items: ParentReadingFeedbackItem[]) {
   const p = storyCompletion(items);
   if (p == null) return null;
-  return p >= 100 ? <span className="pill gold-pill">⭐ Hoàn thành 100%</span> : <span className="pill ai">Hoàn thành {p}%</span>;
+  return <Meter value={p} max={100} thin text={p >= 100 ? "⭐ 100%" : `${p}%`} label={`Hoàn thành truyện ${p}%`} />;
 }
 
 /** Nhãn điểm câu đố: "Không có câu đố", "Chưa làm" hoặc phần trăm tốt nhất. */

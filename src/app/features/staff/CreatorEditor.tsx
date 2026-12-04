@@ -22,7 +22,7 @@ import CreatorManualMedia from "./CreatorManualMedia";
 import CreatorContentCheck from "./CreatorContentCheck";
 import CreatorManualLearningPanel from "./CreatorManualLearningPanel";
 import { canReuseStoryIdea } from "./creatorIdeaReuse";
-import { isStoryLockedByModeration } from "./creatorPublicationState";
+import { isStoryLockedByModeration, shouldShowCreatorEditGuidance } from "./creatorPublicationState";
 import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import { useRiseIn } from "@/app/lib/motion";
@@ -243,7 +243,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
               )}
             </div>
           )}
-          {!moderationLocked && publicationStatus && (publicationStatus.moderationOutcome === "RequestEditAndResubmit" || publicationStatus.reviewStatus === "ChangesRequested" || (publicationStatus.violatedParts?.length ?? 0) > 0) && (
+          {!moderationLocked && publicationStatus && shouldShowCreatorEditGuidance(publicationStatus, draft.selectedVersionId) && (
             <div className="notice warn" role="status" data-inline-notice style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <b>Kiểm duyệt viên yêu cầu chỉnh sửa{publicationStatus.targetVersionNo != null ? ` (từ V${publicationStatus.targetVersionNo})` : ""}</b>
               {(publicationStatus.violatedParts?.length ?? 0) > 0 && (
