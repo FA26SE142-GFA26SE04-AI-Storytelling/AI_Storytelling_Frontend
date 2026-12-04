@@ -345,22 +345,21 @@
   margin-right: 22px;
 }
 
-/* Xô đánh số */
+/* Giỏ đựng cá (ô sắp xếp): miệng thẳng có vành vàng, đáy bo tròn, viền đứt nét như nan giỏ */
 .kid-stage[data-world="pond"] .kid-slot {
   min-height: 84px;
-  padding-top: 12px;
-  padding-left: 62px; /* chừa chỗ cho số tròn, không đè chữ trên thẻ */
-  border: none;
-  border-radius: 10px;
+  padding: 14px 8px 8px;
+  border: 3px dashed color-mix(in srgb, var(--sky) 70%, var(--text));
+  border-top: none;
+  border-radius: 10px 10px 40% 40% / 10px 10px 34px 34px;
   background: color-mix(in srgb, var(--sky) 22%, var(--paper));
-  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
 }
 .kid-stage[data-world="pond"] .kid-slot::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: -6px; /* vành giỏ chìa ra hai bên */
+  right: -6px;
   height: 8px;
   border-radius: 6px;
   background: var(--gold-deep);
@@ -369,17 +368,6 @@
 .kid-stage[data-world="pond"] .kid-slot.is-over,
 .kid-stage[data-world="pond"] .kid-slot[data-armed]:hover {
   background: color-mix(in srgb, var(--gold) 30%, var(--paper));
-}
-.kid-stage[data-world="pond"] .kid-slot-no {
-  top: 10px;
-  left: 10px;
-  width: 48px;
-  height: 48px;
-  border: 3px solid var(--gold-deep);
-  background: var(--gold);
-  color: var(--on-gold);
-  font-size: calc(var(--fs-2xl) * 1.1);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--shadow) 20%, transparent);
 }
 .kid-stage[data-world="pond"] .kid-slots[data-state="ok"] .kid-slot {
   background: color-mix(in srgb, var(--primary) 18%, var(--paper));
@@ -403,14 +391,7 @@
   .kid-stage[data-world="pond"] .kid-slot {
     min-height: 56px;
     padding-top: 8px;
-    padding-left: 48px;
-  }
-  .kid-stage[data-world="pond"] .kid-slot-no {
-    top: 12px;
-    left: 8px;
-    width: 34px;
-    height: 34px;
-    font-size: var(--fs-lg);
+    padding-left: 8px;
   }
 }
 

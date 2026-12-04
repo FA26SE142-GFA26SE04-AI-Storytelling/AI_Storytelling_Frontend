@@ -140,7 +140,20 @@
 .kid-slot { position: relative; display: flex; min-height: 76px; border: 3px dashed var(--gold-deep); border-radius: 18px; background: color-mix(in srgb, var(--paper) 80%, transparent); transition: background .15s, border-color .15s, transform .15s; }
 .kid-slots.pics .kid-slot { min-height: 180px; }
 .kid-slot.is-over, .kid-slot[data-armed]:hover { border-style: solid; background: color-mix(in srgb, var(--gold) 30%, var(--paper)); transform: scale(1.02); }
-.kid-slot-no { position: absolute; top: -12px; left: -10px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: var(--fs-lg); font-weight: 800; box-shadow: 0 2px 0 var(--gold-deep); }
+/* Sắp xếp sự kiện: các ô nối nhau bằng mũi tên chỉ chiều diễn biến (ngang; màn hẹp xếp dọc, mũi tên chỉ xuống). */
+.kid-slots.is-flow { display: flex; align-items: stretch; gap: 6px; }
+.kid-slots.is-flow > .kid-slot { flex: 1 1 0; min-width: 0; }
+.kid-slot-arrow { flex: none; align-self: center; display: grid; place-items: center; color: var(--gold-deep); }
+.kid-slot-arrow svg { width: 34px; height: 34px; stroke-width: 3.2; animation: kid-arrow-nudge 1.6s ease-in-out infinite; }
+.kid-slot-arrow:nth-of-type(2) svg { animation-delay: .2s; }
+.kid-slot-arrow:nth-of-type(3) svg { animation-delay: .4s; }
+@keyframes kid-arrow-nudge { 50% { translate: 5px 0; } }
+@media (max-width: 600px) {
+  .kid-slots.is-flow { flex-direction: column; gap: 2px; }
+  .kid-slot-arrow svg { width: 26px; height: 26px; rotate: 90deg; }
+  @keyframes kid-arrow-nudge { 50% { translate: 0 4px; } }
+}
+@media (prefers-reduced-motion: reduce) { .kid-slot-arrow svg { animation: none; } }
 .kid-slot-empty { flex: 1; border: 0; background: transparent; cursor: pointer; border-radius: 16px; }
 .kid-slot > .kid-card { flex: 1; margin: 4px; }
 .kid-slots[data-state="ok"] .kid-slot { border-style: solid; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, var(--paper)); animation: kid-jump .5s ease both; }
