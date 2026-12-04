@@ -326,7 +326,7 @@ describe("thế giới chơi (bản thử)", () => {
       const html = render({ type, prompt: "Câu hỏi thử", ...caseExtras[type] });
       expect(html).toContain('data-world="case"');
       expect(html).toContain("Vụ án nhỏ");
-      expect(html).toContain("HỒ SƠ VỤ ÁN");
+      expect(html).not.toContain("HỒ SƠ VỤ ÁN");
       expect(html).toContain("kid-stage-q display is-bubble");
     }
   });

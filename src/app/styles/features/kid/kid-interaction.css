@@ -21,6 +21,9 @@
 .kid-stage-body { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 0; }
 .kid-stage-body > * { width: 100%; animation: block-in .35s ease both; }
 .kid-stage-body > .kid-actions { width: auto; }
+/* Vừa màn, không cuộn: thân khung co theo chiều cao còn lại, tranh co trước (giữ tối thiểu ~22dvh) để nút luôn thấy */
+.kid-stage > .kid-stage-body { flex: 1 1 auto; min-height: 0; }
+.kid-stage-body > .kid-stage-pic:not(.is-cast):not(.is-follow) { flex-shrink: 1; min-height: min(22dvh, 180px); }
 
 /* Tranh lớn ở giữa: hiện trọn ảnh, không cắt */
 .kid-stage-pic { position: relative; display: flex; align-items: center; justify-content: center; height: var(--stage-h); padding: 8px; border: 3px solid var(--line-2); border-radius: 22px; background: color-mix(in srgb, var(--gold) 10%, var(--surface)); overflow: hidden; }
@@ -36,6 +39,11 @@
 .kid-stage-say[data-tone="hint"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 26%, var(--surface)); animation: kid-say-wiggle .45s ease both; }
 .kid-stage-say[data-tone="info"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--surface)); }
 @keyframes kid-say-wiggle { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* Nút chạm trong khung: nhấc lên khi rê, lún xuống khi bấm như nút 3D và thẻ đáp án */
+.kid-stage :is(.kid-sentence, .kid-verdict, .kid-role, .kid-cast-member) { transition: transform .12s, box-shadow .12s, border-color .15s, background .15s, opacity .15s; }
+.kid-stage :is(.kid-card, .kid-sentence, .kid-verdict, .kid-truth, .kid-role, .kid-cast-member):hover:not(:disabled) { transform: translateY(-2px); }
+.kid-stage :is(.kid-card, .kid-sentence, .kid-verdict, .kid-truth, .kid-role, .kid-cast-member):active:not(:disabled) { transform: translateY(3px); }
 
 .kid-stage-foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 
@@ -150,14 +158,15 @@
 .kid-follow { width: min(760px, 100%); margin-inline: auto; }
 .kid-stage-pic.is-follow { height: auto; min-height: 0; flex-direction: column; gap: 12px; padding: 12px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .kid-target { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(560px, 100%); padding: 10px; border: 3px dashed var(--primary); border-radius: 22px; background: var(--paper); color: var(--text); cursor: pointer; transition: transform .15s, background .15s; }
-.kid-target img { width: 100%; max-height: min(34dvh, 320px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+.kid-target img { width: 100%; max-height: min(28dvh, 280px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 .kid-target.is-over, .kid-target[data-armed]:hover { border-style: solid; background: color-mix(in srgb, var(--gold) 26%, var(--paper)); transform: scale(1.03); }
 .kid-target[data-state="ok"] { border-style: solid; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--paper)); }
 .kid-target-item { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 7px 12px 7px 7px; border: 3px solid var(--primary); border-radius: 18px; background: var(--paper); color: var(--text); cursor: pointer; animation: kid-drop-in .5s cubic-bezier(.3, 1.5, .5, 1) both; }
 .kid-target-item img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; }
 .kid-target-item svg { width: 20px; height: 20px; color: var(--primary-strong); }
 .kid-target-item[data-reading="true"] { background: color-mix(in srgb, var(--gold) 26%, var(--paper)); }
-.kid-follow .kid-pool.pics > .kid-card { width: clamp(160px, 26vw, 230px); }
+/* 3 lựa chọn luôn nằm một hàng (chừa chỗ cho đuôi cá ở thế giới đầm sen), không rơi xuống hàng thứ hai làm khung phải cuộn. */
+.kid-follow .kid-pool.pics > .kid-card { width: clamp(130px, calc((100% - 72px) / 3), 210px); }
 .kid-follow .kid-card.pic img { aspect-ratio: 4 / 3; }
 .kid-target-result { animation: kid-result-in .5s cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes kid-result-in { from { transform: scale(.94); opacity: .2; } }

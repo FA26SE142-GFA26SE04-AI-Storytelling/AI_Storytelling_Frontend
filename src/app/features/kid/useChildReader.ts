@@ -5,7 +5,8 @@ import type * as D from '@/app/types/childReading';
 import type { ApiResponse } from '@/app/types/auth';
 import { confirmDialog } from '@/app/lib/confirm';
 import { subscribeChildActivity } from '@/app/services/notificationRealtime';
-import { isAuthedMediaUrl } from '@/app/lib/useAuthedMediaUrl';
+import { prefetchMedia } from '@/app/lib/useAuthedMediaUrl';
+import { scenePictures } from './scenePictures';
 import { blockedStateOf } from '@/app/lib/readingTime';
 import type { ReadingTimeStatus } from '@/app/types/readingSchedule';
 
@@ -131,17 +132,16 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     setSession(started.data); setContent(reuseMedia(loaded.data));
   };
   // Tải sẵn tranh và giọng đọc của cảnh đang đọc và cảnh kế tiếp để lật trang không phải chờ.
-  const warm = useRef<(HTMLImageElement|HTMLAudioElement)[]>([]);
+  // Mọi tranh của cảnh (truyện mới có nhiều tranh mỗi cảnh) và giọng đọc đầu cảnh; URL cần token vào bộ nhớ chung của useAuthedMediaUrl.
+  const warm = useRef<(HTMLImageElement | HTMLAudioElement | null)[]>([]);
   useEffect(()=>{
     if(!content)return;
     const at=content.scenes.findIndex(s=>s.sceneIndex+1===page);
-    const items:(HTMLImageElement|HTMLAudioElement)[]=[];
+    const items:(HTMLImageElement | HTMLAudioElement | null)[]=[];
     for(const scene of [content.scenes[at],content.scenes[at+1]]){
       if(!scene)continue;
-      // URL cần token được bỏ qua khi tải sẵn, sẽ tải khi hiện.
-      if(scene.illustrationUrl && !isAuthedMediaUrl(scene.illustrationUrl)){const im=new Image();im.src=scene.illustrationUrl;items.push(im);}
-      const first=scene.segments.find(g=>g.audioUrl);
-      if(first?.audioUrl && !isAuthedMediaUrl(first.audioUrl)){const au=new Audio();au.preload='auto';au.src=first.audioUrl;items.push(au);}
+      for(const p of scenePictures(scene))items.push(prefetchMedia(p.url));
+      items.push(prefetchMedia(scene.segments.find(g=>g.audioUrl)?.audioUrl,'audio'));
     }
     warm.current=items;
   },[content,page]);

@@ -114,7 +114,6 @@ export default function KidInteraction({ interaction: q, busy, onSubmit, onConti
 
   return <div className="kid-stage-backdrop">
     <div className="kid-stage" role="dialog" aria-modal="true" aria-label="Cùng chơi nhé" ref={ref} tabIndex={-1} data-type={q.type} data-world={world} data-win={win || undefined}>
-      {world === 'case' && <span className="kid-case-tab" aria-hidden="true">HỒ SƠ VỤ ÁN</span>}
       <header className="kid-stage-top">
         <Frog mood={say?.tone === 'ok' ? 'happy' : say?.tone === 'hint' ? 'think' : 'idle'} size={60} />
         {badge && <span className="kid-world-badge"><badge.Icon aria-hidden="true" />{badge.label}</span>}
