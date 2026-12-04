@@ -178,6 +178,7 @@ describe('Creator publication requests and revisions', () => {
     };
     render(); await flush();
     const tree = render();
+    expect(text(tree)).toContain('Hướng dẫn chỉnh sửa từ kiểm duyệt viên');
     expect(text(tree)).toContain('Giọng đọc');
     expect(text(tree)).toContain('Giọng đọc bị rè');
     const btn = nodes(tree).find(el => el.type === 'button' && text(el).includes('Tạo bản chỉnh sửa'))!;
@@ -185,7 +186,7 @@ describe('Creator publication requests and revisions', () => {
     expect(host.revision).toHaveBeenCalledExactlyOnceWith(44, 101);
   });
 
-  it('treats an unsubmitted V2 revision as editable Draft rather than stuck in RequestEditAndResubmit', async () => {
+  it('hides prior edit guidance on the new editable revision', async () => {
     host.status.mockResolvedValue(ok(data({
       versionId: 102,
       reviewStatus: 'None',
@@ -208,6 +209,8 @@ describe('Creator publication requests and revisions', () => {
     expect(onLockChange).toHaveBeenLastCalledWith(false);
     expect(text(tree)).toContain('Chưa gửi duyệt');
     expect(text(tree)).not.toContain('Kiểm duyệt viên yêu cầu sửa');
+    expect(text(tree)).not.toContain('Hướng dẫn chỉnh sửa từ kiểm duyệt viên');
+    expect(text(tree)).not.toContain('Giọng đọc bị rè');
     expect(text(tree)).not.toContain('Tạo bản chỉnh sửa');
   });
 });
