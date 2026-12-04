@@ -50,13 +50,20 @@ export interface ParentPackage {
   componentStatus: Record<string, string>;
   vocabularyCount: number; quizCount: number; listeningCount: number;
 }
-export interface PackagePreviewMedia { assetId: number; previewUrl: string }
+export interface PackagePreviewMedia {
+  assetId: number; type: string; status: string; sceneIndex: number | null;
+  order: number | null; excerpt: string | null; previewUrl: string | null;
+  /** Âm thanh của từ vựng / tương tác nghe: id mục sở hữu và phần (prompt, wait, match, noMatch, hint, text, feedback). */
+  storyVocabularyId?: number | null; listeningInteractionId?: number | null; listeningInteractionOptionId?: number | null; audioPartKey?: string | null;
+}
+export interface PackagePreviewScene { sceneIndex: number; text: string }
 export interface PackagePreviewWord { id: number; term: string; definition: string | null; example: string | null }
 /** Bản xem trước của phụ huynh có đáp án; không đưa sang màn của bé. `choices` có thể là mảng hoặc chuỗi JSON. */
 export interface PackagePreviewQuiz { id: number; type: string; question: string; correctAnswer: string | null; choices: unknown; explanation: string | null }
 export interface PackagePreviewListening { id: number; type: string; prompt: string | null; options: { id: number; text: string | null; isMatch: boolean }[] }
 export interface ParentPackagePreview {
   package: ParentPackage; title: string; content: string;
+  scenes: PackagePreviewScene[];
   manifest: { vocabularyIds: number[]; quizIds: number[]; listeningIds: number[]; sceneIds: number[]; segmentIds: number[]; mediaAssetIds: number[] };
   /** Phần không yêu cầu có thể vắng hẳn trong response. */
   vocabulary?: PackagePreviewWord[]; quiz?: PackagePreviewQuiz[]; listening?: PackagePreviewListening[]; media?: PackagePreviewMedia[];

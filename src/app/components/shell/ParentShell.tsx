@@ -51,9 +51,9 @@ export default function ParentShell({
 }) {
   const router = useRouter();
   const { children: kids, childrenLoading } = useWorkspaceData();
-  const [kid, setKid] = useState<{ id: number; storyId: number | null; resume?: boolean; onReturn?: () => void } | null>(null);
-  const openKid = useCallback((id: number, targetStoryId: number | null = null, onReturn?: () => void) =>
-    setKid({ id, storyId: targetStoryId, onReturn }), []);
+  const [kid, setKid] = useState<{ id: number; storyId: number | null; familyStoryId?: number | null; resume?: boolean; onReturn?: () => void } | null>(null);
+  const openKid = useCallback((id: number, targetStoryId: number | null = null, onReturn?: () => void, familyStoryId: number | null = null) =>
+    setKid({ id, storyId: targetStoryId, familyStoryId, onReturn }), []);
 
   useLayoutEffect(() => {
     const s = childAccessService.readSession();
@@ -113,7 +113,7 @@ export default function ParentShell({
         </AppShell>
       </div>
       {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}
-      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} resume={kid?.resume} onExit={closeKid} />}
+      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} resume={kid?.resume} onExit={closeKid} />}
       {!kidOpen && (
         <EventResultPopupHost
           onNavigateToEvent={(eventId, claimAwardId) => {
