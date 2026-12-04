@@ -325,7 +325,7 @@ describe("thế giới chơi (bản thử)", () => {
     for (const type of ["InferenceQuestion", "FindWrongDetail", "PictureSearch"] as const) {
       const html = render({ type, prompt: "Câu hỏi thử", ...caseExtras[type] });
       expect(html).toContain('data-world="case"');
-      expect(html).toContain("Vụ án nhỏ");
+      expect(html).toContain("Thám tử nhí");
       expect(html).not.toContain("HỒ SƠ VỤ ÁN");
       expect(html).toContain("kid-stage-q display is-bubble");
     }

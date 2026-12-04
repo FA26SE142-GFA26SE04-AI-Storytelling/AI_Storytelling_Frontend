@@ -46,7 +46,7 @@ const NO_VOICE: ApiResponse<ReadAloudResult> = { success: false, status: 403, me
  * và nút "Để sau" / "Đọc tiếp". Tự đọc câu hỏi khi mở; đóng hoặc bỏ qua thì dừng mọi tiếng.
  */
 const BADGE: Record<World, { Icon: LucideIcon; label: string }> = {
-  pond: { Icon: Fish, label: 'Câu cá' }, case: { Icon: Search, label: 'Vụ án nhỏ' }, stage: { Icon: Drama, label: 'Sân khấu' },
+  pond: { Icon: Fish, label: 'Câu cá' }, case: { Icon: Search, label: 'Thám tử nhí' }, stage: { Icon: Drama, label: 'Sân khấu' },
 };
 
 export default function KidInteraction({ interaction: q, busy, onSubmit, onContinue, onReplay, voiceOn = false, sceneImageUrl = null, onPractice, onSteps, onFreeAnswer }: Props) {
