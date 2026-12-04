@@ -92,6 +92,8 @@ const EXACT: Record<string, string> = {
   "STORY_REMOVED_AND_LOCKED": "Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể chỉnh sửa hoặc gửi duyệt lại.",
   "EDIT_LOCKED_BY_MODERATION": "Truyện đang bị khóa chỉnh sửa theo quyết định kiểm duyệt.",
   "MODERATION_DECISION_INVALID": "Quyết định kiểm duyệt không hợp lệ. Vui lòng kiểm tra phần vi phạm, phiên bản và lý do.",
+  "READING_MEDIA_ONLY_DECISION_VERIFICATION_REQUIRED": "Hãy xác nhận lý do xử lý theo chế độ Chỉ đọc/nghe.",
+  "READING_MEDIA_ONLY_LEARNING_NOT_APPLICABLE": "Học liệu không thuộc phạm vi của truyện Chỉ đọc/nghe.",
   "VIOLATED_PARTS_REQUIRED": "Vui lòng chọn ít nhất một phần vi phạm.",
   "TARGET_VERSION_INVALID": "Phiên bản được chọn không thuộc truyện này hoặc không hợp lệ.",
   "STORY_IN_TRASH": "Truyện đang nằm trong thùng rác, không thể thao tác.",

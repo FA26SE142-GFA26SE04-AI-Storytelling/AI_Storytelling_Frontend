@@ -32,6 +32,16 @@
 .story-text.selectable p:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
 .story-text p.picked { background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .story-text mark { background: color-mix(in srgb, var(--gold) 45%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.story-text mark.safety-hl { background: color-mix(in srgb, var(--gold) 24%, transparent); border-bottom: 2px solid var(--gold-deep); border-radius: 4px; padding: 0 2px; }
+.story-text mark.safety-hl.picked { background: color-mix(in srgb, var(--gold) 48%, transparent); }
+.safety-advisory { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--gold-deep) 40%, var(--line)); border-left: 4px solid var(--gold-deep); background: color-mix(in srgb, var(--gold) 12%, var(--surface)); display: flex; flex-direction: column; gap: 8px; }
+.safety-advisory-h { display: flex; align-items: center; gap: 7px; color: var(--warn-ink); font-size: var(--fs-sm); }
+.safety-advisory-h .ic { flex: none; }
+.sheet .safety-advisory .sub { font-size: var(--fs-xs); margin: 0; }
+.safety-advisory-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.safety-advisory-list > li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.safety-advisory-meta { flex-wrap: wrap; gap: 6px; font-size: var(--fs-xs); color: var(--text); }
+.sheet .safety-advisory-reason { margin: 0; font-size: var(--fs-sm); color: var(--ink-warm); line-height: 1.5; }
 .story-editor { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
 .story-editor textarea { font-size: var(--fs-md); line-height: 1.7; }
 

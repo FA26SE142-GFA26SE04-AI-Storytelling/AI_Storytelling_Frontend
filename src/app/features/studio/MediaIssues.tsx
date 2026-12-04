@@ -2,6 +2,7 @@
 import { RefreshCw } from 'lucide-react';
 import type { MediaGenerationIssue, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { friendlyMediaDetails, mediaIssueLabel, mediaIssueMessage, mediaIssueReason, mediaIssuesOf, mediaItemStopped } from '@/app/features/story-workflow/mediaIssues';
+import { mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
 
 /**
  * Thử lại các mục đã dừng. Backend chỉ cho tạo lại (regenerate) mục đã Ready; mục hỏng phải qua POST retry,
@@ -24,8 +25,21 @@ export default function MediaIssues({ progress, pack, onSelectScene, retry }: {
   retry?: MediaIssueRetry;
 }) {
   const issues = mediaIssuesOf(progress, pack ?? null);
-  if (!issues.length && !progress?.errorCode) return null;
   if (progress?.isReady || progress?.isGenerated) return null;
+  const missingAges = progress?.missingListeningAges ?? [];
+  // Thiếu bộ tương tác theo tuổi không phải lỗi tranh/giọng đọc: thử lại media sẽ tạo bổ sung các bộ còn thiếu.
+  if (missingAges.length && !issues.length) {
+    const ages = missingAges.join(', ');
+    return <section className="media-issues" aria-label="Các mục media cần kiểm tra" aria-live="polite">
+      <b>Chưa đủ bộ tương tác nghe</b>
+      {progress && mediaIsGenerating(progress)
+        ? <p className="notice warn">Đang tạo bổ sung bộ tương tác nghe cho bé {ages} tuổi. Tranh và giọng đọc đã có được giữ nguyên,
+          gói media sẽ tự hoàn tất khi xong. Bạn không cần làm gì.</p>
+        : <p className="notice err">Thiếu bộ tương tác nghe cho bé {ages} tuổi. Tranh và giọng đọc không bị ảnh hưởng.
+          Bấm Thử lại để hệ thống tạo bổ sung các bộ còn thiếu.</p>}
+    </section>;
+  }
+  if (!issues.length && !progress?.errorCode) return null;
 
   const waiting = issues.filter(isWaiting);
   const failed = issues.filter(issue => !isWaiting(issue));

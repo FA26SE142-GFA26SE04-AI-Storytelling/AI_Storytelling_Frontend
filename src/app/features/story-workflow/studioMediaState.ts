@@ -25,6 +25,19 @@ export function audioBranchDisplay(p: MediaProgressDto | null) {
 
 export const mediaBranchError = (p: MediaProgressDto | null) => p?.errorCode ?? p?.audio?.errorCode ?? p?.images?.errorCode;
 export const mediaBranchChanged = (b?: MediaBranchProgress) => b ? `${b.status}:${b.readyCount}:${b.requiredCount}:${b.errorCode}:${b.nextRetryAt}` : '';
+
+/** Progress can describe the scenes while the signed media package is still being fetched. */
+export function mediaSceneList(scenes: StoryMediaPackage['scenes'], progress: MediaProgressDto | null) {
+  const flagged = new Set(progress?.issues?.map(issue => issue.sceneIndex));
+  if (scenes.length > 0) {
+    return scenes.map(scene => ({ id: scene.sceneId, index: scene.sceneIndex, text: scene.text, flagged: flagged.has(scene.sceneIndex) }));
+  }
+
+  return Array.from({ length: progress?.sceneCount ?? 0 }, (_, index) => ({
+    id: null, index, text: undefined, flagged: flagged.has(index),
+  }));
+}
+
 export function completionState(pack: StoryMediaPackage | null, progress: MediaProgressDto | null) {
   const matched = !!pack && !!progress && pack.storyId === progress.storyId && pack.storyVersionId === progress.approvedStoryVersionId && pack.packageRevision === progress.packageRevision;
   return {

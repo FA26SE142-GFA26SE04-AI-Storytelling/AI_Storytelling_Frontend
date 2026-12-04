@@ -59,6 +59,7 @@ export default function ContentReportReviewPanel({
   const [reason, setReason] = useState('');
   const [outcome, setOutcome] = useState<ModerationStoryDecisionOutcome>('RemoveAndLock');
   const [violatedParts, setViolatedParts] = useState<B.ViolatedPart[]>([]);
+  const [scopeVerified, setScopeVerified] = useState(false);
   const [targetVersionId, setTargetVersionId] = useState<number | null>(null);
   const [archiveReason, setArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('SafetyConcern');
   const [validationError, setValidationError] = useState('');
@@ -68,7 +69,7 @@ export default function ContentReportReviewPanel({
     setReason('');
     setOutcome('RemoveAndLock');
     setViolatedParts([]);
-
+    setScopeVerified(false);
     setTargetVersionId(null);
     setArchiveReason('SafetyConcern');
     setValidationError('');
@@ -95,7 +96,7 @@ export default function ContentReportReviewPanel({
   const story = d.story;
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
-  const canSubmitStoryOutcome = usableReason && violatedParts.length > 0;
+  const canSubmitStoryOutcome = usableReason && violatedParts.length > 0 && (!d.readingMediaOnly || scopeVerified);
   const locked = busy || claimBlocked;
   const versionOptions = d.version
     ? [{ versionId: d.version.versionId, versionNo: d.version.versionNo }]
@@ -113,6 +114,7 @@ export default function ContentReportReviewPanel({
   };
 
   const submitStoryOutcome = async () => {
+    if (d.readingMediaOnly && !scopeVerified) return;
     const err = validateModerationStoryOutcome({ violatedParts, reason });
     if (err) {
       setValidationError(err);
@@ -132,6 +134,7 @@ export default function ContentReportReviewPanel({
         targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
         archiveReason: outcome === 'RemoveAndLock' ? archiveReason : null,
         reason: trimmed,
+        ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
       }),
       true,
     );
@@ -196,19 +199,20 @@ export default function ContentReportReviewPanel({
             )}
             <ModerationStoryOutcomeFields
               outcome={outcome}
-              onOutcomeChange={(next) => { setOutcome(next); setValidationError(''); }}
+              onOutcomeChange={(next) => { setOutcome(next); setValidationError(''); setScopeVerified(false); }}
               showArchiveReason
               violatedParts={violatedParts}
-              onViolatedPartsChange={(parts) => { setViolatedParts(parts); setValidationError(''); }}
+              onViolatedPartsChange={(parts) => { setViolatedParts(parts); setValidationError(''); setScopeVerified(false); }}
               versionOptions={versionOptions}
               targetVersionId={targetVersionId}
-              onTargetVersionIdChange={(value) => { setTargetVersionId(value); }}
+              onTargetVersionIdChange={(value) => { setTargetVersionId(value); setScopeVerified(false); }}
               archiveReason={archiveReason}
-              onArchiveReasonChange={(value) => { setArchiveReason(value); }}
+              onArchiveReasonChange={(value) => { setArchiveReason(value); setScopeVerified(false); }}
               reason={reason}
-              onReasonChange={(val) => { setReason(val); setValidationError(''); }}
+              onReasonChange={(val) => { setReason(val); setValidationError(''); setScopeVerified(false); }}
               readOnlyReason={claimBlocked}
               disabled={locked}
+              readingMediaOnlyVerification={d.readingMediaOnly ? { verified: scopeVerified, onChange: setScopeVerified } : undefined}
             />
             {validationError && <div className="notice err" role="alert" data-inline-notice>{validationError}</div>}
             <div className="row st-wrap">
