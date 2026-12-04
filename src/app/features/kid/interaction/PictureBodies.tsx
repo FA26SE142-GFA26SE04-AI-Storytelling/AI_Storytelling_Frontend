@@ -7,6 +7,7 @@ import type { ListeningHotspot } from '@/app/types/childReading';
 import Spoken from './Spoken';
 import { Listen, ScenePicture } from './parts';
 import { pointIn, questionClip, type BodyEntry, type BodyProps } from './kit';
+import { WORLD } from './worlds';
 
 const pct = (v: number) => `${v * 100}%`;
 
@@ -14,9 +15,14 @@ const pct = (v: number) => `${v * 100}%`;
  * Tranh hiện trọn (không cắt, giữ tỉ lệ). Lớp phủ (chỗ chạm, khung vật đúng) nằm trong một khung đo đúng bằng ảnh đang hiện,
  * nên toạ độ 0–1 trùng toạ độ ảnh của Backend (HotspotBox: x, y là góc trên trái, w, h là bề rộng/cao, đều tính theo ảnh).
  */
-function HotspotPicture({ src, alt, box, onTap, children }: { src?: string | null; alt: string; box?: ListeningHotspot | null; onTap?: (e: MouseEvent<HTMLImageElement>) => void; children?: ReactNode }) {
+function HotspotPicture({ src, alt, box, onTap, lens, children }: { src?: string | null; alt: string; box?: ListeningHotspot | null; onTap?: (e: MouseEvent<HTMLImageElement>) => void; lens?: boolean; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [canHover, setCanHover] = useState(false);
+  const [lensAt, setLensAt] = useState<{ x: number; y: number; fx: number; fy: number; img: string } | null>(null);
+  useEffect(() => {
+    setCanHover(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  }, []);
   useEffect(() => {
     const el = wrap.current?.querySelector('img');
     if (!el) return;
@@ -27,10 +33,25 @@ function HotspotPicture({ src, alt, box, onTap, children }: { src?: string | nul
     ro?.observe(el);
     return () => { el.removeEventListener('load', measure); ro?.disconnect(); };
   }, []);
+  const showLens = !!(lens && canHover);
+  const moveLens = showLens ? (e: MouseEvent<HTMLImageElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setLensAt({ x, y, fx: x / rect.width, fy: y / rect.height, img: e.currentTarget.currentSrc || e.currentTarget.src });
+  } : undefined;
   return <div className="kid-search" ref={wrap}>
-    <SafeImage src={src} alt={alt} draggable={false} onClick={onTap} data-tappable={!!onTap || undefined} />
+    <SafeImage src={src} alt={alt} draggable={false} onClick={onTap} onMouseMove={moveLens} onMouseLeave={showLens ? () => setLensAt(null) : undefined} data-tappable={!!onTap || undefined} />
     {frame && <div className="kid-search-frame" style={frame}>
       {box && <span className="kid-search-box" aria-hidden="true" style={{ left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) }} />}
+      {showLens && lensAt?.img && <span className="kid-lens" aria-hidden="true" style={{
+        left: lensAt.x,
+        top: lensAt.y,
+        backgroundImage: `url("${lensAt.img}")`,
+        backgroundSize: `${frame.width * 2}px ${frame.height * 2}px`,
+        backgroundPosition: `${65 - lensAt.fx * frame.width * 2}px ${65 - lensAt.fy * frame.height * 2}px`,
+      }} />}
       {children}
     </div>}
   </div>;
@@ -39,6 +60,7 @@ function HotspotPicture({ src, alt, box, onTap, children }: { src?: string | nul
 /** Tìm chi tiết trong tranh: chạm vào vật, gửi x, y; đúng thì chỗ chạm sáng lên, hết lượt thì khung vật đúng nhấp nháy. */
 function PictureSearchBody({ kit }: BodyProps) {
   const { q } = kit;
+  const world = WORLD[q.type];
   const [tap, setTap] = useState<{ x: number; y: number; state: 'wait' | 'ok' | 'hint' } | null>(null);
   const [reveal, setReveal] = useState<ListeningHotspot | null>(null);
   const [done, setDone] = useState(false);
@@ -55,7 +77,7 @@ function PictureSearchBody({ kit }: BodyProps) {
     setDone(true); kit.finish();
   };
   return <div className="kid-stage-pic is-search">
-    <HotspotPicture src={q.searchImageUrl} alt="Tranh để em tìm" box={reveal} onTap={done ? undefined : e => void touch(e)}>
+    <HotspotPicture src={q.searchImageUrl} alt="Tranh để em tìm" box={reveal} lens={world === 'case'} onTap={done ? undefined : e => void touch(e)}>
       {tap && <span className="kid-search-tap" data-state={tap.state} aria-hidden="true" style={{ left: pct(tap.x), top: pct(tap.y) }} />}
     </HotspotPicture>
   </div>;

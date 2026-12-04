@@ -1,0 +1,1633 @@
+/* Lớp "thế giới chơi" phủ lên sân khấu tương tác của bé (.kid-stage[data-world]). */
+
+/* ===== Phần chung cho các thế giới ===== */
+
+/* Huy hiệu thế giới cạnh ếch */
+.kid-stage[data-world] .kid-world-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 12px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 30%, var(--paper));
+  color: var(--on-gold);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.kid-stage[data-world] .kid-world-badge svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+:root[data-theme="dark"] .kid-stage[data-world] .kid-world-badge {
+  color: var(--text);
+}
+
+/* Bong bóng lời ếch */
+.kid-stage[data-world] .kid-stage-q.is-bubble {
+  position: relative;
+  padding: 12px 18px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--shadow) 18%, transparent);
+}
+.kid-stage[data-world] .kid-stage-q.is-bubble::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--paper);
+  border-left: 3px solid var(--gold-deep);
+  border-bottom: 3px solid var(--gold-deep);
+  transform: rotate(45deg);
+}
+
+/* Lớp thưởng khi thắng (pond) */
+.kid-stage[data-world] .kid-pond-reward {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.kid-stage[data-world] .kid-ripple {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border: 4px solid var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+}
+.kid-stage[data-world] .kid-coin {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+}
+
+@media (max-width: 600px) {
+  .kid-stage[data-world] .kid-world-badge {
+    padding: 2px 9px;
+  }
+  /* Màn hẹp: ếch + huy hiệu + nút ở hàng trên, bong bóng xuống hàng riêng để chữ không bị ép */
+  .kid-stage[data-world] .kid-stage-top {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  .kid-stage[data-world] .kid-stage-close {
+    margin-left: auto;
+  }
+  .kid-stage[data-world] .kid-stage-q.is-bubble {
+    order: 9;
+    flex: 1 1 100%;
+    padding: 8px 12px;
+  }
+  .kid-stage[data-world] .kid-stage-q.is-bubble::before {
+    left: 24px;
+    top: -11px;
+    margin-top: 0;
+    border-bottom: none;
+    border-top: 3px solid var(--gold-deep);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kid-stage[data-world] .kid-pond-reward {
+    display: none;
+  }
+}
+
+/* ===== pond ===== */
+
+/* 1. Sân khấu đầm nước */
+.kid-stage[data-world="pond"] {
+  border-color: var(--sky);
+  background-color: color-mix(in srgb, var(--panel) 80%, var(--sky) 6%);
+  background-image:
+    repeating-radial-gradient(circle at 18% 78%, transparent 0 26px, color-mix(in srgb, var(--sky) 14%, transparent) 27px 29px),
+    repeating-radial-gradient(circle at 86% 22%, transparent 0 26px, color-mix(in srgb, var(--mint) 14%, transparent) 27px 29px),
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--sky) 26%, transparent), transparent 60%),
+    radial-gradient(ellipse at 90% 100%, color-mix(in srgb, var(--mint) 24%, transparent), transparent 55%);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent),
+    0 10px 30px color-mix(in srgb, var(--shadow) 28%, transparent);
+}
+
+/* 2. Tranh cảnh phản chiếu mặt nước */
+.kid-stage[data-world="pond"] .kid-stage-pic {
+  border-color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 10%, var(--surface));
+}
+.kid-stage[data-world="pond"] .kid-stage-pic:not(.is-cast) > img {
+  mask-image: linear-gradient(to bottom, var(--text) 62%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--text) 62%, transparent);
+}
+
+/* 3. Cá (ChoiceBody) */
+.kid-stage[data-world="pond"] .kid-answer-grid {
+  gap: 20px 28px;
+}
+.kid-stage[data-world="pond"] .kid-answer-cell {
+  isolation: isolate;
+  margin-right: 30px;
+}
+.kid-stage[data-world="pond"] .kid-answer-grid.pics .kid-answer-cell {
+  margin-right: 0;
+}
+.kid-stage[data-world="pond"] .kid-answer {
+  position: relative;
+  min-height: 76px;
+  padding-left: 46px;
+  border: 3px solid var(--sky);
+  border-radius: 56% 44% 46% 54% / 62% 58% 42% 38%;
+  background: color-mix(in srgb, var(--sky) 20%, var(--paper));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-answer:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--gold-deep);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-answer:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+
+/* Mắt cá và đuôi cá */
+.kid-stage[data-world="pond"] .kid-answer::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 38%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--paper);
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"] .kid-answer::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  top: 50%;
+  z-index: -1;
+  width: 34px;
+  height: 44px;
+  margin-top: -22px;
+  background: var(--sky);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+/* Bong bóng chữ A/B/C */
+.kid-stage[data-world="pond"] .kid-answer-mark {
+  background: var(--paper);
+  border: 2px solid var(--sky);
+  color: var(--primary-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky) 25%, transparent);
+}
+
+/* Thẻ đáp án có ảnh giữ dáng chữ nhật bo */
+.kid-stage[data-world="pond"] .kid-answer.pic {
+  padding-left: 16px;
+  border-radius: 18px;
+}
+.kid-stage[data-world="pond"] .kid-answer.pic::before,
+.kid-stage[data-world="pond"] .kid-answer.pic::after {
+  display: none;
+}
+
+/* Dây câu khi bé chọn */
+.kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"])::before {
+  content: "";
+  position: absolute;
+  left: 42%;
+  bottom: 100%;
+  width: 2px;
+  height: 64px;
+  background: var(--text);
+  transform-origin: top;
+  pointer-events: none;
+}
+
+/* Cá đúng và cá đã thử */
+.kid-stage[data-world="pond"] .kid-answer[data-state="ok"] {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 28%, var(--paper));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 16%, transparent);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gold) 80%, transparent));
+}
+.kid-stage[data-world="pond"] .kid-answer[data-state="ok"]::after {
+  background: var(--gold-deep);
+}
+.kid-stage[data-world="pond"] .kid-answer[data-state="tried"] {
+  transform: translateY(12px);
+  filter: saturate(.35);
+  opacity: .5;
+}
+
+/* 4. WhoSaidIt: nhân vật đứng trên lá sen */
+.kid-stage[data-world="pond"] .kid-cast-member {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 14px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.kid-stage[data-world="pond"] .kid-cast-member:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: transparent;
+}
+.kid-stage[data-world="pond"] .kid-cast-member::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -6%;
+  right: -6%;
+  bottom: 0;
+  height: 52%;
+  border: 3px solid var(--primary);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 38%, var(--paper));
+  mask-image: conic-gradient(from 172deg at 50% 50%, transparent 0 18deg, var(--text) 18deg 360deg);
+  -webkit-mask-image: conic-gradient(from 172deg at 50% 50%, transparent 0 18deg, var(--text) 18deg 360deg);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .kid-stage[data-world="pond"] .kid-cast-member::before {
+  background: color-mix(in srgb, var(--primary) 42%, var(--paper));
+}
+.kid-stage[data-world="pond"] .kid-cast-name {
+  color: var(--text);
+}
+.kid-stage[data-world="pond"] .kid-cast-member[data-state="ok"] {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--gold) 80%, transparent));
+}
+.kid-stage[data-world="pond"] .kid-cast-member[data-state="tried"] {
+  transform: translateY(6px);
+  filter: saturate(.35);
+  opacity: .5;
+}
+
+/* 5. EventOrdering (OrderBoard): thẻ cá tranh & xô đánh số */
+.kid-stage[data-world="pond"] .kid-card {
+  position: relative;
+  min-height: 56px;
+  margin-right: 22px;
+  border: 3px solid var(--sky);
+  border-radius: 40px 22px 22px 40px / 50% 40% 40% 50%;
+  background: color-mix(in srgb, var(--sky) 16%, var(--paper));
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-card::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  top: 50%;
+  width: 26px;
+  height: 34px;
+  margin-top: -17px;
+  background: var(--sky);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"] .kid-card.pic {
+  border-radius: 22px;
+}
+.kid-stage[data-world="pond"] .kid-card.is-dragging {
+  box-shadow: 0 16px 30px color-mix(in srgb, var(--shadow) 30%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-card[data-selected],
+.kid-stage[data-world="pond"] .kid-card[data-reading="true"] {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 26%, var(--paper));
+}
+.kid-stage[data-world="pond"] .kid-card[data-selected] {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--gold) 60%, transparent),
+    0 5px 12px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-card[data-selected]::after,
+.kid-stage[data-world="pond"] .kid-card[data-reading="true"]::after {
+  background: var(--gold-deep);
+}
+.kid-stage[data-world="pond"] .kid-card[data-state="ok"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 18%, var(--paper));
+}
+.kid-stage[data-world="pond"] .kid-card[data-state="ok"]::after {
+  background: var(--primary);
+}
+.kid-stage[data-world="pond"] .kid-slot > .kid-card {
+  margin-right: 22px;
+}
+
+/* Xô đánh số */
+.kid-stage[data-world="pond"] .kid-slot {
+  min-height: 84px;
+  padding-top: 12px;
+  padding-left: 62px; /* chừa chỗ cho số tròn, không đè chữ trên thẻ */
+  border: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sky) 22%, var(--paper));
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+.kid-stage[data-world="pond"] .kid-slot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  border-radius: 6px;
+  background: var(--gold-deep);
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"] .kid-slot.is-over,
+.kid-stage[data-world="pond"] .kid-slot[data-armed]:hover {
+  background: color-mix(in srgb, var(--gold) 30%, var(--paper));
+}
+.kid-stage[data-world="pond"] .kid-slot-no {
+  top: 10px;
+  left: 10px;
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--gold-deep);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: calc(var(--fs-2xl) * 1.1);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-slots[data-state="ok"] .kid-slot {
+  background: color-mix(in srgb, var(--primary) 18%, var(--paper));
+}
+
+/* 6. Màn hình nhỏ <= 600px */
+@media (max-width: 600px) {
+  .kid-stage[data-world="pond"] .kid-answer-grid {
+    grid-template-columns: 1fr;
+  }
+  .kid-stage[data-world="pond"] .kid-pool {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  /* Xô thấp lại để cả màn (gồm nút "Để sau") vừa khung, không phải cuộn */
+  .kid-stage[data-world="pond"] .kid-slots {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px;
+  }
+  .kid-stage[data-world="pond"] .kid-slot {
+    min-height: 56px;
+    padding-top: 8px;
+    padding-left: 48px;
+  }
+  .kid-stage[data-world="pond"] .kid-slot-no {
+    top: 12px;
+    left: 8px;
+    width: 34px;
+    height: 34px;
+    font-size: var(--fs-lg);
+  }
+}
+
+/* 7. PicturePrediction, SceneTitle (ChoiceBody): đáp án là cá như Checkpoint, ăn sẵn luật ở mục 3 (selector không giới hạn theo data-type).
+   Đáp án có ảnh giữ dạng thẻ ảnh; chỉ cần thu gọn trên màn hẹp (xem mục 12). */
+
+/* 8. ThoughtBubble: đáp án là bong bóng suy nghĩ nổi trên mặt nước, không có mắt và đuôi cá */
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer-grid {
+  row-gap: 42px;
+}
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer-cell {
+  margin-right: 0;
+}
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer:not(.pic) {
+  padding-left: 18px;
+  border-radius: 36px;
+}
+/* Hai chấm tròn nhỏ dưới đuôi bong bóng (kế thừa màu và viền của bong bóng nên đổi theo trạng thái) */
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer:not(.pic)::before,
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer:not(.pic)::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: auto;
+  right: auto;
+  margin: 0;
+  border: inherit;
+  border-width: 3px;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: none;
+  clip-path: none;
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer:not(.pic)::before {
+  left: 28px;
+  bottom: -19px;
+  width: 17px;
+  height: 17px;
+}
+.kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer:not(.pic)::after {
+  left: 14px;
+  bottom: -33px;
+  width: 11px;
+  height: 11px;
+}
+
+/* 9. FillBlank: câu văn nằm trên dải sóng nước; ô nhập là lá sen trắng, viền vàng đứt nét như chiếc phao câu.
+   Markup chỗ trống nằm lẫn trong chữ nên không có phần tử riêng; chiếc phao chính là ô nhập. */
+.kid-stage[data-world="pond"] .kid-fill {
+  border-color: var(--sky);
+  background-color: color-mix(in srgb, var(--sky) 12%, var(--paper));
+  background-image:
+    radial-gradient(circle at 50% 0, transparent 0 10px, color-mix(in srgb, var(--sky) 26%, transparent) 11px 13px, transparent 14px),
+    radial-gradient(circle at 50% 0, transparent 0 10px, color-mix(in srgb, var(--sky) 26%, transparent) 11px 13px, transparent 14px);
+  background-size: 32px 16px;
+  background-position: 0 0, 16px 8px;
+}
+.kid-stage[data-world="pond"] .kid-fill .inp {
+  flex: 1;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 52px;
+  padding: 6px 22px;
+  border: 3px dashed var(--gold-deep);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-lg);
+  text-align: center;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-fill .inp:focus {
+  border-style: solid;
+}
+
+/* 10. TrueFalse: mỗi nhận định là thẻ cá rộng có đuôi; Đúng / Sai là hai lá sen tròn (mint / hồng) */
+.kid-stage[data-world="pond"] .kid-statement {
+  position: relative;
+  width: calc(100% - 34px);
+  margin-right: 34px;
+  padding-left: 52px;
+  border-color: var(--sky);
+  border-radius: 56px 28px 28px 56px / 50%;
+  background: color-mix(in srgb, var(--sky) 18%, var(--paper));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-statement::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--paper);
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"] .kid-statement::after {
+  content: "";
+  position: absolute;
+  right: -33px;
+  top: 50%;
+  width: 34px;
+  height: 44px;
+  margin-top: -22px;
+  background: var(--sky);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+.kid-stage[data-world="pond"] .kid-truths {
+  gap: 26px;
+}
+.kid-stage[data-world="pond"] .kid-truth {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  box-shadow:
+    0 6px 0 var(--pad-edge),
+    inset 0 0 0 6px color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-truth.is-yes {
+  --pad-edge: var(--mint);
+  border-color: var(--mint);
+  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--mint) 20%, var(--paper)), color-mix(in srgb, var(--mint) 48%, var(--paper)));
+  color: var(--ok-ink);
+}
+.kid-stage[data-world="pond"] .kid-truth.is-no {
+  --pad-edge: var(--lotus-deep);
+  border-color: var(--lotus-deep);
+  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--lotus-light) 55%, var(--paper)), color-mix(in srgb, var(--lotus) 55%, var(--paper)));
+  color: color-mix(in srgb, var(--lotus-deep) 50%, var(--text));
+}
+.kid-stage[data-world="pond"] .kid-truth:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 var(--pad-edge),
+    inset 0 0 0 6px color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-truth[data-state="ok"] {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--gold) 60%, transparent),
+    0 6px 0 var(--pad-edge),
+    inset 0 0 0 6px color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+/* 11. FollowAction: tranh đích như phản chiếu dưới mặt nước; vật đặt vào đích là cá nhỏ. Thẻ trong pool đã là cá kiểu thẻ ảnh (mục 5). */
+.kid-stage[data-world="pond"] .kid-target {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 11px, color-mix(in srgb, var(--sky) 22%, transparent) 11px 13px);
+}
+.kid-stage[data-world="pond"] .kid-target:not([data-state]) {
+  border-color: var(--sky);
+}
+.kid-stage[data-world="pond"] .kid-target img {
+  mask-image: linear-gradient(to bottom, var(--text) 62%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--text) 62%, transparent);
+}
+.kid-stage[data-world="pond"] .kid-target-item {
+  position: relative;
+  margin-right: 20px;
+  padding-left: 12px;
+  border-color: var(--sky);
+  border-radius: 28px 16px 16px 28px;
+}
+.kid-stage[data-world="pond"] .kid-target-item::after {
+  content: "";
+  position: absolute;
+  right: -19px;
+  top: 50%;
+  width: 22px;
+  height: 30px;
+  margin-top: -15px;
+  background: var(--sky);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+/* 12. SentenceBuilder: thẻ từ là cá nhỏ (kiểu thẻ ở mục 5, gọn hơn); ô ghép là xô như EventOrdering nhưng không có số nên bỏ lề số */
+.kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-card {
+  min-height: 46px;
+  margin-right: 18px;
+  padding: 6px 14px;
+}
+.kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-card::after {
+  right: -18px;
+  width: 22px;
+  height: 28px;
+  margin-top: -14px;
+}
+.kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-slot > .kid-card {
+  margin-right: 18px;
+}
+.kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-slot {
+  min-height: 66px;
+  padding: 12px 8px 6px;
+}
+
+/* 13. Màn hình nhỏ <= 600px cho các mục 7-12 */
+@media (max-width: 600px) {
+  /* Tranh đáp án xếp 2 cột, ảnh thấp lại để cả màn vừa khung */
+  .kid-stage[data-world="pond"]:is([data-type="PicturePrediction"], [data-type="SceneTitle"]) .kid-answer-grid.pics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .kid-stage[data-world="pond"]:is([data-type="PicturePrediction"], [data-type="SceneTitle"]) .kid-answer-grid.is-stage .kid-answer.pic img {
+    height: min(15dvh, 120px);
+  }
+  .kid-stage[data-world="pond"][data-type="ThoughtBubble"] .kid-answer-grid {
+    row-gap: 34px;
+  }
+  .kid-stage[data-world="pond"] .kid-statement {
+    width: calc(100% - 26px);
+    margin-right: 26px;
+    padding-left: 44px;
+  }
+  .kid-stage[data-world="pond"] .kid-statement::before {
+    left: 16px;
+  }
+  .kid-stage[data-world="pond"] .kid-statement::after {
+    right: -25px;
+    width: 26px;
+    height: 34px;
+    margin-top: -17px;
+  }
+  .kid-stage[data-world="pond"] .kid-truth {
+    width: 72px;
+    height: 72px;
+  }
+  .kid-stage[data-world="pond"] .kid-truth svg {
+    width: 40px;
+    height: 40px;
+  }
+  .kid-stage[data-world="pond"] .kid-target img {
+    max-height: 14dvh;
+  }
+  .kid-stage[data-world="pond"][data-type="FollowAction"] .kid-pool.pics > .kid-card img {
+    max-height: 10dvh;
+  }
+  /* Thẻ vật dưới tranh đích xếp 2 cột (mỗi thẻ chừa 22px cho đuôi cá) thay vì cột dọc của mục 6 */
+  .kid-stage[data-world="pond"][data-type="FollowAction"] .kid-pool.pics {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .kid-stage[data-world="pond"][data-type="FollowAction"] .kid-pool.pics > .kid-card {
+    width: calc(50% - 28px);
+  }
+  .kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kid-stage[data-world="pond"][data-type="SentenceBuilder"] .kid-slot {
+    min-height: 56px;
+    padding: 10px 6px 4px;
+  }
+}
+
+/* Chuyển động thế giới pond */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pond-ripple {
+    0% {
+      transform: scale(.2);
+      opacity: .9;
+    }
+    100% {
+      transform: scale(3.4);
+      opacity: 0;
+    }
+  }
+  @keyframes pond-coin {
+    0% {
+      transform: translate(0, 0) scale(.4);
+      opacity: 0;
+    }
+    25% {
+      transform: translate(calc((var(--i) - 1.5) * 64px), -150px) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(calc((var(--i) - 1.5) * 90px), 40px);
+      opacity: 0;
+    }
+  }
+  @keyframes pond-bob {
+    0% {
+      transform: translateY(0) rotate(-.6deg);
+    }
+    100% {
+      transform: translateY(-7px) rotate(.6deg);
+    }
+  }
+  @keyframes pond-line {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes pond-catch {
+    0%, 100% {
+      transform: none;
+    }
+    35% {
+      transform: translateY(-44px) rotate(-10deg);
+    }
+    70% {
+      transform: translateY(-14px) rotate(6deg);
+    }
+  }
+  @keyframes pond-pad {
+    0%, 100% {
+      transform: none;
+    }
+    50% {
+      transform: translateY(4px) rotate(1.2deg);
+    }
+  }
+
+  .kid-stage[data-world] .kid-ripple {
+    animation: pond-ripple 1.5s ease-out both;
+  }
+  .kid-stage[data-world] .kid-coin {
+    animation: pond-coin 1.3s ease-out both;
+    animation-delay: calc(var(--i) * .08s);
+  }
+
+  .kid-stage[data-world="pond"] .kid-answer-cell {
+    animation: pond-bob 3s ease-in-out infinite alternate;
+  }
+  .kid-stage[data-world="pond"] .kid-answer-cell:nth-child(2n) {
+    animation-duration: 3.6s;
+    animation-delay: -1.1s;
+  }
+  .kid-stage[data-world="pond"] .kid-answer-cell:nth-child(3n) {
+    animation-duration: 4.1s;
+    animation-delay: -2s;
+  }
+  .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[data-reading="true"]),
+  .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"]),
+  .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[data-state]) {
+    animation: none;
+  }
+
+  .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"])::before {
+    animation: pond-line .45s ease-out both;
+  }
+
+  .kid-stage[data-world="pond"] .kid-answer[data-state="ok"] {
+    animation: pond-catch 1.1s cubic-bezier(.3, 1.4, .5, 1) both;
+  }
+
+  .kid-stage[data-world="pond"] .kid-cast-member::before {
+    animation: pond-pad 3.4s ease-in-out infinite;
+  }
+  .kid-stage[data-world="pond"] .kid-cast-member:nth-child(2n)::before {
+    animation-duration: 3.9s;
+    animation-delay: -1.2s;
+  }
+  .kid-stage[data-world="pond"] .kid-cast-member:nth-child(3n)::before {
+    animation-duration: 4.3s;
+    animation-delay: -2.1s;
+  }
+  .kid-stage[data-world="pond"] .kid-cast-member[data-reading="true"]::before,
+  .kid-stage[data-world="pond"] .kid-cast-member[data-state]::before {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px) {
+  @keyframes pond-bob {
+    0% {
+      transform: translateY(0) rotate(-.3deg);
+    }
+    100% {
+      transform: translateY(-3px) rotate(.3deg);
+    }
+  }
+}
+
+/* ===== case ===== */
+
+/* 1. Sân khấu bìa hồ sơ giấy kraft vàng */
+.kid-stage[data-world="case"] {
+  padding-top: 38px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 28px;
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--gold) 28%, var(--paper)) 88%, transparent);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 11px,
+    color-mix(in srgb, var(--gold-deep) 5%, transparent) 11px 12px
+  );
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow) 26%, transparent);
+}
+[data-theme="dark"] .kid-stage[data-world="case"] {
+  background-color: color-mix(in srgb, var(--gold) 16%, var(--panel));
+}
+
+/* 2. Thẻ tab hồ sơ ở mép trên trong khung */
+.kid-stage[data-world="case"] .kid-case-tab {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  z-index: 2;
+  padding: 4px 18px;
+  border: 3px solid var(--gold-deep);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: color-mix(in srgb, var(--gold) 45%, var(--paper));
+  color: var(--on-gold);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+[data-theme="dark"] .kid-stage[data-world="case"] .kid-case-tab {
+  background: color-mix(in srgb, var(--gold) 55%, var(--panel));
+  color: var(--on-gold);
+}
+
+/* 3. Ảnh ghim kiểu polaroid + kẹp giấy */
+.kid-stage[data-world="case"] .kid-stage-pic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  padding: 10px 10px 22px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--shadow) 28%, transparent);
+}
+.kid-stage[data-world="case"] .kid-stage-pic:not(.is-search) {
+  rotate: -1.5deg;
+}
+.kid-stage[data-world="case"] .kid-stage-pic.is-search,
+.kid-stage[data-world="case"] .kid-search {
+  rotate: 0deg;
+}
+.kid-stage[data-world="case"] .kid-stage-pic > img,
+.kid-stage[data-world="case"] .kid-search > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.kid-stage[data-world="case"] .kid-stage-pic::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 26px;
+  z-index: 2;
+  width: 16px;
+  height: 38px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 10px;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* 4. Lời khai: giấy ghi chép có dòng kẻ */
+.kid-stage[data-world="case"] .kid-passage,
+.kid-stage[data-world="case"] .kid-retold {
+  border: 3px solid var(--line-2);
+  border-radius: 14px;
+  background-color: var(--paper);
+  color: var(--text);
+  font-family: var(--font-story);
+}
+/* Dòng kẻ chỉ cho đoạn văn liền mạch: cỡ chữ và line-height cố định ở khung để mỗi dòng chữ nằm trên một dòng kẻ.
+   Phần kể lại (.kid-retold) là các nút có viền nên để giấy trơn, kẻ dòng sẽ lệch. */
+.kid-stage[data-world="case"] .kid-passage {
+  font-size: clamp(var(--fs-lg), 2.4vw, var(--fs-xl));
+  line-height: 1.55;
+  background-origin: content-box;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.55em - 1px),
+    color-mix(in srgb, var(--sky) 35%, transparent) calc(1.55em - 1px) 1.55em
+  );
+}
+.kid-stage[data-world="case"] .kid-passage .kid-passage-text { font-size: inherit; line-height: inherit; margin: 0; }
+.kid-stage[data-world="case"] .kid-retold-list .kid-sentence {
+  background: transparent;
+  border: 2px dashed var(--line);
+  line-height: 1.55;
+}
+.kid-stage[data-world="case"] .kid-retold-list .kid-sentence:hover:not(:disabled) {
+  border-color: var(--gold-deep);
+}
+
+/* 5. Thẻ manh mối ghim lên bảng */
+.kid-stage[data-world="case"] .kid-answer-grid {
+  gap: 20px 18px;
+}
+.kid-stage[data-world="case"] .kid-answer {
+  position: relative;
+  padding-top: 22px;
+  border: 3px solid var(--line-2);
+  border-radius: 6px 16px 8px 14px / 14px;
+  background: var(--paper);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.kid-stage[data-world="case"] .kid-answer:hover:not(:disabled) {
+  border-color: var(--gold-deep);
+  background: var(--paper);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--shadow) 24%, transparent);
+}
+.kid-stage[data-world="case"] .kid-answer:active:not(:disabled) {
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--shadow) 18%, transparent);
+}
+.kid-stage[data-world="case"] .kid-answer::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--rose);
+  border: 3px solid var(--gold-deep);
+  box-shadow: 0 3px 6px color-mix(in srgb, var(--shadow) 30%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-answer-cell:nth-child(odd) .kid-answer {
+  rotate: -1.5deg;
+}
+.kid-stage[data-world="case"] .kid-answer-cell:nth-child(even) .kid-answer {
+  rotate: 1.5deg;
+}
+.kid-stage[data-world="case"] .kid-answer[aria-pressed="true"] {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 24%, var(--paper));
+}
+.kid-stage[data-world="case"] .kid-answer[data-reading="true"] {
+  border-color: var(--gold-deep);
+}
+.kid-stage[data-world="case"] .kid-answer[data-state="ok"] {
+  border: 3px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, var(--paper));
+}
+.kid-stage[data-world="case"] .kid-answer[data-state="ok"]::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  background-image:
+    linear-gradient(45deg, transparent 36%, var(--on-primary) 36% 64%, transparent 64%),
+    linear-gradient(-45deg, transparent 38%, var(--on-primary) 38% 62%, transparent 62%);
+  background-position: 7px 12px, 11px 8px;
+  background-size: 7px 7px, 11px 11px;
+  background-repeat: no-repeat;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--shadow) 24%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-answer-grid .kid-answer-cell > .kid-answer[data-state="tried"] {
+  opacity: .5;
+  filter: saturate(.4);
+  rotate: 4deg;
+}
+
+/* 6. Bút dạ quang */
+.kid-stage[data-world="case"] .kid-clue {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: transparent;
+  background-image: linear-gradient(
+    104deg,
+    transparent 0 3%,
+    color-mix(in srgb, var(--gold) 70%, transparent) 3% 97%,
+    transparent 97%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: none;
+}
+.kid-stage[data-world="case"] .kid-retold-list .kid-sentence[aria-pressed="true"] {
+  border: 3px solid var(--gold-deep);
+  background-color: transparent;
+  background-image: linear-gradient(
+    104deg,
+    transparent 0 3%,
+    color-mix(in srgb, var(--gold) 70%, transparent) 3% 97%,
+    transparent 97%
+  );
+  color: var(--text);
+}
+[data-theme="dark"] .kid-stage[data-world="case"] .kid-clue,
+[data-theme="dark"] .kid-stage[data-world="case"] .kid-retold-list .kid-sentence[aria-pressed="true"] {
+  background-image: linear-gradient(
+    104deg,
+    transparent 0 3%,
+    color-mix(in srgb, var(--gold) 45%, transparent) 3% 97%,
+    transparent 97%
+  );
+  color: var(--text);
+}
+
+/* 7. Kính lúp (PictureSearch) */
+.kid-stage[data-world="case"] .kid-search-frame .kid-lens {
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  border-radius: 50%;
+  border: 6px solid var(--gold-deep);
+  background-repeat: no-repeat;
+  background-color: var(--surface);
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--shadow) 32%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--gold) 70%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+.kid-stage[data-world="case"] .kid-search-frame .kid-lens::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 56px;
+  background: var(--gold-deep);
+  border-radius: 8px;
+  right: -14px;
+  bottom: -40px;
+  transform: rotate(-45deg);
+  transform-origin: top center;
+}
+
+/* 8. Vòng khoanh bút dạ */
+.kid-stage[data-world="case"] .kid-search-tap {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 4px solid var(--gold-deep);
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  background: transparent;
+}
+.kid-stage[data-world="case"] .kid-search-tap[data-state="ok"] {
+  border-color: var(--primary);
+  background: transparent;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.kid-stage[data-world="case"] .kid-search-tap[data-state="hint"] {
+  border-color: var(--gold-deep);
+  opacity: .8;
+}
+
+/* 9. Con dấu khi thắng */
+.kid-stage[data-world="case"] .kid-case-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 10px 28px;
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-2xl) * 1.5);
+  font-weight: 800;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  color: var(--gold-deep);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  border: 6px double var(--gold-deep);
+  border-radius: 12px;
+  text-shadow: none;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--shadow) 24%, transparent);
+}
+
+/* 10. Màn hình nhỏ <= 600px và thiết bị chạm */
+@media (max-width: 600px) {
+  .kid-stage[data-world="case"] {
+    padding-top: 34px;
+  }
+  .kid-stage[data-world="case"] .kid-case-tab {
+    left: 20px;
+    padding: 3px 14px;
+  }
+  .kid-stage[data-world="case"] .kid-answer-grid {
+    grid-template-columns: 1fr;
+  }
+  .kid-stage[data-world="case"] .kid-answer-cell:nth-child(odd) .kid-answer {
+    rotate: -1deg;
+  }
+  .kid-stage[data-world="case"] .kid-answer-cell:nth-child(even) .kid-answer {
+    rotate: 1deg;
+  }
+  .kid-stage[data-world="case"] .kid-search-frame .kid-lens {
+    display: none;
+  }
+  .kid-stage[data-world="case"] .kid-case-stamp {
+    padding: 8px 18px;
+    font-size: calc(var(--fs-2xl) * 1.1);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kid-stage[data-world="case"] .kid-search-frame .kid-lens {
+    display: none;
+  }
+}
+
+/* 12. Chất liệu chung: vân giấy kraft cho ô thả, ghim đỏ cho mọi thẻ .kid-card */
+.kid-stage[data-world="case"] {
+  --kraft: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--gold-deep) 9%, transparent) 9px 10px);
+}
+.kid-stage[data-world="case"] .kid-card {
+  position: relative;
+  border-radius: 6px 16px 8px 14px / 14px;
+}
+.kid-stage[data-world="case"] .kid-card::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 30%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-card-text {
+  padding-top: 3px;
+}
+
+/* 13. CauseEffect: thẻ "chuyện xảy ra" ghim nghiêng nhẹ; ô "vì sao" là khung kraft đứt nét; kết quả nối vào nguyên nhân bằng chỉ đỏ */
+.kid-stage[data-world="case"][data-type="CauseEffect"] .kid-pairs-col > .kid-card:nth-of-type(odd) {
+  rotate: -1deg;
+}
+.kid-stage[data-world="case"][data-type="CauseEffect"] .kid-pairs-col > .kid-card:nth-of-type(even) {
+  rotate: 1deg;
+}
+.kid-stage[data-world="case"] .kid-cause {
+  border-radius: 10px;
+  background-image: var(--kraft);
+}
+.kid-stage[data-world="case"] .kid-cause:not([data-state]) {
+  background-color: color-mix(in srgb, var(--gold) 16%, var(--paper));
+}
+.kid-stage[data-world="case"] .kid-cause-effect {
+  position: relative;
+  margin: 18px 8px 6px;
+  border-radius: 6px 14px 8px 12px / 12px;
+}
+.kid-stage[data-world="case"] .kid-cause-effect::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--rose);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-cause-effect::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  height: 15px;
+  margin-left: -1.5px;
+  border-left: 3px dashed var(--lotus-deep);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"][data-type="CauseEffect"] .kid-chain-line {
+  border-left: 4px dashed var(--lotus-deep);
+  border-radius: 4px 10px 10px 4px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+/* 14. CharacterTrial: nút phán quyết như con dấu (viền đôi, nghiêng nhẹ, chữ in hoa) */
+.kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdict {
+  border: 5px double var(--gold-deep);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  box-shadow: none;
+  font-size: var(--fs-md);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  rotate: -1deg;
+}
+.kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdict:nth-child(even) {
+  rotate: 1deg;
+}
+.kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdict[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--gold) 38%, var(--paper));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--on-gold);
+}
+:root[data-theme="dark"] .kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdict[aria-pressed="true"] {
+  color: var(--text);
+}
+
+/* 15. RelationshipMap: bảng điều tra. Nhân vật là ảnh polaroid ghim, mũi tên quan hệ là chỉ đỏ, ô trống là khung kraft đứt nét */
+.kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-map-row {
+  padding: 10px 10px 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 10%, var(--paper));
+}
+.kid-stage[data-world="case"] .kid-node {
+  position: relative;
+  padding: 8px 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--shadow) 22%, transparent);
+}
+.kid-stage[data-world="case"] .kid-node:first-of-type {
+  rotate: -2deg;
+}
+.kid-stage[data-world="case"] .kid-node:last-of-type {
+  rotate: 2deg;
+}
+.kid-stage[data-world="case"] .kid-node::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 30%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-node img {
+  width: clamp(48px, 7vh, 64px);
+  height: clamp(48px, 7vh, 64px);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.kid-stage[data-world="case"] .kid-map-arrow {
+  color: var(--lotus-deep);
+  stroke-dasharray: 3 3;
+}
+.kid-stage[data-world="case"] .kid-map-slot {
+  border-radius: 10px;
+  background-image: var(--kraft);
+}
+
+/* 16. LogicPuzzle: mỗi dữ kiện là thẻ chỉ mục có dòng kẻ, số dữ kiện nằm trong vòng bút dạ vàng; đáp án dùng thẻ manh mối ở mục 5 */
+.kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-puzzle-fact {
+  border-radius: 6px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, color-mix(in srgb, var(--sky) 28%, transparent) 25px 26px);
+}
+.kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-puzzle-fact-num {
+  width: 42px;
+  height: 42px;
+  border: 4px solid var(--gold);
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  background: color-mix(in srgb, var(--gold) 35%, transparent);
+  color: var(--text);
+}
+
+/* 17. CompareTable: mỗi cột là ngăn hồ sơ có tab nhô lên ở mép trên (như tab hồ sơ mục 2); đối tượng so sánh là polaroid nhỏ */
+.kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-grid {
+  margin-top: 30px;
+}
+.kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-col {
+  position: relative;
+  border-style: solid;
+  border-radius: 0 14px 14px 14px;
+}
+.kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-col-title {
+  position: absolute;
+  bottom: 100%;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 3px 14px;
+  border: 3px solid var(--gold-deep);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--gold) 45%, var(--paper));
+  color: var(--on-gold);
+  font-size: var(--fs-md);
+  line-height: 1.25;
+}
+:root[data-theme="dark"] .kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-col-title {
+  background: color-mix(in srgb, var(--gold) 55%, var(--panel));
+  color: var(--text);
+}
+.kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-avatar {
+  width: 60px;
+  height: 60px;
+  padding: 4px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 5px 10px color-mix(in srgb, var(--shadow) 22%, transparent);
+  rotate: -3deg;
+}
+.kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-subject:last-child .kid-compare-avatar {
+  rotate: 3deg;
+}
+
+/* 18. ProblemPlan: các bước là giấy ghi chú ghim trên sợi chỉ ngang; cờ đích là con dấu vàng (dạng viên thuốc vì chữ dài, không vừa hình tròn) */
+.kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-track {
+  position: relative;
+  padding-top: 16px;
+}
+.kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-track::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  border-top: 3px dashed var(--lotus-deep);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-slot {
+  align-self: stretch;
+  border-radius: 4px 4px 10px 10px;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 16%, transparent)),
+    var(--kraft);
+}
+.kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-slot::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 30%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-plan-arrow,
+.kid-stage[data-world="case"] .kid-chain-arrow {
+  color: var(--lotus-deep);
+  stroke-dasharray: 3 3;
+}
+.kid-stage[data-world="case"] .kid-plan-flag {
+  position: absolute;
+  right: -6px;
+  bottom: -12px;
+  z-index: 2;
+  max-width: calc(100% + 6px);
+  padding: 3px 12px;
+  border: 3px double var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 55%, var(--paper));
+  color: var(--on-gold);
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+  text-align: center;
+  rotate: -5deg;
+}
+:root[data-theme="dark"] .kid-stage[data-world="case"] .kid-plan-flag {
+  color: var(--text);
+}
+
+/* 19. ConsequenceChain: sự kiện mở đầu là thẻ polaroid ghim; các ô nối nhau bằng mũi tên chỉ đỏ (mục 18) */
+.kid-stage[data-world="case"][data-type="ConsequenceChain"] .kid-chain-start {
+  position: relative;
+  padding: 16px 16px 22px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--shadow) 22%, transparent);
+  rotate: -1deg;
+}
+.kid-stage[data-world="case"][data-type="ConsequenceChain"] .kid-chain-start::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 30%, transparent);
+  pointer-events: none;
+}
+.kid-stage[data-world="case"] .kid-chain-slot,
+.kid-stage[data-world="case"] .kid-track-slot {
+  border-radius: 10px;
+  background-image: var(--kraft);
+}
+
+/* 20. ParallelTracks: mỗi làn là dải giấy kẻ dòng có lề đỏ; điểm gặp nhau là vòng khoanh bút dạ vàng */
+.kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track {
+  padding-left: 28px;
+  border-radius: 6px;
+  background-image:
+    linear-gradient(90deg, transparent 18px, color-mix(in srgb, var(--lotus-deep) 55%, transparent) 18px 20px, transparent 20px),
+    repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--sky) 30%, transparent) 27px 28px);
+}
+.kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-meet {
+  padding: 12px 24px;
+  border: 4px solid var(--gold-deep);
+  border-radius: 44px 32px 46px 30px / 32px 44px 30px 46px;
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+/* 21. Màn hình nhỏ <= 600px cho các mục 12-20: thu khoảng cách và chiều cao để vừa 390x844 */
+@media (max-width: 600px) {
+  .kid-stage[data-world="case"] .kid-card-text {
+    padding-top: 2px;
+  }
+  /* CauseEffect */
+  .kid-stage[data-world="case"][data-type="CauseEffect"] .kid-pairs {
+    gap: 12px;
+  }
+  .kid-stage[data-world="case"][data-type="CauseEffect"] .kid-pairs-col {
+    gap: 8px;
+  }
+  .kid-stage[data-world="case"][data-type="CauseEffect"] .kid-card {
+    min-height: 48px;
+    padding: 8px 12px;
+  }
+  .kid-stage[data-world="case"][data-type="CauseEffect"] .kid-cause-drop {
+    min-height: 52px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  /* CharacterTrial */
+  .kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdicts {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .kid-stage[data-world="case"][data-type="CharacterTrial"] .kid-verdict {
+    min-height: 48px;
+    padding: 4px 12px;
+  }
+  /* RelationshipMap */
+  .kid-stage[data-world="case"] .kid-node img {
+    width: 32px;
+    height: 32px;
+  }
+  /* 4 thẻ quan hệ nằm trên một hàng */
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-pool {
+    gap: 4px;
+  }
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-pool > .kid-card {
+    min-height: 0;
+    padding: 4px 8px;
+    font-size: var(--fs-md);
+  }
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-map {
+    gap: 6px;
+  }
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-map-row {
+    gap: 6px;
+    padding: 12px 8px 8px;
+  }
+  /* Thẻ nhân vật nằm ngang (ảnh trái, tên phải) để 3 hàng vừa màn 390 không phải cuộn */
+  .kid-stage[data-world="case"] .kid-node {
+    flex-direction: row;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .kid-stage[data-world="case"] .kid-node b {
+    font-size: var(--fs-md);
+  }
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-map-slot {
+    min-height: 32px;
+    padding: 2px 10px;
+  }
+  .kid-stage[data-world="case"][data-type="RelationshipMap"] .kid-map-empty {
+    font-size: var(--fs-lg);
+    line-height: 1;
+  }
+  /* LogicPuzzle */
+  .kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-puzzle-facts {
+    gap: 8px;
+  }
+  .kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-puzzle-fact {
+    padding: 8px 10px;
+  }
+  .kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-puzzle-fact-num {
+    width: 38px;
+    height: 38px;
+  }
+  .kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-answer-grid {
+    gap: 14px;
+  }
+  .kid-stage[data-world="case"][data-type="LogicPuzzle"] .kid-answer {
+    min-height: 56px;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+  /* CompareTable */
+  .kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-grid {
+    gap: 28px 12px;
+    margin-top: 26px;
+  }
+  .kid-stage[data-world="case"][data-type="CompareTable"] .kid-compare-avatar {
+    width: 52px;
+    height: 52px;
+  }
+  /* ProblemPlan: sợi chỉ ngang không hợp khi các bước xếp dọc nên bỏ, giữ ghim */
+  .kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-track {
+    gap: 14px 8px;
+  }
+  .kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-track::before {
+    display: none;
+  }
+  .kid-stage[data-world="case"][data-type="ProblemPlan"] .kid-plan-slot {
+    align-self: auto;
+    min-height: 60px;
+  }
+  /* ConsequenceChain */
+  .kid-stage[data-world="case"][data-type="ConsequenceChain"] .kid-chain-start {
+    padding: 12px 14px 16px;
+  }
+  .kid-stage[data-world="case"][data-type="ConsequenceChain"] .kid-chain-slot {
+    min-height: 60px;
+    padding: 6px;
+  }
+  /* ParallelTracks */
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-lanes {
+    gap: 8px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track {
+    gap: 6px;
+    padding: 8px 8px 8px 26px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-events {
+    gap: 6px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-who img {
+    width: 36px;
+    height: 36px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-event,
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-slot {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-slot > .kid-card {
+    min-height: 40px;
+    padding: 4px 8px;
+  }
+  .kid-stage[data-world="case"][data-type="ParallelTracks"] .kid-track-meet {
+    padding: 8px 14px;
+    border-radius: 28px 22px 30px 20px / 22px 28px 20px 30px;
+  }
+}
+
+/* 11. Chuyển động thế giới case */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes case-clue-sweep {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+  @keyframes case-stamp {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(-8deg) scale(2.4);
+    }
+    16% {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    }
+    80% {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    }
+  }
+
+  .kid-stage[data-world="case"] .kid-clue {
+    animation: case-clue-sweep 0.6s ease-out both;
+  }
+  .kid-stage[data-world="case"] .kid-case-stamp {
+    animation: case-stamp 1.8s cubic-bezier(.2, .9, .3, 1.2) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes case-stamp-fade {
+    0% {
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .kid-stage[data-world="case"] .kid-case-stamp {
+    animation: case-stamp-fade 1.8s ease both;
+  }
+}
