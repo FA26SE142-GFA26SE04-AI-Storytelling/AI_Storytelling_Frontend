@@ -203,7 +203,23 @@
   85% { transform: translateY(0) rotate(0deg) scale(.98, 1.03); }
   100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
 }
-.kls-frog svg { overflow: visible; width: var(--frog-w); height: auto; margin-bottom: calc(var(--frog-w) * -0.174 + 6px); filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--shadow) 22%, transparent)); }
+.kls-frog svg { overflow: visible; width: var(--frog-w); height: auto; margin-bottom: calc(var(--frog-w) * -0.174 + 6px); filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--shadow) 22%, transparent));
+  transform-origin: 50% 80%; transition: rotate .6s cubic-bezier(.3, .7, .4, 1.2); }
+/* Ếch ngủ: đứng yên, nghiêng đầu sang một bên; chữ Z bay lên phía trên đầu bên phải. */
+.kls-frog.is-sleep { animation: none; }
+.kls-frog.is-sleep svg { rotate: -11deg; }
+.kls-zzz { position: absolute; left: 70%; top: 15%; width: 0; height: 0; pointer-events: none; }
+.kls-zzz i { position: absolute; left: 0; bottom: 0; font-style: normal; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--sky) 65%, var(--text));
+  -webkit-text-stroke: 1.5px var(--panel); paint-order: stroke; opacity: 0; animation: kls-zzz 3.6s ease-out infinite; }
+.kls-zzz i:nth-child(1) { font-size: calc(var(--frog-w) * .08); }
+.kls-zzz i:nth-child(2) { font-size: calc(var(--frog-w) * .11); animation-delay: 1.2s; }
+.kls-zzz i:nth-child(3) { font-size: calc(var(--frog-w) * .14); animation-delay: 2.4s; }
+@keyframes kls-zzz {
+  0% { opacity: 0; translate: 0 0; rotate: -10deg; scale: .6; }
+  15% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { opacity: 0; translate: calc(var(--frog-w) * .17) calc(var(--frog-w) * -.24); rotate: 14deg; scale: 1.1; }
+}
 /* Hoạt cảnh chờ 7 giây: thở - nghiêng đầu nhìn quanh - nhún người - nhảy nhỏ - đáp xuống nén lại */
 @keyframes kls-idle {
   0%, 100% { transform: translateY(0) rotate(0) scale(1, 1); }
@@ -416,6 +432,11 @@
   .kl-row, .kl-family-item, .kl-dots > span { transition: none; }
   .kl-row:hover:not(:disabled), .kl-family-item:hover:not(:disabled) { transform: none; }
   .kls-hero { translate: none; }
+  /* Không bay: ba chữ Z đứng yên xếp chéo lên */
+  .kls-zzz i { animation: none; opacity: .9; }
+  .kls-zzz i:nth-child(2) { translate: calc(var(--frog-w) * .06) calc(var(--frog-w) * -.1); }
+  .kls-zzz i:nth-child(3) { translate: calc(var(--frog-w) * .13) calc(var(--frog-w) * -.22); }
+  .kls-frog svg { transition: none; }
 }
 
 /* Popup truyện (KidStoryPopup) */

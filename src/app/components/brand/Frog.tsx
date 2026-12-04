@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { animate } from "animejs";
 import { prefersReducedMotion } from "@/app/lib/motion";
 
-export type FrogMood = "idle" | "happy" | "think" | "smile";
+export type FrogMood = "idle" | "happy" | "think" | "smile" | "sleep";
 export type FrogPokeAction = "wave" | "spin" | "tongue" | "dance" | "wink";
 
 type Props = {
@@ -123,15 +123,17 @@ export default function Frog({ size = 120, mood = "idle", variant = "full", anim
     return () => anims.forEach((a) => a.revert());
   }, [tongue, animated, mood]);
 
+  const asleep = mood === "sleep";
   useEffect(() => {
     const root = ref.current;
     if (!root || !animated || prefersReducedMotion()) return;
     const lids = Array.from(root.querySelectorAll<SVGElement>(".frog-lid"));
     const body = root.querySelector<SVGElement>(".frog-body");
-    const blink = animate(lids, { scaleY: [0, 1, 0], duration: 220, loop: true, loopDelay: 3200, ease: "inOutSine" });
-    const breathe = body ? animate(body, { translateY: [0, 4], duration: 1500, loop: true, alternate: true, ease: "inOutSine" }) : null;
-    return () => { blink.revert(); breathe?.revert(); };
-  }, [animated]);
+    // Ngủ: mắt đã nhắm nên không chớp, thở sâu và chậm hơn.
+    const blink = asleep ? null : animate(lids, { scaleY: [0, 1, 0], duration: 220, loop: true, loopDelay: 3200, ease: "inOutSine" });
+    const breathe = body ? animate(body, { translateY: [0, asleep ? 7 : 4], duration: asleep ? 2400 : 1500, loop: true, alternate: true, ease: "inOutSine" }) : null;
+    return () => { blink?.revert(); breathe?.revert(); };
+  }, [animated, asleep]);
 
   const face = variant === "face";
   // Khi nghĩ, mắt liếc lên góc phải
@@ -147,6 +149,9 @@ export default function Frog({ size = 120, mood = "idle", variant = "full", anim
     : mood === "smile"
       // Cười mỉm: miệng ngậm, cong đều hai bên
       ? <path className="frog-mouth" d="M168 130 Q203 156 238 130" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      : mood === "sleep"
+      // Ngủ: miệng ngậm nhỏ, hơi cong
+      ? <path className="frog-mouth" d="M184 134 Q203 146 222 134" fill="none" stroke={INK} strokeWidth="8" strokeLinecap="round" />
       : <path className="frog-mouth" d="M158 126 Q203 134 248 126 Q203 154 158 126Z" fill={INK} />;
 
   return (
@@ -200,6 +205,14 @@ export default function Frog({ size = 120, mood = "idle", variant = "full", anim
             <g className="frog-pupil"><circle cx={cx + look.x} cy={cy + look.y} r="21" fill={INK} /></g>
             {/* mí mắt: phủ xuống khi chớp */}
             <ellipse className="frog-lid" cx={cx} cy={cy} rx="28" ry="28" fill={GREEN} />
+          </g>
+        ))}
+
+        {/* ngủ: mắt nhắm (mí phủ kín, đường cong mi cong xuống) */}
+        {asleep && EYES.map(({ cx, cy }) => (
+          <g key={`sleep-${cx}`}>
+            <circle cx={cx} cy={cy} r="30" fill={GREEN} />
+            <path d={`M${cx - 20} ${cy + 2} Q${cx} ${cy + 18} ${cx + 20} ${cy + 2}`} fill="none" stroke={INK} strokeWidth="8" strokeLinecap="round" />
           </g>
         ))}
 
