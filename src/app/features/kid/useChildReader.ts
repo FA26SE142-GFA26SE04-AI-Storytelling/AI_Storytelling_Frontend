@@ -153,9 +153,10 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return execute(()=>api.progress(token,session.sessionId,{page:nextPage,readingMode:nextMode,addedSeconds:seconds}),r=>{ activeSeconds.current=Math.max(0,activeSeconds.current-seconds);setPage(r.page); setMode(r.readingMode==='ListenFirst'?'ListenFirst':'ReadFirst'); });
   };
   const complete = async () => {
-    if (!session || done || !await confirmDialog('Em đã đọc xong truyện này?') || !await save()) return;
+    // Đọc xong không mất gì (đọc lại được) nên không hỏi lại; lời chúc nằm trong popup nên không cần toast.
+    if (!session || done || !await save()) return;
     if (session.sessionId < 0) { setDone(true); setNote('Em đã đọc xong truyện!'); return; }
-    await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);setNote('Em đã hoàn thành truyện!');onLibrary();});
+    await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);onLibrary();});
   };
   /** "Chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
   const listenOnly = session?.listenOnly ?? content?.listenOnly ?? false;

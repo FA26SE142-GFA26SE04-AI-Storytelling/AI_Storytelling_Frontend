@@ -9,6 +9,7 @@ import KidQuiz from './KidQuiz';
 import KidReflection from './KidReflection';
 import KidSummary from './KidSummary';
 import { useDialog } from './useDialog';
+import Frog from '@/app/components/brand/Frog';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
 
 /** Câu đố hiện trong cửa sổ nổi giữa màn hình: đóng bằng nút X, Esc hoặc bấm ra ngoài. */
@@ -38,13 +39,12 @@ const TITLES = [
  * Trên là phần thưởng (nếu có), giữa là 7 trang (cảm nhận 4 trang → kể lại → thắc mắc → câu đố), dưới là thanh điều hướng có chấm tiến độ.
  * Các trang chỉ ẩn đi (không gỡ) để lật qua lại không mất bản ghi hay bước đang làm.
  */
-/** Cột trái: bìa truyện, vòng % đã đọc chạy lên và EXP đếm từ +0. */
-function AfterSide({ cover, title, percent, exp }: { cover?: string | null; title?: string; percent: number; exp: number }) {
+/** Cột phải: ếch chúc mừng, vòng % đã đọc chạy lên và EXP đếm từ +0 (cột trái là bìa truyện); đọc lại không được EXP thì ẩn chip. */
+function AfterStats({ percent, exp }: { percent: number; exp: number }) {
   const shownPercent = useCountUp(percent, 1200, 250);
   const shownExp = useCountUp(exp, 1000, 700);
-  return <aside className="kid-after-side">
-    <AuthedImage className="kid-after-cover" src={cover ?? null} alt={title ? `Bìa truyện ${title}` : 'Bìa truyện'} />
-    <div className="kid-after-stats">
+  return <aside className="kid-after-stats">
+      <div className="kid-after-cheer"><Frog mood="happy" size={72} /><p className="display">Giỏi quá!</p></div>
       <div className="kid-after-ring" role="img" aria-label={`Đã đọc ${percent}% truyện`}>
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <circle className="track" cx="18" cy="18" r="15" pathLength={100} />
@@ -52,8 +52,7 @@ function AfterSide({ cover, title, percent, exp }: { cover?: string | null; titl
         </svg>
         <b className="display">{shownPercent}%</b>
       </div>
-      <p className="kid-after-exp display" role="status" aria-label={`Em nhận được ${exp} EXP`}>+{shownExp} <small>EXP</small></p>
-    </div>
+      {exp > 0 && <p className="kid-after-exp display" role="status" aria-label={`Em nhận được ${exp} EXP`}>+{shownExp} <small>EXP</small></p>}
   </aside>;
 }
 
@@ -103,7 +102,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   }, [quizOn, token, completed.sessionId]);
 
   return <div className="kid-finish-card kid-after-card">
-    <AfterSide cover={cover} title={title} percent={percent} exp={exp} />
+    <span className="kid-after-cover"><AuthedImage src={cover ?? null} alt={title ? `Bìa truyện ${title}` : 'Bìa truyện'} /></span>
     <div className="kid-after-main">
     {(newBadges.length > 0 || completed.roadmapStepCompleted) && <div className="kid-after-intro">
       {newBadges.length > 0 && <p className="kid-reward-line display" role="status">
@@ -150,6 +149,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
       {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Về thư viện" title="Về thư viện" onClick={onLibrary}><Library aria-hidden="true" /><span className="kid-after-lib-text">Về thư viện</span></button>}
     </nav>
     </div>
+    <AfterStats percent={percent} exp={exp} />
     {quiz && quizOn && <QuizPopup onClose={() => setQuiz(false)}>
       <KidQuiz token={token} sessionId={completed.sessionId} onLibrary={onLibrary} onDone={(gained, codes) => { setExp(v => v + gained); setBadgeCodes(v => [...v, ...codes]); }} />
     </QuizPopup>}
