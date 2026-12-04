@@ -185,6 +185,16 @@
 .lr-count { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-size: var(--fs-xs); line-height: 22px; text-align: center; }
 .lr-emotions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lr-emotions .lr-sum-h .ic { color: var(--gold-deep); }
+.lr-pies { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.lr-pie { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.lr-pie-h { font-size: var(--fs-sm); }
+.lr-pie-body { display: flex; align-items: center; gap: 18px; }
+.lr-pie-svg { width: 116px; height: 116px; flex: none; transform: rotate(-90deg); }
+.lr-pie-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); }
+.lr-pie-legend li { display: flex; align-items: center; gap: 8px; }
+.lr-pie-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.lr-pie-legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-pie-legend em { font-style: normal; color: var(--muted); font-size: var(--fs-xs); min-width: 34px; text-align: right; }
 /* Số phụ: một dòng chữ phẳng dưới đường mảnh của dải tóm tắt, không ô riêng. */
 .lr-mini-tiles { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 12px 10px 0; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .lr-mini { display: flex; align-items: baseline; gap: 8px; }

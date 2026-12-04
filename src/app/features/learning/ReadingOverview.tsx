@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { BookOpenCheck, Clock, Smile, Sparkles, Star } from "lucide-react";
 import Meter from "@/app/components/Meter";
-import { useRiseIn } from "@/app/lib/motion";
+import { useDrawDonut, useRiseIn } from "@/app/lib/motion";
 import { showToast } from "@/app/lib/toast";
 import type { ReadingFeedbackFilter } from "@/app/types/childReading";
 import { EMOTION_FACE, EMOTION_KEYS, EMOTION_LABEL, FEELING_FACE, useReadingOverview } from "./learningData";
@@ -11,6 +11,49 @@ import { EMOTION_FACE, EMOTION_KEYS, EMOTION_LABEL, FEELING_FACE, useReadingOver
 const FEELING_KEYS = ["VeryLike", "Like", "Neutral", "Dislike"] as const;
 /** Tổng quan chỉ trả mã mức thích, nên nhãn đặt ở đây (giống EMOTION_LABEL). */
 const FEELING_LABEL: Record<(typeof FEELING_KEYS)[number], string> = { VeryLike: "Rất thích", Like: "Thích", Neutral: "Bình thường", Dislike: "Không thích" };
+
+const PIE_COLORS = ["var(--primary)", "var(--gold)", "var(--rose)", "var(--sky)", "var(--mint)", "var(--gold-deep)", "var(--primary-strong)"];
+
+type PieItem = { key: string; face: string; label: string; n: number };
+
+/** Biểu đồ tròn: mỗi cung là một circle r=15.9 (chu vi ≈ 100) nên dasharray tính thẳng theo %. */
+function EmotionPie({ title, items }: { title: string; items: PieItem[] }) {
+  const total = items.reduce((s, i) => s + i.n, 0);
+  const svgRef = useDrawDonut<SVGSVGElement>([total, items.length]);
+  if (total === 0) return null;
+  let acc = 0;
+  return (
+    <div className="lr-pie">
+      <b className="lr-pie-h">{title}</b>
+      <div className="lr-pie-body">
+        <svg ref={svgRef} viewBox="0 0 42 42" className="lr-pie-svg" role="img" aria-label={`Biểu đồ tròn ${title.toLowerCase()}`}>
+          {items.map((it, i) => {
+            const len = (it.n / total) * 100;
+            const dash = items.length > 1 ? `${Math.max(len - 0.6, 0.1)} ${100.6 - len}` : "100 0";
+            const offset = acc;
+            acc += len;
+            return (
+              <circle key={it.key} cx="21" cy="21" r="15.9" fill="none" strokeWidth="10" style={{ stroke: PIE_COLORS[i % PIE_COLORS.length] }}
+                data-d={dash} strokeDasharray={dash} strokeDashoffset={-offset}>
+                <title>{`${it.label}: ${it.n}`}</title>
+              </circle>
+            );
+          })}
+        </svg>
+        <ul className="lr-pie-legend">
+          {items.map((it, i) => (
+            <li key={it.key}>
+              <i style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+              <span>{it.face} {it.label}</span>
+              <b>{it.n}</b>
+              <em>{Math.round((it.n / total) * 100)}%</em>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 function formatTime(sec: number): string {
   if (sec < 60) return "dưới 1 phút";
@@ -107,18 +150,13 @@ export default function ReadingOverview({
       {d && (
         <div className="lr-emotions">
           <b className="lr-sum-h"><Smile className="ic" aria-hidden />Cảm xúc của bé</b>
-          {feelings.map(({ key, count }) => (
-            <span key={key} className="pill draft">
-              {FEELING_FACE[key]} {FEELING_LABEL[key]} <b>{count}</b>
-            </span>
-          ))}
-          {emotions.length === 0 ? (
-            feelings.length === 0 &&
+          {feelings.length === 0 && emotions.length === 0 ? (
             <span className="sub">Bé chưa chọn cảm xúc nào</span>
           ) : (
-            emotions.map(({ k, n }) => (
-              <span key={k} className="pill wait">{EMOTION_FACE[k]} {EMOTION_LABEL[k]} <b>{n}</b></span>
-            ))
+            <div className="lr-pies">
+              <EmotionPie title="Mức thích truyện" items={feelings.map(({ key, count }) => ({ key, face: FEELING_FACE[key], label: FEELING_LABEL[key], n: count }))} />
+              <EmotionPie title="Cảm xúc sau khi đọc" items={emotions.map(({ k, n }) => ({ key: k, face: EMOTION_FACE[k], label: EMOTION_LABEL[k], n }))} />
+            </div>
           )}
         </div>
       )}
