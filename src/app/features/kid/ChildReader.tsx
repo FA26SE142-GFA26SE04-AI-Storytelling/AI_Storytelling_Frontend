@@ -27,10 +27,15 @@ import { KidRestOverlay, KidTimeBanner } from './KidTimeLayer';
  */
 function FinishPopup({reader:r}:{reader:ReturnType<typeof useChildReader>}) {
   const ref=useDialog<HTMLDivElement>(()=>{});
+  const scenes=r.content?.scenes??[];
+  // Phần đã đọc theo trang (backend cũng tính % hoàn thành theo trang); bìa = tranh đầu của truyện.
+  const at=scenes.findIndex(s=>s.sceneIndex+1===r.page);
+  const percent=scenes.length&&at>=0?Math.round((at+1)/scenes.length*100):100;
+  const cover=scenes.length?scenePictures(scenes[0])[0]?.url??null:null;
   return <div className="kid-quiz-backdrop">
     <div className="kid-finish-dialog" role="dialog" aria-modal="true" aria-label="Em đã đọc xong" ref={ref} tabIndex={-1}>
       {r.completed
-        ?<KidAfterReading token={r.token} completed={r.completed} scenes={r.content?.scenes??[]} onLibrary={r.close}/>
+        ?<KidAfterReading token={r.token} completed={r.completed} scenes={scenes} onLibrary={r.close} cover={cover} title={r.content?.title} percent={percent}/>
         :<div className="kid-finish-card kid-after-card"><Frog mood="happy" size={64}/><button type="button" className="kid-btn3d is-gold" onClick={r.close}>Về thư viện của em</button></div>}
     </div>
   </div>;
