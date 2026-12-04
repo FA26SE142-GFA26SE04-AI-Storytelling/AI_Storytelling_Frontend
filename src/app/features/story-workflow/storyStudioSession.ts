@@ -108,3 +108,31 @@ export function writeCreatorIdeaReuse(userId: number, payload: CreatorIdeaReuseD
     else sessionStorage.setItem(creatorReuseKey(userId), JSON.stringify(payload));
   } catch { /* Optional browser storage. */ }
 }
+
+/** Truyện Tự viết (phụ huynh) đang soạn dở của từng bé (hoặc truyện gia đình khi childId null): thoát ra rồi vào lại vẫn mở đúng truyện đó. */
+const manualKey = (userId: number, childId: number | null) => `${STORY_SESSION_PREFIX}manual:${userId}:${childId ?? 'family'}`;
+export function readManualStory(userId: number, childId: number | null): number | null {
+  try {
+    const value = Number(sessionStorage.getItem(manualKey(userId, childId)));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+export function writeManualStory(userId: number, childId: number | null, storyId: number | null) {
+  try {
+    if (storyId === null) sessionStorage.removeItem(manualKey(userId, childId));
+    else sessionStorage.setItem(manualKey(userId, childId), String(storyId));
+  } catch { /* Optional browser storage. */ }
+}
+
+/** Truyện giao theo cách cũ cần chuyển sang gói: lần mở Tự viết kế tiếp vào thẳng bước gói (chỉ dùng một lần). */
+const upgradeKey = (storyId: number) => `${STORY_SESSION_PREFIX}upgrade-package:${storyId}`;
+export function requestPackageUpgrade(storyId: number) {
+  try { sessionStorage.setItem(upgradeKey(storyId), '1'); } catch { /* Optional browser storage. */ }
+}
+export function consumePackageUpgrade(storyId: number): boolean {
+  try {
+    const on = sessionStorage.getItem(upgradeKey(storyId)) === '1';
+    if (on) sessionStorage.removeItem(upgradeKey(storyId));
+    return on;
+  } catch { return false; }
+}

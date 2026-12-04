@@ -44,5 +44,6 @@ export type WorkspaceProps = {
   go: (id: WorkspaceId, target?: { storyId: number | null }) => void;
   resumeStoryId?: number | null;
   /** Vào chế độ của bé; có storyId thì mở thẳng truyện đó ("Cho bé đọc truyện này"). */
-  onKid?: (childId: number, storyId?: number | null, onReturn?: () => void) => void;
+  /** familyStoryId: truyện tự viết đã giao cho bé, mở thẳng truyện đó trong chế độ của bé. */
+  onKid?: (childId: number, storyId?: number | null, onReturn?: () => void, familyStoryId?: number | null) => void;
 };

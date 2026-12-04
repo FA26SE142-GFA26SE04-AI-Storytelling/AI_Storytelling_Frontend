@@ -25,7 +25,7 @@ function enterKid(child: ChildProfile, storyId: number | null | undefined, resum
  * "Cho bé đọc" (Luồng 1 Bước 1.10, Luồng 3 Bước 3.0): mở phiên riêng của bé bằng mã giao máy (handover).
  * Rời chế độ của bé phải qua cổng xác nhận người lớn nếu cài đặt an toàn bật.
  */
-export default function KidMode({ child, storyId, resume = false, onExit }: { child: ChildProfile; /** Có thì mở thẳng truyện này (Luồng 1c). */ storyId?: number | null;
+export default function KidMode({ child, storyId, familyStoryId, resume = false, onExit }: { child: ChildProfile; /** Truyện tự viết đã giao cho bé: mở thẳng trong sảnh của bé. */ familyStoryId?: number | null; /** Có thì mở thẳng truyện này (Luồng 1c). */ storyId?: number | null;
   /** Vào lại sau khi tải trang: dùng tiếp phiên của bé đã lưu thay vì xin phiên mới. */ resume?: boolean; onExit: () => void }) {
   const { user } = useAuth();
   const [entry, setEntry] = useState<{ ok: boolean; message?: string } | null>(null);
@@ -74,7 +74,7 @@ export default function KidMode({ child, storyId, resume = false, onExit }: { ch
 
   return (
     <>
-      <KidApp childId={child.id} onExit={requestExit} openStoryId={storyId} />
+      <KidApp childId={child.id} onExit={requestExit} openStoryId={storyId} openFamilyStoryId={familyStoryId} />
       {gateOpen && <ParentalGate email={user?.email ?? ""} onPass={leave} onCancel={() => setGateOpen(false)} />}
     </>
   );

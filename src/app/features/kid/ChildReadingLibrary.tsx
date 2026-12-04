@@ -45,7 +45,7 @@ export default function ChildReadingLibrary({
 }: {
   childId: number;
   pane?: LibraryPane;
-  story?: { storyId: number } | null;
+  story?: { storyId: number; familyConfirmationId?: number; local?: import('@/app/types/childReading').ReadingContent } | null;
   unlockTitle?: string;
   lobby?: ReactNode;
   journey?: ReactNode;
@@ -91,7 +91,8 @@ export default function ChildReadingLibrary({
   // Bé bấm truyện trong "Hành trình của em" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
   useEffect(() => {
     if (!story) return;
-    void reader.open({ storyId: story.storyId });
+    if (story.local) reader.openLocal(story.local);
+    else void reader.open(story.familyConfirmationId ? { familyConfirmationId: story.familyConfirmationId } : { storyId: story.storyId });
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story?.storyId]);

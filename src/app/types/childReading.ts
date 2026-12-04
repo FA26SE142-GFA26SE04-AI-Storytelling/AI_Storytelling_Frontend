@@ -2,7 +2,7 @@ import type { ReadingTimeStatus } from './readingSchedule';
 import type { ReadAloudPractice } from './kidReflection';
 export interface ChildStory { storyId:number; title:string; coverImageUrl:string|null; description:string|null; source:string; inProgress?: boolean; lastPage?: number | null; totalPages?: number | null; completionPercent?: number | null }
 export interface ChildStoryPage { isLocked:boolean; unlockStoryId:number|null; message:string|null; items:ChildStory[]; totalCount:number; pageIndex:number; pageSize:number }
-export interface ReadingStart { storyId?:number; communitySubmissionId?:number }
+export interface ReadingStart { storyId?:number; communitySubmissionId?:number; familyConfirmationId?:number }
 export interface ReadingFlags { isBookmarked:boolean; isFavorited:boolean; listenOnly?:boolean }
 export interface ReadingStarted extends ReadingFlags { sessionId:number; storyId:number; resumed:boolean; lastPage:number; lastReadingMode:string|null }
 // ---------- Tương tác khi nghe (mỗi tuổi 6–9 một bộ 5 loại, backend chỉ trả bộ đúng tuổi của bé) ----------

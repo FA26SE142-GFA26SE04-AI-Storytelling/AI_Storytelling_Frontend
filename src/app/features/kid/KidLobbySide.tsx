@@ -72,7 +72,7 @@ export default function KidLobbySide({
                 aria-label={`Đọc truyện gia đình #${c.storyId}`}
               >
                 <span className="kl-family-cover" style={{ background: coverFor(null) }} aria-hidden="true" />
-                <span className="kl-family-name display">Truyện gia đình #{c.storyId}</span>
+                <span className="kl-family-name display">{c.title || `Truyện gia đình #${c.storyId}`}</span>
               </button>
             ))}
           </div>
