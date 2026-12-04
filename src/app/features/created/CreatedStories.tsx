@@ -1,10 +1,11 @@
 "use client";
 
+import { requestPackageUpgrade } from "@/app/features/story-workflow/storyStudioSession";
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
-import { ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { moveStoryToTrash, purgeStory } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
@@ -15,6 +16,8 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { storyService } from "@/app/services/storyService";
 import { parentAuthoringService } from "@/app/services/parentAuthoringService";
+import { parentPackageService } from "@/app/services/parentPackageService";
+import { STALE_PACKAGE_STATUSES } from "@/app/features/authoring/packageReselect";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
@@ -137,16 +140,43 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   };
   // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên lấy từ chi tiết bản nháp (truyện thủ công, GET /parent/stories/{id})
   // hoặc từ tiến trình dàn ý (truyện AI, GET outline; backend trả childProfileId cho người có quyền xem truyện).
-  const [kidOf, setKidOf] = useState<Record<number, number | null>>({});
+  // Truyện giao nhiều bé (gói riêng từng bé) không có một childProfileId; khi đó lấy các bé có gói còn hiệu lực.
+  const [kidOf, setKidOf] = useState<Record<number, number[]>>({});
+  // Truyện thủ công chỉ tới tay bé qua bước "Chuẩn bị và giao" (xác nhận gia đình): các bé đã được giao truyện này.
+  const [grantedTo, setGrantedTo] = useState<Record<number, number[]>>({});
+  const [legacyGrant, setLegacyGrant] = useState<Record<number, boolean>>({});
+  useEffect(() => {
+    if (!sel?.family || sel.id in grantedTo) return;
+    let alive = true;
+    void parentAuthoringService.workflow(sel.id).then((r) => {
+      if (!alive) return;
+      const ids = (r.data ?? []).filter((o) => o.kind === "FamilyConfirmation" && !o.revokedAt)
+        .map((o) => (o.result as { childProfileId?: number } | null)?.childProfileId).filter((x): x is number => typeof x === "number");
+      setGrantedTo((m) => ({ ...m, [sel.id]: [...new Set(ids)] }));
+      // Giao theo cách cũ (không qua gói) thì bé đọc không có tương tác; cho chuyển sang gói.
+      setLegacyGrant((m) => ({ ...m, [sel.id]: (r.data ?? []).some((o) => o.kind === "FamilyConfirmation" && !o.revokedAt
+        && (o.result as { parentStoryPackageId?: number | null } | null)?.parentStoryPackageId == null) }));
+    });
+    return () => { alive = false; };
+  }, [sel, grantedTo]);
   useEffect(() => {
     if (!sel || sel.id in kidOf) return;
     let alive = true;
+    const done = (ids: number[]) => { if (alive) setKidOf((m) => ({ ...m, [sel.id]: ids })); };
     const lookup = sel.family ? parentAuthoringService.get(sel.id) : aiStoryCreationService.getOutline(sel.id);
-    void lookup.then((r) => { if (alive) setKidOf((m) => ({ ...m, [sel.id]: r.data?.childProfileId ?? null })); });
+    void lookup.then(async (r) => {
+      const single = r.data?.childProfileId;
+      if (single != null) return done([single]);
+      if (!sel.family) return done([]);
+      const pk = await parentPackageService.list(sel.id);
+      const live = (pk.data ?? []).filter((p) => !(STALE_PACKAGE_STATUSES as readonly string[]).includes(p.status));
+      done([...new Set(live.map((p) => p.childProfileId))]);
+    });
     return () => { alive = false; };
   }, [sel, kidOf]);
-  const kid = sel && sel.id in kidOf ? kids.find((k) => k.id === kidOf[sel.id]) : undefined;
-  const kidName = !sel ? "" : !(sel.id in kidOf) ? "Đang tải…" : kid?.nickname ?? "Chưa có thông tin";
+  const kidList = sel && sel.id in kidOf ? kidOf[sel.id].map((id) => kids.find((k) => k.id === id)).filter((k): k is NonNullable<typeof k> => !!k) : [];
+  const kid = kidList.length === 1 ? kidList[0] : undefined;
+  const kidName = !sel ? "" : !(sel.id in kidOf) ? "Đang tải…" : kidList.length ? kidList.map((k) => k.nickname).join(", ") : "Chưa có thông tin";
   // Tuổi cụ thể của truyện, không có thì tuổi của bé được tạo truyện; không rõ tuổi thì không hiện (không ghi nhóm tuổi).
   const ageText = !sel ? "" : storyAgeLabel(sel.raw) || (kid?.age ? `${kid.age} tuổi` : "");
   const card = (s: StoryCard) => (
@@ -290,17 +320,21 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
               {sel.raw.updatedAt && <><span>Cập nhật</span><b>{when(sel.raw.updatedAt)}</b></>}
               <span>Trạng thái</span><span className={`pill ${sel.tone}`} style={{ width: "fit-content" }}>{sel.statusLabel}</span>
             </div>
-            {canKids && groupOf(sel) === "done" && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
+            {canKids && groupOf(sel) === "done" && !sel.family && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
+            {canKids && groupOf(sel) === "done" && sel.family && sel.id in grantedTo && (grantedTo[sel.id].length > 0
+              ? grantedTo[sel.id].map((cid) => <button key={cid} className="btn btn-gold btn-c" onClick={() => onKid?.(cid, null, undefined, sel.id)}><BookOpen className="ic" />Cho {kids.find((k) => k.id === cid)?.nickname ?? "bé"} đọc ngay</button>)
+              : <button className="btn btn-gold btn-c" title="Truyện tự viết cần xác nhận giao ở bước Chuẩn bị và giao trước khi bé đọc được." onClick={() => open(sel)}><Send className="ic" />Giao cho bé</button>)}
+            {canKids && groupOf(sel) === "done" && sel.family && legacyGrant[sel.id] && <button className="btn btn-c" title="Truyện này giao theo cách cũ nên bé đọc chưa có câu hỏi nghe, từ vựng, quiz. Tạo gói để bé đọc đầy đủ." onClick={() => { requestPackageUpgrade(sel.id); open(sel); }}><Send className="ic" />Thêm tương tác cho bé</button>}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
-            {canEdit(sel) && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
+            {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
           </>
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>}
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
-      {sel && pickingCover && canEdit(sel) && <CoverPickerDialog key={sel.id} storyId={sel.id} cover={sel.raw.coverImageUrl} onClose={() => setPickingCover(false)} onSaved={() => void load()} />}
+      {sel && pickingCover && <CoverPickerDialog key={sel.id} storyId={sel.id} cover={sel.raw.coverImageUrl} onClose={() => setPickingCover(false)} onSaved={() => void load()} />}
     </StoryDetailDock>
     </AsideContext.Provider>
   );

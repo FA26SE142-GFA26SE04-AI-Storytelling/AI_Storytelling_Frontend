@@ -4,6 +4,11 @@ import type * as B from '@/app/types/backendContracts';
 import AuthoringWorkspace from '@/app/features/authoring/AuthoringWorkspace';
 import StoryFields from '@/app/features/authoring/StoryFields';
 
+const workspaceData = vi.hoisted(() => ({ children: [] as { id: number; nickname: string; status: string }[], childrenLoading: false }));
+vi.mock('@/app/context/WorkspaceDataContext', () => ({ useWorkspaceData: () => workspaceData }));
+vi.mock('@/app/lib/chooseChild', () => ({ chooseChild: vi.fn() }));
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+
 // Mock ParentAuthoringWorkspace so we can verify the props passed to it
 vi.mock('@/app/features/authoring/ParentAuthoringWorkspace', () => {
   return {
@@ -17,26 +22,34 @@ vi.mock('@/app/features/authoring/ParentAuthoringWorkspace', () => {
   };
 });
 
-describe('AuthoringWorkspace without child chooser or naming prompt', () => {
-  it('directly opens ParentAuthoringWorkspace without child modal gatekeeper', () => {
+describe('AuthoringWorkspace: chọn bé trước khi soạn truyện mới', () => {
+  it('truyện mới và có bé đang hoạt động thì hiện bước chọn bé, chưa vào soạn nội dung', () => {
+    workspaceData.children = [{ id: 1, nickname: 'Bé Minh', status: 'Active' }, { id: 2, nickname: 'Bé An', status: 'Active' }];
+    const html = renderToStaticMarkup(<AuthoringWorkspace go={vi.fn()} />);
+    expect(html).toContain('Soạn truyện cho bé nào?');
+    expect(html).toContain('Chọn bé');
+    expect(html).not.toContain('data-testid="parent-authoring-workspace"');
+  });
+
+  it('chưa có bé đang hoạt động thì vào thẳng ParentAuthoringWorkspace (giữ cách cũ)', () => {
+    workspaceData.children = [];
     const go = vi.fn();
     const html = renderToStaticMarkup(<AuthoringWorkspace go={go} />);
 
     // Must render the workspace directly
     expect(html).toContain('data-testid="parent-authoring-workspace"');
     expect(html).toContain('Parent Authoring Workspace Loaded');
-    // Must NOT contain any child selection prompt
     expect(html).not.toContain('Soạn truyện cho bé nào?');
-    expect(html).not.toContain('Chưa có hồ sơ bé');
-    expect(html).not.toContain('Chọn bé');
   });
 
-  it('passes resumeStoryId directly as initialStoryId when provided', () => {
+  it('mở lại truyện dở thì không hỏi bé, truyền resumeStoryId làm initialStoryId', () => {
+    workspaceData.children = [{ id: 1, nickname: 'Bé Minh', status: 'Active' }, { id: 2, nickname: 'Bé An', status: 'Active' }];
     const go = vi.fn();
     const html = renderToStaticMarkup(<AuthoringWorkspace go={go} resumeStoryId={123} />);
 
     expect(html).toContain('data-initial-story-id="123"');
     expect(html).not.toContain('Đang mở bản nháp');
+    expect(html).not.toContain('Soạn truyện cho bé nào?');
   });
 
   it('allows CreateParentDraftRequest to have null or undefined childProfileId', () => {

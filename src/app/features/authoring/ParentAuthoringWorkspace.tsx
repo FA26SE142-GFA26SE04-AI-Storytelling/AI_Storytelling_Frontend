@@ -30,10 +30,12 @@ import StepDone from "@/app/features/studio/StepDone";
 import type * as B from "@/app/types/backendContracts";
 import type { ApiResponse } from "@/app/types/auth";
 import { parentAuthoringService as service } from "@/app/services/parentAuthoringService";
+import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { useParentAuthoring } from "./useParentAuthoring";
-import AssistancePanel from "./AssistancePanel";
 import AuthoringGuides from "./AuthoringGuides";
+import StoryOutlineTemplates from "./StoryOutlineTemplates";
 import ParentSetupPanel from "./ParentSetupPanel";
+import WriteToolTabs, { ToolPanel } from "./WriteToolTabs";
 import { downloadStoryTemplate, type StoryFileFields } from "./parseStoryFile";
 import ParentImportPreview, {
   type ParentImportPending,
@@ -58,9 +60,10 @@ import StoryFields from "./StoryFields";
 import ReadabilityHints, { SentenceEndHint } from "./ReadabilityHints";
 import { issueText } from "./issueText";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
+import { useAuth } from "@/app/context/AuthContext";
+import { consumePackageUpgrade, writeManualStory } from "@/app/features/story-workflow/storyStudioSession";
 import { useRiseIn } from "@/app/lib/motion";
 import { useMyRole } from "@/app/features/children/useMyRole";
-import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
 type StepId =
   | "write"
   | "confirm"
@@ -151,8 +154,6 @@ export default function ParentAuthoringWorkspace({
   const canApprove = child ? (role?.can("ApproveStory") ?? false) : true;
   const canAssign = child ? (role?.can("AssignActivity") ?? false) : true;
 
-  const [references, setReferences] = useState<B.AssistanceReference[]>([]);
-  const [selection, setSelection] = useState<AssistanceSelection | null>(null);
   const [form, setForm] = useState(empty);
   const downloadTemplate = () => downloadStoryTemplate();
   const [reading, setReading] = useState(false);
@@ -164,9 +165,6 @@ export default function ParentAuthoringWorkspace({
     endingChecked: false,
   });
   const [preview, setPreview] = useState<B.ParentPreparationDto | null>(null);
-  const [viewVersion, setViewVersion] = useState<B.CreatorVersionDto | null>(
-    null,
-  );
   const [stepId, setStepId] = useState<StepId | null>(null);
   const [viewId, setViewId] = useState<StepId | null>(null);
   const [reselectMode, setReselectMode] = useState(false);
@@ -183,7 +181,6 @@ export default function ParentAuthoringWorkspace({
   }, [h.draft?.story.title]);
   // Chỉ nạp lại biểu mẫu khi đổi phiên bản; đổi tiêu đề truyện không được xoá nội dung đang soạn.
   useEffect(() => {
-    setReferences([]);
     setForm(
       h.version
         ? {
@@ -204,6 +201,12 @@ export default function ParentAuthoringWorkspace({
   }, [h.version]);
   const story = h.draft?.story;
   const storyKey = story?.storyId ?? null;
+  // Nhớ truyện đang soạn để thoát ra Thư viện rồi quay lại vẫn mở đúng truyện này.
+  const { user: authUser } = useAuth();
+  const authUserId = authUser?.id ?? null;
+  useEffect(() => {
+    if (authUserId !== null && storyKey !== null) writeManualStory(authUserId, childId, storyKey);
+  }, [authUserId, childId, storyKey]);
   // Mở truyện thì vào bước đang dở (theo tiến độ), không quay về bước 1.
   useEffect(() => {
     setStepId(null);
@@ -211,6 +214,8 @@ export default function ParentAuthoringWorkspace({
     setReselectMode(false);
     setPackageCommandBusy(false);
   }, [storyKey]);
+  // Các truyện đang soạn dở (chưa xuất bản/lưu trữ/xoá) để chuyển qua lại và tạo thêm truyện mới.
+  const switchable = (h.list?.items ?? []).filter((s) => !s.isPublished && !s.isTrashed && !s.isArchived);
   // Giao cho nhiều bé (gói riêng từng bé). Truyện đã có gói thì luôn ở cách này, không trộn với cách giao một bé.
   const [multi, setMulti] = useState(false);
   const [hasPackages, setHasPackages] = useState(false);
@@ -238,11 +243,22 @@ export default function ParentAuthoringWorkspace({
     };
   }, [storyKey]);
   // Bản nháp gia đình (childProfileId == null) thì mặc định đi theo luồng nhiều bé (tạo gói riêng từng bé).
+  // Truyện soạn cho một bé cũng giao theo gói (để bé đọc bằng trang đọc thường), trừ truyện đã đi theo cách cũ (đã xác nhận hoặc đã giao).
   useEffect(() => {
-    if (h.draft && h.draft.childProfileId == null) {
+    if (!h.draft) return;
+    const legacy = h.workflow.some(
+      (o) =>
+        (o.kind === "ContentConfirmation" || o.kind === "FamilyConfirmation") &&
+        !o.revokedAt &&
+        o.storyVersionId === h.draft!.story.selectedVersionId,
+    );
+    if (h.draft.childProfileId == null || !legacy) setMulti(true);
+    // Từ "Thêm tương tác cho bé" ở Truyện đã tạo: truyện giao theo cách cũ chuyển sang gói, vào thẳng bước gói.
+    if (consumePackageUpgrade(h.draft.story.storyId)) {
       setMulti(true);
+      setStepId("packages");
     }
-  }, [h.draft]);
+  }, [h.draft, h.workflow]);
   // Nhập nội dung (tệp .txt/.docx hoặc văn bản dán): máy chủ xem trước (chưa lưu), rồi popup cho xem nội dung đã tách và
   // "Xác nhận nhập" (tạo phiên bản mới) hoặc "Sửa trước" (điền vào các ô, lưu sau). Token và phiên bản gốc chụp lúc xem trước.
   const [importing, setImporting] = useState<ParentImportPending | null>(null);
@@ -343,19 +359,38 @@ export default function ParentAuthoringWorkspace({
     "Preparation",
     story?.selectedVersionId ?? null,
   );
-  const mediaActive = !!resultOf(
-    h.workflow,
-    "MediaGeneration",
-    story?.selectedVersionId ?? null,
+  // Không đòi sourceIsCurrent: sau khi bé đổi thiết lập và phụ huynh xác nhận lại nội dung, bước media vẫn phải hiện
+  // để bấm "Tạo lại media" (backend sẽ làm mới bối cảnh theo thiết lập hiện tại).
+  const mediaActive = h.workflow.some(
+    (o) =>
+      o.kind === "MediaGeneration" &&
+      !o.revokedAt &&
+      o.storyVersionId === (story?.selectedVersionId ?? null),
   );
+  // Bước "Tranh và giọng đọc" chỉ tính là xong khi media đã sẵn sàng, để thoát ra giữa chừng rồi vào lại vẫn đúng bước đang tạo.
+  const [mediaReady, setMediaReady] = useState<boolean | null>(null);
+  const selectedVersionId = story?.selectedVersionId ?? null;
+  useEffect(() => {
+    setMediaReady(null);
+    if (!mediaActive || storyKey === null || selectedVersionId === null) return;
+    let alive = true;
+    void aiStoryCreationService.getMediaProgress(storyKey).then((r) => {
+      if (alive) setMediaReady(!!r.data?.isReady && r.data.approvedStoryVersionId === selectedVersionId);
+    });
+    return () => { alive = false; };
+  }, [mediaActive, storyKey, selectedVersionId]);
   const grant = (h.workflow.find(
     (o) => o.kind === "FamilyConfirmation" && !o.revokedAt,
   )?.result ?? null) as B.ParentFamilyConfirmationDto | null;
-  const canWrite = !h.draft?.isReadOnly && !h.busy && !h.uncertain;
+  const hasActivePackages = pkList.some(
+    (p) => p.status !== "Stale" && p.status !== "Cancelled",
+  );
+  const contentLocked = !!h.draft?.isReadOnly || (multi && hasActivePackages);
+  const canWrite = !contentLocked && !h.busy && !h.uncertain;
   // Khoá vì đã chốt nội dung để tạo gói (không phải vì đã giao cho bé).
   const finalized = h.draft?.readOnlyReason === "PARENT_STORY_FINALIZED";
   // Bản giao nhiều bé đang khoá (đã chốt nội dung hoặc đã giao) thì mở lại được ngay tại đây.
-  const reopenable = finalized || (!!h.draft?.isReadOnly && hasPackages);
+  const reopenable = finalized || (contentLocked && hasPackages);
   /** Mở lại nội dung để sửa: thu hồi quyền đọc của các bé (nếu đã giao) rồi mở khoá; các gói cũ không dùng được nữa. */
   const reopenContent = async () => {
     if (!story) return;
@@ -404,28 +439,34 @@ export default function ParentAuthoringWorkspace({
       return parentPackageService.reopen(id, f.cmd);
     });
     if (r?.success) {
-      await h.load(id, true);
+      const packages = await parentPackageService.list(id);
+      if (packages.success) onPkList(packages.data ?? []);
+      // Keep unsaved edits while refreshing the lock and revision token.
+      await h.load(id);
       h.setNote(
         "Đã mở lại. Bạn sửa nội dung rồi lưu, sau đó tạo gói mới cho các bé.",
       );
       setStepId("write");
     }
   };
-  const AI_REASON: Record<string, string> = {
-    PARENT_STORY_FINALIZED: "nội dung đã chốt để tạo gói cho các bé.",
-    TARGET_CHILD_REQUIRED: "hãy chọn bé để AI gợi ý theo hồ sơ của bé.",
-    RECIPIENT_SELECTION_REQUIRED: "hãy chọn bé nhận truyện trước.",
-  };
   const saved =
     !dirty &&
     !!story?.selectedVersionId &&
-    h.version?.versionId === story.selectedVersionId;
+    !!h.version &&
+    h.version.versionId === story.selectedVersionId &&
+    !!h.version.content.trim();
   const step = (n: number) => <span className="pa-num">{n}</span>;
   // Các bước của luồng soạn truyện; bước sau chỉ mở khi bước trước đã xong.
   const writeStep = {
     id: "write" as StepId,
     label: "Soạn nội dung",
-    note: dirty ? "Có thay đổi chưa lưu" : saved ? "Đã lưu" : "Chưa lưu",
+    note: dirty
+      ? "Có thay đổi chưa lưu"
+      : saved
+        ? "Đã lưu"
+        : h.version && !h.version.content.trim()
+          ? "Chưa có nội dung"
+          : "Chưa lưu",
     done: saved,
     locked: false,
   };
@@ -494,8 +535,8 @@ export default function ParentAuthoringWorkspace({
         {
           id: "media",
           label: "Tranh và giọng đọc",
-          note: mediaActive ? "Đang tạo hoặc đã tạo" : "Tùy chọn",
-          done: mediaActive,
+          note: !mediaActive ? "Tùy chọn" : mediaReady ? "Đã tạo xong" : "Đang tạo hoặc chờ xác nhận",
+          done: mediaActive && mediaReady === true,
           locked: !saved || !confirmation,
         },
         {
@@ -616,7 +657,8 @@ export default function ParentAuthoringWorkspace({
   };
   const nextAfterWrite: StepId = multi ? "packages" : "confirm";
   const saveThenNext = async () => {
-    if (await h.save({ ...form, assistanceReferences: references }))
+    if (!canWrite) return;
+    if (await h.save({ ...form, assistanceReferences: [] }))
       setStepId(nextAfterWrite);
   };
   return (
@@ -648,7 +690,7 @@ export default function ParentAuthoringWorkspace({
                 <>
                   <ShieldCheck className="ic" aria-hidden />
                   Soạn cho {kidName}
-                  {onChangeKid && (
+                  {onChangeKid && !story?.selectedVersionId && (
                     <button
                       className="btn btn-g pa-kid-change"
                       onClick={onChangeKid}
@@ -666,10 +708,30 @@ export default function ParentAuthoringWorkspace({
                 </>
               )}
             </span>
+            {story && switchable.length > 1 && (
+              <select
+                className="pa-story-switch"
+                aria-label="Chuyển sang truyện đang soạn khác"
+                value={story.storyId}
+                disabled={h.busy || h.uncertain || packageCommandBusy}
+                onChange={async (e) => {
+                  const id = Number(e.target.value);
+                  if (id === story.storyId) return;
+                  if (!dirty || (await confirmDialog("Bỏ thay đổi chưa lưu để mở truyện khác?"))) void h.load(id, true);
+                }}
+              >
+                {switchable.map((s) => (
+                  <option key={s.storyId} value={s.storyId}>
+                    {(s.title || "Truyện chưa đặt tên").slice(0, 40)} · #{s.storyId}
+                  </option>
+                ))}
+              </select>
+            )}
             {story && (
               <button
                 className="btn btn-g pa-new-draft-btn"
-                disabled={h.busy || h.uncertain || !canAssign || pkBusy}
+                // Gói đang tạo học liệu vẫn cho tạo bản nháp mới (giới hạn số truyện cùng lúc do Backend giữ); chỉ chặn khi đang gửi lệnh gói.
+                disabled={h.busy || h.uncertain || !canAssign || packageCommandBusy}
                 onClick={async () => {
                   if (
                     !dirty ||
@@ -727,6 +789,20 @@ export default function ParentAuthoringWorkspace({
                   {active.id === "write" && (
                     <div className="pa-write-split">
                       <div className="pa-write-main">
+                        {h.draft && (
+                          <section className="pa-card pa-setup-strip" aria-label="Thiết lập bài">
+                            <ParentSetupPanel
+                              key={story.storyId + ":" + story.revisionToken}
+                              draft={h.draft}
+                              disabled={!canWrite || dirty}
+                              onSave={(value) =>
+                                void h.write((id, cmd) =>
+                                  service.setup(id, { ...cmd, ...value }),
+                                )
+                              }
+                            />
+                          </section>
+                        )}
                         <section
                           className="pa-card pa-manuscript-card"
                           aria-label="Soạn nội dung"
@@ -761,7 +837,7 @@ export default function ParentAuthoringWorkspace({
                             {(dirty || !h.version) && (
                               <span className="pill wait">Chưa lưu</span>
                             )}
-                            {h.draft?.isReadOnly && (
+                            {contentLocked && (
                               <span
                                 className="pill draft"
                                 title={
@@ -802,11 +878,16 @@ export default function ParentAuthoringWorkspace({
                               </button>
                             </div>
                           </div>
-                          {h.draft?.isReadOnly && (
+                          {contentLocked && (
                             <p className="notice warn" role="status">
                               {reopenable
                                 ? 'Nội dung đã chốt để tạo gói cho các bé nên chỉ xem được. Muốn sửa, bấm "Mở lại để sửa".'
                                 : "Bản này đã giao cho bé nên chỉ xem được. Muốn sửa, hãy thu hồi quyền đọc ở bước Chuẩn bị và giao."}
+                            </p>
+                          )}
+                          {!contentLocked && h.version && !h.version.content.trim() && !form.content.trim() && (
+                            <p className="notice warn" role="status">
+                              Bản đã lưu chưa có nội dung truyện. Hãy điền nội dung rồi lưu trước khi tạo gói cho bé.
                             </p>
                           )}
                           <fieldset
@@ -866,7 +947,6 @@ export default function ParentAuthoringWorkspace({
                             <StoryFields
                               form={form}
                               onChange={(p) => setForm((f) => ({ ...f, ...p }))}
-                              onSelect={setSelection}
                               showDeclarations={false}
                               rightsLabel="Cam kết quyền sử dụng"
                               rightsPlaceholder="VD: Tôi là tác giả hoặc có quyền dùng nội dung này"
@@ -963,25 +1043,16 @@ export default function ParentAuthoringWorkspace({
 
                       <aside
                         className="pa-write-rail"
-                        aria-label="Công cụ thiết lập và tham khảo"
+                        aria-label="Công cụ hỗ trợ soạn"
                       >
-                        {h.draft && (
-                          <section
-                            className="pa-card pa-rail-card"
-                            aria-label="Mục đích và cách đọc"
-                          >
-                            <ParentSetupPanel
-                              key={`${story.storyId}:${story.revisionToken}`}
-                              draft={h.draft}
-                              disabled={!canWrite || dirty}
-                              onSave={(value) =>
-                                void h.write((id, cmd) =>
-                                  service.setup(id, { ...cmd, ...value }),
-                                )
-                              }
-                            />
-                          </section>
-                        )}
+                        <WriteToolTabs tools={[{ id: "outline", label: "Mẫu dàn ý" }, { id: "guides", label: "Hỗ trợ diễn đạt" }]}>
+                        <ToolPanel id="outline">
+                          <fieldset className="pa-fieldset" disabled={!canWrite}>
+                            <StoryOutlineTemplates purpose={h.draft?.purpose ?? "free"} ageBand={story.ageBand}
+                              onInsert={text => setForm(f => ({ ...f, content: f.content ? `${f.content}\n\n${text}` : text }))} />
+                          </fieldset>
+                        </ToolPanel>
+                        <ToolPanel id="guides">
                         <section
                           className="pa-card pa-rail-card"
                           aria-label="Câu hỏi và hướng dẫn soạn"
@@ -990,7 +1061,7 @@ export default function ParentAuthoringWorkspace({
                             className="pa-fieldset"
                             disabled={!canWrite}
                           >
-                            <AuthoringGuides
+                            <AuthoringGuides key={h.draft?.purpose ?? "free"} purpose={h.draft?.purpose}
                               onInsert={(text) =>
                                 setForm((f) => ({
                                   ...f,
@@ -1002,130 +1073,8 @@ export default function ParentAuthoringWorkspace({
                             />
                           </fieldset>
                         </section>
-                        {h.draft?.canUseAiAssistance && (
-                          <details className="pa-fold pa-rail-card" open>
-                            <summary>AI gợi ý theo bản nháp</summary>
-                            <AssistancePanel
-                              key={`${story.storyId}:${story.selectedVersionId}`}
-                              actor="parent"
-                              story={story}
-                              selection={selection}
-                              snapshot={{
-                                title: form.title,
-                                content: form.content,
-                              }}
-                              disabled={!canWrite}
-                              onApply={(next, ref) => {
-                                setForm((f) => ({ ...f, ...next }));
-                                setSelection(null);
-                                setReferences((v) =>
-                                  v.some(
-                                    (r) =>
-                                      r.taskId === ref.taskId &&
-                                      r.stepId === ref.stepId,
-                                  )
-                                    ? v
-                                    : [...v, ref],
-                                );
-                              }}
-                            />
-                          </details>
-                        )}
-                        {h.draft &&
-                          !h.draft.canUseAiAssistance &&
-                          !finalized && (
-                            <section
-                              className="pa-card pa-rail-card pa-ai-hint-card"
-                              aria-label="AI gợi ý theo bản nháp"
-                            >
-                              <b>AI gợi ý theo bản nháp</b>
-                              <p
-                                className="notice"
-                                role="status"
-                                data-inline-notice
-                              >
-                                Hỗ trợ AI chưa khả dụng:{" "}
-                                {AI_REASON[h.draft.aiUnavailableReason ?? ""] ??
-                                  h.draft.aiUnavailableReason}
-                              </p>
-                            </section>
-                          )}
-                        <section
-                          className="pa-card pa-rail-card"
-                          aria-label="Lịch sử phiên bản"
-                        >
-                          <details open={h.versions.length > 0}>
-                            <summary>
-                              Lịch sử phiên bản{" "}
-                              <span className="pill draft">
-                                {h.versions.length}
-                              </span>
-                            </summary>
-                            {h.versions.length === 0 && (
-                              <p className="empty-line">
-                                Chưa có phiên bản nào. Lưu ở bước 1 để tạo bản
-                                đầu tiên.
-                              </p>
-                            )}
-                            {h.versions.map((v) => (
-                              <div className="pa-ver" key={v.versionId}>
-                                <span>
-                                  V{v.versionNo} · {v.title}
-                                </span>
-                                <button
-                                  className="btn btn-g icon-only"
-                                  aria-label={`Xem V${v.versionNo}`}
-                                  title="Xem"
-                                  onClick={() =>
-                                    void h
-                                      .execute(() =>
-                                        service.version(
-                                          story.storyId,
-                                          v.versionId,
-                                        ),
-                                      )
-                                      .then((r) => {
-                                        if (r?.success) setViewVersion(r.data);
-                                      })
-                                  }
-                                >
-                                  <Eye className="ic" />
-                                </button>
-                                <button
-                                  className="btn btn-s"
-                                  disabled={!canWrite || dirty}
-                                  onClick={async () => {
-                                    if (
-                                      !(await confirmDialog(
-                                        `Khôi phục V${v.versionNo} thành bản mới?`,
-                                      ))
-                                    )
-                                      return;
-                                    void h
-                                      .write((id, cmd) =>
-                                        service.restore(id, {
-                                          ...cmd,
-                                          sourceVersionId: v.versionId,
-                                        }),
-                                      )
-                                      .then((r) => {
-                                        if (r?.success)
-                                          void h.load(story.storyId, true);
-                                      });
-                                  }}
-                                >
-                                  <Undo2 className="ic" />
-                                  Khôi phục
-                                </button>
-                              </div>
-                            ))}
-                            {viewVersion && (
-                              <pre className="st-content">
-                                {viewVersion.content}
-                              </pre>
-                            )}
-                          </details>
-                        </section>
+                        </ToolPanel>
+                        </WriteToolTabs>
                       </aside>
                     </div>
                   )}
@@ -1310,6 +1259,8 @@ export default function ParentAuthoringWorkspace({
                           storyId={story.storyId}
                           versionId={story.selectedVersionId}
                           active={mediaActive}
+                          onWorkingChange={(working) => { if (working) setMediaReady(false); }}
+                          onReady={() => setMediaReady(true)}
                           disabled={
                             !canWrite ||
                             !canApprove ||
@@ -1340,6 +1291,7 @@ export default function ParentAuthoringWorkspace({
                         key={story.storyId}
                         story={story}
                         kids={kids}
+                        defaultChildId={h.draft?.childProfileId ?? null}
                         workflow={h.workflow}
                         canWrite={
                           !h.busy && !h.uncertain && !!canApprove && !!canAssign

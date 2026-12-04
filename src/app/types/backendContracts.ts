@@ -288,6 +288,26 @@ export interface AssistanceReference {
   'usage': string;
 }
 
+export interface OutlineLine { key: string; label: string; value: string }
+export interface OutlineSection { supportGroup: string; title: string; lines: OutlineLine[] }
+export interface OutlineInput { templateId: string | null; catalogVersion: string | null; sections: OutlineSection[] }
+export interface CreateOutlineExpansionRequest {
+  operationId: string; revisionToken: string; baseVersionId: number | null;
+  outline: OutlineInput; sectionKey: string; editorSnapshot: EditorSnapshot;
+  cursorIndex: number; goal: string | null; constraints: AssistanceConstraints | null;
+  targetChildProfileId: number | null;
+}
+export interface OutlineExpansionCommand { operationId: string; expectedTaskRevision: number }
+export interface OutlineExpansionAiResult {
+  resultType: string; text: string; coveredLineKeys: string[]; warnings: string[];
+  assumptions: string[]; provider: string; model: string; promptVersion: string;
+}
+export interface OutlineExpansionDto {
+  expansionId: number; sectionKey: string; status: 'Open' | 'Running' | 'Ready' | 'Failed' | 'Closed';
+  taskRevision: number; isRunning: boolean; result: OutlineExpansionAiResult | null;
+  errorCode: string | null; pollUrl: string | null;
+}
+
 export interface AssistanceStepDto {
   'stepId': number;
   'sequence': number;
@@ -916,6 +936,42 @@ export interface GuidePage {
   'items': (AuthoringGuide)[];
 }
 
+export interface StoryOutlineField {
+  key: string;
+  label: string;
+  supportGroup: string;
+  isRequired: boolean;
+  maxLength: number;
+  suggestions: string[];
+  example: string;
+}
+
+export interface StoryOutlineTemplate {
+  id: string;
+  title: string;
+  description: string;
+  purpose: string;
+  minAge: number;
+  maxAge: number;
+  instruction: string;
+  fields: StoryOutlineField[];
+  sections: { title: string; templateText: string }[];
+  exampleValues: Record<string, string>;
+}
+
+export interface StoryOutlineTemplatePage {
+  locale: string;
+  purpose: string | null;
+  age: number;
+  items: StoryOutlineTemplate[];
+}
+
+export interface RenderStoryOutlineResult {
+  templateId: string;
+  text: string;
+  isPlainText: boolean;
+}
+
 export interface IllustrationBeatMediaItem {
   'beatId': number;
   'beatOrder': number;
@@ -1270,6 +1326,7 @@ export interface ParentFamilyConfirmRequest {
 }
 
 export interface ParentFamilyConfirmationDto {
+  title?: string | null;
   'confirmationId': number;
   'storyId': number;
   'storyVersionId': number;
@@ -1296,6 +1353,8 @@ export interface ParentOperationDto {
 
 export interface ParentPreparationDto {
   mediaPackageRevision?: number | null;
+  /** Có khi truyện giao theo gói: bé đọc bằng trang đọc thường. */
+  parentStoryPackageId?: number | null;
   media?: import('@/app/types/aiStory').StoryMediaPackage | null;
   'preparationId': number;
   'storyId': number;
