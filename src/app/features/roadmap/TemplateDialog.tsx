@@ -19,7 +19,7 @@ export default function TemplateDialog({ item, onClose, onAdd }: { item: B.Roadm
         <div className="rm-tags">
           <span className="pill draft">{ageLabel(item.ageBand)}</span>
           <span className="pill draft">Mức đọc {item.readingLevelMin}–{item.readingLevelMax}</span>
-          {item.mainCategory && <span className="pill draft">{item.mainCategory.displayName}</span>}
+          {item.categories.map(c => <span key={c.id} className="pill draft">{c.displayName}</span>)}
           <span className="pill ok">{item.storyCount} truyện</span>
           {item.targetAge != null && <span className="pill draft">Mục tiêu {item.targetAge} tuổi</span>}
           {item.domain && <span className="pill draft">{item.domain.name}</span>}

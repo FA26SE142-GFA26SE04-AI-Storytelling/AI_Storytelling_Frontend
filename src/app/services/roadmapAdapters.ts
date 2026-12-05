@@ -31,7 +31,7 @@ export function roadmapAddResult(dto: B.AddRoadmapStoryResultDto, children: Chil
 }
 export function roadmapTemplate(dto: B.RoadmapLibraryDetailDto): RoadmapTemplate {
   return { id: dto.id, title: dto.name, description: dto.description ?? '', targetAgeBand: ageBand(dto.ageBand),
-    readingLevelMin: dto.readingLevelMin, readingLevelMax: dto.readingLevelMax, topic: dto.mainCategory?.displayName ?? '', defaultDaysPerStep: dto.defaultDaysPerStory,
+    readingLevelMin: dto.readingLevelMin, readingLevelMax: dto.readingLevelMax, topic: dto.categories.map(c => c.displayName).join(', '), defaultDaysPerStep: dto.defaultDaysPerStory,
     stories: dto.stories.map(s => ({ storyId: s.storyId, title: s.title ?? 'Truyện không còn khả dụng', ageBand: ageBand(s.ageBand), length: null, isAvailable: s.isAvailable })) };
 }
 

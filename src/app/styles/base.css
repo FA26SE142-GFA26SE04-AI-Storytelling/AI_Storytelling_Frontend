@@ -276,6 +276,7 @@ select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg 
 .sel-opt { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 10px; font-size: var(--fs-md); cursor: pointer; }
 .sel-opt > span { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.4; }
 .sel-opt.hi { background: var(--surface-2); }
+.sel-opt.off { opacity: .45; cursor: not-allowed; }
 .sel-opt.on { color: var(--primary); font-weight: 700; }
 .sel-opt .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 @keyframes sel-in { from { opacity: 0; transform: translateY(-4px); } }
