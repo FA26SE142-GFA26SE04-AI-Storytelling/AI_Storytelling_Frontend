@@ -398,7 +398,7 @@ function StaffAppInner({
               return true;
             }
             setFocusTick((v) => v + 1);
-            void go(act.page, act.target ?? null);
+            void go(act.page, act.target ?? null, act.eventId ? { eventId: act.eventId } : undefined);
             return true;
           }}
         />

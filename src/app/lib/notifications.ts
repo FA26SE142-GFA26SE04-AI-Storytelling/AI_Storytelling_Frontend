@@ -81,12 +81,16 @@ function parsePayload(payload: string | null | undefined): Record<string, unknow
   }
 }
 
-/** Lấy `storyId` từ payload thông báo nếu có và hợp lệ. */
-export function notificationStoryId(n: AppNotification): number | null {
-  const p = parsePayload(n.payload);
-  const id = p?.storyId;
+function payloadId(n: AppNotification, field: string): number | null {
+  const id = parsePayload(n.payload)?.[field];
   return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
 }
+
+/** Lấy `storyId` từ payload thông báo nếu có và hợp lệ. */
+export const notificationStoryId = (n: AppNotification) => payloadId(n, "storyId");
+
+/** Lấy `eventId` từ payload thông báo sự kiện (Backend gửi kèm mọi loại event_*). */
+export const notificationEventId = (n: AppNotification) => payloadId(n, "eventId");
 
 const storyTitleOf = (p: Record<string, unknown> | null): string => {
   if (!p) return "";
@@ -201,20 +205,44 @@ const CREATOR_STORY_NOTIFICATION_KEYS = new Set([
   "story_credit_released",
 ]);
 
-/** Đích điều hướng khi nhấn thông báo ở khu vực Staff / ContentCreator. */
+/** Thông báo về tài khoản của chính nhân viên: mở trang Thông tin cá nhân (mọi vai trò đều có). */
+const STAFF_ACCOUNT_NOTIFICATION_KEYS = new Set([
+  "staff_invite",
+  "admin_role_changed",
+  "account_security_changed",
+  "creator_application_approved",
+  "creator_application_rejected",
+]);
+
+/** Đích điều hướng khi nhấn thông báo ở khu vực Staff / ContentCreator; page là id trong PAGES của StaffApp theo vai trò. */
 export function staffNotificationAction(
   n: AppNotification,
   role?: string | null,
-): { page: string; target?: number | null } | null {
+): { page: string; target?: number | null; eventId?: number } | null {
   const key = notificationKey(n.type);
-  if (key === "roadmap_template_review_requested") {
-    return { page: "templates" };
+  if (key === "roadmap_template_review_requested") return { page: "templates" };
+  if (key.startsWith("event_")) {
+    const eventId = notificationEventId(n);
+    return eventId ? { page: "events", eventId } : { page: "events" };
   }
-  if (role === "ContentCreator" && CREATOR_STORY_NOTIFICATION_KEYS.has(key)) {
-    const storyId = notificationStoryId(n);
-    if (storyId !== null) {
-      return { page: "my-stories", target: storyId };
+  if (STAFF_ACCOUNT_NOTIFICATION_KEYS.has(key)) return { page: "account" };
+  const payout = key.startsWith("creator_payout_") || key === "creator_tier_changed";
+  if (role === "Administrator") {
+    // Hàng đợi dự phòng của Admin nhận các mục bị chuyển lên hoặc sắp quá hạn.
+    if (key === "moderation_sla_warning" || key === "content_report_escalated") return { page: "queue" };
+    if (payout) return { page: "creators" };
+  }
+  if (role === "Moderator") {
+    if (key === "moderation_sla_warning") return { page: "queue" };
+    if (key.startsWith("content_report")) return { page: "content-reports" };
+  }
+  if (role === "ContentCreator") {
+    if (CREATOR_STORY_NOTIFICATION_KEYS.has(key) || key === "community_library_reviewed") {
+      const storyId = notificationStoryId(n);
+      return storyId !== null ? { page: "my-stories", target: storyId } : { page: "my-stories" };
     }
+    if (payout) return { page: "stats" };
+    if (key === "payment_confirmed" || key === "subscription_expiring") return { page: "account-plan" };
   }
   return null;
 }
@@ -227,6 +255,8 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   if (key.startsWith("story_wish_")) return "library";
   if (key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
+  if (key.startsWith("child_")) return "children";
+  if (key.startsWith("story_rating_") || key.startsWith("content_report")) return "library";
   switch (n.group) {
     case "supervisors":
     case "children": return "children";
