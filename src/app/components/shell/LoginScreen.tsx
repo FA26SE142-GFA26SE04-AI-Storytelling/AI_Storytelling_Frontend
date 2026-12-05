@@ -5,6 +5,7 @@ import PasswordInput from "@/app/components/PasswordInput";
 import "@/app/styles/components/shell/login.css";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ScanQrCode } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import { useAuth } from "@/app/context/AuthContext";
@@ -181,7 +182,12 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
           <>
             <label className="field"><span className="lbl">{mode === "reset" || mode === "activate" ? "Mật khẩu mới" : "Mật khẩu"}</span>
               <PasswordInput className="inp" required value={f.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
-            {mode === "login" && <button type="button" className="login-forgot" onClick={() => go("forgot")}>Quên mật khẩu?</button>}
+            {mode === "login" && (
+              <div className="login-pw-row">
+                {onKidCode && <button type="button" className="login-qr" onClick={() => setScan(true)}><ScanQrCode size={16} aria-hidden />Bé quét mã QR</button>}
+                <button type="button" className="login-forgot" onClick={() => go("forgot")}>Quên mật khẩu?</button>
+              </div>
+            )}
           </>
         )}
         {needsConfirm && (
@@ -225,13 +231,11 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
           <>
             <p className="login-alt">Chưa có tài khoản? <button type="button" onClick={() => go("register")}>Tạo tài khoản</button></p>
             <p className="login-alt small">Đã đăng ký nhưng chưa nhận mã? <button type="button" onClick={() => go("verify")}>Xác thực email</button></p>
-            {onKidCode && <p className="login-alt">Bé vào đọc truyện? <button type="button" onClick={() => setScan(true)}>Quét mã QR của bé</button></p>}
             {/* Lối vào của đội ngũ: tách riêng, nhỏ hơn, để phụ huynh không bị rối. */}
             <div className="login-staff">
               <span>Dành cho đội ngũ nội dung</span>
               <div>
                 <button type="button" onClick={() => go("creator")}>Đăng ký làm nhà sáng tạo nội dung</button>
-                <button type="button" onClick={() => go("activate")}>Kích hoạt tài khoản vận hành</button>
               </div>
             </div>
           </>
