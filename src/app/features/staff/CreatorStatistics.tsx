@@ -12,11 +12,19 @@ import { CreatorReadingTab } from "./CreatorReadingTab";
 import { CreatorIncomeTab } from "./CreatorIncomeTab";
 import CreatorContentTab from "./CreatorContentTab";
 import { CreatorPayoutsTab } from "./CreatorPayoutsTab";
+import { useUrlQuery } from "@/app/lib/urlQuery";
+
+const STAT_TABS = ["overview", "reading", "income", "content", "payouts"] as const;
+type StatTab = (typeof STAT_TABS)[number];
 
 export function CreatorStatistics({ go }: CreatorPageProps) {
   const [period, setPeriod] = useState<Period>(() => defaultPeriod());
   const [months] = useState(() => lastMonths(6));
-  const [tab, setTab] = useState<"overview" | "reading" | "income" | "content" | "payouts">("overview");
+  // Tab nằm trên URL (?tab=…): thông báo chi trả mở thẳng tab Chi trả, tải lại vẫn giữ tab.
+  const [query, setQuery] = useUrlQuery();
+  const raw = query.get("tab");
+  const tab = STAT_TABS.find((t) => t === raw) ?? "overview";
+  const setTab = (t: StatTab) => setQuery({ tab: t === "overview" ? null : t });
 
   return (
     <Page title="Thống kê">
@@ -32,7 +40,7 @@ export function CreatorStatistics({ go }: CreatorPageProps) {
           { id: "payouts", label: "Nhận tiền" },
         ]}
         value={tab}
-        onChange={(val) => setTab(val as typeof tab)}
+        onChange={(val) => setTab(val as StatTab)}
       />
       {tab === "overview" ? (
         <CreatorOverviewTab period={period} months={months} go={go} onOpenTab={setTab} />

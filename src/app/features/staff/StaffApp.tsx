@@ -206,7 +206,7 @@ export default function StaffApp({
   initialSection?: string;
   initialTarget?: number | null;
   initialReuseFrom?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { user } = useAuth();
   return (
@@ -235,7 +235,7 @@ function StaffAppInner({
   initialSection?: string;
   initialTarget?: number | null;
   initialReuseFrom?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const navRef = useRiseIn<HTMLElement>("button", [], { delay: 40, distance: 10 });
@@ -274,13 +274,13 @@ function StaffAppInner({
   const { map: granted, ready: accessReady } = useMyAccess(userId, pageId);
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
-  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination) => {
+  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
     if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
     setReuseFrom(null);
     setResumeId(null);
-    onNavigate?.(id, storyId, eventTarget);
+    onNavigate?.(id, storyId, eventTarget, query);
     return true;
   };
   useEffect(() => { if (userId !== null) writeStaffWorkspace(userId, { pageId, target }); }, [userId, pageId, target]);
@@ -398,7 +398,7 @@ function StaffAppInner({
               return true;
             }
             setFocusTick((v) => v + 1);
-            void go(act.page, act.target ?? null, act.eventId ? { eventId: act.eventId } : undefined);
+            void go(act.page, act.target ?? null, act.eventId ? { eventId: act.eventId } : undefined, act.query);
             return true;
           }}
         />

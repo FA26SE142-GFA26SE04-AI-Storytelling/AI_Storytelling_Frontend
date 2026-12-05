@@ -10,6 +10,7 @@ import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { guardianService } from "@/app/services/guardianService";
 import { avatarOf } from "@/app/lib/guardian";
 import { useRiseIn } from "@/app/lib/motion";
+import { queryId, useUrlQuery } from "@/app/lib/urlQuery";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import type { RoadmapItem } from "@/app/types/progress";
 import type { ChildProfile } from "@/app/types/childProfile";
@@ -41,15 +42,18 @@ type RoadmapState = { items: RoadmapItem[]; error: string | null; counts?: { com
 export default function LearningWorkspace({ go }: WorkspaceProps) {
   const { user } = useAuth();
   const { children: kids } = useWorkspaceData();
-  const [selId, setSelId] = useState<number | null>(null);
-  const [tab, setTab] = useState<LearningTabId>("overview");
+  // Bé và tab đang xem nằm trên URL (?childId=…&tab=…): tải lại hoặc mở từ thông báo vẫn về đúng chỗ.
+  const [query, setQuery] = useUrlQuery();
+  const selId = queryId(query, "childId");
+  const tab = (query.get("tab") ?? "overview") as LearningTabId;
+  const setTab = (t: LearningTabId) => setQuery({ tab: t === "overview" ? null : t });
   const [roadmaps, setRoadmaps] = useState<Record<number, RoadmapState>>({});
   const child = kids.find((k) => k.id === selId) ?? kids[0] ?? null;
   // Quay về từ Thư viện sau khi thêm truyện: mở lại đúng bé, ở tab Lộ trình.
   useEffect(() => {
     const back = takeLearningBack();
-    if (back !== null) { setSelId(back); setTab("roadmap"); }
-  }, []);
+    if (back !== null) setQuery({ childId: back, tab: "roadmap" });
+  }, [setQuery]);
 
   const loadRoadmaps = useCallback(async () => {
     const pairs = await Promise.all(kids.map(async (k) => {
@@ -85,7 +89,7 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
             const { open, total, doneCount } = splitRoadmap(state?.items, state?.counts);
             return (
               <li key={k.id}>
-                <button className={`rm-kidcard${child.id === k.id ? " on" : ""}`} aria-pressed={child.id === k.id} onClick={() => setSelId(k.id)}>
+                <button className={`rm-kidcard${child.id === k.id ? " on" : ""}`} aria-pressed={child.id === k.id} onClick={() => setQuery({ childId: k.id, tab: null })}>
                   <span className="av" aria-hidden>{avatarOf(k.avatarId).emoji}</span>
                   <span className="grow">
                     <b>{k.nickname}</b>

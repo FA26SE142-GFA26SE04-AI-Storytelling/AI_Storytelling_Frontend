@@ -20,7 +20,7 @@ import EventsWorkspace from "@/app/features/events/EventsWorkspace";
 import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import { eventResultHref } from "@/app/features/events/eventNavigation";
 import { transitionWorkspace } from "@/app/lib/motion";
-import { notificationEventId, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
+import { notificationEventId, notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
 import "@/app/styles/mobile.css";
 
@@ -96,6 +96,9 @@ export default function ParentShell({
             // Thông báo sự kiện mở thẳng sự kiện đó (cùng đường với popup kết quả sự kiện).
             const eventId = wsTarget === "events" ? notificationEventId(n) : null;
             if (eventId) { router.push(eventResultHref("/app/events", { eventId }), { scroll: false }); return true; }
+            // Thông báo của một bé mở đúng bé (và đúng tab) ở Hồ sơ bé / Học tập.
+            const query = notificationQuery(n);
+            if (query) { transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`)); return true; }
             const targetStoryId = wsTarget === "created" ? notificationStoryId(n) : null;
             go(wsTarget, targetStoryId ? { storyId: targetStoryId } : undefined);
             return true;
