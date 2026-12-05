@@ -181,7 +181,7 @@ describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
             name: 'Hành Trình Thiên Nhiên',
             description: 'Bộ 3 truyện thiên nhiên',
             ageBand: '6-8',
-            mainCategory: { id: 1, code: 'nature', displayName: 'Thiên nhiên' },
+            categories: [{ id: 1, code: 'nature', displayName: 'Thiên nhiên' }],
             readingLevelMin: 1,
             readingLevelMax: 3,
             defaultDaysPerStory: 3,

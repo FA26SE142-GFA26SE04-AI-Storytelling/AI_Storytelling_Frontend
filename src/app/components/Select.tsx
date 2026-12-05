@@ -27,10 +27,10 @@ function measurePortalPos(btn: HTMLButtonElement | null): PortalPos | null {
 }
 
 /** Ô chọn có danh sách thả xuống theo giao diện của app, thay cho <select> gốc của trình duyệt. */
-export default function Select<T extends string>({ value, options, onChange, placeholder, ariaLabel, className, portal, disabled, searchable, searchPlaceholder }: {
-  value: T;
+export default function Select<T extends string>({ value, options, onChange, placeholder, ariaLabel, className, portal, disabled, searchable, searchPlaceholder, multiple, values, onChangeValues, maxSelected }: {
+  value?: T;
   options: SelectOption<T>[];
-  onChange: (v: T) => void;
+  onChange?: (v: T) => void;
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
@@ -39,6 +39,12 @@ export default function Select<T extends string>({ value, options, onChange, pla
   /** Hiện ô gõ để lọc danh sách (không phân biệt hoa thường, bỏ dấu tiếng Việt). */
   searchable?: boolean;
   searchPlaceholder?: string;
+  /** Chọn nhiều: dùng values/onChangeValues thay cho value/onChange; danh sách giữ mở sau mỗi lần chọn. */
+  multiple?: boolean;
+  values?: T[];
+  onChangeValues?: (v: T[]) => void;
+  /** Số lựa chọn tối đa khi chọn nhiều. */
+  maxSelected?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
@@ -48,7 +54,12 @@ export default function Select<T extends string>({ value, options, onChange, pla
   const root = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const cur = options.find((o) => o.value === value);
+  const picked = multiple ? (values ?? []) : value !== undefined ? [value] : [];
+  const isOn = (v: T) => picked.includes(v);
+  const full = !!multiple && maxSelected !== undefined && picked.length >= maxSelected;
+  const cur = multiple
+    ? picked.length ? { label: options.filter((o) => isOn(o.value)).map((o) => o.label).join(", ") } : undefined
+    : options.find((o) => o.value === value);
   const needle = searchable ? fold(q) : "";
   const shown = needle ? options.filter((o) => fold(o.label).includes(needle)) : options;
 
@@ -92,10 +103,17 @@ export default function Select<T extends string>({ value, options, onChange, pla
     if (disabled || options.length === 0) return;
     if (portal) setPos(measurePortalPos(btnRef.current));
     setQ("");
-    setHi(Math.max(0, options.findIndex((o) => o.value === value)));
+    setHi(Math.max(0, options.findIndex((o) => isOn(o.value))));
     setOpen(true);
   };
-  const pick = (v: T) => { onChange(v); setOpen(false); setQ(""); btnRef.current?.focus(); };
+  const pick = (v: T) => {
+    if (multiple) {
+      if (!isOn(v) && full) return;
+      onChangeValues?.(isOn(v) ? picked.filter((x) => x !== v) : [...picked, v]);
+      return;
+    }
+    onChange?.(v); setOpen(false); setQ(""); btnRef.current?.focus();
+  };
   const onKey = (e: React.KeyboardEvent) => {
     if (disabled || options.length === 0) return;
     if (searchable && open && e.key === " ") return;
@@ -123,6 +141,7 @@ export default function Select<T extends string>({ value, options, onChange, pla
       className={`sel-list${portal ? " sel-portal" : ""}`}
       role="listbox"
       aria-label={ariaLabel}
+      aria-multiselectable={multiple || undefined}
       style={portal && pos ? pos : undefined}
     >
       {searchable && (
@@ -143,12 +162,13 @@ export default function Select<T extends string>({ value, options, onChange, pla
         <li
           key={o.value}
           role="option"
-          aria-selected={o.value === value}
-          className={`sel-opt${i === hi ? " hi" : ""}${o.value === value ? " on" : ""}`}
+          aria-selected={isOn(o.value)}
+          aria-disabled={multiple && full && !isOn(o.value) ? true : undefined}
+          className={`sel-opt${i === hi ? " hi" : ""}${isOn(o.value) ? " on" : ""}${multiple && full && !isOn(o.value) ? " off" : ""}`}
           onMouseMove={() => { if (hi !== i) setHi(i); }}
           onMouseDown={(e) => { e.preventDefault(); pick(o.value); }}
         >
-          <span>{o.label}</span>{o.value === value && <Check className="ic" />}
+          <span>{o.label}</span>{isOn(o.value) && <Check className="ic" />}
         </li>
       ))}
     </ul>

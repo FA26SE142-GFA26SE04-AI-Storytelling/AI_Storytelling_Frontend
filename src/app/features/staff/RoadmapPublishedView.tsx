@@ -218,7 +218,7 @@ export default function RoadmapPublishedView({
             <div className="st-facts">
               <div><small>Mã lộ trình</small><b>#{pubDetail.roadmapId}</b></div>
               <div><small>Độ tuổi</small><b>{AGE_LABELS[pubDetail.ageBand] ?? pubDetail.ageBand}</b></div>
-              <div><small>Chủ đề chính</small><b>{pubDetail.mainCategory?.displayName ?? '—'}</b></div>
+              <div><small>Chủ đề</small><b>{pubDetail.categories.map(c => c.displayName).join(', ') || '—'}</b></div>
               <div><small>Mức đọc</small><b>Mức {pubDetail.readingLevelMin} – {pubDetail.readingLevelMax}</b></div>
               <div><small>Phát hành</small><b>{pubDetail.publishedAt ? fmt(pubDetail.publishedAt) : '—'}</b></div>
             </div>
@@ -262,7 +262,7 @@ export default function RoadmapPublishedView({
             <div className="st-facts">
               <div><small>Mã lộ trình</small><b>#{archDetail.id}</b></div>
               <div><small>Độ tuổi</small><b>{AGE_LABELS[archDetail.ageBand] ?? archDetail.ageBand}</b></div>
-              <div><small>Chủ đề chính</small><b>{archDetail.mainCategory?.displayName ?? '—'}</b></div>
+              <div><small>Chủ đề</small><b>{archDetail.categories.map(c => c.displayName).join(', ') || '—'}</b></div>
               <div><small>Mức đọc</small><b>Mức {archDetail.readingLevelMin} – {archDetail.readingLevelMax}</b></div>
             </div>
             {archDetail.description && <div className="st-quote"><small>Mô tả</small><p>{archDetail.description}</p></div>}

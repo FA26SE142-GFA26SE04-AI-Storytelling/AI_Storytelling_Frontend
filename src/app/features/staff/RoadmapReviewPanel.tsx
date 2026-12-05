@@ -154,7 +154,7 @@ export default function RoadmapReviewPanel({
                 {r.targetAge != null && <div><small>Tuổi mục tiêu</small><b>{r.targetAge} tuổi</b></div>}
                 {r.domain && <div><small>Lĩnh vực kỹ năng</small><b>{r.domain.name}</b></div>}
                 {!!r.skills?.length && <div><small>Kỹ năng mục tiêu</small><b>{r.skills.map(s => s.name).join(', ')}</b></div>}
-                <div><small>Chủ đề chính</small><b>{r.mainCategory?.displayName ?? 'Chưa gắn'}</b></div>
+                <div><small>Chủ đề</small><b>{r.categories.map(c => c.displayName).join(', ') || 'Chưa gắn'}</b></div>
                 <div><small>Khoảng mức đọc</small><b>Mức {r.readingLevelMin} – {r.readingLevelMax}</b></div>
                 <div><small>Số ngày mỗi truyện</small><b>{r.defaultDaysPerStory} ngày</b></div>
                 <div><small>Người tạo</small><b>{r.createdByName?.trim() || `Tài khoản #${r.createdByUserId}`}</b></div>

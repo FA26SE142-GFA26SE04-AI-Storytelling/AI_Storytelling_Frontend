@@ -2892,7 +2892,7 @@ export interface PublishedRoadmapDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': ReportedLabelDto | null;
+  'categories': ReportedLabelDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -2998,7 +2998,7 @@ export interface RoadmapDetailDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3044,7 +3044,7 @@ export interface RoadmapLibraryDetailDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3064,7 +3064,7 @@ export interface RoadmapLibraryItemDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3104,7 +3104,7 @@ export interface RoadmapListItemDto {
   'id': number;
   'name': string;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'targetAge'?: number | null;
   'domain'?: RoadmapDomainDto | null;
   'skills'?: RoadmapSkillDto[];
@@ -3146,7 +3146,7 @@ export interface RoadmapReviewInfoDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3277,7 +3277,7 @@ export interface SaveRoadmapRequestDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategoryId': number;
+  'categoryIds': number[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
