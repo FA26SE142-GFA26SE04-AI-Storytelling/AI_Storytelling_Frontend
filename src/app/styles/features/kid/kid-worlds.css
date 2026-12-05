@@ -217,19 +217,6 @@
   display: none;
 }
 
-/* Dây câu khi bé chọn */
-.kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"])::before {
-  content: "";
-  position: absolute;
-  left: 42%;
-  bottom: 100%;
-  width: 2px;
-  height: 64px;
-  background: var(--text);
-  transform-origin: top;
-  pointer-events: none;
-}
-
 /* Cá đúng và cá đã thử */
 .kid-stage[data-world="pond"] .kid-answer[data-state="ok"] {
   border-color: var(--gold-deep);
@@ -683,14 +670,6 @@
       transform: translateY(-7px) rotate(.6deg);
     }
   }
-  @keyframes pond-line {
-    from {
-      transform: scaleY(0);
-    }
-    to {
-      transform: scaleY(1);
-    }
-  }
   @keyframes pond-catch {
     0%, 100% {
       transform: none;
@@ -734,10 +713,6 @@
   .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"]),
   .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[data-state]) {
     animation: none;
-  }
-
-  .kid-stage[data-world="pond"] .kid-answer-cell:has(> .kid-answer[aria-pressed="true"])::before {
-    animation: pond-line .45s ease-out both;
   }
 
   .kid-stage[data-world="pond"] .kid-answer[data-state="ok"] {
