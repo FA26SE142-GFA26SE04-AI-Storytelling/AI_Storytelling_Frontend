@@ -23,9 +23,9 @@ import { KidRestOverlay, KidTimeBanner } from './KidTimeLayer';
 /**
  * Khi bé đọc xong: cảm nhận, kể lại và câu đố hiện trong cửa sổ nổi đè lên trang đọc (không tính là một trang).
  * Không có lời chúc / tiêu đề phía trên để phần nội dung rộng nhất có thể.
- * Không đóng bằng Esc để bé không lỡ tay mất phần cảm nhận; rời đi bằng nút "Về thư viện".
+ * Không đóng bằng Esc để bé không lỡ tay mất phần cảm nhận; rời đi bằng nút "Trở về" (về chỗ cây tri thức để tưới).
  */
-function FinishPopup({reader:r}:{reader:ReturnType<typeof useChildReader>}) {
+function FinishPopup({reader:r,onBack}:{reader:ReturnType<typeof useChildReader>;onBack:()=>void}) {
   const ref=useDialog<HTMLDivElement>(()=>{});
   const scenes=r.content?.scenes??[];
   // Phần đã đọc theo trang (backend cũng tính % hoàn thành theo trang); bìa = tranh đầu của truyện.
@@ -35,8 +35,8 @@ function FinishPopup({reader:r}:{reader:ReturnType<typeof useChildReader>}) {
   return <div className="kid-quiz-backdrop">
     <div className="kid-finish-dialog" role="dialog" aria-modal="true" aria-label="Em đã đọc xong" ref={ref} tabIndex={-1}>
       {r.completed
-        ?<KidAfterReading token={r.token} completed={r.completed} scenes={scenes} onLibrary={r.close} cover={cover} title={r.content?.title} percent={percent}/>
-        :<div className="kid-finish-card kid-after-card"><Frog mood="happy" size={64}/><button type="button" className="kid-btn3d is-gold" onClick={r.close}>Về thư viện của em</button></div>}
+        ?<KidAfterReading token={r.token} completed={r.completed} scenes={scenes} onLibrary={onBack} cover={cover} title={r.content?.title} percent={percent}/>
+        :<div className="kid-finish-card kid-after-card"><Frog mood="happy" size={64}/><button type="button" className="kid-btn3d is-gold" onClick={onBack}><ArrowLeft aria-hidden="true"/>Trở về</button></div>}
     </div>
   </div>;
 }
@@ -72,7 +72,7 @@ function segmentForPart(scene: ReadingScene, part: { start: number; end: number 
   return segments[fallbackIndex] ?? segments[0];
 }
 
-export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof useChildReader>;onExit?:()=>void}) {
+export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnType<typeof useChildReader>;onExit?:()=>void;/** Bé bấm "Trở về" ở popup đọc xong; không có thì chỉ đóng truyện. */onFinished?:()=>void}) {
   const voiceOn=useKidFeature(KID_FEATURE.voice);
   /** Tương tác đang hiện và việc làm tiếp sau khi bé trả lời xong (sang cảnh khác, hoàn thành truyện). */
   const [ask,setAsk]=useState<{scene:ReadingScene;then:(resume:boolean,shown:boolean)=>void}|null>(null);
@@ -395,6 +395,6 @@ export default function ChildReader({reader:r,onExit}:{reader:ReturnType<typeof 
       onSubmit={(body,onInvalid)=>r.attempt(ask.scene.interaction!.id,body,onInvalid)}
       onReplay={i=>{setAsk(null);void r.save(i+1);}}
       onContinue={resume=>{const next=ask.then;setAsk(null);next(resume,true);}}/>}
-    {r.done&&<FinishPopup reader={r}/>}
+    {r.done&&<FinishPopup reader={r} onBack={onFinished??r.close}/>}
   </article>;
 }

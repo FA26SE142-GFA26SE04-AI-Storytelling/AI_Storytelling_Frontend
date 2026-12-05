@@ -652,15 +652,15 @@
 @media (prefers-reduced-motion: reduce) { .tree-sway { animation: none; } }
 
 /* Tưới cây: thanh EXP chạy dài ra có ánh sáng quét qua, "+N EXP" bay lên rồi mờ dần. */
-.kid-tree .kid-exp-bar > span { transition: width 1.2s cubic-bezier(.22, 1, .36, 1); position: relative; }
-.kid-tree .kid-exp-bar.filling { animation: kid-bar-glow 1.4s ease-out; }
-.kid-tree .kid-exp-bar.filling > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--on-primary) 55%, transparent), transparent); animation: kid-bar-shine 1.2s ease-out; }
+:is(.kid-tree, .kid-exp-panel) .kid-exp-bar > span { transition: width 1.2s cubic-bezier(.22, 1, .36, 1); position: relative; }
+:is(.kid-tree, .kid-exp-panel) .kid-exp-bar.filling { animation: kid-bar-glow 1.4s ease-out; }
+:is(.kid-tree, .kid-exp-panel) .kid-exp-bar.filling > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--on-primary) 55%, transparent), transparent); animation: kid-bar-shine 1.2s ease-out; }
 .kid-tree-exp { position: relative; display: inline-block; }
 .kid-tree-gain { position: absolute; left: calc(100% + 12px); top: -4px; white-space: nowrap; font-style: normal; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; color: var(--gold); text-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 60%, transparent); pointer-events: none; animation: kid-gain-float 1.6s ease-out forwards; }
 @keyframes kid-gain-float { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 20% { opacity: 1; transform: translateY(-4px) scale(1.15); } 100% { opacity: 0; transform: translateY(-34px) scale(1); } }
 @keyframes kid-bar-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes kid-bar-glow { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 35%, transparent), 0 0 22px color-mix(in srgb, var(--primary) 60%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .kid-tree .kid-exp-bar > span { transition: none; } .kid-tree .kid-exp-bar.filling, .kid-tree .kid-exp-bar.filling > span::after { animation: none; } .kid-tree-gain { animation-duration: 1.6s; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.kid-tree, .kid-exp-panel) .kid-exp-bar > span { transition: none; } :is(.kid-tree, .kid-exp-panel) .kid-exp-bar.filling, :is(.kid-tree, .kid-exp-panel) .kid-exp-bar.filling > span::after { animation: none; } .kid-tree-gain { animation-duration: 1.6s; transform: none; } }
 
 /* Thẻ gộp EXP + cây: dòng EXP to ở trên, "+N EXP" bay lên ngay trên dòng đó. */
 .kid-reward-stats .kid-tree { flex-direction: row; align-items: center; }

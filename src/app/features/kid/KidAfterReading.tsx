@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Library, Puzzle, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Puzzle, X } from 'lucide-react';
 import { useCountUp, useSwap } from '@/app/lib/motion';
 import { AuthedImage } from '@/app/components/AuthedMedia';
 import { childQuizService, childRewardsService } from '@/app/services/childReadingService';
@@ -146,7 +146,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
         ))}
       </ol>
       <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1} onClick={() => userGo(page + 1)}><ChevronRight aria-hidden="true" /></button>
-      {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Về thư viện" title="Về thư viện" onClick={onLibrary}><Library aria-hidden="true" /><span className="kid-after-lib-text">Về thư viện</span></button>}
+      {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Trở về" title="Trở về" onClick={onLibrary}><ArrowLeft aria-hidden="true" /><span className="kid-after-lib-text">Trở về</span></button>}
     </nav>
     </div>
     <AfterStats percent={percent} exp={exp} />
