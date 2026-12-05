@@ -8,6 +8,7 @@ import type { ApiResponse } from '@/app/types/auth';
 import Frog from '@/app/components/brand/Frog';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
+import Select from '@/app/components/Select';
 import InfoTip from '@/app/components/InfoTip';
 import { useStoryCovers } from '@/app/features/roadmap/roadmapData';
 import { confirmDialog } from '@/app/lib/confirm';
@@ -28,9 +29,8 @@ const STATUS: Record<string, [string, string]> = {
   ChangesRequested: ['Cần sửa', 'flag'], Rejected: ['Bị từ chối', 'flag'],
 };
 const statusOf = (s: string) => STATUS[s] ?? ['Khác', 'draft'];
-const AGES = [{ id: '6-8', label: '6–8 tuổi' }, { id: '9-10', label: '9–10 tuổi' }];
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const LEVELS = range(1, 10);
+const LEVELS = range(1, 5);
 const DAYS = range(1, 30);
 const DAY_CHOICES = [2, 3, 5, 7];
 
@@ -193,14 +193,12 @@ export default function RoadmapAuthoringWorkspace({
             <label className="field"><span className="lbl">Tên lộ trình <em className="rt-req">*</em></span><input className="inp" maxLength={200} value={form.name} onChange={e => set({ name: e.target.value })} placeholder="Ví dụ: Khám phá thiên nhiên cho bé 6–8 tuổi" /></label>
             <label className="field"><span className="lbl">Mô tả ngắn</span><textarea className="inp" rows={2} maxLength={2000} value={form.description ?? ''} onChange={e => set({ description: e.target.value || null })} placeholder="Bộ truyện này giúp bé…" /></label>
             <div className="rt-grid">
-              <div className="field"><span className="lbl">Độ tuổi</span>
-                <div className="seg rt-seg" role="radiogroup" aria-label="Độ tuổi">{AGES.map(a => <button type="button" key={a.id} role="radio" aria-checked={form.ageBand === a.id} className={form.ageBand === a.id ? 'on' : ''} onClick={() => set({ ageBand: a.id, targetAge: a.id === '6-8' ? 6 : 9, domain: null, skillCodes: [] })}>{a.label}</button>)}</div></div>
-              <label className="field"><span className="lbl">Tuổi mục tiêu</span><select className="inp" value={form.targetAge ?? ''} onChange={e => set({ targetAge: Number(e.target.value), domain: null, skillCodes: [] })}>{(form.ageBand === '6-8' ? [6, 7, 8] : [9, 10]).map(age => <option key={age} value={age}>{age} tuổi</option>)}</select></label>
+              <label className="field"><span className="lbl">Tuổi mục tiêu <InfoTip text="Tuổi của bé mà lộ trình hướng tới (6–10). Chỉ thêm được truyện phù hợp với nhóm tuổi này và dùng để lấy lĩnh vực, kỹ năng phù hợp." /></span><select className="inp" value={form.targetAge ?? ''} onChange={e => { const age = Number(e.target.value); set({ targetAge: age, ageBand: age <= 8 ? '6-8' : '9-10', domain: null, skillCodes: [] }); }}>{[6, 7, 8, 9, 10].map(age => <option key={age} value={age}>{age} tuổi</option>)}</select></label>
               {form.targetAge != null && <label className="field"><span className="lbl">Lĩnh vực kỹ năng</span><select className="inp" value={form.domain ?? ''} onChange={e => set({ domain: e.target.value || null, skillCodes: [] })}><option value="">Chọn lĩnh vực</option>{catalog?.domains.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>}
               {form.domain && <div className="field"><span className="lbl">Kỹ năng mục tiêu</span><div className="rt-skill-options">{(catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).map(skill => <label key={skill.code} className="rt-skill-option"><input type="checkbox" checked={form.skillCodes?.includes(skill.code) ?? false} onChange={e => set({ skillCodes: e.target.checked ? [...(form.skillCodes ?? []), skill.code] : (form.skillCodes ?? []).filter(code => code !== skill.code) })} />{skill.name}</label>)}</div></div>}
               {form.targetAge != null && <label className="field"><span className="lbl">Mục tiêu sau lộ trình</span><textarea className="inp" rows={2} maxLength={500} value={form.outcomeGoal ?? ''} onChange={e => set({ outcomeGoal: e.target.value || null })} /></label>}
-              <label className="field"><span className="lbl">Chủ đề chính <em className="rt-req">*</em></span>
-                <select className="inp" value={form.mainCategoryId} onChange={e => set({ mainCategoryId: Number(e.target.value) })}><option value={0}>Chọn chủ đề</option>{categories.map(c => <option key={c.id} value={c.id}>{c.displayName}</option>)}</select></label>
+              <div className="field"><span className="lbl">Chủ đề chính <em className="rt-req">*</em></span>
+                <Select ariaLabel="Chủ đề chính" searchable searchPlaceholder="Gõ để tìm chủ đề…" placeholder="Chọn chủ đề" value={String(form.mainCategoryId || '')} options={categories.map(c => ({ value: String(c.id), label: c.displayName }))} onChange={v => set({ mainCategoryId: Number(v) })} /></div>
               <div className="field"><span className="lbl">Mức đọc <InfoTip text="Khoảng mức đọc phù hợp của bộ (1 là dễ nhất). Truyện ngoài khoảng này sẽ bị cảnh báo khi kiểm tra." /></span>
                 <div className="rt-range">
                   <select className="inp" aria-label="Mức đọc từ" value={form.readingLevelMin} onChange={e => set({ readingLevelMin: Number(e.target.value) })}>{LEVELS.map(l => <option key={l} value={l}>{readingLevelInfo(l)?.shortLabel ?? `Mức ${l}`}</option>)}</select>
