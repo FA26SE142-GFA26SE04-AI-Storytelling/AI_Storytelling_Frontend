@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CircleAlert, ShieldAlert, Sparkles } from "lucide-react";
 import InfoTip from "@/app/components/InfoTip";
 import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
-import { copyrightHits, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { GenrePicker } from "@/app/features/studio/BriefForm";
+import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { childProfileService } from "@/app/services/childProfileService";
+import type { ContentCategory } from "@/app/types/childProfile";
 import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengthFor } from "@/app/lib/guardian";
 import { clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
@@ -44,6 +48,14 @@ type Props = {
 /** Form ý tưởng cho Content Creator: cùng bố cục và kiểu chữ với form của phụ huynh trong Studio (xem studio/BriefForm). */
 export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits, sourceStoryId = null, reuseError = null, onExitReuse }: Props) {
   const loaded = !!context;
+  // Creator không bị giới hạn theo hồ sơ bé: tải toàn bộ danh mục đang hoạt động, chia nhóm; lỗi thì dùng danh sách dự phòng.
+  const [cats, setCats] = useState<ContentCategory[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => { if (alive) setCats(list); });
+    return () => { alive = false; };
+  }, []);
+  const genreGroups = cats.length > 0 ? genreGroupsFor(cats, [], []) : [];
   const max = context ? Math.min(context.maximumLength, 5000) : 1000;
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
@@ -95,11 +107,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-genre">Thể loại</label>
-            <select id="cbrief-genre" className="inp" required value={values.genre} onChange={(e) => onChange({ genre: e.target.value })}>
-              <option value="" disabled>Chọn thể loại</option>
-              {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-              {!!values.genre && !GENRES.includes(values.genre) && <option value={values.genre}>{values.genre}</option>}
-            </select>
+            <GenrePicker id="cbrief-genre" value={values.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(genre) => onChange({ genre })} />
           </div>
         </fieldset>
 

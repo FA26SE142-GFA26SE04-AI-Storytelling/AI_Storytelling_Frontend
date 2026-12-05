@@ -46,7 +46,7 @@ const invalidProps = (field: BriefField, message?: string) =>
 type GenreGroupItem = { id: string; label: string; names: string[] };
 
 /** Bộ chọn thể loại/chủ đề gọn nhẹ thay thế dropdown native dài: hỗ trợ lọc theo nhóm và tìm nhanh. */
-function GenrePicker({
+export function GenrePicker({
   id, value, groups, fallbackGenres, disabled, onChange,
 }: {
   id: string;

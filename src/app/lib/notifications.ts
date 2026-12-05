@@ -135,6 +135,8 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
     }
     case "roadmap_template_review_requested":
       return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
+    case "public_story_review_requested":
+      return `Truyện${quoted(p.storyTitle)} ${p.isResubmission === true ? "được gửi duyệt lại" : "đang chờ bạn duyệt"}`;
     case "child_aged_up":
       return `${childName(p)} vừa tròn ${typeof p.age === "number" ? `${p.age} tuổi` : "tuổi mới"}.${p.ageBandChanged === true ? " Nhóm tuổi đã đổi, bạn nên xem lại chủ đề chặn và chế độ đọc của bé." : ""}`;
     case "child_age_range_exceeded":
@@ -251,7 +253,7 @@ export function staffNotificationAction(
     if (payout) return { page: "creators" };
   }
   if (role === "Moderator") {
-    if (key === "moderation_sla_warning") return slaQueue;
+    if (key === "moderation_sla_warning" || key === "public_story_review_requested") return slaQueue;
     if (key.startsWith("content_report")) return { page: "content-reports" };
   }
   if (role === "ContentCreator") {
