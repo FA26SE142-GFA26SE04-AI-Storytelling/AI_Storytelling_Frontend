@@ -24,6 +24,14 @@ describe('thông báo trong app', () => {
     }))).toBe('Lộ trình “Cùng bạn khám phá và sẻ chia” đang chờ bạn duyệt');
   });
 
+  it('hiện câu và mở hàng đợi cho thông báo truyện Creator gửi duyệt', () => {
+    const fresh = n('PublicStoryReviewRequested', { payload: JSON.stringify({ itemId: 5, storyTitle: 'Bông và Na' }) });
+    expect(notificationText(fresh)).toBe('Truyện “Bông và Na” đang chờ bạn duyệt');
+    expect(notificationText(n('PublicStoryReviewRequested', { payload: JSON.stringify({ storyTitle: 'Bông và Na', isResubmission: true }) })))
+      .toBe('Truyện “Bông và Na” được gửi duyệt lại');
+    expect(staffNotificationAction(fresh, 'Moderator')).toEqual({ page: 'queue', query: { itemId: 5 } });
+  });
+
   it('hiện câu cho thông báo bé lên tuổi và bé quá 10 tuổi', () => {
     expect(notificationText(n('ChildAgedUp', { payload: JSON.stringify({ nickname: 'Bé An', age: 7, ageBandChanged: false }) })))
       .toBe('Bé An vừa tròn 7 tuổi.');
