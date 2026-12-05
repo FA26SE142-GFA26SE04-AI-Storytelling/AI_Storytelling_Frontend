@@ -223,9 +223,6 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         {backendOnline === false && <div className="notice err" role="status">{backendStatusMessage}</div>}
 
         <button className="btn btn-p btn-c" style={{ padding: 10 }} disabled={busy}>{busy ? "Đang xử lý…" : SUBMIT_LABELS[mode]}</button>
-        {(mode === "register" || mode === "creator") && (
-          <p className="login-alt"><Link href="/chinh-sach" target="_blank" rel="noopener">Chính sách và bản quyền (mở tab mới)</Link></p>
-        )}
 
         {mode === "login" ? (
           <>
@@ -247,6 +244,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
             <button type="button" onClick={() => go("login")}>Quay lại đăng nhập</button>
           </div>
         )}
+        {isRegistration && <Link className="login-policy" href="/policy" target="_blank" rel="noopener">Chính sách</Link>}
       </form>
       {scan && onKidCode && <KidQrScanner onCode={(code) => { setScan(false); onKidCode(code); }} onClose={() => setScan(false)} />}
     </div>

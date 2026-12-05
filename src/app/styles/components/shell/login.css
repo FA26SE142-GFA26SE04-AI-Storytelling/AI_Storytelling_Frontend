@@ -41,6 +41,8 @@
 .login-card--register .login-description { margin-bottom: 4px; }
 .login-card--register .field { gap: 4px; }
 .login-card--register textarea.inp { resize: none; }
+.login-card--register > .login-policy { justify-self: end; margin-top: -6px; font-size: var(--fs-xs); color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
+.login-card--register > .login-policy:hover { color: var(--link); }
 .login-card--register .login-links button,
 .login-card--register .login-alt button { white-space: normal; }
 

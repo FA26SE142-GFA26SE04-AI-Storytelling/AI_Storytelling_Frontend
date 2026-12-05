@@ -61,6 +61,8 @@ Ký hiệu:
 ### Tài khoản (F-01, Luồng 1a)
 
 - [x] Đăng ký, xác thực email, đăng nhập, quên / đổi mật khẩu, đổi email, quản lý phiên đăng nhập, xoá tài khoản (xem trước dữ liệu sẽ mất). Auth 20/20 endpoint đã nối. Nút "Gửi lại mã" (web + mobile) khoá 60s sau khi gửi, khớp thời gian chờ của Backend; thông báo không khẳng định đã gửi (Backend im lặng với email chưa đăng ký / đã xác thực).
+- [x] Trang đăng nhập (05/12): "Bé quét mã QR" cùng hàng "Quên mật khẩu?"; bỏ link "Kích hoạt tài khoản vận hành" (nhân viên vào qua link email `?auth=activate`).
+- [x] Trang Chính sách (05/12): URL `/policy` (`/chinh-sach` chuyển hướng 308), mục lục dính tô sáng mục đang đọc, màn hẹp thành tab ngang ([PolicyContents.tsx](src/app/features/policy/PolicyContents.tsx)); form đăng ký chỉ còn link nhỏ "Chính sách" ở góc.
 - [x] Lịch sử hoạt động của tài khoản, hiện tiếng Việt cho mọi mã hành động ([auditLabels.ts](src/app/lib/auditLabels.ts)).
 - [x] Phiên đăng nhập chia trang (17/11): 5 phiên mỗi trang, số phiên ở tiêu đề, đăng xuất từng phiên / tất cả; dùng chung cho mọi vai trò.
 
