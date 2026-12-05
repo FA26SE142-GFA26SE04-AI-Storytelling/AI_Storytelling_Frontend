@@ -22,7 +22,7 @@ import CreatorManualMedia from "./CreatorManualMedia";
 import CreatorContentCheck from "./CreatorContentCheck";
 import CreatorManualLearningPanel from "./CreatorManualLearningPanel";
 import { canReuseStoryIdea } from "./creatorIdeaReuse";
-import { isStoryLockedByModeration, shouldShowCreatorEditGuidance } from "./creatorPublicationState";
+import { canEditCreatorMedia, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from "./creatorPublicationState";
 import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import { useRiseIn } from "@/app/lib/motion";
@@ -182,6 +182,8 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
   const isLearning = !isReadingOnly(draft.outputMode ?? 'reading_media_only');
   const currentSafetyZone = safetyResult?.versionId === draft.selectedVersionId ? safetyResult?.zone : null;
   const safetyPassed = confirmed || !!currentSafetyZone;
+  // Media có quyền riêng (canEditMedia): sau khi chốt, nội dung bị khoá nhưng vẫn phải xác nhận được gói media.
+  const mediaEditable = !moderationLocked && canEditCreatorMedia(publicationStatus, storyId, draft.selectedVersionId, publicationLocked);
   const missing = [...(saved.sourceDeclaration.trim() ? [] : ['Nguồn nội dung']), ...(saved.rightsDeclaration.trim() ? [] : ['Cam kết bản quyền'])];
   // Quy trình: soạn → kiểm tra an toàn → [học liệu AI (nếu Kèm học liệu)] & chốt → tranh và giọng đọc → phát hành.
   const steps: { id: StepId; label: string; note: string; done: boolean; locked: boolean }[] = isLearning
@@ -361,7 +363,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
           )}
 
           <div className="pa-stage" hidden={active.id !== 'media'}>
-            <CreatorManualMedia key={`media:${storyId}:${draft.selectedVersionId}`} draft={draft} stepNo={isLearning ? 4 : 3} disabled={busy || dirty || conflict || hasPending || publicationLocked || moderationLocked} onWorkingChange={setMediaLocked} onStatus={mediaState} />
+            <CreatorManualMedia key={`media:${storyId}:${draft.selectedVersionId}`} draft={draft} stepNo={isLearning ? 4 : 3} disabled={busy || dirty || conflict || hasPending || !mediaEditable} onWorkingChange={setMediaLocked} onStatus={mediaState} />
             <EditorNavigation prev={isLearning ? 'learning' : 'check'} next={'publish'} nextOk={mediaDone} onNavigate={setStepId}/>
           </div>
 
