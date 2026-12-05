@@ -27,6 +27,7 @@ import { statusOf } from "./libraryFilters";
 import { Preview, type PreviewStory } from "./StoryPreviewDialog";
 import { useLibraryCatalog } from "./useLibraryCatalog";
 import { useLibraryDiscovery } from "./useLibraryDiscovery";
+import { queryId, useUrlQuery } from "@/app/lib/urlQuery";
 
 export { Preview, type PreviewStory, Shelf, ShelfRow };
 
@@ -66,21 +67,23 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
   const [openedTpl, setOpenedTpl] = useState<B.RoadmapLibraryItemDto | null>(null);
   const [addingTpl, setAddingTpl] = useState<RoadmapTemplate | null>(null);
 
-  const [selected, setSelected] = useState<number | null>(null);
+  // Truyện đang mở xem nằm trên URL (?storyId=…): gửi link hoặc tải lại vẫn mở đúng truyện.
+  const [query, setQuery] = useUrlQuery();
+  const selected = queryId(query, "storyId");
   const [dialog, setDialog] = useState<LibraryDialogKind>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
 
   const closeDetails = useCallback(() => {
-    setSelected(null);
+    setQuery({ storyId: null });
     setDialog(null);
     if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
-  }, []);
+  }, [setQuery]);
 
   const pickStory = useCallback((storyId: number, button: HTMLButtonElement) => {
     returnFocus.current = button;
     setDialog(null);
-    setSelected(storyId);
-  }, []);
+    setQuery({ storyId });
+  }, [setQuery]);
 
   const discovery = useLibraryDiscovery({ stories, templates, kids, pickKid, tab, community: canCommunity });
 

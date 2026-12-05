@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import KidInteraction from "@/app/features/kid/KidInteraction";
+import KidInteraction, { WorldReward } from "@/app/features/kid/KidInteraction";
+import { BODIES } from "@/app/features/kid/interaction/bodies";
+import { WORLD } from "@/app/features/kid/interaction/worlds";
 import { ClipPlayer } from "@/app/features/kid/interaction/useClips";
 import { canRetry, placeCard, pointIn, toneOf } from "@/app/features/kid/interaction/kit";
 import { voiceDone } from "@/app/features/kid/interaction/VoiceTry";
@@ -299,5 +301,71 @@ describe("tương tác tuổi 8–9", () => {
     expect(afterGrade({ 0: 9, 1: 10, 2: 9 }, [
       { edgeIndex: 0, matched: true }, { edgeIndex: 1, matched: false }, { edgeIndex: 2, matched: false, acceptedCardOptionId: 11 },
     ])).toEqual({ 0: 9, 2: 11 });
+  });
+});
+
+describe("thế giới chơi (bản thử)", () => {
+  it("attaches pond or case world attributes and badges for the 6 trial types", () => {
+    const pondExtras: Record<string, Partial<ReadingInteraction>> = {
+      Checkpoint: {},
+      WhoSaidIt: {},
+      EventOrdering: {},
+    };
+    for (const type of ["Checkpoint", "WhoSaidIt", "EventOrdering"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử", ...pondExtras[type] });
+      expect(html).toContain('data-world="pond"');
+      expect(html).toContain("Câu cá");
+    }
+
+    const caseExtras: Record<string, Partial<ReadingInteraction>> = {
+      InferenceQuestion: { passage: "Thỏ run." },
+      FindWrongDetail: { instruction: "Em hãy tìm câu có chi tiết lạ nhé!", retoldSentences: [{ index: 0, text: "Thỏ đội nón xanh." }] },
+      PictureSearch: { searchImageUrl: "https://cdn.test/pic.png" },
+    };
+    for (const type of ["InferenceQuestion", "FindWrongDetail", "PictureSearch"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử", ...caseExtras[type] });
+      expect(html).toContain('data-world="case"');
+      expect(html).toContain("Thám tử nhí");
+      expect(html).not.toContain("HỒ SƠ VỤ ÁN");
+      expect(html).toContain("kid-stage-q display is-bubble");
+    }
+  });
+
+  it("attaches stage world attributes and badge for the 5 speaking types", () => {
+    for (const type of ["RolePlay", "AlternateReading", "CharacterLetter", "WhatIf", "StoryEditor"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử" });
+      expect(html).toContain('data-world="stage"');
+      expect(html).toContain("Sân khấu");
+      expect(html).not.toContain("kid-case-tab");
+    }
+  });
+
+  it("renders the drum and blooms reward for the stage world", () => {
+    const html = renderToStaticMarkup(<WorldReward world="stage" />);
+    expect(html).toContain("kid-drum");
+    expect(html.match(/kid-bloom/g)).toHaveLength(6);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("kid-case-stamp");
+  });
+
+  it("every interaction type with a body belongs to a world", () => {
+    expect(Object.keys(BODIES).filter(t => !WORLD[t])).toEqual([]);
+  });
+
+  it("does not render data-win or kid-case-stamp on initial render without feedback", () => {
+    const html = render({ type: "InferenceQuestion", prompt: "Câu hỏi thử", passage: "Thỏ run." });
+    expect(html).not.toContain("data-win");
+    expect(html).not.toContain("kid-case-stamp");
+  });
+
+  it("renders WorldReward for case and pond worlds", () => {
+    const caseHtml = renderToStaticMarkup(<WorldReward world="case" />);
+    expect(caseHtml).toContain("kid-case-stamp");
+    expect(caseHtml).toContain("ĐÃ TÌM RA!");
+
+    const pondHtml = renderToStaticMarkup(<WorldReward world="pond" />);
+    expect(pondHtml).toContain("kid-ripple");
+    expect(pondHtml).toContain("kid-coin");
+    expect(pondHtml).not.toContain("kid-case-stamp");
   });
 });

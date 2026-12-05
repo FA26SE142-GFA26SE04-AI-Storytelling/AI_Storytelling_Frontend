@@ -134,6 +134,11 @@ export default function KidShelves({
     lock?.locked, reading.items.length, mine.items.length, library.items.length, refreshKey,
   ]);
 
+  // Truyện đã ở kệ "Đọc dở" thì không hiện lại ở các kệ dưới.
+  const readingIds = new Set(reading.items.map((s) => s.storyId));
+  const mineShown = mine.items.filter((s) => !readingIds.has(s.storyId));
+  const libraryShown = library.items.filter((s) => !readingIds.has(s.storyId));
+
   const loading = mine.loading || library.loading;
   const empty = !loading && mine.items.length === 0 && library.items.length === 0;
   const waiting = loading && mine.items.length === 0 && library.items.length === 0;
@@ -186,20 +191,20 @@ export default function KidShelves({
           )}
 
           {reading.items.length > 0 && (
-            <KidShelf title="Đọc dở" icon={Bookmark} tone="gold" hasMore={reading.totalCount > reading.items.length} loadingMore={reading.loadingMore} onMore={() => void handleMore("reading")}>
+            <KidShelf title="Đọc dở" icon={Bookmark} tone="gold" action={mineShown.length === 0 && libraryShown.length === 0 ? searchAction : undefined} hasMore={reading.totalCount > reading.items.length} loadingMore={reading.loadingMore} onMore={() => void handleMore("reading")}>
               {reading.items.map((s) => renderBookItem(s, true))}
             </KidShelf>
           )}
 
-          {mine.items.length > 0 && (
+          {mineShown.length > 0 && (
             <KidShelf title="Truyện của em" icon={Heart} tone="rose" action={searchAction} hasMore={mine.totalCount > mine.items.length} loadingMore={mine.loadingMore} onMore={() => void handleMore("mine")}>
-              {mine.items.map((s) => renderBookItem(s))}
+              {mineShown.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
 
-          {library.items.length > 0 && (
-            <KidShelf title="Thư viện" icon={Library} tone="sky" action={mine.items.length === 0 ? searchAction : undefined} hasMore={library.totalCount > library.items.length} loadingMore={library.loadingMore} onMore={() => void handleMore("library")}>
-              {library.items.map((s) => renderBookItem(s))}
+          {libraryShown.length > 0 && (
+            <KidShelf title="Thư viện" icon={Library} tone="sky" action={mineShown.length === 0 ? searchAction : undefined} hasMore={library.totalCount > library.items.length} loadingMore={library.loadingMore} onMore={() => void handleMore("library")}>
+              {libraryShown.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
 

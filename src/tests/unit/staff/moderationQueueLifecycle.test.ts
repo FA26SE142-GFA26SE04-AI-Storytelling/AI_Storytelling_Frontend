@@ -56,6 +56,8 @@ vi.mock('react', () => ({
   useEffect: host.useEffect,
 }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 5 } }) }));
+// Host React giả không có context của Next: URL trống, ghi URL bỏ qua.
+vi.mock('@/app/lib/urlQuery', () => ({ useUrlQuery: () => [new URLSearchParams(), () => {}], queryId: () => null }));
 vi.mock('@/app/services/staffService', () => ({ staffService: { queue: host.queue, claim: host.claim } }));
 
 import {

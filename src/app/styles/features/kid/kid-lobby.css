@@ -132,21 +132,15 @@
 }
 .kls-btn .kid-btn3d-icon { width: 28px; height: 28px; }
 .kls-btn .kid-btn3d-label { font-size: var(--fs-md); white-space: nowrap; text-align: center; line-height: 1.15; }
-/* Lơ lửng bằng `top` (nút đã position: relative) để không đè transform của hover/nhấn và translate của hút nút/parallax; lệch nhịp từng nút */
-.kid-btn3d.kls-btn { animation: kls-bob 3.2s ease-in-out infinite; }
-.kl-rail-r .kls-btn, .kls-bottom .kls-btn:last-child { animation-delay: -1.6s; }
-.kl-rail .kls-btn:nth-child(2) { animation-duration: 3.8s; }
+/* Nhún một nhịp khi sảnh hiện rồi đứng yên (chỉ ếch và ao chuyển động mãi, đích bấm không chạy). Dùng `top` (nút đã position: relative) để không đè transform của hover/nhấn và hút nút/parallax. */
+.kid-btn3d.kls-btn { animation: kls-bob .9s .3s ease-in-out both; }
+.kl-rail-r .kls-btn, .kls-bottom .kls-btn:last-child { animation-delay: .45s; }
 @keyframes kls-bob { 0%, 100% { top: 0; } 50% { top: -5px; } }
-.kid-lobby .kl-panel { animation: kl-drift 6s ease-in-out infinite; }
-.kid-lobby .kl-family { animation-delay: -2s; }
-.kid-lobby .kl-words { animation-delay: -4s; }
-@keyframes kl-drift { 0%, 100% { top: 0; } 50% { top: -3px; } }
 .kls-badge {
   position: absolute; top: -10px; right: -10px; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
   display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--panel);
-  background: var(--danger); color: var(--on-primary); font-size: var(--fs-sm); font-weight: 800; line-height: 1; text-shadow: none;
+  background: var(--gold); color: var(--on-gold); border-color: var(--gold-deep); font-size: var(--fs-sm); font-weight: 800; line-height: 1; text-shadow: none;
 }
-[data-theme="dark"] .kls-badge { color: var(--bg); }
 
 /* Giữa: tên bé, ếch trên bục lá sen ở chính giữa, hai thẻ nổi cạnh nhau bên dưới */
 .kls-center {
@@ -203,7 +197,23 @@
   85% { transform: translateY(0) rotate(0deg) scale(.98, 1.03); }
   100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
 }
-.kls-frog svg { overflow: visible; width: var(--frog-w); height: auto; margin-bottom: calc(var(--frog-w) * -0.174 + 6px); filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--shadow) 22%, transparent)); }
+.kls-frog svg { overflow: visible; width: var(--frog-w); height: auto; margin-bottom: calc(var(--frog-w) * -0.174 + 6px); filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--shadow) 22%, transparent));
+  transform-origin: 50% 80%; transition: rotate .6s cubic-bezier(.3, .7, .4, 1.2); }
+/* Ếch ngủ: đứng yên, nghiêng đầu sang một bên; chữ Z bay lên phía trên đầu bên phải. */
+.kls-frog.is-sleep { animation: none; }
+.kls-frog.is-sleep svg { rotate: -11deg; }
+.kls-zzz { position: absolute; left: 70%; top: 15%; width: 0; height: 0; pointer-events: none; }
+.kls-zzz i { position: absolute; left: 0; bottom: 0; font-style: normal; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--sky) 65%, var(--text));
+  -webkit-text-stroke: 1.5px var(--panel); paint-order: stroke; opacity: 0; animation: kls-zzz 3.6s ease-out infinite; }
+.kls-zzz i:nth-child(1) { font-size: calc(var(--frog-w) * .08); }
+.kls-zzz i:nth-child(2) { font-size: calc(var(--frog-w) * .11); animation-delay: 1.2s; }
+.kls-zzz i:nth-child(3) { font-size: calc(var(--frog-w) * .14); animation-delay: 2.4s; }
+@keyframes kls-zzz {
+  0% { opacity: 0; translate: 0 0; rotate: -10deg; scale: .6; }
+  15% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { opacity: 0; translate: calc(var(--frog-w) * .17) calc(var(--frog-w) * -.24); rotate: 14deg; scale: 1.1; }
+}
 /* Hoạt cảnh chờ 7 giây: thở - nghiêng đầu nhìn quanh - nhún người - nhảy nhỏ - đáp xuống nén lại */
 @keyframes kls-idle {
   0%, 100% { transform: translateY(0) rotate(0) scale(1, 1); }
@@ -272,7 +282,7 @@
   background: color-mix(in srgb, var(--panel) 92%, transparent); border: 3px solid var(--line-2); border-radius: 20px;
   box-shadow: 0 6px 0 color-mix(in srgb, var(--text) 12%, transparent);
   color: var(--text); font: inherit; cursor: pointer; transform: rotate(var(--tilt));
-  animation: kls-float 3.6s ease-in-out infinite;
+  animation: kls-float 3.6s ease-in-out both;
 }
 .kls-card:disabled { opacity: .6; cursor: not-allowed; }
 .kls-card-l { grid-area: cl; justify-self: end; border-color: var(--gold-deep); }
@@ -299,7 +309,8 @@
 
 /* Hàng dưới: Kho truyện | ĐỌC NGAY | Cây */
 .kls-bottom { grid-area: bottom; display: flex; align-items: center; justify-content: center; gap: 16px; }
-.kid-btn3d.kls-go { min-width: 260px; padding: 0 32px; animation: kls-invite 2.4s ease-in-out infinite; }
+/* Nút chính mời bấm vài nhịp rồi đứng yên. */
+.kid-btn3d.kls-go { min-width: 260px; padding: 0 32px; animation: kls-invite 2.4s 1s ease-in-out 3; }
 .kid-btn3d.kls-go:disabled { animation: none; }
 .kls-go svg { width: 30px; height: 30px; fill: currentColor; }
 @keyframes kls-invite { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
@@ -311,9 +322,9 @@
   .kls-card-cover { width: 56px; }
   .kls-card-title, .kls-card-tag { font-size: var(--fs-sm); }
   .kls-tree { width: 64px; height: 64px; }
-  .kid-btn3d.kls-btn { width: 56px; min-height: 56px; padding: 4px 2px; }
+  .kid-btn3d.kls-btn { width: 62px; min-height: 58px; padding: 4px 2px; }
   .kls-btn .kid-btn3d-icon { width: 24px; height: 24px; }
-  .kls-btn .kid-btn3d-label { font-size: var(--fs-xs); white-space: normal; line-height: 1.05; }
+  .kls-btn .kid-btn3d-label { font-size: var(--fs-sm); white-space: normal; line-height: 1.05; }
   .kls-bottom { gap: 10px; }
   .kid-btn3d.kls-go { flex: 1; min-width: 0; padding: 0 10px; font-size: var(--fs-lg); letter-spacing: 0; }
   .kls-go svg { width: 24px; height: 24px; }
@@ -404,18 +415,23 @@
   .kl-left > .kl-panel, .kl-right > .kl-panel { display: none; }
   .kid-lobby { --stage-top: 0px; --stage-h: calc(100dvh - 76px - env(safe-area-inset-top)); }
   .kl-rail { gap: 12px; }
-  .kl-rail .kid-btn3d.kls-btn { width: 56px; min-height: 56px; padding: 4px 2px; }
+  .kl-rail .kid-btn3d.kls-btn { width: 62px; min-height: 58px; padding: 4px 2px; }
   .kl-rail .kls-btn .kid-btn3d-icon { width: 24px; height: 24px; }
-  .kl-rail .kls-btn .kid-btn3d-label { font-size: var(--fs-xs); white-space: normal; line-height: 1.05; }
+  .kl-rail .kls-btn .kid-btn3d-label { font-size: var(--fs-sm); white-space: normal; line-height: 1.05; }
   .kl-center { min-height: calc(100dvh - 76px - env(safe-area-inset-top)); justify-content: center; }
 }
 
 /* Giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
-  .kl-word, .kls-frog, .kls-poke, .kls-pad, .kls-pad::before, .kls-pad::after, .kls-card, .kid-btn3d.kls-go, .kid-btn3d.kls-btn, .kid-lobby .kl-panel, .kls-name, .kls-lily { animation: none; }
+  .kl-word, .kls-frog, .kls-poke, .kls-pad, .kls-pad::before, .kls-pad::after, .kls-card, .kid-btn3d.kls-go, .kid-btn3d.kls-btn, .kls-name, .kls-lily { animation: none; }
   .kl-row, .kl-family-item, .kl-dots > span { transition: none; }
   .kl-row:hover:not(:disabled), .kl-family-item:hover:not(:disabled) { transform: none; }
   .kls-hero { translate: none; }
+  /* Không bay: ba chữ Z đứng yên xếp chéo lên */
+  .kls-zzz i { animation: none; opacity: .9; }
+  .kls-zzz i:nth-child(2) { translate: calc(var(--frog-w) * .06) calc(var(--frog-w) * -.1); }
+  .kls-zzz i:nth-child(3) { translate: calc(var(--frog-w) * .13) calc(var(--frog-w) * -.22); }
+  .kls-frog svg { transition: none; }
 }
 
 /* Popup truyện (KidStoryPopup) */

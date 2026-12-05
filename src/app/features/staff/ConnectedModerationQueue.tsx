@@ -14,6 +14,7 @@ import { QueueItemRow, QueueSummaryCard } from './ModerationQueuePrimitives';
 import ReviewPanel from './ReviewPanel';
 import { AccessNotice, useAccess, useAccessLookup } from './staffAccess';
 import { Notice, Page, useAction } from './ui';
+import { queryId, useUrlQuery } from '@/app/lib/urlQuery';
 
 export { QueueItemRow };
 
@@ -102,6 +103,8 @@ export default function ConnectedModerationQueue({
   const [pageIndex, setPageIndex] = useState(1);
   const [items, setItems] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [query, setQuery] = useUrlQuery();
+  const linkedItem = useRef<number | null>(queryId(query, 'itemId'));
   const [error, setError] = useState('');
   const [accessNotice, setAccessNotice] = useState('');
   const [hasNext, setHasNext] = useState(false);
@@ -168,12 +171,19 @@ export default function ConnectedModerationQueue({
       setHasNext(r.data.hasNextPage);
       setTotalCount(r.data.totalCount);
       setTotalPages(r.data.totalPages);
+      // Mở từ link / thông báo (?itemId=…): chọn lại mục đó nếu có trong trang vừa tải.
+      const wanted = linkedItem.current;
+      linkedItem.current = null;
+      if (wanted !== null && r.data.items.some(i => i.id === wanted)) setSelected(wanted);
     });
     return () => {
       alive = false;
       controller.abort();
     };
   }, [status, kind, onlyMyEventSubmissions, pageIndex, revision, user?.id, allowedTypes]);
+
+  // Ghi sau khi tải xong để lúc đang tải (chưa chọn lại) không xoá mất itemId của link.
+  useEffect(() => { if (!loading) setQuery({ itemId: selected }); }, [loading, selected, setQuery]);
 
   const listRef = useRiseIn<HTMLDivElement>('.st-item', [items], { delay: 40, distance: 10 });
   const current = items.find(i => i.id === selected);

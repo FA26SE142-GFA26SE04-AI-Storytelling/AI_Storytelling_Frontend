@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type DependencyList, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from "react";
 import { animate, stagger } from "animejs";
 import { flushSync } from "react-dom";
 
@@ -97,6 +97,27 @@ export function useDrawDonut<T extends SVGElement = SVGSVGElement>(deps: Depende
     return () => { anims.forEach((a) => a.revert()); arcs.forEach((c, i) => c.setAttribute("stroke-dasharray", finals[i])); };
   }, deps);
   return ref;
+}
+
+/** Số đếm dần từ giá trị cũ (lần đầu từ 0) lên `target` sau `delay` ms; tắt chuyển động thì hiện ngay. */
+export function useCountUp(target: number, duration = 1200, delay = 0): number {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
+  const shown = useRef(value);
+  useEffect(() => {
+    const from = shown.current;
+    if (from === target) return;
+    let frame = 0, start: number | undefined;
+    const tick = (time: number) => {
+      start ??= time;
+      const p = prefersReducedMotion() ? 1 : Math.min((time - start) / duration, 1);
+      shown.current = Math.round(from + (target - from) * (1 - (1 - p) ** 3));
+      setValue(shown.current);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    const timer = window.setTimeout(() => { frame = requestAnimationFrame(tick); }, delay);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [target, duration, delay]);
+  return value;
 }
 
 /** Chạy hiệu ứng "bật lên" một lần mỗi khi `key` đổi (toast, huy hiệu, bước hoàn thành…). */

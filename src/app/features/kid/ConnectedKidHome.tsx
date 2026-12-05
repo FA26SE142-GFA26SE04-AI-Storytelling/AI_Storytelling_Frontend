@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as B from '@/app/types/backendContracts';
 import { roadmapService } from '@/app/services/roadmapService';
 import { childManualService } from '@/app/services/childManualService';
@@ -87,6 +87,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
   useEffect(() => { if (wasReading.current && !reading) { setReadsDone(n => n + 1); refreshStatus(); } wasReading.current = reading; }, [reading, refreshStatus]);
   const [disabledFeatures, setDisabledFeatures] = useState<ReadonlySet<string>>(() => disabledSet(null));
   const [featuresReady, setFeaturesReady] = useState(false);
+  const bumpRewards = useCallback(() => setReadsDone(n => n + 1), []);
   const rewards = useKidRewards(childId, revision + readsDone, !disabledFeatures.has(KID_FEATURE.rewards));
 
   useEffect(() => {
@@ -172,6 +173,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                 onReadingChange={setReading}
                 onTimeBlocked={refreshStatus}
                 onExit={onExit}
+                onRewardsChange={bumpRewards}
                 lobby={
                   <KidLobby
                     roadmap={roadmap}

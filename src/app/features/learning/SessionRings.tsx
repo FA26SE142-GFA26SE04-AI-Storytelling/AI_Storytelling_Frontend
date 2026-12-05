@@ -18,13 +18,13 @@ export function ringStats(item: ParentReadingFeedbackItem) {
   const outcomes = (item.listeningInteractions ?? []).map(listeningOutcomeOf).filter((o) => o != null);
   const count = (tone: string) => outcomes.filter((o) => o.tone === tone).length;
   const segs: Seg[] = [
-    { key: "ok", label: "Đúng ngay", count: count("ok") },
-    { key: "wait", label: "Đúng sau", count: count("wait") },
-    { key: "draft", label: "Xem đáp án", count: count("draft") },
+    { key: "ok", label: "Tự tìm ra", count: count("ok") },
+    { key: "wait", label: "Tìm ra sau", count: count("wait") },
+    { key: "draft", label: "Xem gợi ý", count: count("draft") },
   ];
   // Cùng luật với listeningOutcomeOf để mẫu số khớp: chỉ tính tương tác có chấm và không chấm theo từng thẻ.
   const skipped = (item.skippedListeningInteractions ?? []).filter((s) => s.graded && !PER_CARD.has(s.type)).length;
-  segs.push({ key: "todo", label: "Chưa làm", count: skipped });
+  segs.push({ key: "todo", label: "Bé bỏ qua", count: skipped });
   const listenTotal = outcomes.length + skipped;
   return {
     segs, skipped, listenTotal,
@@ -94,7 +94,7 @@ export default function SessionRings({ item, quiz, completion = null }: { item: 
         <div className="lr-meter-row">
           <span className="lr-meter-name"><b>Tương tác khi nghe</b></span>
           <div className="lr-seg-wrap">
-            <div className="lr-seg" role="img" aria-label={`Tương tác khi nghe: ${segs[0].count} đúng ngay, ${segs[1].count} đúng sau, ${segs[2].count} xem đáp án, ${skipped} chưa làm, ${listenPct}% đúng`}>
+            <div className="lr-seg" role="img" aria-label={`Tương tác khi nghe: ${segs[0].count} tự tìm ra, ${segs[1].count} tìm ra sau, ${segs[2].count} xem gợi ý, ${skipped} bé bỏ qua, ${listenPct}% đúng`}>
               {segs.filter((s) => s.count > 0 && s.key !== "todo").map((s) => <i key={s.key} style={{ flexGrow: s.count }} className={`lr-seg-${s.key}`} />)}
               {skipped > 0 && <i className="lr-seg-todo" style={{ flexGrow: skipped }} />}
             </div>

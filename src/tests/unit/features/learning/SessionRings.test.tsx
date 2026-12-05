@@ -40,9 +40,9 @@ describe('SessionRings', () => {
       fb(5, [choice(true)], { type: 'TrueFalse' }),
     ] });
     expect(out).toContain('75%');
-    expect(out).toContain('Đúng ngay</span><b>2/4 câu</b>');
-    expect(out).toContain('Đúng sau</span><b>1/4 câu</b>');
-    expect(out).toContain('Xem đáp án</span><b>1/4 câu</b>');
+    expect(out).toContain('Tự tìm ra</span><b>2/4 câu</b>');
+    expect(out).toContain('Tìm ra sau</span><b>1/4 câu</b>');
+    expect(out).toContain('Xem gợi ý</span><b>1/4 câu</b>');
   });
 
   it('chưa làm có chấm tính vào mẫu số, không vẽ cung', () => {
@@ -51,9 +51,9 @@ describe('SessionRings', () => {
       skippedListeningInteractions: [skip(3), skip(4)],
     });
     expect(out).toContain('50%');
-    expect(out).toContain('Đúng ngay</span><b>2/4 câu</b>');
-    expect(out).toContain('Chưa làm</span><b>2/4 câu</b>');
-    expect(out).toContain('2 chưa làm');
+    expect(out).toContain('Tự tìm ra</span><b>2/4 câu</b>');
+    expect(out).toContain('Bé bỏ qua</span><b>2/4 câu</b>');
+    expect(out).toContain('2 bé bỏ qua');
     expect(out.match(/style="flex-grow:\d+" class="lr-seg-ok"/g)).toHaveLength(1);
     expect(out).toContain('class="lr-seg-todo"');
   });
@@ -64,13 +64,13 @@ describe('SessionRings', () => {
       skippedListeningInteractions: [skip(2, { graded: false }), skip(3, { type: 'TrueFalse' })],
     });
     expect(out).toContain('100%');
-    expect(out).not.toContain('Chưa làm');
+    expect(out).not.toContain('Bé bỏ qua');
   });
 
-  it('bé bỏ qua hết: vòng 0% và Chưa làm n/n câu', () => {
+  it('bé bỏ qua hết: vòng 0% và Bé bỏ qua n/n câu', () => {
     const out = render({ skippedListeningInteractions: [skip(1), skip(2)] });
     expect(out).toContain('0%');
-    expect(out).toContain('Chưa làm</span><b>2/2 câu</b>');
+    expect(out).toContain('Bé bỏ qua</span><b>2/2 câu</b>');
     expect(out).not.toContain('class="lr-seg-ok"');
   });
 

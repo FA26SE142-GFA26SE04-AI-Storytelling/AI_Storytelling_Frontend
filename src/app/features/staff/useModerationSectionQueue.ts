@@ -5,6 +5,7 @@ import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import { staffService } from '@/app/services/staffService';
 import type { QueueItem, QueueItemStatus, QueueItemType, QueueQuery } from '@/app/types/staff';
 import type { ModerationQueueStatusFilter } from './moderationConfig';
+import { queryId, useUrlQuery } from '@/app/lib/urlQuery';
 
 export type QueuePriorityFilter = '' | 'High' | 'Medium' | 'Low';
 
@@ -80,7 +81,9 @@ export function useModerationSectionQueue({
 
   const scope = useRef(Symbol());
   const activeClaim = useRef<symbol | null>(null);
-  const pendingSelectId = useRef<number | null>(null);
+  // Mục đang mở nằm trên URL (?itemId=…): mở link hoặc tải lại thì chọn lại mục đó nếu có ở trang đầu.
+  const [query, setQuery] = useUrlQuery();
+  const pendingSelectId = useRef<number | null>(queryId(query, 'itemId'));
   const pendingFocusClaim = useRef(false);
   const silentRefreshRef = useRef(false);
 
@@ -287,6 +290,9 @@ export function useModerationSectionQueue({
       }
     }
   }, [status]);
+
+  // Ghi sau khi tải xong để lúc đang tải (chưa chọn lại) không xoá mất itemId của link.
+  useEffect(() => { if (!loading) setQuery({ itemId: selectedId }); }, [loading, selectedId, setQuery]);
 
   const selectedItem = items.find(i => i.id === selectedId) ?? null;
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isUnread, notificationKey, notificationStoryId, notificationTarget, notificationText, staffNotificationAction } from '@/app/lib/notifications';
+import { isUnread, notificationEventId, notificationKey, notificationQuery, notificationStoryId, notificationTarget, notificationText, staffNotificationAction } from '@/app/lib/notifications';
 import { authService } from '@/app/services/authService';
 import { guardianService } from '@/app/services/guardianService';
 import type { AppNotification } from '@/app/types/progress';
@@ -92,6 +92,41 @@ describe('thông báo trong app', () => {
     expect(staffNotificationAction(flagged, 'ContentCreator')).toEqual({ page: 'my-stories', target: 53 });
     expect(staffNotificationAction(flagged, 'Moderator')).toBeNull();
     expect(staffNotificationAction(n('RoadmapTemplateReviewRequested'), 'Moderator')).toEqual({ page: 'templates' });
+  });
+
+  it('nhân viên bấm thông báo mở đúng trang theo vai trò, sự kiện mở thẳng theo eventId', () => {
+    const ev = n('EventResultPublished', { payload: JSON.stringify({ eventId: 7, eventTitle: 'Mùa hè' }) });
+    expect(notificationEventId(ev)).toBe(7);
+    for (const role of ['Administrator', 'Moderator', 'ContentCreator']) expect(staffNotificationAction(ev, role)).toEqual({ page: 'events', eventId: 7 });
+    expect(staffNotificationAction(n('EventEnded', { payload: '{hỏng' }), 'Moderator')).toEqual({ page: 'events' });
+    expect(staffNotificationAction(n('ModerationSlaWarning'), 'Administrator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ModerationSlaWarning'), 'Moderator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ContentReportEscalated'), 'Administrator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ContentReportEscalated'), 'Moderator')).toEqual({ page: 'content-reports' });
+    expect(staffNotificationAction(n('CreatorPayoutPaid'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
+    expect(staffNotificationAction(n('CreatorTierChanged'), 'Administrator')).toEqual({ page: 'creators' });
+    expect(staffNotificationAction(n('SubscriptionExpiring'), 'ContentCreator')).toEqual({ page: 'account-plan' });
+    expect(staffNotificationAction(n('AdminRoleChanged'), 'Administrator')).toEqual({ page: 'account' });
+    expect(staffNotificationAction(n('CommunityLibraryReviewed'), 'ContentCreator')).toEqual({ page: 'my-stories' });
+    expect(staffNotificationAction(n('SomethingNew'), 'Administrator')).toBeNull();
+  });
+
+  it('phụ huynh: bé lên tuổi, đánh giá, báo cáo nội dung có trang đích dù thiếu nhóm', () => {
+    expect(notificationTarget(n('ChildAgeRangeExceeded'))).toBe('children');
+    expect(notificationTarget(n('StoryRatingModerated'))).toBe('library');
+    expect(notificationTarget(n('ContentReportResolved'))).toBe('library');
+    expect(notificationTarget(n('EventAwardApproved', { payload: JSON.stringify({ eventId: 3 }) }))).toBe('events');
+  });
+
+  it('URL mở đúng bé, đúng tab, đúng mục từ thông báo', () => {
+    expect(notificationQuery(n('StorySummarySent', { childProfileId: 4 }))).toEqual({ childId: '4', tab: 'results' });
+    expect(notificationQuery(n('RoadmapCompleted', { childProfileId: 4 }))).toEqual({ childId: '4', tab: 'roadmap' });
+    expect(notificationQuery(n('ChildAgedUp', { payload: JSON.stringify({ childProfileId: 9, age: 7 }) }))).toEqual({ childId: '9' });
+    expect(notificationQuery(n('RoadmapCompleted'))).toBeNull();
+    expect(notificationQuery(n('PaymentConfirmed', { childProfileId: 4 }))).toBeNull();
+    expect(staffNotificationAction(n('ModerationSlaWarning', { payload: JSON.stringify({ itemId: 15 }) }), 'Moderator')).toEqual({ page: 'queue', query: { itemId: 15 } });
+    expect(staffNotificationAction(n('CreatorPayoutCancelled'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
+    expect(staffNotificationAction(n('CreatorTierChanged'), 'ContentCreator')).toEqual({ page: 'stats' });
   });
 
   it('xoá thông báo backend gọi DELETE /Notification/{id}', async () => {

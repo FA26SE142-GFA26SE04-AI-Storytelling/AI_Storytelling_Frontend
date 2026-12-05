@@ -42,6 +42,7 @@ export default function ChildReadingLibrary({
   onReadingChange,
   onTimeBlocked,
   onExit,
+  onRewardsChange,
 }: {
   childId: number;
   pane?: LibraryPane;
@@ -58,6 +59,8 @@ export default function ChildReadingLibrary({
   onTimeBlocked?: () => void;
   /** Về với bố mẹ (qua cổng phụ huynh) từ màn nghỉ lúc đang đọc. */
   onExit?: () => void;
+  /** Cây vừa được tưới: trang cha tải lại phần thưởng cho HUD. */
+  onRewardsChange?: () => void;
 }) {
   const session = childAccessService.readSession();
   const token = session?.childProfileId === childId ? session.accessToken : '';
@@ -150,7 +153,12 @@ export default function ChildReadingLibrary({
   const notebookRef = useRiseIn<HTMLDivElement>('.kl-panel', [pane, loading], { delay: 70 });
 
   if (!token) return <p className="notice">Phiên của bé đã hết hạn. Em nhờ bố mẹ mở lại nhé.</p>;
-  if (reader.content) return <ChildReader reader={reader} onExit={onExit} />;
+  // Đọc xong bấm "Trở về": về chỗ cây tri thức, cây tự được tưới bằng EXP vừa nhận.
+  const finished = () => {
+    reader.close();
+    if (tabEnabled('rewards', disabled)) setNav({ pane: 'rewards', dir: 1 });
+  };
+  if (reader.content) return <ChildReader reader={reader} onExit={onExit} onFinished={finished} />;
 
   return (
     <section
@@ -224,7 +232,7 @@ export default function ChildReadingLibrary({
             </section>
           </div>
         )}
-        {pane === 'rewards' && tabEnabled(pane, disabled) && <KidRewards key={revision} token={token} />}
+        {pane === 'rewards' && tabEnabled(pane, disabled) && <KidRewards key={revision} token={token} onWatered={onRewardsChange} />}
         {pane === 'wishes' && tabEnabled(pane, disabled) && (
           <KidWish key={revision} token={token} busy={reader.busy} onRead={(target) => void reader.open(target)} />
         )}

@@ -1,13 +1,15 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Library, Puzzle, X } from 'lucide-react';
-import { useSwap } from '@/app/lib/motion';
+import { ArrowLeft, ChevronLeft, ChevronRight, Puzzle, X } from 'lucide-react';
+import { useCountUp, useSwap } from '@/app/lib/motion';
+import { AuthedImage } from '@/app/components/AuthedMedia';
 import { childQuizService, childRewardsService } from '@/app/services/childReadingService';
 import type { ChildBadge, ReadingCompleted, ReadingScene } from '@/app/types/childReading';
 import KidQuiz from './KidQuiz';
 import KidReflection from './KidReflection';
 import KidSummary from './KidSummary';
 import { useDialog } from './useDialog';
+import Frog from '@/app/components/brand/Frog';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
 
 /** Câu đố hiện trong cửa sổ nổi giữa màn hình: đóng bằng nút X, Esc hoặc bấm ra ngoài. */
@@ -37,7 +39,24 @@ const TITLES = [
  * Trên là phần thưởng (nếu có), giữa là 7 trang (cảm nhận 4 trang → kể lại → thắc mắc → câu đố), dưới là thanh điều hướng có chấm tiến độ.
  * Các trang chỉ ẩn đi (không gỡ) để lật qua lại không mất bản ghi hay bước đang làm.
  */
-export default function KidAfterReading({ token, completed, scenes = [], onLibrary }: { token: string; completed: ReadingCompleted; scenes?: ReadingScene[]; onLibrary?: () => void }) {
+/** Cột phải: ếch chúc mừng, vòng % đã đọc chạy lên và EXP đếm từ +0 (cột trái là bìa truyện); đọc lại không được EXP thì ẩn chip. */
+function AfterStats({ percent, exp }: { percent: number; exp: number }) {
+  const shownPercent = useCountUp(percent, 1200, 250);
+  const shownExp = useCountUp(exp, 1000, 700);
+  return <aside className="kid-after-stats">
+      <div className="kid-after-cheer"><Frog mood="happy" size={72} /><p className="display">Giỏi quá!</p></div>
+      <div className="kid-after-ring" role="img" aria-label={`Đã đọc ${percent}% truyện`}>
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle className="track" cx="18" cy="18" r="15" pathLength={100} />
+          <circle className="fill" cx="18" cy="18" r="15" pathLength={100} strokeDasharray={`${shownPercent} 100`} />
+        </svg>
+        <b className="display">{shownPercent}%</b>
+      </div>
+      {exp > 0 && <p className="kid-after-exp display" role="status" aria-label={`Em nhận được ${exp} EXP`}>+{shownExp} <small>EXP</small></p>}
+  </aside>;
+}
+
+export default function KidAfterReading({ token, completed, scenes = [], onLibrary, cover, title, percent = 100 }: { token: string; completed: ReadingCompleted; scenes?: ReadingScene[]; onLibrary?: () => void; cover?: string | null; title?: string; percent?: number }) {
   const quizOn = useKidFeature(KID_FEATURE.quiz);
   const reflectionOn = useKidFeature(KID_FEATURE.reflection);
   const voiceOn = useKidFeature(KID_FEATURE.voice);
@@ -83,10 +102,11 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   }, [quizOn, token, completed.sessionId]);
 
   return <div className="kid-finish-card kid-after-card">
-    {(exp > 0 || newBadges.length > 0 || completed.roadmapStepCompleted) && <div className="kid-after-intro">
-      {(exp > 0 || newBadges.length > 0) && <p className="kid-reward-line display" role="status">
-        {exp > 0 && <>Em nhận được <b>+{exp} EXP</b>. </>}
-        {newBadges.length > 0 && <>Huy hiệu mới: <b>{newBadges.join(', ')}</b>!</>}
+    <span className="kid-after-cover"><AuthedImage src={cover ?? null} alt={title ? `Bìa truyện ${title}` : 'Bìa truyện'} /></span>
+    <div className="kid-after-main">
+    {(newBadges.length > 0 || completed.roadmapStepCompleted) && <div className="kid-after-intro">
+      {newBadges.length > 0 && <p className="kid-reward-line display" role="status">
+        Huy hiệu mới: <b>{newBadges.join(', ')}</b>!
       </p>}
       {completed.roadmapStepCompleted && <p>Em đã đi thêm một bước trong hành trình đọc!</p>}
     </div>}
@@ -126,8 +146,10 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
         ))}
       </ol>
       <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1} onClick={() => userGo(page + 1)}><ChevronRight aria-hidden="true" /></button>
-      {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Về thư viện" title="Về thư viện" onClick={onLibrary}><Library aria-hidden="true" /><span className="kid-after-lib-text">Về thư viện</span></button>}
+      {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Trở về" title="Trở về" onClick={onLibrary}><ArrowLeft aria-hidden="true" /><span className="kid-after-lib-text">Trở về</span></button>}
     </nav>
+    </div>
+    <AfterStats percent={percent} exp={exp} />
     {quiz && quizOn && <QuizPopup onClose={() => setQuiz(false)}>
       <KidQuiz token={token} sessionId={completed.sessionId} onLibrary={onLibrary} onDone={(gained, codes) => { setExp(v => v + gained); setBadgeCodes(v => [...v, ...codes]); }} />
     </QuizPopup>}
