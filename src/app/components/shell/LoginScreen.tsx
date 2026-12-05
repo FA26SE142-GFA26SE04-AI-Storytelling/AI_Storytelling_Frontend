@@ -56,6 +56,13 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Đơn Creator bị từ chối vẫn giữ tài khoản: đăng ký lại báo trùng, cần đăng nhập để nộp lại đơn.
   const [creatorExists, setCreatorExists] = useState(false);
+  // Khớp thời gian chờ gửi lại 60s của Backend, tránh bấm liên tục chạm giới hạn chung của các thao tác đăng nhập.
+  const [resendWait, setResendWait] = useState(0);
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const t = window.setTimeout(() => setResendWait((s) => s - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendWait]);
   const [f, setF] = useState({ identifier: "", password: "", username: "", email: "", fullName: "", confirm: "", token: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -138,7 +145,8 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
     setBusy(true);
     const r = await accountService.resendVerificationEmail(f.email.trim());
     setBusy(false);
-    setMsg({ ok: r.success, text: r.success ? "Đã gửi lại mã xác thực. Hãy kiểm tra hộp thư." : r.message });
+    if (r.success) setResendWait(60);
+    setMsg({ ok: r.success, text: r.success ? "Nếu email đã đăng ký và chưa xác thực, mã mới sẽ được gửi trong ít phút." : r.message });
   };
 
   const needsPassword = mode !== "forgot" && mode !== "verify";
@@ -229,7 +237,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
           </>
         ) : (
           <div className="login-links">
-            {mode === "verify" && <button type="button" disabled={busy} onClick={() => void resend()}>Gửi lại mã</button>}
+            {mode === "verify" && <button type="button" disabled={busy || resendWait > 0} onClick={() => void resend()}>{resendWait > 0 ? `Gửi lại (${resendWait}s)` : "Gửi lại mã"}</button>}
             {mode === "register" && <button type="button" onClick={() => go("creator")}>Đăng ký làm nhà sáng tạo nội dung</button>}
             {mode === "creator" && <button type="button" onClick={() => go("register")}>Đăng ký tài khoản phụ huynh</button>}
             <button type="button" onClick={() => go("login")}>Quay lại đăng nhập</button>

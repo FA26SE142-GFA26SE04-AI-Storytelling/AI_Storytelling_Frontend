@@ -60,7 +60,7 @@ Ký hiệu:
 
 ### Tài khoản (F-01, Luồng 1a)
 
-- [x] Đăng ký, xác thực email, đăng nhập, quên / đổi mật khẩu, đổi email, quản lý phiên đăng nhập, xoá tài khoản (xem trước dữ liệu sẽ mất). Auth 20/20 endpoint đã nối.
+- [x] Đăng ký, xác thực email, đăng nhập, quên / đổi mật khẩu, đổi email, quản lý phiên đăng nhập, xoá tài khoản (xem trước dữ liệu sẽ mất). Auth 20/20 endpoint đã nối. Nút "Gửi lại mã" (web + mobile) khoá 60s sau khi gửi, khớp thời gian chờ của Backend; thông báo không khẳng định đã gửi (Backend im lặng với email chưa đăng ký / đã xác thực).
 - [x] Lịch sử hoạt động của tài khoản, hiện tiếng Việt cho mọi mã hành động ([auditLabels.ts](src/app/lib/auditLabels.ts)).
 - [x] Phiên đăng nhập chia trang (17/11): 5 phiên mỗi trang, số phiên ở tiêu đề, đăng xuất từng phiên / tất cả; dùng chung cho mọi vai trò.
 
