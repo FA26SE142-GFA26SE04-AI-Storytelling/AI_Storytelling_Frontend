@@ -20,7 +20,7 @@ import LilyPondRoadmap, { type LilyStep } from "@/app/components/roadmap/LilyPon
 import Dialog from "@/app/components/Dialog";
 import RoadmapInsights from "./RoadmapInsights";
 
-const SOURCE: Record<string, string> = { parent: "Bố mẹ chọn", template: "Lộ trình mẫu", wish: "Điều ước của bé" };
+const SOURCE: Record<string, string> = { parent: "Bố mẹ chọn", template: "Lộ trình mẫu" };
 const SKIP_REASON: Record<string, string> = {
   blocked_category: "Thuộc chủ đề bị chặn", age_band_mismatch: "Không hợp nhóm tuổi",
   story_unavailable: "Truyện không còn đọc được", source_deleted: "Truyện gốc đã bị xoá", data_deletion: "Dữ liệu của bé đã bị xoá",

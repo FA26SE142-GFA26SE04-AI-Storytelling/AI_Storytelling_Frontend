@@ -17,19 +17,17 @@ import type { ChildProfile } from "@/app/types/childProfile";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import Frog from "@/app/components/brand/Frog";
 import { openChildCreate } from "@/app/features/children/childrenIntent";
-import { splitRoadmap, usePendingWishes } from "./learningData";
+import { splitRoadmap } from "./learningData";
 import { takeLearningBack } from "./learningIntent";
 import OverviewTab from "./OverviewTab";
 import RoadmapTab from "./RoadmapTab";
 import ResultsTab from "./ResultsTab";
-import WishesTab from "./WishesTab";
 
-export type LearningTabId = "overview" | "roadmap" | "results" | "wishes";
+export type LearningTabId = "overview" | "roadmap" | "results";
 const TABS: { id: LearningTabId; label: string }[] = [
   { id: "overview", label: "Tổng quan" },
   { id: "roadmap", label: "Lộ trình" },
   { id: "results", label: "Kết quả đọc" },
-  { id: "wishes", label: "Điều ước" },
 ];
 const CHILD_STATUS: Record<string, string> = { Draft: "Chưa kích hoạt", Suspended: "Tạm dừng", Archived: "Đã lưu trữ" };
 
@@ -37,7 +35,7 @@ type RoadmapState = { items: RoadmapItem[]; error: string | null; counts?: { com
 
 /**
  * Luồng 4 — "Học tập của bé": mỗi bé một chỗ xem bé đang đọc gì, lộ trình đọc (Luồng 4a),
- * kết quả từng truyện và phần bé kể lại (Luồng 4b, 4c), điều ước bé gửi.
+ * kết quả từng truyện và phần bé kể lại (Luồng 4b, 4c).
  */
 export default function LearningWorkspace({ go }: WorkspaceProps) {
   const { user } = useAuth();
@@ -112,7 +110,7 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
   );
 }
 
-/** Phần bên phải cho một bé: thanh tab và nội dung tab. Tách riêng để đổi bé thì tải lại điều ước của bé đó. */
+/** Phần bên phải cho một bé: thanh tab và nội dung tab. Tách riêng để đổi bé thì tải lại dữ liệu của bé đó. */
 function LearningMain({ child, tab: pickedTab, setTab, bodyRef, roadmap, canEdit, onRoadmapChanged, go }: {
   child: ChildProfile;
   tab: LearningTabId;
@@ -124,26 +122,22 @@ function LearningMain({ child, tab: pickedTab, setTab, bodyRef, roadmap, canEdit
   go: WorkspaceProps["go"];
 }) {
   const canFeedback = useAccessLookup()("parent.feedback.manage").state !== "Hidden";
-  const tabs = TABS.filter((t) => canFeedback || (t.id !== "results" && t.id !== "wishes"));
-  const wishes = usePendingWishes(child.id, canFeedback);
+  const tabs = TABS.filter((t) => canFeedback || t.id !== "results");
   const tab = tabs.some((t) => t.id === pickedTab) ? pickedTab : "overview";
-  const wishCount = wishes.data?.length ?? null;
   return (
     <div className="pane children-main">
       <div className="tabs children-tabs" role="tablist" aria-label={`Học tập của ${child.nickname}`} style={{ "--i": Math.max(0, tabs.findIndex((x) => x.id === tab)), "--n": tabs.length } as React.CSSProperties}>
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
             {t.label}
-            {t.id === "wishes" && !!wishCount && <span className="lr-badge">{wishCount}</span>}
           </button>
         ))}
       </div>
       <div ref={bodyRef} className="pb children-body">
         <div key={tab} className="tab-pane lr-pane" role="tabpanel">
-          {tab === "overview" && <OverviewTab child={child} items={roadmap?.items} counts={roadmap?.counts} wishCount={wishCount} onTab={setTab} />}
+          {tab === "overview" && <OverviewTab child={child} items={roadmap?.items} counts={roadmap?.counts} onTab={setTab} />}
           {tab === "roadmap" && <RoadmapTab child={child} items={roadmap?.items} counts={roadmap?.counts} error={roadmap?.error ?? null} canEdit={canEdit} onChanged={onRoadmapChanged} go={go} />}
           {tab === "results" && <ResultsTab key={child.id} child={child} />}
-          {tab === "wishes" && <WishesTab child={child} wishes={wishes.data} making={wishes.making} error={wishes.error} canEdit={canEdit} go={go} onChanged={wishes.reload} />}
         </div>
       </div>
     </div>

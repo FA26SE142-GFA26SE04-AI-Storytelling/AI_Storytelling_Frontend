@@ -5,7 +5,7 @@ import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
-  Shield, ShieldAlert, Sparkles, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
+  Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
 import { useAuth } from "@/app/context/AuthContext";
@@ -43,7 +43,6 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
-import WishCardManagement from "./WishCardManagement";
 import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
@@ -91,7 +90,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "rubrics", label: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Xem lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "staff", label: "Tài khoản vận hành", icon: Shield, view: AdminStaff },
     { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions, hint: "Xem và bật/tắt quyền của các role người lớn" },
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
@@ -117,7 +115,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "rubrics", label: "Tiêu chí vùng xám", short: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", short: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "catalog", label: "Danh mục nội dung", short: "Danh mục", icon: ListChecks, view: AdminCatalog, hint: "Tạo, sửa, ẩn hoặc xoá danh mục nội dung dùng chung" },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: ModeratorStatistics, hint: "Hàng đợi, SLA và quyết định của bạn" },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace />, hint: "Tổ chức sự kiện sáng tác, nhiệm vụ động và trao thưởng" },
@@ -144,13 +141,13 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
     { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
-    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
+    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
   ],
   Moderator: [
     "overview",
     { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
-    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "wish-cards", "catalog"] },
+    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog"] },
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "events", "stats"],

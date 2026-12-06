@@ -187,7 +187,6 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                     onJourney={() => setPane('journey')}
                     childId={childId}
                     onNotebook={() => setPane('notebook')}
-                    onWishes={() => setPane('wishes')}
                     onOpenFamily={(c) => void openManual(c)}
                   />
                 }

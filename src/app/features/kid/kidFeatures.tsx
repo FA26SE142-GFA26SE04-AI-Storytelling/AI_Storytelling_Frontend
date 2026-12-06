@@ -9,7 +9,6 @@ export const KID_FEATURE = {
   quiz: "child.quiz",
   notebook: "child.notebook",
   libraryBrowse: "child.library.browse",
-  wishes: "child.wishes",
   voice: "child.voice",
   reflection: "child.reflection",
   rewards: "child.rewards",
@@ -26,7 +25,6 @@ export function notifyFeatureOff() {
 const TAB_FEATURE: Record<string, string> = {
   library: KID_FEATURE.libraryBrowse,
   notebook: KID_FEATURE.notebook,
-  wishes: KID_FEATURE.wishes,
   rewards: KID_FEATURE.rewards,
 };
 

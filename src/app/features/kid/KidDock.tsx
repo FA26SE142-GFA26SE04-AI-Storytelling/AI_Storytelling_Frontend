@@ -1,19 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Home, Library, Map, NotebookPen, Sparkles, type LucideIcon } from 'lucide-react';
+import { Home, Library, Map, NotebookPen, type LucideIcon } from 'lucide-react';
 import { bounce, prefersReducedMotion } from '@/app/lib/motion';
 import '@/app/styles/features/kid/kid-dock.css';
 import { notifyFeatureOff, tabEnabled, useKidDisabledFeatures } from './kidFeatures';
 
-export type DockTab = 'lobby' | 'library' | 'journey' | 'notebook' | 'wishes' | 'rewards';
+export type DockTab = 'lobby' | 'library' | 'journey' | 'notebook' | 'rewards';
 
 export const DOCK_TINT: Record<DockTab, string> = {
   lobby: 'color-mix(in srgb, color-mix(in srgb, var(--sky) 12%, var(--bg)) 80%, transparent)',
   library: 'color-mix(in srgb, color-mix(in srgb, var(--gold) 14%, var(--bg)) 80%, transparent)',
   journey: 'color-mix(in srgb, color-mix(in srgb, var(--primary) 14%, var(--bg)) 80%, transparent)',
   notebook: 'color-mix(in srgb, color-mix(in srgb, var(--mint) 12%, var(--bg)) 80%, transparent)',
-  wishes: 'color-mix(in srgb, color-mix(in srgb, var(--lotus) 14%, var(--bg)) 80%, transparent)',
   rewards: 'color-mix(in srgb, color-mix(in srgb, var(--gold) 14%, var(--bg)) 80%, transparent)',
 };
 
@@ -29,10 +28,9 @@ const ITEMS: readonly DockItem[] = [
   { id: 'library', label: 'Kho truyện', icon: Library, variant: 'is-gold' },
   { id: 'journey', label: 'Hành trình', icon: Map, variant: 'is-sky' },
   { id: 'notebook', label: 'Sổ tay', icon: NotebookPen, variant: 'is-mint' },
-  { id: 'wishes', label: 'Điều ước', icon: Sparkles, variant: 'is-pink' },
 ];
 
-/** Thanh dock điều hướng 5 khu vực cho bé với nút 3D và hiệu ứng mầm lá */
+/** Thanh dock điều hướng 4 khu vực cho bé với nút 3D và hiệu ứng mầm lá */
 export default function KidDock({ value, onChange }: { value: DockTab; onChange: (v: DockTab) => void }) {
   const [reduced, setReduced] = useState(false);
   const [lastPicked, setLastPicked] = useState<{ id: DockTab; n: number } | null>(null);

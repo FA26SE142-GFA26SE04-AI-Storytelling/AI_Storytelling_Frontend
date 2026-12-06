@@ -1979,7 +1979,6 @@ export interface SafetyPolicyDto {
   'consentedByUserId': number | null;
   'safetyScoreThreshold': number | null;
   'readabilityScoreThreshold': number | null;
-  'storyWishesEnabled': boolean;
   'allowInteractiveStories': boolean;
   'childCreationEnabled': boolean;
   'childCreationMode': string;
@@ -2064,7 +2063,6 @@ export interface SetSafetyPolicyRequestDto {
   'consentRecorded': boolean;
   'safetyScoreThreshold': number | null;
   'readabilityScoreThreshold': number | null;
-  'storyWishesEnabled': boolean;
   'allowInteractiveStories': boolean;
   'childCreationEnabled': boolean;
   'childCreationMode': ChildCreationModeName;

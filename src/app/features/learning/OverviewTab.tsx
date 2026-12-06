@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, BookOpenCheck, ChevronRight, Mic, Route, Sparkles } from "lucide-react";
+import { BookOpen, BookOpenCheck, ChevronRight, Mic, Route } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import Meter from "@/app/components/Meter";
 import { fmtDate } from "@/app/lib/guardian";
@@ -13,11 +13,10 @@ import { feelingPill, quizPill } from "./resultPills";
 import type { LearningTabId } from "./LearningWorkspace";
 
 /** Tab "Tổng quan": bé đang đọc gì, đã đọc bao nhiêu, kết quả gần đây và việc bố mẹ cần xem. */
-export default function OverviewTab({ child, items, counts, wishCount, onTab }: {
+export default function OverviewTab({ child, items, counts, onTab }: {
   child: ChildProfile;
   items: RoadmapItem[] | undefined;
   counts?: { completed: number; total: number };
-  wishCount: number | null;
   onTab: (t: LearningTabId) => void;
 }) {
   const { open, opens, queued, total, doneCount } = splitRoadmap(items, counts);
@@ -31,7 +30,6 @@ export default function OverviewTab({ child, items, counts, wishCount, onTab }: 
     { id: "roadmap", icon: Route, label: "Lộ trình", value: items === undefined ? "…" : `${doneCount}/${total}` },
     { id: "results", icon: BookOpenCheck, label: "Đã đọc xong", value: feedback.data ? String(feedback.data.totalCount) : "…" },
     { id: "results", icon: Mic, label: "Bé kể lại", value: summaries.data ? String(summaries.data.totalCount) : "…" },
-    { id: "wishes", icon: Sparkles, label: "Điều ước chờ", value: wishCount === null ? "…" : String(wishCount), alert: !!wishCount },
   ];
 
   return (
