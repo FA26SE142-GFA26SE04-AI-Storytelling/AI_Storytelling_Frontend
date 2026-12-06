@@ -93,7 +93,7 @@ export default function StudioControls({ stage, valuesKnown, onEditIdea, onResta
         <div ref={popRef} className="ss-confirm" role="alertdialog" aria-label="Xác nhận">
           <b>{pending === "back" ? "Quay lại sửa ý tưởng?" : localOnly ? "Bỏ truyện này?" : "Huỷ truyện này?"}</b>
           <p>
-            {lostText}{" "}
+            {pending === "cancel" && localOnly ? "Truyện chưa hoàn chỉnh này sẽ bị xoá hẳn và không khôi phục được." : lostText}{" "}
             {pending === "back"
               ? valuesKnown ? "Bạn sẽ về form Ý tưởng với nội dung cũ để sửa và gửi lại." : "Trang đã được tải lại nên không còn ý tưởng cũ, form sẽ để trống."
               : "Bạn sẽ bắt đầu một truyện mới với form trống."}

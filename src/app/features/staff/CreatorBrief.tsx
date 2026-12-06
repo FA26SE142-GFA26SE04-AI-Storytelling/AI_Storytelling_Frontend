@@ -14,6 +14,9 @@ import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengt
 import { clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
 import CreatorQuotaChip from "./CreatorQuotaChip";
+import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import InputWarningsNotice from "@/app/features/studio/InputWarningsNotice";
+import { creatorInputService } from "@/app/services/creatorPublicationService";
 
 const LENGTHS: [LengthPreset, string][] = [["short", "Ngắn"], ["medium", "Vừa"], ["long", "Dài"]];
 const TONE_LABEL = { familiar: "Quen thuộc", default: "Theo trình độ", extended: "Mở rộng" } as const;
@@ -60,17 +63,21 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
   const missingText = !values.topic.trim() || !values.lesson.trim() || !values.genre.trim();
-  const disabled = !loaded || busy || missingText || !!reuseError;
+  // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
+  const warnGate = useInputWarningsGate(warningsBody(values.topic, values.charactersText, values.outputMode), creatorInputService.inputWarnings);
+  const disabled = !loaded || busy || warnGate.checking || missingText || !!reuseError;
   const reason = !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
   const pii = piiMessage(detectPii([values.topic, values.charactersText, values.setting, values.lesson].join("\n"), ""));
   const copyright = copyrightHits([values.topic, values.charactersText, values.setting, values.lesson].join("\n"));
-  const modes = (context?.availableOutputModes ?? []).filter((m): m is keyof typeof OUTPUT_MODE => m in OUTPUT_MODE);
+  // "Kèm học liệu" đứng bên trái, "Chỉ đọc/nghe" bên phải (thứ tự máy chủ trả về không đổi lựa chọn mặc định).
+  const modes = (context?.availableOutputModes ?? []).filter((m): m is keyof typeof OUTPUT_MODE => m in OUTPUT_MODE)
+    .sort((a, b) => Number(b === "learning") - Number(a === "learning"));
   const levelMeta = readingLevelInfo(readingLevel);
   const defaultVocab = `level_${Math.min(5, Math.max(1, readingLevel))}` as VocabularyLevel;
   const vocabTone = vocabularyTone(values.vocabularyLevel as VocabularyLevel, defaultVocab);
 
   return (
-    <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) onSubmit(); }}>
+    <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) void warnGate.passes().then((ok) => { if (ok) onSubmit(); }); }}>
       <div className="brief-head">
         <h3 className="display">Truyện mẫu mới</h3>
         <CreatorQuotaChip kind="ai" onBuy={onBuyCredits} />
@@ -192,8 +199,11 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
         </fieldset>
 
         <div className="brief-submit">
+          <InputWarningsNotice warnings={warnGate.warnings} busy={busy}
+            onEdit={() => { warnGate.dismiss(); document.getElementById("cbrief-topic")?.focus(); }}
+            onConfirm={() => { warnGate.confirm(); onSubmit(); }} />
           <button type="submit" className="btn btn-p brief-go" disabled={disabled} aria-describedby="cbrief-go-why">
-            <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : "Viết dàn ý"}
+            <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
           </button>
           <div className="brief-submit-info">
             <span id="cbrief-go-why" className={reason ? "brief-why" : "hint"}>

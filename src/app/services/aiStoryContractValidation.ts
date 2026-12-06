@@ -2,6 +2,8 @@
 export function validStoryPayload(path: string, value: unknown): boolean {
   const data = value && typeof value === 'object' ? value as Record<string, unknown> : null;
   const positiveId = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+  // Cảnh báo ý tưởng trả về một mảng (có thể rỗng), không phải tiến trình của một yêu cầu.
+  if (path.endsWith('/input-warnings')) return Array.isArray(value);
   if (path.startsWith('/ai-story-input/')) {
     if (path.endsWith('/context')) return !!data && positiveId(data.childProfileId) && typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     return !!data && positiveId(data.storyId) && positiveId(data.requestId) &&

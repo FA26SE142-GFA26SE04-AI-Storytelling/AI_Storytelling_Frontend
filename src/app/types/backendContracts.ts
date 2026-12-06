@@ -52,6 +52,18 @@ export interface AIStoryInputContextDto {
   'settingModes': (string)[];
 }
 
+export interface AIStoryInputWarningDto {
+  'code': string;
+  'message': string;
+}
+
+export interface AIStoryInputWarningsRequestDto {
+  'topic'?: string | null;
+  'characterMode'?: 'specified' | 'ai_suggested' | null;
+  'characters'?: (string)[] | null;
+  'outputMode'?: string | null;
+}
+
 export interface AIStoryInputProgressDto {
   'storyId': number;
   'outputMode': string;
