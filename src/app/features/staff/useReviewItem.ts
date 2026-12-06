@@ -4,6 +4,30 @@ import { useAuth } from '@/app/context/AuthContext';
 import { moderationService, type ReviewKind, type ReviewPackage } from '@/app/services/moderationService';
 import type { ApiResponse } from '@/app/types/auth';
 
+/** Link ký sẵn của backend sống 1 giờ; chỉ giữ link cũ tối đa 30 phút để không bao giờ dùng link đã hết hạn. */
+const URL_REUSE_MS = 30 * 60_000;
+type SeenUrls = Map<string, { url: string; at: number }>;
+
+/**
+ * Mỗi lần tải lại gói duyệt (sau khi chấm tiêu chí, đánh dấu đã xem…) backend ký lại ảnh/âm thanh với token mới,
+ * nên link đổi và ảnh bị tải lại. Giữ link đã có cho cùng một tệp (cùng đường dẫn, khác token) để ảnh đứng yên.
+ */
+export function keepStableUrls<T>(value: T, seen: SeenUrls, now = Date.now()): T {
+  if (typeof value === 'string') {
+    if (!/^https?:\/\//.test(value) || !value.includes('?')) return value;
+    const path = value.split('?')[0];
+    const known = seen.get(path);
+    if (known && now - known.at < URL_REUSE_MS) return known.url as T;
+    seen.set(path, { url: value, at: now });
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((item) => keepStableUrls(item, seen, now)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, keepStableUrls(v, seen, now)])) as T;
+  }
+  return value;
+}
+
 export function useReviewItem(
   kind: ReviewKind,
   id: number,
@@ -20,6 +44,7 @@ export function useReviewItem(
   const scope = useRef(Symbol());
   const locked = useRef(false);
   const shownKey = useRef('');
+  const seenUrls = useRef<SeenUrls>(new Map());
   const onAccessRevokedRef = useRef(onAccessRevoked);
 
   useEffect(() => {
@@ -36,6 +61,7 @@ export function useReviewItem(
     const key = `${kind}:${id}:${user?.id}`;
     if (shownKey.current !== key) {
       shownKey.current = key;
+      seenUrls.current = new Map();
       setItem(null);
       setMessage('');
       setErrorStatus(null);
@@ -44,7 +70,7 @@ export function useReviewItem(
     void moderationService.package(kind, id, controller.signal).then(r => {
       if (scope.current !== run) return;
       if (r.success && r.data) {
-        setItem(r.data);
+        setItem(keepStableUrls(r.data, seenUrls.current));
         setErrorStatus(null);
         setClaimBlocked(false);
       } else {
