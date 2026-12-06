@@ -1,0 +1,68 @@
+"use client";
+
+import { Coins } from "lucide-react";
+import {
+  MAX_CREATOR_PERIOD_CLOSE_DAY, MAX_MINIMUM_PAYOUT_VND, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS,
+} from "@/app/features/staff/PlanSettingsDialog";
+import type { PlanQuotaSectionsProps } from "./PlanQuotaSections";
+import PlanNumberField from "./PlanNumberField";
+
+/** Quỹ chia thu nhập và lịch chi trả cho nhà sáng tạo. */
+export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSectionsProps) {
+  return (
+    <div className="cp-section">
+      <div className="cp-section-header">
+        <div className="cp-section-title">
+          <Coins className="ic" style={{ color: "var(--gold-deep)" }} />
+          <span>Quỹ nhà sáng tạo</span>
+        </div>
+      </div>
+      <div className="ps-grid">
+        <PlanNumberField
+          label="Quỹ trên Gói Đọc (%) * (0–100)"
+          min={0}
+          max={100}
+          suffix="%"
+          value={draft.readingFundPercent}
+          onChange={(raw) => onChange("readingFundPercent", raw === "" ? "" : Math.floor(Number(raw)))}
+          required
+        />
+        <PlanNumberField
+          label="Quỹ trên Gói Sáng tạo (%) * (0–100)"
+          min={0}
+          max={100}
+          suffix="%"
+          value={draft.creativeFundPercent}
+          onChange={(raw) => onChange("creativeFundPercent", raw === "" ? "" : Math.floor(Number(raw)))}
+          required
+        />
+        <PlanNumberField
+          label="Mức chi tối thiểu cho nhà sáng tạo (đ) * (0 = không giới hạn)"
+          min={0}
+          max={MAX_MINIMUM_PAYOUT_VND}
+          step={1000}
+          suffix="đ"
+          value={draft.minimumPayoutVnd}
+          onChange={(raw) => onChange("minimumPayoutVnd", raw === "" ? "" : Math.floor(Number(raw)))}
+          required
+        />
+        <PlanNumberField
+          label="Ngày chốt kỳ thu nhập hằng tháng * (1–28)"
+          min={1}
+          max={MAX_CREATOR_PERIOD_CLOSE_DAY}
+          value={draft.creatorPeriodCloseDay}
+          onChange={(raw) => onChange("creatorPeriodCloseDay", raw === "" ? "" : Math.floor(Number(raw)))}
+          required
+        />
+        <PlanNumberField
+          label="Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền * (0 = không giữ)"
+          min={0}
+          max={MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS}
+          value={draft.payoutAccountChangeHoldDays}
+          onChange={(raw) => onChange("payoutAccountChangeHoldDays", raw)}
+          required
+        />
+      </div>
+    </div>
+  );
+}

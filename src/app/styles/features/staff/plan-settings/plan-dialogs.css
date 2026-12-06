@@ -168,3 +168,57 @@
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+
+/* Tab theo đối tượng trong popup Cài đặt gói dịch vụ */
+.ps-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  box-shadow: 0 0 0 6px var(--panel);
+}
+
+.ps-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: var(--fs-sm);
+}
+
+.ps-tab-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.ps-tab-dot.invalid {
+  background: var(--danger);
+}
+
+.ps-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ps-panel[hidden] {
+  display: none;
+}
+
+.ps-hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .ps-tabs button {
+    padding: 8px 6px;
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+  }
+}
