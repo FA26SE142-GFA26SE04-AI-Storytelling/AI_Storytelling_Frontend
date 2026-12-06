@@ -26,12 +26,6 @@
 .ksearch svg { width: 18px; height: 18px; color: var(--muted); }
 .kchip { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line); font-weight: 800; font-size: var(--fs-md); color: var(--muted); }
 .kchip.on { border-color: var(--gold-deep); color: var(--text); background: color-mix(in srgb, var(--gold) 28%, var(--panel)); }
-
-.kwish { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 24px; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--lotus-deep), var(--primary-strong)); box-shadow: 0 12px 24px -14px var(--lotus-deep); }
-.kwish svg { width: 26px; height: 26px; }
-.kwish-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: var(--panel); font-size: var(--fs-md); }
-.kwish-cards { font-size: var(--fs-xl); letter-spacing: 2px; }
-.kwish-cards.big { font-size: 44px; display: flex; gap: 10px; justify-content: center; }
 .ksugg { width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .ksugg small { font-size: var(--fs-md); color: var(--muted); font-weight: 700; }
 .knote { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--ink-warm); }
@@ -75,12 +69,6 @@
 .seq-order b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #fff; flex: none; }
 .tree-emoji { font-size: 84px; line-height: 1; }
 .kbadge { margin: 0; font-weight: 800; font-size: var(--fs-lg); color: var(--ink-warm); }
-
-/* Bé ước */
-.wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-.wish-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 22px; background: var(--panel); border: 3px solid var(--line); font-weight: 800; font-size: var(--fs-md); color: var(--ink-warm); }
-.wish-card span { font-size: 46px; line-height: 1; }
-.wish-card.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--panel)); transform: scale(1.03); }
 
 /* Sổ tay & Cây */
 .tree-card { flex-direction: row; align-items: center; gap: 18px; }

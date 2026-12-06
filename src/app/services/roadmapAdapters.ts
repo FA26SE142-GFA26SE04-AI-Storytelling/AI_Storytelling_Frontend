@@ -8,7 +8,7 @@ export function roadmapItems(dto: B.ChildRoadmapDto): RoadmapItem[] {
   const statuses: Record<string, RoadmapItem['status']> = { Waiting: 'queued', Open: 'open', Completed: 'completed', Skipped: 'skipped', Removed: 'removed' };
   return [...dto.openItems, ...dto.waiting, ...dto.history].map(i => ({
     id: i.id, childProfileId: dto.childProfileId, storyId: i.storyId, title: i.title ?? 'Truyện không còn khả dụng',
-    position: i.position, status: statuses[i.status] ?? 'skipped', source: i.source === 'TemplateCopy' ? 'template' : i.source === 'Wish' ? 'wish' : 'parent',
+    position: i.position, status: statuses[i.status] ?? 'skipped', source: i.source === 'TemplateCopy' ? 'template' : 'parent',
     sourceTemplateId: null, note: i.note, dueDays: i.expectedDays, dueAt: i.expectedCompletionAt,
     openedAt: i.openedAt, completedAt: i.completedAt, skipReason: i.skipReason as RoadmapItem['skipReason'], isStoryAvailable: i.isStoryAvailable,
   }));

@@ -1,4 +1,4 @@
-/** Quyền của bé: 5 công tắc mới trong cài đặt an toàn (điều ước và giọng nói nằm ở chỗ cũ). */
+/** Quyền của bé: 5 công tắc mới trong cài đặt an toàn (giọng nói nằm ở chỗ cũ). */
 export type ChildFeatureField = 'quizEnabled' | 'notebookEnabled' | 'libraryBrowseEnabled' | 'reflectionEnabled' | 'rewardsEnabled';
 
 export type ChildFeatureFlags = Record<ChildFeatureField, boolean>;

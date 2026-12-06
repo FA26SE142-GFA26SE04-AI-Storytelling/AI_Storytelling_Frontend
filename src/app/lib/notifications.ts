@@ -20,8 +20,6 @@ const TEXT: Record<string, string> = {
   account_security_changed: "Bảo mật tài khoản vừa thay đổi",
   admin_role_changed: "Quyền quản trị của bạn vừa thay đổi",
   staff_invite: "Bạn được mời làm thành viên vận hành",
-  story_wish_submitted: "Bé vừa gửi một điều ước",
-  story_wish_expiring: "Điều ước của bé sắp hết hạn",
   story_summary_sent: "Bé vừa gửi tóm tắt sau khi đọc truyện",
   story_moderation_result: "Truyện đã được kiểm duyệt an toàn",
   content_moderation_result: "Nội dung đã được kiểm duyệt",
@@ -274,7 +272,6 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   const key = notificationKey(n.type);
   if (key.startsWith("event_")) return "events";
   if (key.startsWith("roadmap_") || key === "story_summary_sent") return "roadmap";
-  if (key.startsWith("story_wish_")) return "library";
   if (key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   if (key.startsWith("child_")) return "children";
