@@ -381,7 +381,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
               <InputWarningsNotice warnings={warnGate.warnings} busy={isBusy}
                 onEdit={() => { warnGate.dismiss(); focusField("topic"); }}
                 onConfirm={() => { warnGate.confirm(); void submit(); }} />
-              {outOfQuota && <div className="notice err row" role="alert" data-inline-notice style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><span>Bạn đã hết lượt tạo truyện AI. Nâng lên Gói Sáng tạo hoặc mua Add-on để tạo thêm.</span><Link className="btn btn-s" href="/app/account-payment">Nâng cấp gói</Link></div>}
+              {outOfQuota && <div className="notice err row" role="alert" data-inline-notice style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><span>Bạn đã hết lượt tạo truyện AI. Nâng lên Gói Sáng tạo hoặc mua Gói bổ sung để tạo thêm.</span><Link className="btn btn-s" href="/app/account-payment">Nâng cấp gói</Link></div>}
               <button type="submit" className="btn btn-p brief-go" disabled={submitDisabled} aria-describedby={submitReason ? "brief-go-why" : undefined}>
                 <Sparkles className="ic" aria-hidden />{isBusy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
               </button>
