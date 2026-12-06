@@ -4,6 +4,7 @@ import type * as B from "@/app/types/backendContracts";
 import {
   canonicalAgeLabel,
   collectAgeOptions,
+  collectStoryAgeOptions,
   collectDurationOptions,
   collectLibraryAuthors,
   countActiveFilters,
@@ -163,14 +164,36 @@ describe("libraryFilters", () => {
     const s2 = makeCard({ id: 2, ageBand: "9-10" });
     const s3 = makeCard({ id: 3, ageBand: "6-8", raw: { status: "MediaProcessing", isPublished: false } });
 
-    const rec = recommendedStories([s1, s2, s3], ["Age_6_8"]);
+    const rec = recommendedStories([s1, s2, s3], [{ ageBand: "Age_6_8" }]);
     expect(rec.map((s) => s.id)).toEqual([1]);
     expect(shouldShowRecommended([s1, s2, s3], rec, false)).toBe(true);
 
-    const onlyOne = recommendedStories([s1], ["Age_6_8"]);
+    const onlyOne = recommendedStories([s1], [{ ageBand: "Age_6_8" }]);
     expect(shouldShowRecommended([s1], onlyOne, false)).toBe(false);
     expect(shouldShowRecommended([s1], onlyOne, true)).toBe(true);
     expect(shouldShowRecommended([s1], [], true)).toBe(false);
+  });
+
+  it("recommends and filters by the exact age when stories have one, and falls back to the age band otherwise", () => {
+    const seven = makeCard({ id: 1, ageBand: "6-8", raw: { targetAge: 7 } });
+    const eight = makeCard({ id: 2, ageBand: "6-8", raw: { targetAge: 8 } });
+    const untagged = makeCard({ id: 3, ageBand: "6-8" });
+    const older = makeCard({ id: 4, ageBand: "9-10", raw: { targetAge: 9 } });
+    const all = [seven, eight, untagged, older];
+
+    // Bé có tuổi cụ thể: chỉ truyện đúng tuổi, truyện chưa có tuổi cụ thể dùng nhóm tuổi.
+    expect(recommendedStories(all, [{ age: 7, ageBand: "6-8" }]).map((s) => s.id)).toEqual([1, 3]);
+    // Bé chưa có tuổi cụ thể: so theo nhóm tuổi như trước.
+    expect(recommendedStories(all, [{ age: null, ageBand: "6-8" }]).map((s) => s.id)).toEqual([1, 2, 3]);
+
+    expect(collectStoryAgeOptions(all).map((o) => [o.key, o.label, o.count])).toEqual([
+      ["age:7", "7 tuổi", 1],
+      ["age:8", "8 tuổi", 1],
+      ["age:9", "9 tuổi", 1],
+      ["6-8 tuổi", "6–8 tuổi", 1],
+    ]);
+    expect(filterAndSortStories(all, { ...DEFAULT_FILTERS, age: "age:7" }).map((s) => s.id)).toEqual([1]);
+    expect(filterAndSortStories(all, { ...DEFAULT_FILTERS, age: "6-8" }).map((s) => s.id)).toEqual([3]);
   });
 
   it("tracks active counts, popover counts, focused catalog state, and roadmap filtering", () => {
@@ -192,14 +215,14 @@ describe("libraryFilters", () => {
         name: "Bộ khám phá",
         description: "Đọc vui mỗi tối",
         ageBand: "6-8",
-        mainCategory: { id: 1, code: "nature", displayName: "Thiên nhiên" },
+        categories: [{ id: 1, code: "nature", displayName: "Thiên nhiên" }],
       },
       {
         id: 2,
         name: "Vũ trụ kỳ thú",
         description: null,
         ageBand: "9-10",
-        mainCategory: { id: 2, code: "science", displayName: "Khoa học" },
+        categories: [{ id: 2, code: "science", displayName: "Khoa học" }],
       },
     ] as unknown as B.RoadmapLibraryItemDto[];
 

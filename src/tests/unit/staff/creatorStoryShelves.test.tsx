@@ -8,7 +8,7 @@ import {
   groupCreatorStories,
   resolveStoryDisplayState,
 } from '@/app/features/staff/creatorStoryShelves';
-import { CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
+import { CreatorModerationNotice, CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
 
 const baseDraft = (over: Partial<CreatorDraft>): CreatorDraft => ({
   storyId: 44,
@@ -152,5 +152,110 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(metaHtml).toContain('Chưa công khai');
     expect(metaHtml).not.toContain('>Sẵn sàng<');
     expect(CREATOR_SHELVES.at(-1)?.id).toBe('rejected');
+  });
+
+  it('CreatorModerationNotice hiển thị rõ lý do gỡ, lý do từ chối, góp ý chỉnh sửa và phê duyệt', () => {
+    const archivedHtml = renderToStaticMarkup(
+      <CreatorModerationNotice
+        story={baseDraft({ status: 'Rejected' })}
+        pub={{
+          storyId: 44, versionId: 440, isPublished: false, reviewStatus: 'Approved',
+          openItemId: null, openItemType: null, openItemStatus: null,
+          isArchived: true,
+          archivedAt: '2026-12-01T16:04:00Z',
+          archivedReason: 'Inappropriate',
+          latestDecisionType: 'ContentReport',
+          latestDecisionStatus: 'Archived',
+          latestDecisionReason: 'Nội dung cảnh 2 không phù hợp độ tuổi',
+          latestDecidedAt: '2026-12-01T16:04:00Z',
+        }}
+      />,
+    );
+    expect(archivedHtml).toContain('Truyện đã bị gỡ sau kiểm duyệt');
+    expect(archivedHtml).toContain('Nội dung không phù hợp');
+    expect(archivedHtml).toContain('Nội dung cảnh 2 không phù hợp độ tuổi');
+
+    const approvedHtml = renderToStaticMarkup(
+      <CreatorModerationNotice
+        story={baseDraft({ isPublished: true, reviewStatus: 'Approved' })}
+        pub={{
+          storyId: 44, versionId: 440, isPublished: true, reviewStatus: 'Approved',
+          openItemId: null, openItemType: null, openItemStatus: null,
+          latestDecisionType: 'PublicStoryReview',
+          latestDecisionStatus: 'Approved',
+          latestDecisionReason: 'Truyện đạt chuẩn xuất bản',
+          latestDecidedAt: '2026-12-01T16:44:00Z',
+        }}
+      />,
+    );
+    expect(approvedHtml).toContain('Truyện đã được phê duyệt công khai');
+    expect(approvedHtml).toContain('Truyện đạt chuẩn xuất bản');
+
+    const changesHtml = renderToStaticMarkup(
+      <CreatorModerationNotice
+        story={baseDraft({ reviewStatus: 'ChangesRequested' })}
+        pub={{
+          storyId: 44, versionId: 440, isPublished: false, reviewStatus: 'ChangesRequested',
+          openItemId: null, openItemType: null, openItemStatus: null,
+          latestDecisionType: 'PublicStoryReview',
+          latestDecisionStatus: 'ChangesRequested',
+          latestDecisionReason: 'Sửa lời thoại ngắn gọn hơn',
+          reviewFeedback: JSON.stringify({ generalNote: 'Sửa lời thoại ngắn gọn hơn', parts: [{ partType: 'scene_text', note: 'Cảnh 1 hơi dài' }] }),
+          latestDecidedAt: '2026-12-01T16:44:00Z',
+        }}
+      />,
+    );
+    expect(changesHtml).toContain('Kiểm duyệt viên yêu cầu chỉnh sửa');
+    expect(changesHtml).toContain('Sửa lời thoại ngắn gọn hơn');
+    expect(changesHtml).toContain('Cảnh 1 hơi dài');
+  });
+
+  it('tách riêng truyện Đã gỡ & khóa (RemoveAndLock / isArchived) khỏi Bị từ chối và hiển thị phần vi phạm + timeline', () => {
+    const lockedByOutcome = baseDraft({ storyId: 60, status: 'Rejected', reviewStatus: 'Rejected', moderationOutcome: 'RemoveAndLock', isLocked: true, violatedParts: ['cover', 'audio'], targetVersionNo: 4 });
+    const selfRejected = baseDraft({ storyId: 61, status: 'Rejected', reviewStatus: null, isArchived: false });
+    expect(creatorShelfOf(lockedByOutcome).id).toBe('removed_locked');
+    expect(creatorShelfOf(selfRejected).id).toBe('rejected');
+
+    const cardHtml = renderToStaticMarkup(<CreatorStoryCard story={lockedByOutcome} selected={false} onPick={() => undefined} />);
+    expect(cardHtml).toContain('Đã gỡ &amp; khóa');
+
+    const noticeHtml = renderToStaticMarkup(
+      <CreatorModerationNotice
+        story={lockedByOutcome}
+        pub={{
+          storyId: 60,
+          versionId: 440,
+          isPublished: false,
+          reviewStatus: 'Rejected',
+          openItemId: null,
+          openItemType: null,
+          openItemStatus: null,
+          isArchived: true,
+          isLocked: true,
+          moderationOutcome: 'RemoveAndLock',
+          violatedParts: ['cover', 'audio'],
+          targetVersionId: 440,
+          targetVersionNo: 4,
+          latestDecisionReason: 'Ảnh bìa và giọng đọc không phù hợp',
+          priorApprovals: [{ itemId: 1, versionId: 430, versionNo: 3, approvedAt: '2026-11-01T10:00:00Z' }],
+          removalHistory: [{ itemId: 2, decisionType: 'ContentReport', outcome: 'RemoveAndLock', status: 'Archived', reason: 'Ảnh bìa và giọng đọc không phù hợp', violatedParts: ['cover', 'audio'], targetVersionNo: 4, decidedAt: '2026-11-12T10:00:00Z' }],
+        }}
+      />,
+    );
+    expect(noticeHtml).toContain('Đã khóa');
+    expect(noticeHtml).toContain('Phiên bản áp dụng: <b>V4</b>');
+    expect(noticeHtml).toContain('Ảnh bìa');
+    expect(noticeHtml).toContain('Giọng đọc');
+    expect(noticeHtml).toContain('Phê duyệt công khai phiên bản V3');
+  });
+
+  it('loại bỏ truyện đang ở trong thùng rác khỏi mọi kệ hoạt động', () => {
+    const active = baseDraft({ storyId: 70, status: 'Draft', title: 'Bản nháp hoạt động' });
+    const trashedByDate = baseDraft({ storyId: 71, status: 'Draft', trashedAt: '2026-12-01T00:00:00Z', title: 'Bản nháp trong thùng rác' });
+    const trashedLocked = baseDraft({ storyId: 72, status: 'Rejected', isArchived: true, isLocked: true, isTrashed: true, title: 'Truyện khóa trong thùng rác' });
+
+    const groups = groupCreatorStories([active, trashedByDate, trashedLocked]);
+    expect(groups.map((g) => g.id)).toEqual(['draft']);
+    expect(groups[0].items.map((x) => x.storyId)).toEqual([70]);
   });
 });

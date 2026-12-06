@@ -4,7 +4,7 @@
  * QuizAttempt, VocabularyNotebookEntry, TelemetryLog). Backend chưa có API — xem readingService.
  */
 
-export type OpenedFrom = 'library' | 'roadmap' | 'wish_suggestion' | 'continue_reading';
+export type OpenedFrom = 'library' | 'roadmap' | 'continue_reading';
 export type SessionStatus = 'started' | 'reading' | 'completed' | 'abandoned' | 'force_exited';
 export type Reaction = 'love' | 'like' | 'neutral' | 'dislike';
 export type ReadingMode = 'listen_first' | 'read_first';
@@ -96,13 +96,11 @@ export interface KidHome {
   ageBand: string;
   readingLevel: number;
   readingMode: ReadingMode;
-  storyWishesEnabled: boolean;
   library: LibraryStory[];
   progress: ReadingProgress[];
   achievements: Achievements;
   roadmap: RoadmapView | null;
   holdMode: HoldModeView | null;
-  wishes: StoryWish[];
 }
 
 export interface StartSessionResult {
@@ -116,26 +114,8 @@ export interface QuizAnswerInput { quizItemId: number; answerGiven: string }
 export interface QuizResult { correct: number; total: number; expGained: number; perItem: { quizItemId: number; isCorrect: boolean }[] }
 export interface CompleteResult { expGained: number; newBadges: string[]; achievements: Achievements }
 
-// ---------- Bé ước một câu chuyện (Luồng 3 Bước 3.1b, Luồng 2 mục 3.5) ----------
-export type WishGroup = 'character' | 'place' | 'challenge' | 'lesson';
-export interface WishCard { id: number; group: WishGroup; label: string; emoji: string }
-export type WishStatus = 'pending' | 'accepted' | 'fulfilled' | 'declined' | 'expired' | 'cancelled';
-export interface StoryWish {
-  id: number;
-  characterCardId: number;
-  placeCardId: number;
-  challengeCardId: number | null;
-  lessonCardId: number | null;
-  status: WishStatus;
-  fulfillmentType: 'generated' | 'existing_story' | null;
-  storyId: number | null;
-  suggestions: { storyId: number; title: string; matchedCardIds: number[] }[];
-  createdAt: string;
-}
-export interface SubmitWishInput { characterCardId: number; placeCardId: number; challengeCardId: number | null; lessonCardId: number | null }
-
 export type TelemetryEvent =
   | 'session_started' | 'session_completed' | 'page_viewed' | 'page_completed' | 'tts_started' | 'tts_completed'
   | 'vocabulary_opened' | 'vocabulary_collected' | 'quiz_answered' | 'quiz_completed' | 'reward_granted' | 'badge_unlocked'
-  | 'story_bookmarked' | 'story_favorited' | 'library_searched' | 'session_force_exited' | 'story_wish_submitted'
-  | 'story_reacted' | 'wish_suggestion_opened';
+  | 'story_bookmarked' | 'story_favorited' | 'library_searched' | 'session_force_exited'
+  | 'story_reacted';

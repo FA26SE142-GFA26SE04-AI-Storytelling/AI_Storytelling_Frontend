@@ -177,7 +177,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
           ...keptPolicyFields(null),
           // Trần tự suy ra: theo mức đọc (chưa tự chỉnh) thì phủ độ dài mặc định lớn nhất, tự chỉnh thì 110% số đã chọn.
           maxStoryLength: customLen !== undefined ? storyLengthUpperBound(maxLen) : LEVEL_MODE_STORY_CAP, storyLengthTarget: customLen !== undefined ? maxLen : null, requiredApprovalMode: "AlwaysManual", parentalGateEnabled: gate, consentRecorded: true,
-          storyWishesEnabled: true, allowInteractiveStories: true, applyAgePreset: false, categories: rulesToRequest(cats, rules),
+          allowInteractiveStories: true, applyAgePreset: false, categories: rulesToRequest(cats, rules),
         });
         if (!sp.success) { setErr(sp.message || "Không lưu được cài đặt an toàn."); return; }
         const act = await childProfileService.activateChildProfile(id);

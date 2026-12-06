@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import Select from '@/app/components/Select';
+import ModerationStoryOutcomeFields from './ModerationStoryOutcomeFields';
 import {
   buildChangeRequestPayload,
   changeDialogReducer,
@@ -63,18 +64,34 @@ export default function ChangeRequestDialog({
   if (!open) return null;
 
   const locked = busy || submitting;
-  const partConfigs = changePartConfigs(item.kind);
+  const readingMediaOnly = item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true;
+  const partConfigs = changePartConfigs(item.kind, readingMediaOnly);
   const activePart = partConfigs.find(c => c.value === state.partType) ?? partConfigs[0];
   const targetOptions = activePart.requiresTarget ? changeTargetOptions(item, activePart.value) : [];
   const selectedOption = activePart.requiresTarget
     ? targetOptions.find(o => o.value === state.targetId) ?? null
     : null;
   const missingTargets = activePart.requiresTarget && targetOptions.length === 0;
-  const canSubmit = !!state.note.trim() && (!activePart.requiresTarget || !!selectedOption);
+  const hasViolatedParts = item.kind !== 'PublicStoryReview' || state.violatedParts.length > 0;
+  const canSubmit = !!state.note.trim() && hasViolatedParts && (!activePart.requiresTarget || !!selectedOption)
+    && (!readingMediaOnly || state.readingMediaOnlyVerified);
   const displayError = state.localError || errorMessage || '';
 
   const handleSubmit = async () => {
-    const built = buildChangeRequestPayload(item, activePart.value, state.targetId, state.note);
+    if (!canSubmit) return;
+    const built = buildChangeRequestPayload(
+      item,
+      activePart.value,
+      state.targetId,
+      state.note,
+      item.kind === 'PublicStoryReview'
+        ? {
+            violatedParts: state.violatedParts,
+            targetVersionId: state.targetVersionId,
+            readingMediaOnlyVerified: state.readingMediaOnlyVerified,
+          }
+        : undefined,
+    );
     if (!built.ok) {
       if (built.error.includes('không còn') || built.error.includes('Vui lòng chọn')) {
         dispatch({ type: 'setTargetId', targetId: '' });
@@ -105,9 +122,28 @@ export default function ChangeRequestDialog({
             ariaLabel="Phần cần sửa"
             value={activePart.value}
             options={partConfigs.map(p => ({ value: p.value, label: p.label }))}
-            onChange={(v) => dispatch({ type: 'setPartType', partType: v })}
+            onChange={(v) => dispatch({ type: 'setPartType', partType: v, isPublicStory: item.kind === 'PublicStoryReview' })}
           />
         </div>
+
+        {item.kind === 'PublicStoryReview' && (
+          <ModerationStoryOutcomeFields
+            outcome="RequestEditAndResubmit"
+            hideOutcomeSelector
+            hideReason
+            reason={state.note}
+            violatedParts={state.violatedParts}
+            onViolatedPartsChange={(violatedParts) => dispatch({ type: 'setViolatedParts', violatedParts })}
+            versionOptions={[{ versionId: item.data.storyVersionId, versionNo: item.data.versionNo }]}
+            targetVersionId={state.targetVersionId}
+            onTargetVersionIdChange={(targetVersionId) => dispatch({ type: 'setTargetVersionId', targetVersionId })}
+            readingMediaOnlyVerification={readingMediaOnly ? {
+              verified: state.readingMediaOnlyVerified,
+              onChange: (verified) => dispatch({ type: 'verifyReadingMediaOnly', verified }),
+            } : undefined}
+            disabled={locked}
+          />
+        )}
 
         {activePart.requiresTarget && (
           <div className="field">

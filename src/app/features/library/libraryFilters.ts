@@ -90,6 +90,35 @@ export function collectAgeOptions(items: { ageBand?: string | null }[]): AgeFilt
   return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key, "vi", { numeric: true }));
 }
 
+const SPECIFIC_AGE_PREFIX = "age:";
+const specificAgeKey = (age: number) => `${SPECIFIC_AGE_PREFIX}${age}`;
+
+/**
+ * Các lựa chọn lọc độ tuổi của danh sách truyện: truyện có tuổi cụ thể thì gom theo từng tuổi ("7 tuổi"),
+ * truyện chưa có tuổi cụ thể (dữ liệu cũ) vẫn gom theo nhóm tuổi ("6–8 tuổi").
+ */
+export function collectStoryAgeOptions(stories: StoryCard[]): AgeFilterOption[] {
+  const specific = new Map<number, AgeFilterOption>();
+  const untagged: { ageBand?: string | null }[] = [];
+  for (const story of stories) {
+    const age = story.raw.targetAge;
+    if (typeof age !== "number") { untagged.push(story); continue; }
+    const existing = specific.get(age);
+    if (existing) existing.count += 1;
+    else specific.set(age, { key: specificAgeKey(age), label: `${age} tuổi`, count: 1 });
+  }
+  const ages = Array.from(specific.entries()).sort((a, b) => a[0] - b[0]).map(([, option]) => option);
+  return [...ages, ...collectAgeOptions(untagged)];
+}
+
+/** Truyện thuộc lựa chọn độ tuổi `key` (tuổi cụ thể hoặc nhóm tuổi của truyện chưa có tuổi cụ thể). */
+export function storyMatchesAge(story: StoryCard, key: string): boolean {
+  if (key === "all") return true;
+  const age = story.raw.targetAge;
+  if (key.startsWith(SPECIFIC_AGE_PREFIX)) return age === Number(key.slice(SPECIFIC_AGE_PREFIX.length));
+  return typeof age !== "number" && normalizeAgeKey(story.ageBand) === normalizeAgeKey(key);
+}
+
 /** Tên tác giả an toàn: truyện cộng đồng thiếu tên tác giả không gán nhầm thành "Bạn". */
 export function displayAuthorOf(story: StoryCard): string {
   const rawName = story.raw.authorName?.trim();
@@ -189,11 +218,10 @@ export function sortByNewest(stories: StoryCard[]): StoryCard[] {
 /** Lọc và sắp xếp danh sách truyện theo từ khóa, trạng thái, thể loại, độ tuổi, nguồn và tiêu chí sắp xếp. */
 export function filterAndSortStories(sortedByNewest: StoryCard[], filters: LibraryFilterState): StoryCard[] {
   const needle = filters.query.trim().toLowerCase();
-  const targetAge = filters.age === "all" ? null : normalizeAgeKey(filters.age);
   const filtered = sortedByNewest.filter((story) =>
     (filters.status === "all" || statusOf(story) === filters.status) &&
     (filters.genre === "all" || topicOf(story) === filters.genre) &&
-    (targetAge === null || normalizeAgeKey(story.ageBand) === targetAge) &&
+    storyMatchesAge(story, filters.age) &&
     (filters.source === "all" || sourceOf(story) === filters.source) &&
     (filters.duration === "all" || durationKey(story) === filters.duration) &&
     (filters.author === "all" || communityAuthorKey(story) === filters.author) &&
@@ -208,11 +236,22 @@ export function filterAndSortStories(sortedByNewest: StoryCard[], filters: Libra
   return filtered;
 }
 
-/** Đề xuất truyện sẵn sàng phù hợp nhóm tuổi của bé đang chọn (hoặc các bé trong gia đình). */
-export function recommendedStories(sortedByNewest: StoryCard[], childAgeBands: string[], limit = 6): StoryCard[] {
-  const targetAges = new Set(childAgeBands.filter(Boolean).map(normalizeAgeKey));
+/**
+ * Đề xuất truyện sẵn sàng phù hợp độ tuổi của bé đang chọn (hoặc các bé trong gia đình): so theo tuổi cụ thể khi cả bé và truyện
+ * đều có, không thì so theo nhóm tuổi.
+ */
+export function recommendedStories(
+  sortedByNewest: StoryCard[],
+  children: { age?: number | null; ageBand: string }[],
+  limit = 6,
+): StoryCard[] {
+  const fits = (story: StoryCard) => children.some((child) => {
+    const storyAge = story.raw.targetAge;
+    if (typeof storyAge === "number" && typeof child.age === "number") return storyAge === child.age;
+    return normalizeAgeKey(story.ageBand) === normalizeAgeKey(child.ageBand);
+  });
   return sortedByNewest
-    .filter((story) => statusOf(story) === "ready" && (!targetAges.size || targetAges.has(normalizeAgeKey(story.ageBand))))
+    .filter((story) => statusOf(story) === "ready" && (children.length === 0 || fits(story)))
     .slice(0, limit);
 }
 
@@ -238,7 +277,7 @@ export function filterRoadmaps(
     const matchesAge = targetAge === null || normalizeAgeKey(item.ageBand) === targetAge;
     if (!matchesAge) return false;
     if (!needle) return true;
-    const hay = `${item.name} ${item.description ?? ""} ${item.mainCategory?.displayName ?? ""}`.toLowerCase();
+    const hay = `${item.name} ${item.description ?? ""} ${item.categories.map(c => c.displayName).join(" ")}`.toLowerCase();
     return hay.includes(needle);
   });
 }

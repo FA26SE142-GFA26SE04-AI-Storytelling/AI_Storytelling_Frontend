@@ -72,7 +72,9 @@ describe('Reading level display labels & hints', () => {
       />,
     );
 
-    expect(htmlLevel2).toContain('Mức đọc 2 · Lớp 2');
+    // Đầu form không còn chip khoá tuổi / mức đọc: hai giá trị này chọn ở cột Tuỳ chọn truyện.
+    expect(htmlLevel2).not.toContain('Mức đọc 2 · Lớp 2');
+    expect(htmlLevel2).not.toContain('brief-tag');
     expect(htmlLevel2).toContain('Mức 1 · Lớp 1 — Mới tập đọc (câu ~7 từ, tối đa 10 từ/câu)');
     expect(htmlLevel2).toContain('Mức 2 · Lớp 2 — Đọc câu đơn (câu ~9 từ, tối đa 14 từ/câu)');
     expect(htmlLevel2).toContain('Sáng nay, Na dắt mèo con ra vườn chơi.');

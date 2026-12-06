@@ -4,6 +4,7 @@ import { authService } from './authService';
 import type { ConfirmCreatorContentResponseDto } from '@/app/types/backendContracts';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 import { validStoryPayload } from './aiStoryContractValidation';
 
 async function parseJsonResponse<T>(response: Response): Promise<T | null> {
@@ -79,7 +80,7 @@ async function parseApiResponse<T>(response: Response, fallbackMessage: string):
       status: response.status,
       message: isConcurrencyLimit
         ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
-        : candidate.message || HTTP_ERROR_MESSAGES[response.status] || fallbackMessage,
+        : viBackendMessage(candidate.message) || HTTP_ERROR_MESSAGES[response.status] || fallbackMessage,
       data: hasData ? (candidate.data as T) : null,
       errors: candidate.errors ?? null,
     };
@@ -128,6 +129,7 @@ export const aiStoryCreationService = {
   getAiCapacity: (signal?: AbortSignal) => apiRequest<AiGenerationCapacityDto>('/ai-generation/capacity', 'Không tải được trạng thái giới hạn tạo truyện.', { signal }),
   autoPublishCheck: (id: number) => apiRequest<D.ApproveResponseDto | null>(`/stories/${id}/review/auto-publish-check`, 'Không kiểm tra được điều kiện duyệt tự động.', {method:'POST'}),
   getCreationContext: (id: number, signal?: AbortSignal) => request<D.AIStoryInputContextDto>(`/ai-story-input/children/${id}/context`, 'GET', undefined, signal),
+  getInputWarnings: (input: D.AIStoryInputWarningsRequestDto, signal?: AbortSignal) => request<D.AIStoryInputWarningDto[]>('/ai-story-input/input-warnings', 'POST', input, signal),
   submitInput: (input: D.SubmitAIStoryInputRequestDto, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>('/ai-story-input/requests', 'POST', input, signal),
   getInputProgress: (id: number, requestId: number, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>(`/ai-story-input/stories/${id}/requests/${requestId}`, 'GET', undefined, signal),
   retryInput: (id: number, requestId: number, input: D.RetryAIStoryInputRequestDto, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>(`/ai-story-input/stories/${id}/requests/${requestId}/retry`, 'POST', input, signal),

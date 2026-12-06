@@ -1,15 +1,18 @@
 'use client';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Check, SkipForward, Volume2, X } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
+import { Check, Drama, Fish, Search, SkipForward, Volume2, X, type LucideIcon } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import type { ApiResponse } from '@/app/types/auth';
 import type { ListeningAttemptRequest, ListeningAttemptResult, ListeningStepsRequest, ReadAloudResult, ReadingInteraction } from '@/app/types/childReading';
 import '@/app/styles/features/kid/kid-interaction.css';
+import '@/app/styles/features/kid/kid-worlds.css';
+import '@/app/styles/features/kid/kid-world-stage.css';
 import { useDialog } from './useDialog';
 import { BODIES } from './interaction/bodies';
 import Spoken from './interaction/Spoken';
 import { useClips } from './interaction/useClips';
 import { defaultIntro, fallbackFeedback, questionOf, toneOf, type Kit, type Say } from './interaction/kit';
+import { WORLD, type World } from './interaction/worlds';
 
 type Props = {
   interaction: ReadingInteraction;
@@ -32,6 +35,9 @@ type Props = {
   onFreeAnswer?: (audio: Blob) => Promise<ApiResponse<{ saved: boolean }>>;
 };
 
+/** Sau khi hết tiếng phản hồi: chờ thêm rồi tự đọc tiếp. Không có tiếng thì chờ lâu hơn. */
+export const AUTO_CONTINUE_AFTER_AUDIO_MS = 1500;
+export const AUTO_CONTINUE_SILENT_MS = 4000;
 const NO_VOICE: ApiResponse<ReadAloudResult> = { success: false, status: 403, message: 'Bố mẹ đang tắt đọc to.', data: null };
 
 /**
@@ -39,6 +45,10 @@ const NO_VOICE: ApiResponse<ReadAloudResult> = { success: false, status: 403, me
  * (tranh lớn / thẻ / ô thả, xem interaction/bodies.ts); dưới là dải phản hồi (xanh khi đúng, vàng khi gợi ý, không bao giờ "sai")
  * và nút "Để sau" / "Đọc tiếp". Tự đọc câu hỏi khi mở; đóng hoặc bỏ qua thì dừng mọi tiếng.
  */
+const BADGE: Record<World, { Icon: LucideIcon; label: string }> = {
+  pond: { Icon: Fish, label: 'Câu cá' }, case: { Icon: Search, label: 'Thám tử nhí' }, stage: { Icon: Drama, label: 'Sân khấu' },
+};
+
 export default function KidInteraction({ interaction: q, busy, onSubmit, onContinue, onReplay, voiceOn = false, sceneImageUrl = null, onPractice, onSteps, onFreeAnswer }: Props) {
   const entry = BODIES[q.type];
   const { player, reading, word } = useClips();
@@ -52,6 +62,20 @@ export default function KidInteraction({ interaction: q, busy, onSubmit, onConti
   // Loại có câu hỏi là nội dung dài (tình huống, đoạn kể lại): hàng trên chỉ hiện câu hướng dẫn, nội dung nằm ở sân khấu.
   const readOnOpen = useEffectEvent(() => void player.play(intro));
   useEffect(() => { readOnOpen(); }, []);
+
+  // Bé xong tương tác thì tự đọc tiếp: chờ tiếng phản hồi / giải thích đọc hết rồi thêm một nhịp cho bé nhìn kết quả.
+  // Chưa có tiếng nào (phản hồi chỉ có chữ) thì chờ lâu hơn để bé đọc kịp. Bé bấm nghe lại giữa chừng thì tính nhịp lại; nút "Đọc tiếp" vẫn dùng được.
+  const proceed = useEffectEvent(() => leave(() => onContinue(true)));
+  useEffect(() => {
+    if (!finished) return;
+    let heard = false, idleSince = Date.now();
+    const timer = window.setInterval(() => {
+      if (player.closed) return;
+      if (player.playing) { heard = true; idleSince = Date.now(); return; }
+      if (Date.now() - idleSince >= (heard ? AUTO_CONTINUE_AFTER_AUDIO_MS : AUTO_CONTINUE_SILENT_MS)) { window.clearInterval(timer); proceed(); }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [finished, player]);
 
   const show = (text: string, tone: Say['tone']) => setSay({ text, tone, key: ++sayKey.current });
   const kit: Kit = {
@@ -85,17 +109,21 @@ export default function KidInteraction({ interaction: q, busy, onSubmit, onConti
   };
   const question = entry?.heading === 'instruction' ? q.instruction ?? '' : questionOf(q);
   const Body = entry?.Body;
+  const world = WORLD[q.type]; const win = say?.tone === 'ok';
+  const badge = world && BADGE[world];
 
   return <div className="kid-stage-backdrop">
-    <div className="kid-stage" role="dialog" aria-modal="true" aria-label="Cùng chơi nhé" ref={ref} tabIndex={-1} data-type={q.type}>
+    <div className="kid-stage" role="dialog" aria-modal="true" aria-label="Cùng chơi nhé" ref={ref} tabIndex={-1} data-type={q.type} data-world={world} data-win={win || undefined}>
       <header className="kid-stage-top">
         <Frog mood={say?.tone === 'ok' ? 'happy' : say?.tone === 'hint' ? 'think' : 'idle'} size={60} />
-        {question && <div className="kid-stage-q display" role="heading" aria-level={2}><Spoken kit={kit} id="prompt" text={question} /></div>}
+        {badge && <span className="kid-world-badge"><badge.Icon aria-hidden="true" />{badge.label}</span>}
+        {question && <div className={`kid-stage-q display${world ? ' is-bubble' : ''}`} role="heading" aria-level={2}><Spoken kit={kit} id="prompt" text={question} /></div>}
         {intro.some(c => c.url) && <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Nghe câu hỏi" title="Nghe câu hỏi" onClick={() => void player.play(intro)}><Volume2 aria-hidden="true" /></button>}
         <button type="button" className="kid-btn3d is-sky kid-btn-icon kid-stage-close" aria-label="Đóng" title="Đóng" onClick={() => leave(() => onContinue(false))}><X aria-hidden="true" /></button>
       </header>
       <div className="kid-stage-body">{Body && <Body kit={kit} />}</div>
       {say && <p key={say.key} className="kid-stage-say" data-tone={say.tone} role="status">{say.text}</p>}
+      {win && world && say && <WorldReward key={`reward-${say.key}`} world={world} />}
       <footer className="kid-stage-foot">
         {finished
           ? <button type="button" className="kid-btn3d is-gold" onClick={() => leave(() => onContinue(true))}><Check aria-hidden="true" />Đọc tiếp</button>
@@ -103,4 +131,18 @@ export default function KidInteraction({ interaction: q, busy, onSubmit, onConti
       </footer>
     </div>
   </div>;
+}
+
+export function WorldReward({ world }: { world: World }) {
+  // Sân khấu: dùng lại lớp .kid-pond-reward (tuyệt đối, không bắt chuột, ẩn khi giảm chuyển động)
+  if (world === 'stage') return <div className="kid-pond-reward" aria-hidden="true">
+    <i className="kid-drum" />
+    {[0, 1, 2, 3, 4, 5].map(i => <b key={i} className="kid-bloom" style={{ '--i': i } as CSSProperties} />)}
+  </div>;
+  return world === 'case'
+    ? <div className="kid-case-stamp display" aria-hidden="true">ĐÃ TÌM RA!</div>
+    : <div className="kid-pond-reward" aria-hidden="true">
+        {[0, 1, 2].map(i => <i key={i} className="kid-ripple" style={{ animationDelay: `${i * 0.28}s` }} />)}
+        {[0, 1, 2, 3].map(i => <b key={i} className="kid-coin" style={{ '--i': i } as CSSProperties} />)}
+      </div>;
 }

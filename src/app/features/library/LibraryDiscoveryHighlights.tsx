@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ChevronRight, ChevronUp, Clock, Layers3, Pause, Play, Star, Tags } from "lucide-react";
-import { splitCover, uncroppedCover, type StoryCard } from "@/app/lib/storyView";
-import { canonicalAgeLabel, estimatedReadingMinutes, topicOf } from "./libraryFilters";
+import { splitCover, storyAgeLabel, uncroppedCover, type StoryCard } from "@/app/lib/storyView";
+import { estimatedReadingMinutes, topicOf } from "./libraryFilters";
 
 const GENRE_ROW_LIMIT = 4;
 
@@ -92,7 +92,7 @@ export function LibraryHero({ stories, onPickStory }: {
         <h3 className="display">{story.title}</h3>
         <div className="lib-featured-meta">
           <span><Tags className="ic" aria-hidden="true" />{topicOf(story)}</span>
-          {story.ageBand && <span>{canonicalAgeLabel(story.ageBand)}</span>}
+          {storyAgeLabel(story.raw) && <span>{storyAgeLabel(story.raw)}</span>}
           {minutes !== null && <span><Clock className="ic" aria-hidden="true" />{minutes} phút</span>}
         </div>
         {story.raw.description?.trim() && <p>{story.raw.description}</p>}

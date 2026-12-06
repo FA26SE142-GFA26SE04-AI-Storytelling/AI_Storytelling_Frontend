@@ -4,7 +4,7 @@ import { BookOpenText, Eye, Flag, Heart, Lightbulb, Route, Sparkles, UserRound }
 import Frog from "@/app/components/brand/Frog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import { usePop } from "@/app/lib/motion";
-import { ageLabel, type StoryCard } from "@/app/lib/storyView";
+import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
 import BookCover from "./BookCover";
 import { isReady } from "./useLibraryStories";
 
@@ -37,7 +37,7 @@ export default function StoryDetail({ story, onKid, onRoadmap, onReport, onPrevi
       <BookCover url={story.raw.coverImageUrl} title={story.title} seed={story.id} className="lib-detail-cover" />
       <h3 className="display lib-detail-title">{story.title}</h3>
       <div className="lib-tags">
-        <span className="lib-tag age">{ageLabel(story.ageBand)}</span>
+        {storyAgeLabel(story.raw) && <span className="lib-tag age">{storyAgeLabel(story.raw)}</span>}
         {story.topic && <span className="lib-tag">{story.topic}</span>}
         <span className="lib-tag">{sourceLabel(story)}</span>
       </div>

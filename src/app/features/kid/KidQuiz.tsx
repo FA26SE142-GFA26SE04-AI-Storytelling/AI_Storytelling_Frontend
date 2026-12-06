@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { shuffle } from '@/app/lib/shuffle';
-import { BookOpen, Check, ChevronRight, Flag, RotateCcw, SkipForward } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Flag, RotateCcw, SkipForward } from 'lucide-react';
 import IconButton from '@/app/components/IconButton';
 import { childQuizService } from '@/app/services/childReadingService';
 import type { ChildQuiz, ChildQuizResult, QuizAnswerResult } from '@/app/types/childReading';
@@ -70,7 +70,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     {result.answered < result.totalQuestions && <p>Em đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
     <p>Lần này: {pct(result.currentPercent)} · Tốt nhất: {pct(result.bestPercent)}</p>
     <div className="kid-quiz-footer">
-      {onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><BookOpen aria-hidden="true" />Về thư viện</button>}
+      {onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><ArrowLeft aria-hidden="true" />Trở về</button>}
       <button type="button" className="kid-btn3d is-gold" disabled={busy} onClick={restart}><RotateCcw aria-hidden="true" />Làm lại câu đố</button>
     </div>
   </section>;
@@ -93,7 +93,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
       <p>{answer.feedback || (answer.isCorrect ? 'Đúng rồi!' : 'Mình thử nghĩ lại nhé.')}{answer.expGained > 0 ? ` +${answer.expGained} EXP` : ''}</p>
     </div>}
     <div className="kid-quiz-footer">
-      {answer && onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><BookOpen aria-hidden="true" />Về thư viện</button>}
+      {answer && onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><ArrowLeft aria-hidden="true" />Trở về</button>}
       {index < quiz.questions.length - 1
         ? <button type="button" className={`kid-btn3d ${answer ? 'is-gold' : 'is-sky'}`} disabled={busy} onClick={next}>{answer ? <>Câu tiếp<ChevronRight aria-hidden="true" /></> : <><SkipForward aria-hidden="true" />Bỏ qua câu này</>}</button>
         : <button type="button" className={`kid-btn3d ${answer ? 'is-gold' : 'is-sky'}`} disabled={busy} onClick={next}><Flag aria-hidden="true" />{answer ? 'Xem kết quả' : 'Bỏ qua và xem kết quả'}</button>}

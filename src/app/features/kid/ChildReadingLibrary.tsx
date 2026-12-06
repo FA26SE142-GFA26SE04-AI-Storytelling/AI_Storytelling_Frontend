@@ -7,7 +7,6 @@ import { childNotebookService } from '@/app/services/childReadingService';
 import type { NotebookEntry } from '@/app/types/childReading';
 import { useChildReader } from './useChildReader';
 import ChildReader from './ChildReader';
-import KidWish from './KidWish';
 import KidRewards from './KidRewards';
 import KidShelves from './KidShelves';
 import { DOCK_TINT, type DockTab } from './KidDock';
@@ -25,7 +24,7 @@ import { KID_FEATURE, KidFeatureOff, tabEnabled, useKidDisabledFeatures } from '
 export type LibraryPane = DockTab;
 
 const PANE_ORDER: readonly LibraryPane[] = [
-  'lobby', 'library', 'journey', 'notebook', 'wishes', 'rewards',
+  'lobby', 'library', 'journey', 'notebook', 'rewards',
 ];
 
 export default function ChildReadingLibrary({
@@ -42,10 +41,11 @@ export default function ChildReadingLibrary({
   onReadingChange,
   onTimeBlocked,
   onExit,
+  onRewardsChange,
 }: {
   childId: number;
   pane?: LibraryPane;
-  story?: { storyId: number } | null;
+  story?: { storyId: number; familyConfirmationId?: number; local?: import('@/app/types/childReading').ReadingContent } | null;
   unlockTitle?: string;
   lobby?: ReactNode;
   journey?: ReactNode;
@@ -58,6 +58,8 @@ export default function ChildReadingLibrary({
   onTimeBlocked?: () => void;
   /** Về với bố mẹ (qua cổng phụ huynh) từ màn nghỉ lúc đang đọc. */
   onExit?: () => void;
+  /** Cây vừa được tưới: trang cha tải lại phần thưởng cho HUD. */
+  onRewardsChange?: () => void;
 }) {
   const session = childAccessService.readSession();
   const token = session?.childProfileId === childId ? session.accessToken : '';
@@ -91,7 +93,8 @@ export default function ChildReadingLibrary({
   // Bé bấm truyện trong "Hành trình của em" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
   useEffect(() => {
     if (!story) return;
-    void reader.open({ storyId: story.storyId });
+    if (story.local) reader.openLocal(story.local);
+    else void reader.open(story.familyConfirmationId ? { familyConfirmationId: story.familyConfirmationId } : { storyId: story.storyId });
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story?.storyId]);
@@ -149,7 +152,12 @@ export default function ChildReadingLibrary({
   const notebookRef = useRiseIn<HTMLDivElement>('.kl-panel', [pane, loading], { delay: 70 });
 
   if (!token) return <p className="notice">Phiên của bé đã hết hạn. Em nhờ bố mẹ mở lại nhé.</p>;
-  if (reader.content) return <ChildReader reader={reader} onExit={onExit} />;
+  // Đọc xong bấm "Trở về": về chỗ cây tri thức, cây tự được tưới bằng EXP vừa nhận.
+  const finished = () => {
+    reader.close();
+    if (tabEnabled('rewards', disabled)) setNav({ pane: 'rewards', dir: 1 });
+  };
+  if (reader.content) return <ChildReader reader={reader} onExit={onExit} onFinished={finished} />;
 
   return (
     <section
@@ -173,7 +181,7 @@ export default function ChildReadingLibrary({
               busy={reader.busy}
               unlockTitle={unlockTitle}
               refreshKey={revision}
-              onOpen={(storyId) => void reader.open({ storyId })}
+              onOpen={(storyId, page) => void reader.open({ storyId }, page)}
               onLockChange={onLockChange}
             />
             {libraryExtra}
@@ -223,10 +231,7 @@ export default function ChildReadingLibrary({
             </section>
           </div>
         )}
-        {pane === 'rewards' && tabEnabled(pane, disabled) && <KidRewards key={revision} token={token} />}
-        {pane === 'wishes' && tabEnabled(pane, disabled) && (
-          <KidWish key={revision} token={token} busy={reader.busy} onRead={(target) => void reader.open(target)} />
-        )}
+        {pane === 'rewards' && tabEnabled(pane, disabled) && <KidRewards key={revision} token={token} onWatered={onRewardsChange} />}
       </PaneSwap>
     </section>
   );

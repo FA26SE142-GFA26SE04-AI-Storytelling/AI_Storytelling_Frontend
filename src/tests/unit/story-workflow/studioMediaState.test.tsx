@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { audioBranchDisplay, completionState, mediaPackageDisplay } from '@/app/features/story-workflow/studioMediaState';
+import { audioBranchDisplay, completionState, mediaPackageDisplay, mediaSceneList } from '@/app/features/story-workflow/studioMediaState';
 import { mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
 import { loadStudioMediaPreview, mediaPreviewMatches } from '@/app/features/story-workflow/useStudioMediaPreview';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
@@ -42,6 +42,19 @@ describe('Studio media state from real backend contract',()=>{
     expect(mediaNeedsPolling(p)).toBe(true);
     for(const status of [0,408,429,500,503])expect(transientPollingFailure(status)).toBe(true);
     expect(transientPollingFailure(403)).toBe(false);
+  });
+  it('keeps every scene selectable from progress while the preview package is unavailable', () => {
+    const issues = [0, 3].map(sceneIndex => ({
+      sceneId: sceneIndex + 50, sceneIndex, assetId: sceneIndex + 150, type: 'Illustration', targetId: 4,
+      itemNumber: 2, status: 'Pending', errorCode: 'MEDIA_PROVIDER_RATE_LIMIT', attemptCount: 1, nextRetryAt: null,
+    }));
+    const p = progress({ sceneCount: 4, requiredIllustrations: 11, readyIllustrations: 9, issues });
+    expect(mediaSceneList([], p).map(scene => [scene.index, scene.flagged])).toEqual([[0, true], [1, false], [2, false], [3, true]]);
+
+    const actual = Array.from({ length: 4 }, (_, sceneIndex) => ({
+      sceneId: sceneIndex + 50, sceneIndex, text: `Nội dung ${sceneIndex + 1}`, illustrations: [],
+    }));
+    expect(mediaSceneList(actual, p)[3]).toEqual({ id: 53, index: 3, text: 'Nội dung 4', flagged: true });
   });
   it('marks narration ready while supporting media can still be incomplete',()=>{
     const p=progress({audio:branch({readyCount:5,status:'Processing'})});

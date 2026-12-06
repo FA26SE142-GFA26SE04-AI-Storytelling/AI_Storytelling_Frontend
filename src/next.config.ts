@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
         destination: '/?auth=reset',
         permanent: false,
       },
+      // Link cũ đã được chia sẻ trước khi đổi sang URL tiếng Anh.
+      {
+        source: '/chinh-sach',
+        destination: '/policy',
+        permanent: true,
+      },
       {
         source: '/invitations/:path*',
         destination: '/',

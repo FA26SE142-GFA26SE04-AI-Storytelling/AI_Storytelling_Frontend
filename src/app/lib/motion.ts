@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type DependencyList, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from "react";
 import { animate, stagger } from "animejs";
 import { flushSync } from "react-dom";
 
@@ -99,6 +99,27 @@ export function useDrawDonut<T extends SVGElement = SVGSVGElement>(deps: Depende
   return ref;
 }
 
+/** Số đếm dần từ giá trị cũ (lần đầu từ 0) lên `target` sau `delay` ms; tắt chuyển động thì hiện ngay. */
+export function useCountUp(target: number, duration = 1200, delay = 0): number {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
+  const shown = useRef(value);
+  useEffect(() => {
+    const from = shown.current;
+    if (from === target) return;
+    let frame = 0, start: number | undefined;
+    const tick = (time: number) => {
+      start ??= time;
+      const p = prefersReducedMotion() ? 1 : Math.min((time - start) / duration, 1);
+      shown.current = Math.round(from + (target - from) * (1 - (1 - p) ** 3));
+      setValue(shown.current);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    const timer = window.setTimeout(() => { frame = requestAnimationFrame(tick); }, delay);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [target, duration, delay]);
+  return value;
+}
+
 /** Chạy hiệu ứng "bật lên" một lần mỗi khi `key` đổi (toast, huy hiệu, bước hoàn thành…). */
 export function usePop<T extends HTMLElement = HTMLElement>(key: unknown, scaleFrom = 0.9): RefObject<T | null> {
   const ref = useRef<T | null>(null);
@@ -157,6 +178,37 @@ export function circleReveal(x: number, y: number, update: () => void) {
       { duration: 700, easing: "cubic-bezier(.4,0,.2,1)", pseudoElement: "::view-transition-new(root)" },
     );
   }).catch(() => {});
+}
+
+const PAGE_PARTS = ".kid-reader-visual, .kid-story-caption";
+let turning = false;
+
+/**
+ * Lật trang truyện của bé: tranh và chữ đang hiện mờ dần, rồi mới đổi trang. Trang mới hiện dần bằng CSS khi được
+ * dựng (child-reading.css); đổi tranh trong cùng cảnh không dựng lại nên hiện dần ở đây. Không dùng View Transitions vì
+ * màn đọc dựng lại khung sau khi đổi state, ảnh chụp "trang mới" sẽ là trang cũ và transition bị huỷ.
+ * Đang lật thì bỏ lần bấm chồng để bé không nhảy nhiều trang; bật "giảm chuyển động" thì đổi ngay.
+ */
+export function fadePage(update: () => void) {
+  if (prefersReducedMotion()) { update(); return; }
+  if (turning) return;
+  const old = Array.from(document.querySelectorAll<HTMLElement>(PAGE_PARTS));
+  if (old.length === 0) { update(); return; }
+  turning = true;
+  animate(old, {
+    opacity: [1, 0],
+    duration: 200,
+    ease: "inQuad",
+    onComplete: () => {
+      try { update(); } catch (e) { clear(old, ["opacity"]); turning = false; throw e; }
+      // Chờ React dựng xong trang mới; phần tử cũ còn trên trang (cùng cảnh) thì hiện dần lại.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const kept = old.filter((el) => el.isConnected);
+        if (kept.length === 0) { turning = false; return; }
+        animate(kept, { opacity: [0, 1], duration: 300, ease: "outQuad", onComplete: () => { clear(kept, ["opacity"]); turning = false; } });
+      }));
+    },
+  });
 }
 
 /** Gợn nước lan ra tại mọi điểm bấm trên màn hình (gắn một lần ở cấp cao nhất). */

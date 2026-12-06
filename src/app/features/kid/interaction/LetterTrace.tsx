@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Eraser, Hand, Pencil, SkipForward } from 'lucide-react';
 import { shake } from '@/app/lib/motion';
 import { GLYPH_H, onTrack, strokesFor, traced, type Pt, type Stroke } from './letterStrokes';
@@ -88,7 +88,7 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return <div className="kid-trace">
-    <div className="kid-trace-pad" style={{ aspectRatio: `${W} / ${GLYPH_H}` }}>
+    <div className="kid-trace-pad" style={{ aspectRatio: `${W} / ${GLYPH_H}`, '--pad-ar': W / GLYPH_H } as CSSProperties}>
       <svg viewBox={`0 0 ${W} ${GLYPH_H}`} aria-hidden="true">
         <line className="kid-trace-rule" x1="0" x2={W} y1="45" y2="45" />
         <line className="kid-trace-rule" x1="0" x2={W} y1="80" y2="80" />

@@ -5,7 +5,7 @@ import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
-  Shield, ShieldAlert, Sparkles, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
+  Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
 import { useAuth } from "@/app/context/AuthContext";
@@ -17,6 +17,7 @@ import NotificationBell from "@/app/components/shell/NotificationBell";
 import NavMenuButton from "@/app/components/shell/NavMenuButton";
 import AccountMenu from "@/app/components/shell/AccountMenu";
 import { circleReveal, useRiseIn } from "@/app/lib/motion";
+import { staffNotificationAction } from "@/app/lib/notifications";
 import { defaultPeriod } from "@/app/lib/monthPeriods";
 import { moderationStatisticsService } from "@/app/services/moderationStatisticsService";
 import { subscribeActivity } from "@/app/services/notificationRealtime";
@@ -42,7 +43,6 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
-import WishCardManagement from "./WishCardManagement";
 import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
@@ -90,7 +90,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "rubrics", label: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Xem lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "staff", label: "Tài khoản vận hành", icon: Shield, view: AdminStaff },
     { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions, hint: "Xem và bật/tắt quyền của các role người lớn" },
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
@@ -116,7 +115,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "rubrics", label: "Tiêu chí vùng xám", short: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", short: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "catalog", label: "Danh mục nội dung", short: "Danh mục", icon: ListChecks, view: AdminCatalog, hint: "Tạo, sửa, ẩn hoặc xoá danh mục nội dung dùng chung" },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: ModeratorStatistics, hint: "Hàng đợi, SLA và quyết định của bạn" },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace />, hint: "Tổ chức sự kiện sáng tác, nhiệm vụ động và trao thưởng" },
@@ -143,13 +141,13 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
     { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
-    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
+    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
   ],
   Moderator: [
     "overview",
     { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
-    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "wish-cards", "catalog"] },
+    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog"] },
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "events", "stats"],
@@ -198,12 +196,14 @@ export default function StaffApp({
   role,
   initialSection,
   initialTarget = null,
+  initialReuseFrom = null,
   onNavigate,
 }: {
   role: StaffRole;
   initialSection?: string;
   initialTarget?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  initialReuseFrom?: number | null;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { user } = useAuth();
   return (
@@ -213,6 +213,7 @@ export default function StaffApp({
       userId={user?.id ?? null}
       initialSection={initialSection}
       initialTarget={initialTarget}
+      initialReuseFrom={initialReuseFrom}
       onNavigate={onNavigate}
     />
   );
@@ -223,13 +224,15 @@ function StaffAppInner({
   userId,
   initialSection,
   initialTarget = null,
+  initialReuseFrom = null,
   onNavigate,
 }: {
   role: StaffRole;
   userId: number | null;
   initialSection?: string;
   initialTarget?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  initialReuseFrom?: number | null;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const navRef = useRiseIn<HTMLElement>("button", [], { delay: 40, distance: 10 });
@@ -255,22 +258,26 @@ function StaffAppInner({
   const [pageId, setPageId] = useState(initial.pageId);
   // Id truyện cần mở khi chuyển trang (ví dụ bấm Mở trong Thư viện truyện mẫu); null là tạo mới.
   const [target, setTarget] = useState<number | null>(initial.target);
+  const [reuseFrom, setReuseFrom] = useState<number | null>(initialReuseFrom);
+  const [focusTick, setFocusTick] = useState(0);
   // Truyện AI đang soạn dở trước khi tải lại; chỉ dùng cho lần mở đầu, điều hướng sau đó thì bỏ.
   const [resumeId, setResumeId] = useState<number | null>(initial.resumeId);
   useEffect(() => {
     if (!initialSection || !pages.some((p) => p.id === initialSection)) return;
     setPageId(initialSection);
     setTarget(initialTarget);
-  }, [initialSection, initialTarget, pages]);
+    setReuseFrom(initialReuseFrom);
+  }, [initialSection, initialTarget, initialReuseFrom, pages]);
   const { map: granted, ready: accessReady } = useMyAccess(userId, pageId);
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
-  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination) => {
+  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
     if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
+    setReuseFrom(null);
     setResumeId(null);
-    onNavigate?.(id, storyId, eventTarget);
+    onNavigate?.(id, storyId, eventTarget, query);
     return true;
   };
   useEffect(() => { if (userId !== null) writeStaffWorkspace(userId, { pageId, target }); }, [userId, pageId, target]);
@@ -375,14 +382,23 @@ function StaffAppInner({
         <div className="top-gap" />
 
         <button className="btn btn-g" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme); }} aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}>{theme === "dark" ? <Sun className="ic" /> : <Moon className="ic" />}</button>
-        <NotificationBell onOpen={target => {
-          if (target !== 'roadmap') return;
-          sessionStorage.setItem(ROADMAP_REVIEW_NOTIFICATION_FLAG, '1');
-          void go('templates').then(opened => {
-            if (opened) window.dispatchEvent(new Event(ROADMAP_REVIEW_NOTIFICATION_EVENT));
-            else sessionStorage.removeItem(ROADMAP_REVIEW_NOTIFICATION_FLAG);
-          });
-        }} />
+        <NotificationBell
+          onSelect={(n) => {
+            const act = staffNotificationAction(n, role);
+            if (!act) return false;
+            if (act.page === "templates") {
+              sessionStorage.setItem(ROADMAP_REVIEW_NOTIFICATION_FLAG, "1");
+              void go("templates").then((opened) => {
+                if (opened) window.dispatchEvent(new Event(ROADMAP_REVIEW_NOTIFICATION_EVENT));
+                else sessionStorage.removeItem(ROADMAP_REVIEW_NOTIFICATION_FLAG);
+              });
+              return true;
+            }
+            setFocusTick((v) => v + 1);
+            void go(act.page, act.target ?? null, act.eventId ? { eventId: act.eventId } : undefined, act.query);
+            return true;
+          }}
+        />
         <AccountMenu ws={pageId} onWs={(id) => void go(id)} groups={[role === "ContentCreator" ? CREATOR_ACCOUNT_PAGES : ACCOUNT_PAGES]} />
       </header>
 
@@ -395,7 +411,7 @@ function StaffAppInner({
         {allowed ? (
           <StaffAccessProvider value={granted}>
             <AccessReadyProvider value={accessReady}><LeaveGuardProvider value={registerGuard}>
-            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}`} go={(id, storyId) => void go(id, storyId)} target={target} resumeId={resumeId} />
+            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId) => void go(id, storyId)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
             </LeaveGuardProvider></AccessReadyProvider>
           </StaffAccessProvider>
         ) : (

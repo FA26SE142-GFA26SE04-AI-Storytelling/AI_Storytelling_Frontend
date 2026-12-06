@@ -282,6 +282,32 @@ export function subscribeActivity(
   };
 }
 
+/**
+ * Bé đăng ký nhận tín hiệu riêng (nhóm child:{id} trên hub) bằng token của bé, tách khỏi kết nối dùng chung của người lớn.
+ * Chỉ là tín hiệu để phản ứng tức thì; REST/polling vẫn là nguồn chính thức nếu kết nối rớt.
+ */
+export function subscribeChildActivity(
+  childToken: string,
+  onEvent: (event: RealtimeActivityEvent) => void,
+): () => void {
+  if (!childToken) return () => {};
+  let active = true;
+  const connection = new HubConnectionBuilder()
+    .withUrl(`${CORE_ORIGIN}/hubs/notifications`, { accessTokenFactory: () => childToken, withCredentials: false })
+    .withAutomaticReconnect([0, 2000, 10000, 30000])
+    .configureLogging(LogLevel.None)
+    .build();
+  connection.on('ReceiveActivityUpdate', (raw: RawActivityPayload) => {
+    const event = normalizeEvent(raw);
+    if (active && event) onEvent(event);
+  });
+  connection.start().catch(() => {});
+  return () => {
+    active = false;
+    void connection.stop().catch(() => {});
+  };
+}
+
 /** Chỉ dùng cho unit test: ngắt và xóa kết nối SignalR dùng chung. */
 export function resetRealtimeConnectionForTests(): void {
   if (shared) {

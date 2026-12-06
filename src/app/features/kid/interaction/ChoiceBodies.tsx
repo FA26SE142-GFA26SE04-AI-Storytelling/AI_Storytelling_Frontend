@@ -2,11 +2,10 @@
 import { useState } from 'react';
 import SafeImage from '@/app/components/SafeImage';
 import { bounce, shake } from '@/app/lib/motion';
-import { shuffle } from '@/app/lib/shuffle';
 import type { InteractionOption, InteractionSpeaker } from '@/app/types/childReading';
 import Spoken from './Spoken';
 import { Explain, Listen, Marked, ScenePicture } from './parts';
-import { defaultIntro, questionClip, toneOf, type BodyEntry, type BodyProps } from './kit';
+import { choiceIntro, questionClip, shownOptions, toneOf, type BodyEntry, type BodyProps } from './kit';
 
 const mark = (i: number) => String.fromCharCode(65 + i);
 const flash = (root: HTMLElement | null, id: number) => bounce(root?.querySelector<HTMLElement>(`[data-id="${id}"]`) ?? null);
@@ -22,8 +21,8 @@ const EMOJI: Record<string, string> = { 'vui': '😄', 'buồn': '😢', 'sợ':
  */
 function ChoiceBody({ kit }: BodyProps) {
   const { q } = kit;
-  // Xáo trộn một lần mỗi khi mở câu hỏi (component được gắn key theo câu), để bé không học thuộc vị trí.
-  const [options] = useState(() => shuffle(q.options));
+  // Thứ tự đã xáo (cố định theo câu hỏi, cùng thứ tự với tiếng đọc A, B, C), để bé không học thuộc vị trí.
+  const [options] = useState(() => shownOptions(q));
   const [chosen, setChosen] = useState<number | null>(null);
   const [tried, setTried] = useState<number[]>([]);
   const [right, setRight] = useState<number | null>(null);
@@ -113,11 +112,14 @@ function WhoSaidItBody({ kit }: BodyProps) {
   </div>;
 }
 
-export const choice: BodyEntry = { Body: ChoiceBody };
-/** Suy luận: đọc đoạn truyện trước rồi mới hỏi. */
+export const choice: BodyEntry = { Body: ChoiceBody, intro: choiceIntro };
+/** Suy luận: đọc câu hỏi trước, rồi đoạn truyện, rồi từng đáp án A, B, C theo đúng thứ tự trên màn hình. */
 export const inference: BodyEntry = {
   Body: ChoiceBody,
-  intro: q => [{ url: q.audioUrls?.text, id: 'passage', text: q.passage, timings: q.audioWordTimings?.text }, ...defaultIntro(q)],
+  intro: q => {
+    const [question, ...answers] = choiceIntro(q);
+    return [question, { url: q.audioUrls?.text, id: 'passage', text: q.passage, timings: q.audioWordTimings?.text }, ...answers];
+  },
 };
 export const whoSaidIt: BodyEntry = {
   Body: WhoSaidItBody,

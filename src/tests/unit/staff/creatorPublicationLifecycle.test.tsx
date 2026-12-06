@@ -60,6 +60,32 @@ const ok = (value: CreatorPublicationStatus) => ({ success: true, data: value, m
 afterEach(() => { host.reset(); vi.clearAllMocks(); });
 
 describe('Creator publication requests and revisions', () => {
+  it('lets a ready revision choose a cover before the backend allows submitting', async () => {
+    host.status.mockResolvedValue(ok(data({
+      reviewStatus: 'None',
+      allowedActions: { canEditCover: true, canSubmitReview: false },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    const tree = render();
+    expect(text(tree)).toContain('Chọn ảnh bìa');
+    expect(text(tree)).toContain('Cần chọn ảnh bìa từ tranh trong truyện trước khi gửi duyệt');
+    expect(nodes(tree).some(el => el.type === 'button' && text(el).includes('Gửi bản hiện tại cho kiểm duyệt viên'))).toBe(false);
+  });
+  it.each([false, true])('shows idea reuse in publication only when removed and locked (%s)', async locked => {
+    host.status.mockResolvedValue(ok(data({
+      isPublished: !locked,
+      isLocked: locked,
+      moderationOutcome: locked ? 'RemoveAndLock' : 'None',
+      allowedActions: { hasSavedInput: true, canReuseIdea: true },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', storySource: 'Ai', onRevision: vi.fn(), onReuseIdea: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    expect(text(render()).includes('Dùng lại ý tưởng')).toBe(locked);
+  });
+
   it('explains a removed approved version and creates a revision only after the user selects the action', async () => {
     host.status.mockResolvedValue(ok(data()));
     host.revision.mockResolvedValue({ success: true, message: 'Đã tạo' });
@@ -99,5 +125,92 @@ describe('Creator publication requests and revisions', () => {
     host.begin(); CreatorPublication({ storyId: 44, versionId: 101, onRevision: vi.fn(), onPublicationChange: changed }); host.commit();
     await flush();
     expect(changed.mock.calls.every(([value]) => value === null)).toBe(true);
+  });
+
+  it('locks actions, hides revision/submit, and exposes Xem lý do gỡ on RemoveAndLock', async () => {
+    const lockedData = data({
+      reviewStatus: 'Rejected',
+      isArchived: true,
+      isLocked: true,
+      moderationOutcome: 'RemoveAndLock',
+      violatedParts: ['cover', 'content'],
+      targetVersionId: 101,
+      targetVersionNo: 5,
+      latestDecisionReason: 'Vi phạm an toàn nghiêm trọng',
+      allowedActions: { canCreateRevision: false, canViewRemovalReason: true, canEditContent: false, canSubmitReview: false },
+    });
+    host.status.mockResolvedValue(ok(lockedData));
+    const onLockChange = vi.fn();
+    const render = () => {
+      host.begin();
+      const tree = CreatorPublication({ storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn(), onLockChange });
+      host.commit();
+      return tree;
+    };
+    render(); await flush();
+    const tree = render();
+    const out = text(tree);
+    expect(onLockChange).toHaveBeenLastCalledWith(true);
+    expect(out).toContain('Đã gỡ & khóa');
+    expect(out).toContain('Xem lý do gỡ');
+    expect(out).toContain('Ảnh bìa');
+    expect(out).toContain('Nội dung & học liệu');
+    expect(out).not.toContain('Tạo bản chỉnh sửa');
+    expect(out).not.toContain('Gửi bản hiện tại');
+  });
+
+  it('uses the current version when creating a revision after a moderation decision', async () => {
+    host.status.mockResolvedValue(ok(data({
+      reviewStatus: 'ChangesRequested',
+      moderationOutcome: 'RequestEditAndResubmit',
+      violatedParts: ['audio'],
+      targetVersionId: 98,
+      targetVersionNo: 4,
+      latestDecisionReason: 'Giọng đọc bị rè',
+      allowedActions: { canCreateRevision: true },
+    })));
+    host.revision.mockResolvedValue({ success: true, message: 'Đã tạo' });
+    const render = () => {
+      host.begin();
+      const tree = CreatorPublication({ storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() });
+      host.commit();
+      return tree;
+    };
+    render(); await flush();
+    const tree = render();
+    expect(text(tree)).toContain('Hướng dẫn chỉnh sửa từ kiểm duyệt viên');
+    expect(text(tree)).toContain('Giọng đọc');
+    expect(text(tree)).toContain('Giọng đọc bị rè');
+    const btn = nodes(tree).find(el => el.type === 'button' && text(el).includes('Tạo bản chỉnh sửa'))!;
+    await btn.props.onClick!(); await flush();
+    expect(host.revision).toHaveBeenCalledExactlyOnceWith(44, 101);
+  });
+
+  it('hides prior edit guidance on the new editable revision', async () => {
+    host.status.mockResolvedValue(ok(data({
+      versionId: 102,
+      reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit',
+      violatedParts: ['audio'],
+      targetVersionId: 98,
+      targetVersionNo: 4,
+      latestDecisionReason: 'Giọng đọc bị rè',
+      allowedActions: { canCreateRevision: false, canEditContent: true },
+    })));
+    const onLockChange = vi.fn();
+    const render = () => {
+      host.begin();
+      const tree = CreatorPublication({ storyId: 44, versionId: 102, storyStatus: 'Draft', onRevision: vi.fn(), onLockChange });
+      host.commit();
+      return tree;
+    };
+    render(); await flush();
+    const tree = render();
+    expect(onLockChange).toHaveBeenLastCalledWith(false);
+    expect(text(tree)).toContain('Chưa gửi duyệt');
+    expect(text(tree)).not.toContain('Kiểm duyệt viên yêu cầu sửa');
+    expect(text(tree)).not.toContain('Hướng dẫn chỉnh sửa từ kiểm duyệt viên');
+    expect(text(tree)).not.toContain('Giọng đọc bị rè');
+    expect(text(tree)).not.toContain('Tạo bản chỉnh sửa');
   });
 });

@@ -1,0 +1,133 @@
+'use client';
+
+import { RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Frog from '@/app/components/brand/Frog';
+import { archivedReasonLabel } from '@/app/lib/notifications';
+import { coverFor } from '@/app/lib/storyView';
+import type { CreatorTrashedStoryDto } from '@/app/types/backendContracts';
+import { trashCountdownLabel } from './creatorTrash';
+import { violatedPartLabel } from './ModerationStoryOutcomeFields';
+import { fmt } from './ui';
+import '@/app/styles/features/created/created.css';
+
+export default function CreatorTrashView({
+  items,
+  loading,
+  error,
+  busyId,
+  onReload,
+  onRestore,
+  onPurge,
+  nowMs,
+  parent = false,
+}: {
+  items: CreatorTrashedStoryDto[];
+  loading: boolean;
+  error: string;
+  busyId: number | null;
+  onReload: () => void;
+  onRestore: (item: CreatorTrashedStoryDto) => void;
+  /** Xóa ngay khỏi thùng rác (không khôi phục được); không truyền thì ẩn nút. */
+  onPurge?: (item: CreatorTrashedStoryDto) => void;
+  nowMs?: number;
+  parent?: boolean;
+}) {
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    if (nowMs !== undefined || items.length === 0) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [nowMs, items.length]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="notice" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span>
+          Bạn có thể khôi phục truyện trong <b>15 ngày (theo giờ UTC)</b> kể từ lúc chuyển vào thùng rác. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
+        </span>
+        <button type="button" className="btn btn-g" disabled={loading} onClick={onReload}>
+          <RefreshCw className="ic" />Tải lại thùng rác
+        </button>
+      </div>
+
+      {error && <p className="notice err" role="alert">{error}</p>}
+
+      {loading && items.length === 0 ? (
+        <p className="sub" role="status">Đang tải thùng rác…</p>
+      ) : items.length === 0 ? (
+        <div className="empty">
+          <Frog size={110} mood="idle" />
+          <b className="display">Thùng rác đang trống</b>
+          {!parent && <span>Chỉ chuyển vào thùng rác được bản nháp chưa từng gửi duyệt hoặc truyện đã gỡ &amp; khóa.</span>}
+        </div>
+      ) : (
+        <div className="story-trash-list">
+          {items.map((item) => {
+            const countdown = trashCountdownLabel(item.restoreDeadlineAt, nowMs ?? clock);
+            const isRemoved = item.trashKind === 'RemovedAndLocked';
+            const archiveLabel = archivedReasonLabel(item.archivedReason);
+            const disabled = !item.canRestore || countdown.expired || busyId !== null;
+            return (
+              <div key={item.storyId} className="story-trash-card">
+                <div className="row" style={{ gap: 12, flex: '1 1 280px', alignItems: 'flex-start' }}>
+                  <div
+                    className="cover"
+                    style={{
+                      width: 64,
+                      height: 84,
+                      borderRadius: 10,
+                      flex: 'none',
+                      background: coverFor(item.coverImageUrl),
+                    }}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div className="row st-wrap" style={{ gap: 6, alignItems: 'center' }}>
+                      <b>{item.title || 'Truyện chưa đặt tên'}</b>
+                      {!parent && <span className={`pill ${isRemoved ? 'flag' : 'draft'}`}>
+                        {isRemoved ? 'Đã gỡ & khóa' : 'Bản nháp'}
+                      </span>}
+                      <span className={`pill ${countdown.expired ? 'flag' : 'wait'}`} title={`Hạn khôi phục: ${countdown.deadlineLabel}`}>
+                        <Trash2 className="ic" />{countdown.label}
+                      </span>
+                    </div>
+                    <small className="sub">
+                      {item.source?.toLowerCase() === 'ai' ? 'Do AI tạo' : 'Thủ công'}
+                      {item.lastVersionNo > 0 ? ` · V${item.lastVersionNo}` : ''}
+                      {` · Chuyển vào lúc ${fmt(item.trashedAt)}`}
+                      {` · Hạn khôi phục: ${countdown.deadlineLabel}`}
+                    </small>
+                    {isRemoved && (archiveLabel || (item.violatedParts?.length ?? 0) > 0) && (
+                      <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
+                        {archiveLabel && <small className="sub">Nhóm vi phạm: <b>{archiveLabel}</b></small>}
+                        {(item.violatedParts ?? []).map((p) => (
+                          <span key={p} className="pill flag">{violatedPartLabel(p)}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="row st-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-p"
+                    disabled={disabled}
+                    onClick={() => onRestore(item)}
+                  >
+                    <RotateCcw className="ic" />
+                    {busyId === item.storyId ? 'Đang khôi phục…' : 'Khôi phục'}
+                  </button>
+                  {onPurge && (
+                    <button type="button" className="btn btn-no" disabled={busyId !== null} onClick={() => onPurge(item)}>
+                      <Trash2 className="ic" />Xóa ngay
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

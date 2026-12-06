@@ -1,5 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { magnetOffset } from '@/app/lib/motion';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fadePage, magnetOffset } from '@/app/lib/motion';
+
+describe('fadePage', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stub = (reduce: boolean) => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: reduce }) });
+    vi.stubGlobal('document', { querySelectorAll: () => [] });
+  };
+  it('bật giảm chuyển động thì đổi trang ngay', () => {
+    stub(true);
+    const update = vi.fn();
+    fadePage(update);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+  it('không có tranh/chữ để làm mờ thì đổi trang ngay', () => {
+    stub(false);
+    const update = vi.fn();
+    fadePage(update);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('magnetOffset', () => {
   it('bằng 0 khi con trỏ ở tâm', () => {

@@ -14,6 +14,10 @@ export const Warn = ({ why }: { why: string }) => <span className="st-warn" role
 
 const AGE: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
 
+/** Tuổi cụ thể của truyện (vd "6 tuổi") khi đã ghim lúc tạo; chưa có thì dùng nhóm tuổi. */
+export const storyAgeLabel = (story: { age?: number | null; ageBand: string }) =>
+  story.age ? `${story.age} tuổi` : AGE[story.ageBand] ?? story.ageBand;
+
 export type CheckKey = 'safety' | 'ageFit' | 'education' | 'language' | 'copyright' | 'image' | 'audio' | 'interaction';
 
 const isAi = (source?: string | null) => !source || source === 'AiGenerated';
@@ -36,8 +40,8 @@ export function criterionEvidence(d: B.PublicReviewPackageDto, key: CheckKey): s
       if (scan?.status === 'HardBlock') return 'AI đánh dấu chặn (HardBlock)';
       return 'Chưa có kết quả quét AI trên phiên bản này';
     }
-    case 'ageFit': return [AGE[d.story.ageBand] ?? d.story.ageBand, d.story.readingLevel ? `mức đọc ${d.story.readingLevel}` : null, d.story.vocabularyLevel ? `từ vựng ${d.story.vocabularyLevel}` : null].filter(Boolean).join(' · ');
-    case 'education': return `${d.vocabulary.length} từ vựng · ${d.quizzes.length} câu đố${d.story.moralLesson || d.version.lesson ? ' · có bài học' : ' · chưa có bài học'}`;
+    case 'ageFit': return [storyAgeLabel(d.story), d.story.readingLevel ? `mức đọc ${d.story.readingLevel}` : null, d.story.vocabularyLevel ? `từ vựng ${d.story.vocabularyLevel}` : null].filter(Boolean).join(' · ');
+    case 'education': return d.readingMediaOnly ? 'Đánh giá giá trị giáo dục qua nội dung và bài học của truyện.' : `${d.vocabulary.length} từ vựng · ${d.quizzes.length} câu đố${d.story.moralLesson || d.version.lesson ? ' · có bài học' : ' · chưa có bài học'}`;
     case 'language': { const warn = segs.filter((s) => s.hasPronunciationWarning).length; return `${d.story.language === 'vi' ? 'Tiếng Việt' : d.story.language}${warn ? ` · ${warn} đoạn cảnh báo phát âm` : ''}`; }
     case 'copyright': { const up = pics.filter((p) => !isAi(p.source)).length + segs.filter((s) => !isAi(s.audioSource)).length; return up ? `${up} tệp do nhà sáng tạo tải lên, xem cam kết ở từng cảnh` : 'Tranh và âm thanh đều do AI của nền tảng tạo'; }
     case 'image': return `${pics.filter((p) => p.url).length}/${pics.length} tranh · đã xem ${d.scenes.filter((s) => s.viewed).length}/${d.scenes.length} cảnh`;
@@ -71,7 +75,7 @@ export function StoryFacts({ d }: { d: B.PublicReviewPackageDto }) {
     <div className="pr-facts">
       <div className="pr-cover" role="img" aria-label="Ảnh bìa" style={{ background: coverFor(resolveCover(d)) }} />
       <div className="st-facts">
-        <div><small>Độ tuổi</small><b>{AGE[d.story.ageBand] ?? d.story.ageBand}</b></div>
+        <div><small>Độ tuổi</small><b>{storyAgeLabel(d.story)}</b></div>
         <div><small>Mức đọc</small><b>{readingLevelBadgeText(d.story.readingLevel)}</b></div>
         <div><small>Mức từ vựng</small><b>{formatVocabularyLevel(d.story.vocabularyLevel)}</b></div>
         <div><small>Thể loại</small><b>{d.story.genre ?? '—'}</b></div>

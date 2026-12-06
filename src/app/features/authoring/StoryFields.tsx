@@ -7,7 +7,7 @@ export type StoryFormValue = { title: string; content: string; sourceDeclaration
 export default function StoryFields({ form, onChange, onSelect, rightsLabel = 'Cam kết bản quyền', rightsPlaceholder = 'VD: Tôi có quyền phát hành nội dung này', showDeclarations = true }: {
   form: StoryFormValue;
   onChange: (patch: Partial<StoryFormValue>) => void;
-  onSelect: (selection: AssistanceSelection) => void;
+  onSelect?: (selection: AssistanceSelection) => void;
   rightsLabel?: string;
   rightsPlaceholder?: string;
   showDeclarations?: boolean;
@@ -24,11 +24,11 @@ export default function StoryFields({ form, onChange, onSelect, rightsLabel = 'C
         <textarea className="inp pa-story-textarea" rows={13} maxLength={200_000}
           placeholder="Viết từng đoạn câu chuyện tại đây. Mỗi đoạn cách nhau một dòng trống để tách cảnh rõ ràng…"
           value={form.content}
-          onSelect={e => onSelect({ snapshot: { title: form.title, content: e.currentTarget.value }, start: e.currentTarget.selectionStart, length: e.currentTarget.selectionEnd - e.currentTarget.selectionStart })}
+          onSelect={onSelect ? e => onSelect({ snapshot: { title: form.title, content: e.currentTarget.value }, start: e.currentTarget.selectionStart, length: e.currentTarget.selectionEnd - e.currentTarget.selectionStart }) : undefined}
           onChange={e => onChange({ content: e.target.value })} /></label>
       <div className="pa-editor-foot" aria-hidden="true">
         <span><b>{wordCount}</b> từ · <b>{paraCount}</b> đoạn</span>
-        <span>Bôi đen một đoạn trong bài nếu muốn AI gợi ý sửa đoạn đó</span>
+        {onSelect && <span>Bôi đen một đoạn trong bài nếu muốn AI gợi ý sửa đoạn đó</span>}
       </div>
     </div>
     {showDeclarations && (

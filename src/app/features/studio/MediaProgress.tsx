@@ -14,13 +14,13 @@ const JOB: Record<string, string> = {
   Cancelled: 'Đã huỷ', WaitingForModeration: 'Đang chờ kiểm duyệt viên xem vùng xám',
 };
 
-/** Lý do lỗi media theo mã backend; mã lạ hiện nguyên để báo quản trị viên. */
+/** Lý do lỗi media theo mã backend. Không hiện mã lỗi cho người dùng. */
 function mediaError(code: string | null | undefined): string {
   if (!code) return 'Tạo media bị lỗi. Bấm Tạo lại media để thử lại.';
-  if (/_HTTP_(401|403)$/.test(code)) return `Máy chủ AI từ chối xác thực (${code}). Hãy báo quản trị viên kiểm tra khoá Google, rồi bấm Tạo lại media.`;
-  if (/_HTTP_429$/.test(code)) return `Máy chủ AI đang quá tải (${code}). Chờ vài phút rồi bấm Tạo lại media.`;
-  if (/_HTTP_5\d\d$/.test(code)) return `Máy chủ AI gặp sự cố (${code}). Bấm Tạo lại media để thử lại.`;
-  return `Tạo media bị lỗi (${code}). Bấm Tạo lại media để thử lại.`;
+  if (/_HTTP_(401|403)$/.test(code)) return `Máy chủ AI từ chối xác thực. Hãy báo quản trị viên kiểm tra khoá Google, rồi bấm Tạo lại media.`;
+  if (/_HTTP_429$/.test(code)) return `Máy chủ AI đang quá tải. Chờ vài phút rồi bấm Tạo lại media.`;
+  if (/_HTTP_5\d\d$/.test(code)) return `Máy chủ AI gặp sự cố. Bấm Tạo lại media để thử lại.`;
+  return 'Tạo media bị lỗi. Bấm Tạo lại media để thử lại.';
 }
 
 /** Một dòng trong checklist tiến độ: icon, tên, số đã xong / tổng, thanh tiến độ. */
@@ -98,7 +98,8 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
           {failed && <button className="btn btn-s" disabled={busy || disabled} onClick={() => void retry()}><RotateCcw className="ic" />Tạo lại media</button>}
         </div>
       </div>
-      {(generated || selecting) && <MediaAssets key={`${current?.packageRevision}`} autoOpen={!!current?.isAwaitingConfirmation || selecting} selectable={selectable} storyId={storyId} versionId={versionId} disabled={disabled || busy} onChanged={() => { progress.refresh(); onChanged?.(); }} />}
+      {/* Đang tạo thì vẫn hiện từng cảnh (lời truyện, tranh, giọng đọc) khi mỗi phần xong; chỉ khoá nút chỉnh sửa cho tới khi tạo xong. */}
+      {current && <MediaAssets key={`${current.packageRevision}:${imgDone}:${audioDone}:${generated}`} autoOpen={!!current.isAwaitingConfirmation || selecting || !generated && !failed} selectable={selectable} storyId={storyId} versionId={versionId} disabled={disabled || busy || !generated && !selecting} onChanged={() => { progress.refresh(); onChanged?.(); }} />}
     </>}
   </section>;
 }

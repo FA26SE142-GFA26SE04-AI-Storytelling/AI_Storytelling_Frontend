@@ -17,7 +17,6 @@ import { FilterDrawerButton, FilterSidebarShell } from '@/app/features/library/L
 import '@/app/styles/features/library/library.css';
 import '@/app/styles/features/created/created.css';
 import { Page } from './ui';
-import StoryWishCards from './StoryWishCards';
 import { useAccess } from './staffAccess';
 import LearningMaterials from './LearningMaterials';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
@@ -211,7 +210,7 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
       setReportOpen(false);
       setCreatedReportId(r.data.reportId);
       const nextLabel = user?.role === 'Administrator' ? 'Hàng đợi dự phòng' : 'Báo cáo nội dung';
-      showToast(`Đã tạo báo cáo #${r.data.reportId}. Mở ${nextLabel} để nhận xử lý.`, 'ok');
+      showToast(`Đã gửi báo cáo thành công. Bạn có thể xem và xử lý tại mục ${nextLabel}.`, 'ok');
     } else {
       handleUnavailable(r.status, r.message);
     }
@@ -220,7 +219,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
   const inDetail = !!story || !!roadmap;
   const isModerator = user?.role === 'Moderator';
   const canReport = useAccess('moderation.published.review').state !== 'Hidden';
-  const canSeeWishCards = useAccess('wishcard.manage').state !== 'Hidden';
   const SOURCES = isModerator
     ? ([{ id: 'PublicLibrary', label: 'Truyện nhà sáng tạo đang công khai' }] as const)
     : ([
@@ -350,10 +348,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
                     <LearningMaterials vocabulary={story.vocabulary} quizzes={story.quizzes} />
                   </details>
                 </div>
-
-                {canSeeWishCards && (
-                  <StoryWishCards key={story.story.storyId} storyId={story.story.storyId} versionId={story.version?.versionId} />
-                )}
 
                 {canReport && isModerator && (
                   <div className="st-group">

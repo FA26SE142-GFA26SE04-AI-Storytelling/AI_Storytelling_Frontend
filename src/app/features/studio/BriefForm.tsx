@@ -10,15 +10,16 @@ import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory, TokenQuotaStatus } from "@/app/types/childProfile";
 import { copyrightHits, genreGroupsFor, GENRES } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
-import { STUDIO_PREFILL_KEY } from "@/app/features/learning/WishItem";
-import { parentWishService } from "@/app/services/storyWishService";
 import { takeLandingIdea } from "@/app/features/landing/landingIdea";
 import {
-  BRIEF_FIELDS, BRIEF_LIMITS, briefFieldErrors, briefFieldOfMessage, type BriefField, clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, restoreFormValues, vocabularyTone,
+  BRIEF_FIELDS, BRIEF_LIMITS, briefFieldErrors, briefFieldOfMessage, type BriefField, clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, vocabularyTone,
   type AIStoryInputFormValues, type LengthPreset,
 } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
+import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import InputWarningsNotice from "./InputWarningsNotice";
+import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { useRiseIn } from "@/app/lib/motion";
 
 const LENGTHS: [LengthPreset, string][] = [["short", "Ngắn"], ["medium", "Vừa"], ["long", "Dài"]];
@@ -46,7 +47,7 @@ const invalidProps = (field: BriefField, message?: string) =>
 type GenreGroupItem = { id: string; label: string; names: string[] };
 
 /** Bộ chọn thể loại/chủ đề gọn nhẹ thay thế dropdown native dài: hỗ trợ lọc theo nhóm và tìm nhanh. */
-function GenrePicker({
+export function GenrePicker({
   id, value, groups, fallbackGenres, disabled, onChange,
 }: {
   id: string;
@@ -199,43 +200,10 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   const genreGroups = context && cats.length > 0 ? genreGroupsFor(cats, context.allowedCategoryCodes, context.blockedCategoryCodes) : [];
   const genreNames = genreGroups.length > 0 ? genreGroups.flatMap((g) => g.names) : GENRES;
 
-  // Phụ huynh chọn "Tạo truyện mới" cho điều ước của bé (Luồng 2 mục 3.5): điền sẵn từ các thẻ bé đã chọn.
-  // Nguồn điền sẵn: điều ước của bé (Luồng 2 mục 3.5), gợi ý chủ đề của Luồng 6 Nhánh B,
-  // hoặc ý tưởng khách gõ ở trang giới thiệu trước khi có tài khoản (chỉ khi form đang trống).
-  const [prefilled, setPrefilled] = useState<"wish" | "recommendation" | "landing" | null>(null);
-  const [wishLesson, setWishLesson] = useState(false);
-  const [wishError, setWishError] = useState<string | null>(null);
+  // Ý tưởng khách gõ ở trang giới thiệu trước khi có tài khoản (chỉ khi form đang trống).
+  const [prefilled, setPrefilled] = useState<"landing" | null>(null);
   useEffect(() => {
     if (!context || locked) return;
-    let p: { childId?: number; wishId?: number; source?: string; topic?: string; charactersText?: string; setting?: string; lesson?: string } | null = null;
-    try {
-      const raw = sessionStorage.getItem(STUDIO_PREFILL_KEY);
-      p = raw ? JSON.parse(raw) : null;
-    } catch { /* bỏ qua */ }
-    if (p && p.childId === context.childProfileId) {
-      try { sessionStorage.removeItem(STUDIO_PREFILL_KEY); } catch { /* bỏ qua */ }
-      if (typeof p.wishId === "number") {
-        // Điều ước của bé: backend điền sẵn form từ các thẻ bé chọn; gửi đi qua create-story của điều ước.
-        const wishId = p.wishId;
-        let alive = true;
-        void parentWishService.generationForm(wishId).then((r) => {
-          if (!alive) return;
-          if (!r.success || !r.data) { setWishError(r.message); return; }
-          const q = r.data.request;
-          updateValues(restoreFormValues({
-            topic: q.topic, genre: q.genre, lesson: q.lesson, charactersText: (q.characters ?? []).join(", "),
-            setting: q.setting ?? "", vocabularyLevel: q.vocabularyLevel, targetLength: q.targetLength, outputMode: q.outputMode,
-          }, context));
-          flow.setWishId(wishId);
-          setWishLesson(r.data.lessonLeftToParent);
-          setPrefilled("wish");
-        });
-        return () => { alive = false; };
-      }
-      updateValues({ topic: p.topic ?? "", charactersText: p.charactersText ?? "", setting: p.setting ?? "", ...(p.lesson ? { lesson: p.lesson } : {}) });
-      setPrefilled(p.source === "recommendation" ? "recommendation" : "wish");
-      return;
-    }
     if (values?.topic.trim()) return;
     const idea = takeLandingIdea();
     if (!idea) return;
@@ -268,16 +236,21 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   };
   const invalidCount = Object.keys(fieldErrors).length;
 
-  const submitDisabled = !loaded || isBusy || outOfQuota;
+  // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
+  const warnGate = useInputWarningsGate(
+    warningsBody(values?.topic ?? "", values?.charactersText ?? "", values?.outputMode ?? "learning"),
+    aiStoryCreationService.getInputWarnings,
+  );
+  const submitDisabled = !loaded || isBusy || warnGate.checking || outOfQuota;
   const submitReason = !loaded ? "Đang tải cấu hình của bé…"
     : outOfQuota ? "Bạn đã hết lượt tạo truyện AI."
     : invalidCount > 0 ? `Còn ${invalidCount} ô cần sửa (đánh dấu đỏ).`
     : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
-  const onSubmit = () => {
+  const onSubmit = async () => {
     if (submitDisabled) return;
     const first = BRIEF_FIELDS.find((k) => blocking[k]);
     if (first) { setSubmitted(true); focusField(first); return; }
-    void submit();
+    if (await warnGate.passes()) void submit();
   };
   const formRef = useRiseIn<HTMLFormElement>(".kv, .field, button[type=submit], .btn-p", [!!values && !!context], { delay: 50 });
 
@@ -321,15 +294,13 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     <form ref={formRef} className="pb brief" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
       <div className="brief-head">
         <h3 className="display">{locked ? "Yêu cầu đã gửi" : `Truyện mới cho ${context.childNickname}`}</h3>
-        <span className="brief-tag" title="Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"><Lock aria-hidden />{context.ageBand.replace("Age_", "").replace("_", "–")} tuổi</span>
+        <span className="brief-tag" title="Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"><Lock aria-hidden />{context.age ? context.age : context.ageBand.replace("Age_", "").replace("_", "–")} tuổi</span>
         <span className="brief-tag" title={levelMeta ? `${levelMeta.grade} — ${levelMeta.title}: câu thường ~${levelMeta.typicalWords} từ, ví dụ “${levelMeta.sample}”. Đổi trong Cài đặt an toàn` : "Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"}>
           <Lock aria-hidden />Mức đọc {context.readingLevel}{levelMeta ? ` · Lớp ${levelMeta.level}` : ""}
         </span>
       </div>
 
-      {prefilled && <div className="notice ok">{prefilled === "wish" ? `Đã điền sẵn từ điều ước của ${context.childNickname}.` : prefilled === "landing" ? "Đã điền sẵn ý tưởng bạn nhập ở trang giới thiệu." : `Đã điền sẵn chủ đề gợi ý cho ${context.childNickname}.`} Bạn có thể chỉnh trước khi tạo.</div>}
-      {prefilled === "wish" && wishLesson && !locked && <div className="notice">{context.childNickname} để bố mẹ chọn bài học. Hãy điền bài học trước khi gửi.</div>}
-      {wishError && <div className="notice err" role="alert">Không mở được điều ước: {wishError}</div>}
+      {prefilled && <div className="notice ok">Đã điền sẵn ý tưởng bạn nhập ở trang giới thiệu. Bạn có thể chỉnh trước khi tạo.</div>}
 
       <div className="brief-flow">
           <fieldset className="brief-group">
@@ -337,9 +308,9 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
             <div className="field">
               <label className="lbl row" htmlFor="brief-topic" style={{ justifyContent: "space-between" }}>
                 <span>Ý tưởng câu chuyện</span>
-                <small className={values.topic.trim().length > BRIEF_LIMITS.topic ? "brief-count over" : "brief-count"} aria-live="polite">{values.topic.trim().length}/{BRIEF_LIMITS.topic}</small>
+                <small className="brief-count" aria-live="polite">{values.topic.trim().length} ký tự</small>
               </label>
-              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required maxLength={BRIEF_LIMITS.topic} value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…"
+              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…"
                 {...invalidProps("topic", fieldErrors.topic)} />
               <FieldError field="topic" message={fieldErrors.topic} />
             </div>
@@ -401,17 +372,18 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
               ))}</div>
             </div>
           )}
-          {flow.wishId === null && (
-            <GenerationOptions mode={values.generationMode} quizCount={values.quizQuestionCount} hasQuiz={values.outputMode === "learning"} disabled={locked} onChange={updateValues} />
-          )}
+          <GenerationOptions mode={values.generationMode} quizCount={values.quizQuestionCount} hasQuiz={values.outputMode === "learning"} disabled={locked} onChange={updateValues} />
         </fieldset>
 
           {!locked && (
             <div className="brief-submit">
               {errorMessage && !serverField && <div className="notice err" role="alert">{errorMessage}</div>}
+              <InputWarningsNotice warnings={warnGate.warnings} busy={isBusy}
+                onEdit={() => { warnGate.dismiss(); focusField("topic"); }}
+                onConfirm={() => { warnGate.confirm(); void submit(); }} />
               {outOfQuota && <div className="notice err row" role="alert" data-inline-notice style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><span>Bạn đã hết lượt tạo truyện AI. Nâng lên Gói Sáng tạo hoặc mua Gói bổ sung để tạo thêm.</span><Link className="btn btn-s" href="/app/account-payment">Nâng cấp gói</Link></div>}
               <button type="submit" className="btn btn-p brief-go" disabled={submitDisabled} aria-describedby={submitReason ? "brief-go-why" : undefined}>
-                <Sparkles className="ic" aria-hidden />{isBusy ? "Đang gửi ý tưởng…" : "Viết dàn ý"}
+                <Sparkles className="ic" aria-hidden />{isBusy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
               </button>
               <div className="brief-submit-info">
                 {submitReason && <span id="brief-go-why" className="brief-why">

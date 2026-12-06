@@ -128,7 +128,8 @@ export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = fa
         )}
         </div>
         <div className="cover-picker-edit">
-        {(picked || !!cover) && (
+        {/* Inline luôn có khung xem trước (bìa mặc định khi chưa có) để cột phải không trống. */}
+        {(picked || !!cover || inline) && (
           <div className="edit-story-cover">
             {picked && <CoverCropper key={picked.assetId} src={picked.url} value={crop} onChange={setCrop} onBroken={() => setPicked(null)} />}
             <div className="edit-story-cover-preview" role="img" aria-label="Xem trước bìa" style={{ background: preview }} />
@@ -136,7 +137,8 @@ export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = fa
         )}
         <div className="row edit-story-actions">
           {!!cover && !picked && <button type="button" className="btn btn-no" disabled={saving} onClick={() => void remove()}><ImageOff className="ic" />Gỡ ảnh bìa</button>}
-          <button type="button" className="btn btn-s" onClick={onClose}>Hủy</button>
+          {/* Inline đã có nút đóng (X) ở hàng tiêu đề. */}
+          {!inline && <button type="button" className="btn btn-s" onClick={onClose}>Hủy</button>}
           {picked && <button type="button" className="btn btn-p" disabled={saving} onClick={() => void save()}><Save className="ic" />{saving ? "Đang lưu…" : "Lưu"}</button>}
         </div>
         </div>

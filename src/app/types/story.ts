@@ -11,6 +11,8 @@ export interface StoryDto {
   genre?: string | null;
   moralLesson?: string | null;
   ageBand: string;
+  /** Tuổi cụ thể (6–10) truyện được viết cho; null/không có với truyện chưa có tuổi cụ thể (chỉ có nhóm tuổi). */
+  targetAge?: number | null;
   language?: string;
   source?: string;
   outputMode?: StoryOutputMode | string;
@@ -27,6 +29,7 @@ export interface StoryDto {
   hasWordHighlight?: boolean;
   createdAt: string;
   updatedAt?: string | null;
+  publishedAt?: string | null;
 }
 
 /** Theo `StoryFilterRequestDto` của backend. Backend chưa lọc được theo hồ sơ bé. */
@@ -34,6 +37,8 @@ export interface StoryFilterRequest {
   searchTerm?: string;
   genre?: string;
   ageBand?: string;
+  /** Lọc theo tuổi cụ thể 6–10: truyện đúng tuổi đó và truyện chưa có tuổi cụ thể cùng nhóm. */
+  targetAge?: number;
   status?: string;
   isPublished?: boolean;
   authorUserId?: number;

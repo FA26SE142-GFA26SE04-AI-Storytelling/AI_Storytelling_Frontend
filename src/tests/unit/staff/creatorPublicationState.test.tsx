@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { creatorPublicationState } from '@/app/features/staff/creatorPublicationState';
+import { canCreateRevisionFromPub, canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from '@/app/features/staff/creatorPublicationState';
 import { creatorShelfOf, resolveStoryDisplayState } from '@/app/features/staff/creatorStoryShelves';
 import { CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
 import { notificationText } from '@/app/lib/notifications';
@@ -13,6 +13,49 @@ const story: CreatorDraft = { storyId: 44, authorUserId: 1, title: 'Mái Nhà �
   status: 'Ready', isPublished: false, reviewStatus: 'Approved' };
 
 describe('Creator publication lifecycle', () => {
+  it('shows edit guidance for the current target and hides a previous version’s request', () => {
+    const returned = {
+      storyId: 89, versionId: 102, targetVersionId: 102, isPublished: false, reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit', openItemId: null, openItemType: null, openItemStatus: null,
+    };
+    const revision = { ...returned, versionId: 103 };
+    expect(shouldShowCreatorEditGuidance(returned, 102)).toBe(true);
+    expect(shouldShowCreatorEditGuidance(returned, 103)).toBe(false);
+    expect(shouldShowCreatorEditGuidance(revision, 103)).toBe(false);
+    expect(shouldShowCreatorEditGuidance({ ...revision, reviewStatus: 'ChangesRequested' }, 103)).toBe(true);
+  });
+
+  it('opens the existing review tools only for the editable revision missing listening', () => {
+    const publication = {
+      storyId: 89, versionId: 103, targetVersionId: 102, isPublished: false, reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit', openItemId: null, openItemType: null, openItemStatus: null,
+      allowedActions: { canEditContent: true, canCreateRevision: false },
+    };
+    const generation = {
+      storyId: 89, stableStoryVersionId: 103, storyStatus: 'content_review', currentStep: 'failed_listening',
+      content: 'stable', vocabulary: 'completed', quiz: 'completed', isComplete: false,
+      lastErrorCode: 'LISTENING_PACKAGE_INCOMPLETE', qualityFailure: null,
+    };
+    expect(canReviewRevisionMissingListening(publication, generation)).toBe(true);
+    expect(canReviewRevisionMissingListening({ ...publication, targetVersionId: 103 }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, targetVersionId: null }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, isLocked: true }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening({ ...publication, versionId: 104 }, generation)).toBe(false);
+    expect(canReviewRevisionMissingListening(publication, { ...generation, storyStatus: 'outline_review' })).toBe(false);
+    expect(canReviewRevisionMissingListening(publication, { ...generation, lastErrorCode: 'LISTENING_VALIDATION_FAILED' })).toBe(false);
+  });
+
+  it('uses the current revision media permission independently of the content lock', () => {
+    const status = {
+      storyId: 44, versionId: 102, isPublished: false, reviewStatus: 'None', isLocked: false,
+      openItemId: null, openItemType: null, openItemStatus: null,
+      allowedActions: { canEditContent: false, canEditMedia: true },
+    };
+    expect(canEditCreatorMedia(status, 44, 102, true)).toBe(true);
+    expect(canEditCreatorMedia(status, 44, 101, false)).toBe(false);
+    expect(canEditCreatorMedia({ ...status, isLocked: true }, 44, 102, false)).toBe(false);
+    expect(canEditCreatorMedia({ ...status, allowedActions: { canEditMedia: false } }, 44, 102, false)).toBe(false);
+  });
   it('keeps an approved unpublished version out of the ready shelf and explains the next action', () => {
     expect(creatorShelfOf(story).id).toBe('revision_required');
     expect(creatorPublicationState(story)?.kind).toBe('revision');
@@ -58,6 +101,80 @@ describe('Creator publication lifecycle', () => {
     expect(notificationText(n)).toContain('Yêu cầu gỡ truyện');
     expect(notificationText(n)).toContain(decision === 'approved' ? 'chấp thuận' : 'từ chối');
     expect(notificationText({ ...n, payload: '{broken' })).toBe('Nội dung đã được kiểm duyệt');
-    expect(notificationText({ ...n, payload: '{"itemType":"PublicStoryReview","decision":"approved"}' })).toBe('Nội dung đã được kiểm duyệt');
+    expect(notificationText({ ...n, payload: '{"itemType":"PublicStoryReview","decision":"approved"}' })).toBe('Truyện của bạn đã được phê duyệt công khai');
+  });
+
+  it('honors an explicit unlocked state when prior moderation history is visible', () => {
+    const base = {
+      ...story, isLocked: false, moderationOutcome: 'RequestEditAndResubmit',
+      allowedActions: { canCreateRevision: false, canEditContent: false, canViewRemovalReason: true },
+    };
+    expect(creatorShelfOf({ ...base, isPublished: true }).id).toBe('published');
+    expect(creatorShelfOf({ ...base, reviewStatus: 'Pending' }).id).toBe('pending_review');
+  });
+
+  it('shows an archived story as unavailable even if old publication data says it is public', () => {
+    const locked = { ...story, isPublished: true, isLocked: true, moderationOutcome: 'RemoveAndLock' };
+    const publication = {
+      storyId: locked.storyId, versionId: locked.selectedVersionId!, isPublished: true, reviewStatus: 'Approved',
+      openItemId: null, openItemType: null, openItemStatus: null,
+    };
+    for (const pub of [null, publication]) {
+      expect(resolveStoryDisplayState(locked, pub)).toMatchObject({ isPublished: false, reviewStatus: 'Approved' });
+      const html = renderToStaticMarkup(<CreatorStoryDetailMeta story={locked} pub={pub} />);
+      expect(html).toContain('Không công khai');
+      expect(html).not.toContain('Đã công khai');
+      expect(html).toContain('pill flag');
+      expect(html).not.toContain('Độ tuổi của truyện');
+    }
+  });
+
+  it('enforces RemoveAndLock and RequestEditAndResubmit helpers cleanly', () => {
+    const locked = { ...story, isArchived: true, moderationOutcome: 'RemoveAndLock', isLocked: true };
+    expect(isStoryLockedByModeration(locked)).toBe(true);
+    expect(creatorShelfOf(locked).id).toBe('removed_locked');
+    expect(creatorPublicationState(locked)?.kind).toBe('removed_locked');
+    expect(canCreateRevisionFromPub({
+      storyId: 44, versionId: 101, isPublished: false, reviewStatus: 'Rejected',
+      openItemId: null, openItemType: null, openItemStatus: null,
+      moderationOutcome: 'RemoveAndLock', isLocked: true, allowedActions: { canCreateRevision: false },
+    }, 'Rejected')).toBe(false);
+
+    const editReq = { ...story, reviewStatus: 'ChangesRequested', moderationOutcome: 'RequestEditAndResubmit', targetVersionId: 101 };
+    expect(isStoryLockedByModeration(editReq)).toBe(false);
+    expect(creatorPublicationState(editReq)?.kind).toBe('changes_requested');
+    expect(canCreateRevisionFromPub({
+      storyId: 44, versionId: 101, isPublished: false, reviewStatus: 'ChangesRequested',
+      openItemId: null, openItemType: null, openItemStatus: null,
+      moderationOutcome: 'RequestEditAndResubmit', targetVersionId: 101, allowedActions: { canCreateRevision: true },
+    }, 'Ready')).toBe(true);
+
+    // Post-revision V2 (Draft/Pending) while story.moderationOutcome is still RequestEditAndResubmit
+    const v2Draft = {
+      ...story,
+      selectedVersionId: 102,
+      status: 'Draft',
+      reviewStatus: 'None',
+      moderationOutcome: 'RequestEditAndResubmit',
+      targetVersionId: 101,
+      allowedActions: { canCreateRevision: false, canEditContent: true },
+    };
+    expect(creatorShelfOf(v2Draft).id).toBe('draft');
+    expect(creatorPublicationState(v2Draft)).toBeNull();
+    expect(canCreateRevisionFromPub({
+      storyId: 44, versionId: 102, isPublished: false, reviewStatus: 'None',
+      openItemId: null, openItemType: null, openItemStatus: null,
+      moderationOutcome: 'RequestEditAndResubmit', targetVersionId: 101, allowedActions: { canCreateRevision: false },
+    }, 'Draft')).toBe(false);
+
+    const v2Pending = {
+      ...v2Draft,
+      status: 'Ready',
+      reviewStatus: 'Pending',
+      openItemType: 'PublicStoryReview',
+      openItemStatus: 'Pending',
+    };
+    expect(creatorShelfOf(v2Pending).id).toBe('pending_review');
+    expect(creatorPublicationState(v2Pending)?.kind).toBe('pending');
   });
 });

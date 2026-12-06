@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Highlighter, ListChecks, Trophy } from "lucide-react";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { useRiseIn } from "@/app/lib/motion";
-import type { StoryCard } from "@/app/lib/storyView";
-import { canonicalAgeLabel, isNewStory, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
+import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
+import { isNewStory, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
 
 export type ShelfProps = {
   title: string;
@@ -167,10 +167,14 @@ export function LibraryBookCard({
           <span className="lib-card-topic" title={topicOf(story)}>
             {topicOf(story)}
           </span>
-          <span className="lib-card-dot" aria-hidden="true">
-            ·
-          </span>
-          <span className="lib-card-age">{canonicalAgeLabel(story.ageBand)}</span>
+          {storyAgeLabel(story.raw) && (
+            <>
+              <span className="lib-card-dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="lib-card-age">{storyAgeLabel(story.raw)}</span>
+            </>
+          )}
           {story.raw.hasQuiz === true && (
             <span className="lib-card-mark lib-card-quiz" title="Có câu đố sau khi đọc" aria-label="Có câu đố">
               <ListChecks aria-hidden="true" />

@@ -275,21 +275,32 @@ function ExpandableModerationCard({ item, children }: { item: QueueItem; childre
   const title = queueWorkTitle(item, typeLabel);
   const author = queueSubmitterLabel(item);
   const due = queueDueInfo(item.slaDueAt, item.status);
-  const mark = queueStateMark(item.itemType, item.status, !!due?.late);
+  const mark = queueStateMark(item.itemType, item.status, false);
+  const dueLabel = due
+    ? due.done ? `Hạn xử lý: ${due.text}` : due.late ? `Quá hạn ${due.span}` : `Còn ${due.span}`
+    : 'Chưa đặt hạn';
   const panelId = `mod-card-detail-${item.itemType}-${item.id}`;
 
   return (
-    <article className={`mod-compact-card${expanded ? ' expanded' : ''}`}>
+    <article className={`mod-compact-card mod-compact-card--${due?.late ? 'late' : mark.tone}${expanded ? ' expanded' : ''}`}>
       <div className="mod-compact-card-main">
-        <span className={`mod-compact-card-icon st-prio ${mark.tone}`} aria-label={mark.label}>
+        <span className={`mod-compact-card-icon st-prio ${mark.tone}`} aria-hidden="true">
           <mark.Icon className="ic" aria-hidden="true" />
         </span>
         <div className="mod-compact-card-copy">
-          <b className="display">{title}</b>
-          <span className="sub">{author ?? typeLabel} · {moderationStatusLabel(item.itemType, item.status)}</span>
-          <span className={`sub${due?.late ? ' st-late' : ''}`}>
-            Hồ sơ #{item.id}{item.isResubmission ? ' · Gửi lại' : ''}
-            {due ? ` · ${due.late ? `Quá hạn ${due.span}` : due.done ? 'Đã xử lý' : `Còn ${due.span}`}` : ''}
+          <span className="mod-compact-card-kicker">Hồ sơ #{item.id} <span aria-hidden="true">·</span> {typeLabel}</span>
+          <b className="display mod-compact-card-title">{title}</b>
+          {author && <span className="mod-compact-card-author">{author}</span>}
+          <span className="mod-compact-card-meta">
+            <span className={`mod-card-status mod-card-status--${mark.tone}`}>
+              <mark.Icon className="ic" aria-hidden="true" />
+              {mark.label}
+            </span>
+            <span className={`mod-card-due${due?.late ? ' is-late' : ''}`}>
+              <Clock className="ic" aria-hidden="true" />
+              {dueLabel}
+            </span>
+            {item.isResubmission && <span className="mod-card-resubmission">Gửi lại</span>}
           </span>
         </div>
         <button

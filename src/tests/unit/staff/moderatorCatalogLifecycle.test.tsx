@@ -101,8 +101,8 @@ function detailTitles(tree: ReactNode) {
 }
 function detail(mode: 'published' | 'archived', id: number) {
   return mode === 'published'
-    ? { roadmapId: id, name: `Roadmap ${id}`, stories: [] }
-    : { id, name: `Roadmap ${id}`, stories: [], retiredStoryIds: [] };
+    ? { roadmapId: id, name: `Roadmap ${id}`, categories: [], stories: [] }
+    : { id, name: `Roadmap ${id}`, categories: [], stories: [], retiredStoryIds: [] };
 }
 
 afterEach(() => { host.reset(); vi.clearAllMocks(); });

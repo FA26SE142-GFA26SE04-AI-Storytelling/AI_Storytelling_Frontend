@@ -53,7 +53,7 @@ describe('chuỗi ngày đọc', () => {
 
 describe('huy hiệu', () => {
   it('chỉ trao huy hiệu chưa có', () => {
-    const stats = { storiesCompleted: 1, streakDays: 7, wordsCollected: 3, roadmapFinished: false, wishFulfilled: false };
+    const stats = { storiesCompleted: 1, streakDays: 7, wordsCollected: 3, roadmapFinished: false };
     expect(earnedBadges(stats, [])).toEqual(['first_story', 'streak_3', 'streak_7']);
     expect(earnedBadges(stats, ['first_story'])).toEqual(['streak_3', 'streak_7']);
   });

@@ -12,6 +12,7 @@ import type { ApiResponse } from '@/app/types/auth';
 import type { QueueItem } from '@/app/types/staff';
 import ChangeRequestDialog from './ChangeRequestDialog';
 import LearningMaterials from './LearningMaterials';
+import ModerationStoryOutcomeFields, { validateModerationStoryOutcome } from './ModerationStoryOutcomeFields';
 import {
   EditorialReviewSplit,
   InspectionSnapshotBar,
@@ -25,6 +26,7 @@ import {
 import { ListeningList, SafetyScanSection, SourceNote, StoryFacts, Warn, criterionEvidence } from './PublicReviewEvidence';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
 import { ReviewPanelHeader } from './ReviewPanelHeader';
+import SavedInputReviewCard from './SavedInputReviewCard';
 import SegmentAudio from './SegmentAudio';
 import VersionComparison from './VersionComparison';
 import { useReviewItem } from './useReviewItem';
@@ -80,7 +82,8 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
   const audioTotal = audioSegments.length;
   const audioHeard = audioSegments.filter(s => s.heard).length;
   const openFlags = d.flags.filter(f => !f.resolved).length;
-  const checkKeys = Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[];
+  const checkKeys = (Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[])
+    .filter(key => key !== 'interaction' || !d.readingMediaOnly);
   const checkedDone = checkKeys.filter(k => d.checklist[k] !== null).length;
 
   return [
@@ -151,16 +154,29 @@ export default function PublicStoryReviewPanel({
   const [compare, setCompare] = useState<B.PublicVersionComparisonDto | null>(null);
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeFailed, setChangeFailed] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectParts, setRejectParts] = useState<B.ViolatedPart[]>([]);
+  const [rejectScopeVerified, setRejectScopeVerified] = useState(false);
+  const [rejectArchiveReason, setRejectArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('Inappropriate');
+  const [rejectError, setRejectError] = useState('');
+  const [rejectFailed, setRejectFailed] = useState(false);
   const [flagDialog, setFlagDialog] = useState<{ flagId: string; name: string } | null>(null);
   const [flagReason, setFlagReason] = useState('');
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
+  const [savedInputOpen, setSavedInputOpen] = useState(false);
 
   useEffect(() => {
     setReadTab('all');
     setCompare(null);
     setChangeOpen(false);
     setChangeFailed(false);
+    setRejectOpen(false);
+    setRejectParts([]);
+    setRejectArchiveReason('Inappropriate');
+    setRejectError('');
+    setRejectFailed(false);
     setFlagDialog(null);
+    setSavedInputOpen(false);
   }, [id]);
 
   if (!item || item.kind !== 'PublicStoryReview') {
@@ -182,7 +198,6 @@ export default function PublicStoryReviewPanel({
   const blockers = d.approveBlockers;
   const has = (code: string) => blockers.some(b => b.code === code);
   const locked = busy || claimBlocked;
-  const usableReason = !!reason.trim();
   const jumpPublic = (targetId: string) => {
     if (targetId === 'creator-sec-media' || targetId === 'creator-sec-learning') setReadTab('all');
     requestAnimationFrame(() => jumpTo(targetId));
@@ -242,6 +257,7 @@ export default function PublicStoryReviewPanel({
       <div id="creator-sec-media" className="mod-anchor-target">
         <div className={showBrief ? '' : 'mod-hidden-section'}>
           <StoryFacts d={d} />
+          {d.readingMediaOnly && <p className="notice" data-inline-notice>Chế độ Chỉ đọc/nghe. Phạm vi duyệt gồm nội dung truyện, tranh minh họa và giọng đọc.</p>}
         </div>
         <div className={`st-group${showScenes ? '' : ' mod-hidden-section'}`}>
           <b className="st-group-title">
@@ -321,10 +337,10 @@ export default function PublicStoryReviewPanel({
       </div>
 
       <div id="creator-sec-learning" className={`mod-anchor-target${showLearning ? '' : ' mod-hidden-section'}`}>
-        <ListeningList items={d.listeningInteractions ?? []} />
+        {!d.readingMediaOnly && <ListeningList items={d.listeningInteractions ?? []} />}
         <div className="st-group">
-          <b className="st-group-title">Học liệu và so sánh phiên bản</b>
-          <details open>
+          <b className="st-group-title">{d.readingMediaOnly ? 'So sánh phiên bản' : 'Học liệu và so sánh phiên bản'}</b>
+          {!d.readingMediaOnly && <details open>
             <summary>Học liệu</summary>
             <LearningMaterials vocabulary={d.vocabulary} quizzes={d.quizzes} />
             {discussion.length > 0 && (
@@ -337,7 +353,7 @@ export default function PublicStoryReviewPanel({
                 </section>
               </div>
             )}
-          </details>
+          </details>}
           <div className="row">
             {(['previous', 'public'] as const).map(against => (
               <button
@@ -379,7 +395,7 @@ export default function PublicStoryReviewPanel({
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
         <div className="st-checks">
-          {(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).map(key => {
+          {(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).filter(key => key !== 'interaction' || !d.readingMediaOnly).map(key => {
             const evidence = criterionEvidence(d, key);
             return (
               <div className="field" key={key}>
@@ -471,13 +487,18 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-no"
-            disabled={locked || !usableReason}
-            onClick={() => void decide('Từ chối phiên bản này? Lý do sẽ được gửi cho nhà sáng tạo.', 'Rejected', () => moderationService.reject('PublicStoryReview', id, reason))}
+            disabled={locked}
+            onClick={() => { setRejectError(''); setRejectFailed(false); setRejectScopeVerified(false); setRejectOpen(true); }}
           >
             <X className="ic" />Từ chối
           </button>
         </div>
       </div>
+
+      <details className="st-group" onToggle={(e) => setSavedInputOpen(e.currentTarget.open)}>
+        <summary><b>Đánh giá đầu vào AI (Dùng lại ý tưởng)</b></summary>
+        {savedInputOpen && <div style={{ marginTop: 10 }}><SavedInputReviewCard key={d.storyId} storyId={d.storyId} storyTitle={d.story.title} /></div>}
+      </details>
     </>
   );
 
@@ -494,7 +515,7 @@ export default function PublicStoryReviewPanel({
               { id: 'all', label: 'Tất cả nội dung' },
               { id: 'brief', label: 'Thông tin & Dàn ý' },
               { id: 'scenes', label: `Cảnh & Media (${d.scenes.length})` },
-              { id: 'learning', label: 'Học liệu & So sánh' },
+              { id: 'learning', label: d.readingMediaOnly ? 'So sánh phiên bản' : 'Học liệu & So sánh' },
             ]}
           />
         }
@@ -520,6 +541,68 @@ export default function PublicStoryReviewPanel({
           return ok;
         }}
       />
+
+      {rejectOpen && (
+        <Dialog title="Từ chối &amp; khóa truyện" className="st-dlg st-change-dlg" onClose={() => { if (!locked) setRejectOpen(false); }}>
+          <div className="st-form">
+            <p className="notice warn" role="status" data-inline-notice>
+              Từ chối ở bước duyệt công khai sẽ gỡ và khóa truyện (không thể chỉnh sửa hoặc gửi duyệt lại). Nếu chỉ cần nhà sáng tạo sửa lại, hãy dùng &ldquo;Yêu cầu sửa&rdquo;.
+            </p>
+            <ModerationStoryOutcomeFields
+              outcome="RemoveAndLock"
+              hideOutcomeSelector
+              showArchiveReason
+              violatedParts={rejectParts}
+              onViolatedPartsChange={(parts) => { setRejectParts(parts); setRejectError(''); setRejectScopeVerified(false); }}
+              versionOptions={[{ versionId: d.storyVersionId, versionNo: d.versionNo }]}
+              targetVersionId={d.storyVersionId}
+              archiveReason={rejectArchiveReason}
+              onArchiveReasonChange={(value) => { setRejectArchiveReason(value); setRejectScopeVerified(false); }}
+              reason={reason}
+              onReasonChange={(val) => { setReason(val); setRejectError(''); setRejectScopeVerified(false); }}
+              reasonLabel="Lý do từ chối & khóa"
+              disabled={locked}
+              readingMediaOnlyVerification={d.readingMediaOnly ? { verified: rejectScopeVerified, onChange: setRejectScopeVerified } : undefined}
+            />
+            {(rejectError || (rejectFailed && message)) && (
+              <div className="notice err" role="alert">{rejectError || message}</div>
+            )}
+            <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-g" disabled={locked} onClick={() => setRejectOpen(false)}>Huỷ</button>
+              <button
+                type="button"
+                className="btn btn-no"
+                disabled={locked || rejectParts.length === 0 || !reason.trim() || (!!d.readingMediaOnly && !rejectScopeVerified)}
+                onClick={async () => {
+                  const err = validateModerationStoryOutcome({ violatedParts: rejectParts, reason });
+                  if (err) { setRejectError(err); return; }
+                  const confirmed = await confirmDialog('Từ chối và khóa truyện này? Truyện sẽ ngừng hiển thị và bị khóa vĩnh viễn.');
+                  if (!confirmed) return;
+                  setRejectFailed(false);
+                  const ok = await act(
+                    () => moderationService.reject('PublicStoryReview', id, {
+                      reason: reason.trim(),
+                      violatedParts: rejectParts,
+                      targetVersionId: d.storyVersionId,
+                      archiveReason: rejectArchiveReason,
+                      ...(d.readingMediaOnly && { readingMediaOnlyVerified: rejectScopeVerified }),
+                    }),
+                    false,
+                  );
+                  if (ok) {
+                    setRejectOpen(false);
+                    onDecision('Rejected');
+                  } else {
+                    setRejectFailed(true);
+                  }
+                }}
+              >
+                <X className="ic" />Xác nhận từ chối &amp; khóa
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
 
       {flagDialog && (
         <Dialog title={`Xác nhận cờ “${flagDialog.name}” là an toàn`} onClose={() => setFlagDialog(null)}>

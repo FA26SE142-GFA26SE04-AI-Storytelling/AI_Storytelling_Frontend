@@ -6,6 +6,7 @@ export interface AIStoryInputContextDto {
   childProfileId: number;
   childNickname: string;
   ageBand: string;
+  age?: number | null;
   readingLevel: number;
   defaultVocabularyLevel: VocabularyLevel;
   availableVocabularyLevels: VocabularyLevel[];
@@ -43,6 +44,19 @@ export interface AIStoryCreativeInputDto {
   vocabularyLevel: VocabularyLevel;
   language?: string;
   targetLength: number;
+}
+
+/** Cảnh báo ý tưởng dễ làm truyện thiếu tương tác; chỉ để nhắc, không chặn việc tạo truyện. */
+export interface AIStoryInputWarningDto {
+  code: 'NO_QUOTED_DIALOGUE' | 'NO_NAMED_CHARACTER' | string;
+  message: string;
+}
+
+export interface AIStoryInputWarningsRequestDto {
+  topic?: string;
+  characterMode?: CharacterMode;
+  characters?: string[];
+  outputMode?: string;
 }
 
 export type GenerationMode = 'standard' | 'quick';
@@ -138,6 +152,14 @@ export interface ContentGenerationProgressDto {
   qualityFailure: ContentQualityFailureDto | null;
   stableStoryVersionId: number | null;
 }
+export interface StorySafetyWarningDto {
+  category: string;
+  reason: string;
+  kind: string;
+  name: string;
+  startOffset?: number | null;
+  endOffset?: number | null;
+}
 export interface StoryReviewDto {
   storyId: number;
   outputMode?: StoryOutputMode | string;
@@ -148,11 +170,13 @@ export interface StoryReviewDto {
   readabilityAlgorithm: string;
   readabilityFkgl: number | null;
   readabilityFre: number | null;
+  safetyWarnings?: StorySafetyWarningDto[];
 }
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string }
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null }
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }
+export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
 export interface ArtifactStatusDto { state: string; itemCount: number }
 export interface ReviewPackageDto {
@@ -245,6 +269,8 @@ export interface MediaProgressDto extends MediaPackageState {
   mediaMode?: string;
   isAwaitingSelection?: boolean;
   issues?: MediaGenerationIssue[];
+  /** Tuổi còn thiếu bộ tương tác nghe riêng; gói media không thể hoàn tất cho tới khi có đủ. Backend cũ không trả. */
+  missingListeningAges?: number[];
   storyId: number;
   approvedStoryVersionId: number | null;
   storyStatus: string;
@@ -324,6 +350,7 @@ export interface ListeningHotspotDto { assetId: number; x: number; y: number; w:
 /** Bản đồ quan hệ: from/to là vị trí nhân vật (thẻ Node), accepted là vị trí thẻ quan hệ (Card) được chấp nhận. */
 export interface ListeningRelationDto { from: number; to: number; accepted: number[]; evidence: string; explanation: string }
 export interface ListeningInteractionDto {
+  sceneIndex?: number | null;
   id: number; type: ListeningType | string; anchorBlockId: string; anchorOffset: number; kind: string | null;
   prompt: string | null; sourceQuote: string | null; characterName: string | null; hiddenWord: string | null; hint: string | null;
   revealBlockId: string | null; explanation: string | null; matchFeedback: string | null; noMatchFeedback: string | null;

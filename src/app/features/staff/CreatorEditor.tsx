@@ -2,7 +2,7 @@
 import { confirmDialog } from "@/app/lib/confirm";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ClipboardPaste, Download, FileUp, Lock, RefreshCw, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardPaste, Download, FileUp, Lock, RefreshCw, RotateCcw, ShieldAlert, Sparkles } from "lucide-react";
 import { StepRail, StepReview, stepRail } from "@/app/features/story-workflow/StepRail";
 import { creatorService, newOperationId } from "@/app/services/creatorService";
 import type { ContentSaved, CreatorDraft, CreatorResult, CreatorVersion, SaveVersionInput } from "@/app/types/creator";
@@ -14,16 +14,21 @@ import "@/app/styles/features/authoring/authoring.css";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
 import StoryFields from "@/app/features/authoring/StoryFields";
 import { CREATOR_FILE_TEMPLATE, downloadStoryTemplate } from "@/app/features/authoring/parseStoryFile";
-import type { AssistanceReference } from "@/app/types/backendContracts";
+import type { AssistanceReference, CreatorPublicationStatus } from "@/app/types/backendContracts";
+import { isReadingOnly, OUTPUT_MODE } from "@/app/lib/storyRules";
+import CreatorModerationTimeline from "./CreatorModerationTimeline";
 import CreatorPublication from "./CreatorPublication";
 import CreatorManualMedia from "./CreatorManualMedia";
 import CreatorContentCheck from "./CreatorContentCheck";
-import CreatorListeningPanel from "./CreatorListeningPanel";
-import type { ManualListeningStatus } from '@/app/types/creator';
+import CreatorManualLearningPanel from "./CreatorManualLearningPanel";
+import { canReuseStoryIdea } from "./creatorIdeaReuse";
+import { canEditCreatorMedia, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from "./creatorPublicationState";
+import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import RemovalReasonDialog from "./RemovalReasonDialog";
 import { useRiseIn } from "@/app/lib/motion";
 import type {AssistanceSelection} from '@/app/features/story-workflow/assistanceSelection';
 
-type StepId = 'write' | 'check' | 'media' | 'publish';
+type StepId = 'write' | 'check' | 'learning' | 'media' | 'publish';
 function EditorNavigation({ prev, next, nextOk, label = 'Bước tiếp theo', onNext, onNavigate }: {
   prev: StepId | null; next: StepId | null; nextOk: boolean; label?: string;
   onNext?: () => void | Promise<void>; onNavigate: (step: StepId) => void;
@@ -52,16 +57,21 @@ type Write = { call: () => Promise<CreatorResult<ContentSaved>>; snapshot: SaveV
  * Theo hướng dẫn backend: chụp nội dung lúc bấm lưu; mất mạng thì thử lại đúng lệnh cũ (cùng operationId);
  * 409 thì giữ nguyên phần đang sửa và để người dùng đồng bộ.
  */
-export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { storyId: number; onBack: () => void; onBuyCredits?: () => void }) {
+export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseIdea }: { storyId: number; onBack: () => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void }) {
   const [references, setReferences] = useState<AssistanceReference[]>([]);
   const [selection,setSelection]=useState<AssistanceSelection|null>(null);
   const [publicationLocked, setPublicationLocked] = useState(true);
+  const [publicationStatus, setPublicationStatus] = useState<CreatorPublicationStatus | null>(null);
+  const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [mediaLocked, setMediaLocked] = useState(false);
   const [checkLocked, setCheckLocked] = useState(false);
-  const editorLocked = publicationLocked || mediaLocked || checkLocked;
+  const [learningLocked, setLearningLocked] = useState(false);
   const [draft, setDraft] = useState<CreatorDraft | null>(null);
-  const [listeningStatus, setListeningStatus] = useState<ManualListeningStatus | null>(null);
-  const updateListeningStatus = useCallback((value: ManualListeningStatus | null) => setListeningStatus(value), []);
+  const moderationLocked = isStoryLockedByModeration(publicationStatus) || isStoryLockedByModeration(draft);
+  const editorLocked = moderationLocked || publicationLocked || mediaLocked || checkLocked || learningLocked;
+  const [safetyResult, setSafetyResult] = useState<{ versionId: number; zone: 'Safe' | 'GrayZone' } | null>(null);
+  const [learningReady, setLearningReady] = useState(false);
+  const onLearningReadyChange = useCallback((ready: boolean) => setLearningReady(ready), []);
   const mediaState = useCallback((status: string) => setDraft(d => d && d.status !== status ? { ...d, status } : d), []);
   const [form, setForm] = useState<SaveVersionInput>(EMPTY);
   const [saved, setSaved] = useState<SaveVersionInput>(EMPTY);
@@ -103,7 +113,8 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
 
   const apply = (r: ContentSaved, snapshot: SaveVersionInput) => {
     setDraft(r.story);
-    setListeningStatus(null);
+    setSafetyResult(null);
+    setLearningReady(false);
     setReferences([]);
     setSaved(snapshot);
     setConflict(false);
@@ -161,23 +172,47 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
   const isSaved = !dirty && !!draft.selectedVersionId;
   const mediaDone = draft.status === 'Ready';
   // Lý do khoá sửa nội dung, hiện một lần dạng toast và làm chú thích cho nhãn "Chỉ xem".
-  const lockReason = checkLocked ? 'Đang chốt nội dung, tạm khoá sửa.'
+  const lockReason = moderationLocked
+    ? 'Truyện đã bị gỡ và khóa sau kiểm duyệt nên không thể chỉnh sửa, tạo media hoặc gửi duyệt lại.'
+    : checkLocked ? 'Đang kiểm tra hoặc chốt nội dung, tạm khoá sửa.'
+    : learningLocked ? 'Đang tạo hoặc lưu gói học liệu AI, tạm khoá sửa.'
     : mediaLocked ? 'AI đang tạo tranh và giọng đọc cho bản đã chốt nên tạm khoá sửa nội dung.'
     : 'Bản này đã chốt hoặc đã gửi duyệt nên chỉ xem được. Muốn sửa, hãy tạo bản chỉnh sửa ở bước Phát hành.';
   const confirmed = draft.status !== 'Draft';
-  const needsListening = draft.experienceMode !== 'reading' && draft.age != null;
+  const isLearning = !isReadingOnly(draft.outputMode ?? 'reading_media_only');
+  const currentSafetyZone = safetyResult?.versionId === draft.selectedVersionId ? safetyResult?.zone : null;
+  const safetyPassed = confirmed || !!currentSafetyZone;
+  // Media có quyền riêng (canEditMedia): sau khi chốt, nội dung bị khoá nhưng vẫn phải xác nhận được gói media.
+  const mediaEditable = !moderationLocked && canEditCreatorMedia(publicationStatus, storyId, draft.selectedVersionId, publicationLocked);
   const missing = [...(saved.sourceDeclaration.trim() ? [] : ['Nguồn nội dung']), ...(saved.rightsDeclaration.trim() ? [] : ['Cam kết bản quyền'])];
-  // Các bước theo Luồng 3 (3d): soạn → tự kiểm tra và chốt nội dung → tranh, giọng đọc → gửi Moderator duyệt.
-  const steps: { id: StepId; label: string; note: string; done: boolean; locked: boolean }[] = [
-    { id: 'write', label: 'Soạn nội dung', note: dirty ? 'Có thay đổi chưa lưu' : isSaved ? 'Đã lưu' : 'Chưa lưu', done: isSaved, locked: false },
-    { id: 'check', label: 'Kiểm tra và chốt', note: confirmed ? 'Đã chốt' : 'Chưa chốt', done: confirmed, locked: !isSaved },
-    { id: 'media', label: 'Tranh và giọng đọc', note: mediaDone ? 'Đã sẵn sàng' : confirmed ? 'Đang xử lý' : 'Cần chốt nội dung', done: mediaDone, locked: !isSaved || !confirmed },
-    { id: 'publish', label: 'Phát hành', note: mediaDone ? 'Có thể gửi duyệt' : 'Cần media sẵn sàng', done: false, locked: !isSaved },
-  ];
+  // Quy trình: soạn → kiểm tra an toàn → [học liệu AI (nếu Kèm học liệu)] & chốt → tranh và giọng đọc → phát hành.
+  const steps: { id: StepId; label: string; note: string; done: boolean; locked: boolean }[] = isLearning
+    ? [
+        { id: 'write', label: 'Soạn nội dung', note: dirty ? 'Có thay đổi chưa lưu' : isSaved ? 'Đã lưu' : 'Chưa lưu', done: isSaved, locked: false },
+        { id: 'check', label: 'Kiểm tra an toàn', note: currentSafetyZone === 'GrayZone' ? 'Vùng xám · xem khi gửi duyệt' : currentSafetyZone === 'Safe' ? 'An toàn' : confirmed ? 'Đã kiểm tra' : 'Chưa kiểm tra', done: safetyPassed, locked: !isSaved },
+        { id: 'learning', label: 'Học liệu AI', note: confirmed ? 'Đã chốt' : learningReady ? 'Sẵn sàng chốt' : 'Cần tạo học liệu', done: confirmed, locked: !isSaved || !safetyPassed },
+        { id: 'media', label: 'Tranh và giọng đọc', note: mediaDone ? 'Đã sẵn sàng' : confirmed ? 'Đang xử lý' : 'Cần chốt nội dung', done: mediaDone, locked: !isSaved || !confirmed },
+        { id: 'publish', label: 'Phát hành', note: mediaDone ? 'Có thể gửi duyệt' : 'Cần media sẵn sàng', done: false, locked: !isSaved },
+      ]
+    : [
+        { id: 'write', label: 'Soạn nội dung', note: dirty ? 'Có thay đổi chưa lưu' : isSaved ? 'Đã lưu' : 'Chưa lưu', done: isSaved, locked: false },
+        { id: 'check', label: 'Kiểm tra và chốt', note: confirmed ? 'Đã chốt' : 'Chưa chốt', done: confirmed, locked: !isSaved },
+        { id: 'media', label: 'Tranh và giọng đọc', note: mediaDone ? 'Đã sẵn sàng' : confirmed ? 'Đang xử lý' : 'Cần chốt nội dung', done: mediaDone, locked: !isSaved || !confirmed },
+        { id: 'publish', label: 'Phát hành', note: mediaDone ? 'Có thể gửi duyệt' : 'Cần media sẵn sàng', done: false, locked: !isSaved },
+      ];
   // Cột bước: chỉ mở bước đã qua; bấm bước cũ thì chỉ xem, sửa phải bấm Quay lại.
   const rail = stepRail(steps, stepId, viewId, setViewId);
   const active = rail.active;
   const saveThenNext = async () => { if (!dirty || await save()) setStepId('check'); };
+  const modeLabel = OUTPUT_MODE[isLearning ? 'learning' : 'reading_media_only']?.label ?? 'Chỉ đọc/nghe';
+  const canReuse = !!onReuseIdea && canReuseStoryIdea({
+    ...draft,
+    ...publicationStatus,
+    source: draft.source,
+    hasSavedInput: publicationStatus?.allowedActions?.hasSavedInput ?? draft.hasSavedInput,
+    canReuseIdea: publicationStatus?.allowedActions?.canReuseIdea ?? draft.canReuseIdea,
+    allowedActions: publicationStatus?.allowedActions ?? draft.allowedActions,
+  });
   return (
     <>
       <div className="st-card ce-head">
@@ -188,8 +223,43 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
           {dirty && <span className="pill wait">Chưa lưu</span>}
           {editorLocked && <span className="pill draft" title={lockReason}><Lock className="ic" aria-hidden />Chỉ xem</span>}
         </div>
-        <small className="sub ce-meta">{draft.age != null ? `${draft.age} tuổi` : `${draft.ageBand} tuổi`} · {draft.genre || "chưa có thể loại"} · cập nhật {fmt(draft.updatedAt ?? draft.createdAt)}</small>
-        {editorLocked && <p className="notice warn" role="status" data-inline-notice>{lockReason}</p>}
+        <small className="sub ce-meta">
+          {draft.age != null ? `${draft.age} tuổi` : `${draft.ageBand} tuổi`}
+          {draft.readingLevel != null ? ` · Mức đọc ${draft.readingLevel}` : ''}
+          {` · ${modeLabel} · ${draft.genre || "chưa có thể loại"} · cập nhật ${fmt(draft.updatedAt ?? draft.createdAt)}`}
+        </small>
+          {editorLocked && (
+            <div className={`notice ${moderationLocked ? "err" : "warn"}`} role="status" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <span>{lockReason}</span>
+              {moderationLocked && (
+                <div className="row st-wrap">
+                  {canReuse && (
+                    <button type="button" className="btn btn-s" onClick={() => onReuseIdea?.(storyId)}>
+                      <Sparkles className="ic" />Dùng lại ý tưởng
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-s" onClick={() => setRemovalReasonOpen(true)}>
+                    <ShieldAlert className="ic" />Xem lý do gỡ
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {!moderationLocked && publicationStatus && shouldShowCreatorEditGuidance(publicationStatus, draft.selectedVersionId) && (
+            <div className="notice warn" role="status" data-inline-notice style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <b>Kiểm duyệt viên yêu cầu chỉnh sửa{publicationStatus.targetVersionNo != null ? ` (từ V${publicationStatus.targetVersionNo})` : ""}</b>
+              {(publicationStatus.violatedParts?.length ?? 0) > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+                  <span>Phần vi phạm:</span>
+                  {publicationStatus.violatedParts!.map((part) => (
+                    <span key={part} className="pill wait">{violatedPartLabel(part)}</span>
+                  ))}
+                </div>
+              )}
+              {publicationStatus.latestDecisionReason?.trim() && <span>Lý do: {publicationStatus.latestDecisionReason.trim()}</span>}
+              <CreatorModerationTimeline priorApprovals={publicationStatus.priorApprovals} removalHistory={publicationStatus.removalHistory} compact />
+            </div>
+          )}
       </div>
 
       <div className="pa-flow">
@@ -256,22 +326,49 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
           </div>
 
           <div className="pa-stage" hidden={active.id !== 'check'}>
-            {needsListening && draft.selectedVersionId && <CreatorListeningPanel key={`listening:${storyId}:${draft.selectedVersionId}`}
-              storyId={storyId} versionId={draft.selectedVersionId} disabled={busy || dirty || conflict || hasPending || publicationLocked || confirmed}
-              onStatus={updateListeningStatus} />}
-            <CreatorContentCheck key={`check:${storyId}:${draft.selectedVersionId}`} draft={draft} disabled={busy || dirty || conflict || hasPending || publicationLocked} missing={missing}
-              listeningReady={!needsListening || listeningStatus?.versionId === draft.selectedVersionId && listeningStatus.complete}
-              onWorkingChange={setCheckLocked} onConfirmed={(status) => { mediaState(status); setStepId('media'); }} />
-            <EditorNavigation prev={'write'} next={'media'} nextOk={confirmed} onNavigate={setStepId}/>
+            <CreatorContentCheck
+              key={`check:${storyId}:${draft.selectedVersionId}`}
+              draft={draft}
+              disabled={busy || dirty || conflict || hasPending || publicationLocked || moderationLocked}
+              missing={missing}
+              mode={isLearning ? 'check-only' : 'check-and-confirm'}
+              storyContent={saved.content}
+              onEditContent={() => setStepId('write')}
+              onSafetyChange={setSafetyResult}
+              onWorkingChange={setCheckLocked}
+              onConfirmed={(status) => { mediaState(status); setStepId('media'); }}
+            />
+            <EditorNavigation
+              prev={'write'}
+              next={isLearning ? 'learning' : 'media'}
+              nextOk={isLearning ? safetyPassed : confirmed}
+              onNavigate={setStepId}
+            />
           </div>
 
+          {isLearning && (
+            <div className="pa-stage" hidden={active.id !== 'learning'}>
+              <CreatorManualLearningPanel
+                key={`learning:${storyId}:${draft.selectedVersionId}`}
+                draft={draft}
+                disabled={busy || dirty || conflict || hasPending || publicationLocked || moderationLocked}
+                missing={missing}
+                safetyPassed={safetyPassed}
+                onReadyChange={onLearningReadyChange}
+                onWorkingChange={setLearningLocked}
+                onConfirmed={(status) => { mediaState(status); setStepId('media'); }}
+              />
+              <EditorNavigation prev={'check'} next={'media'} nextOk={confirmed} onNavigate={setStepId} />
+            </div>
+          )}
+
           <div className="pa-stage" hidden={active.id !== 'media'}>
-            <CreatorManualMedia key={`media:${storyId}:${draft.selectedVersionId}`} draft={draft} disabled={busy || dirty || conflict || hasPending || publicationLocked} onWorkingChange={setMediaLocked} onStatus={mediaState} />
-            <EditorNavigation prev={'check'} next={'publish'} nextOk={mediaDone} onNavigate={setStepId}/>
+            <CreatorManualMedia key={`media:${storyId}:${draft.selectedVersionId}`} draft={draft} stepNo={isLearning ? 4 : 3} disabled={busy || dirty || conflict || hasPending || !mediaEditable} onWorkingChange={setMediaLocked} onStatus={mediaState} />
+            <EditorNavigation prev={isLearning ? 'learning' : 'check'} next={'publish'} nextOk={mediaDone} onNavigate={setStepId}/>
           </div>
 
           <div className="pa-stage" hidden={active.id !== 'publish'}>
-            <CreatorPublication storyId={storyId} versionId={draft.selectedVersionId} storyStatus={draft.status} onRevision={() => void open()} onLockChange={setPublicationLocked} showCheck={false} stepNo={4} onBuyCredits={onBuyCredits} />
+            <CreatorPublication storyId={storyId} versionId={draft.selectedVersionId} storyStatus={draft.status} storySource={draft.source} onRevision={() => void open()} onLockChange={setPublicationLocked} onPublicationChange={setPublicationStatus} showCheck={false} stepNo={isLearning ? 5 : 4} onBuyCredits={onBuyCredits} onReuseIdea={onReuseIdea} />
             <EditorNavigation prev="media" next={null} nextOk={false} onNavigate={setStepId}/>
           </div>
           </StepReview>
@@ -280,6 +377,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits }: { story
 
       {importing && <CreatorImport key={importing} initialMethod={importing} draft={draft} defaultTitle={form.title} onClose={() => setImporting(null)}
         onSaved={(r) => { const snap = fromVersion(r.version); setForm(snap); apply(r, snap); setNote({ ok: true, text: `Đã nhập nội dung (phiên bản V${r.version.versionNo}).` }); }} />}
+      {removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={draft.title} pub={publicationStatus} draft={draft} canReuseIdea={canReuse} onReuseIdea={() => { setRemovalReasonOpen(false); onReuseIdea?.(storyId); }} onClose={() => setRemovalReasonOpen(false)} />}
 
     </>
   );

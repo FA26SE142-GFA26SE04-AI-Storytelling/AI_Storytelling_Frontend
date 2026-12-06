@@ -1,15 +1,22 @@
 "use client";
 
-import { CircleAlert, Lock, ShieldAlert, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CircleAlert, ShieldAlert, Sparkles } from "lucide-react";
 import InfoTip from "@/app/components/InfoTip";
 import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
-import { copyrightHits, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { GenrePicker } from "@/app/features/studio/BriefForm";
+import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { childProfileService } from "@/app/services/childProfileService";
+import type { ContentCategory } from "@/app/types/childProfile";
 import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengthFor } from "@/app/lib/guardian";
 import { clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
 import CreatorQuotaChip from "./CreatorQuotaChip";
+import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import InputWarningsNotice from "@/app/features/studio/InputWarningsNotice";
+import { creatorInputService } from "@/app/services/creatorPublicationService";
 
 const LENGTHS: [LengthPreset, string][] = [["short", "Ngắn"], ["medium", "Vừa"], ["long", "Dài"]];
 const TONE_LABEL = { familiar: "Quen thuộc", default: "Theo trình độ", extended: "Mở rộng" } as const;
@@ -36,35 +43,61 @@ type Props = {
   onSubmit: () => void;
   /** Mở trang Gói và lượt khi hết lượt AI. */
   onBuyCredits?: () => void;
+  sourceStoryId?: number | null;
+  reuseError?: string | null;
+  onExitReuse?: () => void;
 };
 
 /** Form ý tưởng cho Content Creator: cùng bố cục và kiểu chữ với form của phụ huynh trong Studio (xem studio/BriefForm). */
-export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits }: Props) {
+export default function CreatorBrief({ values, context, contextError, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits, sourceStoryId = null, reuseError = null, onExitReuse }: Props) {
   const loaded = !!context;
+  // Creator không bị giới hạn theo hồ sơ bé: tải toàn bộ danh mục đang hoạt động, chia nhóm; lỗi thì dùng danh sách dự phòng.
+  const [cats, setCats] = useState<ContentCategory[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => { if (alive) setCats(list); });
+    return () => { alive = false; };
+  }, []);
+  const genreGroups = cats.length > 0 ? genreGroupsFor(cats, [], []) : [];
   const max = context ? Math.min(context.maximumLength, 5000) : 1000;
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
   const missingText = !values.topic.trim() || !values.lesson.trim() || !values.genre.trim();
-  const disabled = !loaded || busy || missingText;
+  // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
+  const warnGate = useInputWarningsGate(warningsBody(values.topic, values.charactersText, values.outputMode), creatorInputService.inputWarnings);
+  const disabled = !loaded || busy || warnGate.checking || missingText || !!reuseError;
   const reason = !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
   const pii = piiMessage(detectPii([values.topic, values.charactersText, values.setting, values.lesson].join("\n"), ""));
   const copyright = copyrightHits([values.topic, values.charactersText, values.setting, values.lesson].join("\n"));
-  const modes = (context?.availableOutputModes ?? []).filter((m): m is keyof typeof OUTPUT_MODE => m in OUTPUT_MODE);
+  // "Kèm học liệu" đứng bên trái, "Chỉ đọc/nghe" bên phải (thứ tự máy chủ trả về không đổi lựa chọn mặc định).
+  const modes = (context?.availableOutputModes ?? []).filter((m): m is keyof typeof OUTPUT_MODE => m in OUTPUT_MODE)
+    .sort((a, b) => Number(b === "learning") - Number(a === "learning"));
   const levelMeta = readingLevelInfo(readingLevel);
   const defaultVocab = `level_${Math.min(5, Math.max(1, readingLevel))}` as VocabularyLevel;
   const vocabTone = vocabularyTone(values.vocabularyLevel as VocabularyLevel, defaultVocab);
 
   return (
-    <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) onSubmit(); }}>
+    <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) void warnGate.passes().then((ok) => { if (ok) onSubmit(); }); }}>
       <div className="brief-head">
         <h3 className="display">Truyện mẫu mới</h3>
-        <span className="brief-tag"><Lock aria-hidden />{ageBand.replace("-", "–")} tuổi</span>
-        <span className="brief-tag" title={levelMeta ? `${levelMeta.grade} — ${levelMeta.title}: câu thường ~${levelMeta.typicalWords} từ, ví dụ “${levelMeta.sample}”` : undefined}>
-          <Lock aria-hidden />Mức đọc {readingLevel}{levelMeta ? ` · Lớp ${levelMeta.level}` : ""}
-        </span>
         <CreatorQuotaChip kind="ai" onBuy={onBuyCredits} />
       </div>
       {contextError && <div className="notice err" role="alert">{contextError}</div>}
+      {sourceStoryId != null && (
+        <div className="notice" role="status" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span>Đang dùng lại ý tưởng từ truyện #{sourceStoryId}. Bạn có thể chỉnh sửa ý tưởng, bài học, thể loại, nhân vật và bối cảnh trước khi gửi.</span>
+        </div>
+      )}
+      {reuseError && (
+        <div className="notice err" role="alert" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span>{reuseError}</span>
+          <div className="row st-wrap">
+            {onExitReuse && (
+              <button type="button" className="btn btn-g" disabled={busy} onClick={onExitReuse}>Quay lại Truyện của tôi</button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="brief-flow">
         <fieldset className="brief-group">
@@ -81,11 +114,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-genre">Thể loại</label>
-            <select id="cbrief-genre" className="inp" required value={values.genre} onChange={(e) => onChange({ genre: e.target.value })}>
-              <option value="" disabled>Chọn thể loại</option>
-              {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-              {!!values.genre && !GENRES.includes(values.genre) && <option value={values.genre}>{values.genre}</option>}
-            </select>
+            <GenrePicker id="cbrief-genre" value={values.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(genre) => onChange({ genre })} />
           </div>
         </fieldset>
 
@@ -170,8 +199,11 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
         </fieldset>
 
         <div className="brief-submit">
+          <InputWarningsNotice warnings={warnGate.warnings} busy={busy}
+            onEdit={() => { warnGate.dismiss(); document.getElementById("cbrief-topic")?.focus(); }}
+            onConfirm={() => { warnGate.confirm(); onSubmit(); }} />
           <button type="submit" className="btn btn-p brief-go" disabled={disabled} aria-describedby="cbrief-go-why">
-            <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : "Viết dàn ý"}
+            <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
           </button>
           <div className="brief-submit-info">
             <span id="cbrief-go-why" className={reason ? "brief-why" : "hint"}>

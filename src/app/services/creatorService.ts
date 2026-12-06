@@ -1,11 +1,13 @@
 import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryFilterRequest } from '@/app/types/story';
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
+import type { QuizQuestionDto, VocabularyItemDto } from '@/app/types/aiStory';
 import type {
-  ContentSaved, CreateDraftInput, CreatorDraft, CreatorResult, CreatorVersion, ImportPreview, SaveVersionInput, ManualListeningStatus,
+  ContentSaved, CreateDraftInput, CreatorDraft, CreatorSavedStoryInput, CreatorResult, CreatorTrashActionResultDto, CreatorTrashedStoryDto, CreatorVersion, ImportPreview, ManualLearningPackage, SaveVersionInput,
 } from '@/app/types/creator';
 import { apiRequest } from './apiClient';
 import { API_BASE_URL } from './apiConfig';
+import { viBackendMessage } from '@/app/lib/backendMessages';
 import { authService } from './authService';
 
 /**
@@ -23,8 +25,8 @@ async function send<T>(path: string, fallback: string, init: { method?: string; 
     let parsed: { success?: boolean; message?: string; data?: T; errors?: string[] | null } | null = null;
     try { parsed = text.trim() ? JSON.parse(text) : null; } catch { parsed = null; }
     const ok = res.ok && parsed?.success !== false;
-    const message = parsed?.errors?.length ? `${parsed.message ?? fallback} ${parsed.errors.join(' ')}`.trim() : parsed?.message || (ok ? '' : fallback);
-    return { ok, status: res.status, message: res.status === 413 ? 'Tệp hoặc nội dung quá lớn.' : message, data: (parsed?.data ?? null) as T | null };
+    const message = parsed?.errors?.length ? `${viBackendMessage(parsed.message) ?? fallback} ${parsed.errors.join(' ')}`.trim() : viBackendMessage(parsed?.message) || (ok ? '' : fallback);
+    return { ok, status: res.status, message: res.status === 413 ? 'Tệp hoặc nội dung quá lớn.' : message, data: (parsed?.data ?? null) as T | null, code: parsed?.errors?.[0] };
   } catch {
     return { ok: false, status: 0, message: 'Không kết nối được máy chủ. Nội dung đang sửa vẫn còn; bấm thử lại.', data: null };
   }
@@ -36,16 +38,55 @@ export const creatorService = {
   list: (pageIndex = 1, pageSize = 50): Promise<CreatorResult<PagedResult<CreatorDraft>>> =>
     send(`/creator/stories?pageIndex=${pageIndex}&pageSize=${pageSize}`, 'Không tải được danh sách truyện.'),
 
+  listTrash: (pageIndex = 1, pageSize = 20): Promise<CreatorResult<PagedResult<CreatorTrashedStoryDto>>> =>
+    send(`/creator/stories/trash?pageIndex=${pageIndex}&pageSize=${pageSize}`, 'Không tải được thùng rác.'),
+
+  moveToTrash: (storyId: number): Promise<CreatorResult<CreatorTrashActionResultDto>> =>
+    send(`${base(storyId)}/trash`, 'Không chuyển được truyện vào thùng rác.', { method: 'POST' }),
+
+  restoreFromTrash: (storyId: number): Promise<CreatorResult<CreatorDraft>> =>
+    send(`${base(storyId)}/restore`, 'Không khôi phục được truyện từ thùng rác.', { method: 'POST' }),
+
   get: (storyId: number): Promise<CreatorResult<CreatorDraft>> => send(base(storyId), 'Không mở được truyện.'),
 
+  getSavedInput: (storyId: number, signal?: AbortSignal) =>
+    apiRequest<CreatorSavedStoryInput>(`/creator/ai-story-input/stories/${storyId}/saved-input`, 'Không tải được thông tin đầu vào.', { signal }),
+
   create: (operationId: string, input: CreateDraftInput): Promise<CreatorResult<CreatorDraft>> =>
-    send('/creator/stories/manual', 'Không tạo được truyện.', { method: 'POST', body: { operationId, language: 'vi', ...input, age: input.experienceMode === 'reading' ? null : input.age } }),
+    send('/creator/stories/manual', 'Không tạo được truyện.', {
+      method: 'POST',
+      body: {
+        operationId,
+        language: input.language ?? 'vi',
+        title: input.title,
+        description: input.description,
+        genre: input.genre,
+        age: input.age,
+        ageBand: input.age <= 8 ? '6-8' : '9-10',
+        readingLevel: input.readingLevel,
+        outputMode: input.outputMode,
+        experienceMode: input.experienceMode ?? 'combined',
+        ...(input.sourceStoryId ? { sourceStoryId: input.sourceStoryId } : {}),
+      },
+    }),
 
-  listeningStatus: (storyId: number): Promise<CreatorResult<ManualListeningStatus>> =>
-    send(`${base(storyId)}/manual/listening`, 'Không tải được trạng thái tương tác.'),
+  learningPackage: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning`, 'Không tải được gói học liệu.'),
 
-  generateListening: (storyId: number, type: string): Promise<CreatorResult<ManualListeningStatus>> =>
-    send(`${base(storyId)}/manual/listening/${encodeURIComponent(type)}`, 'Không sinh được tương tác.', { method: 'POST' }),
+  generateManualVocabulary: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/vocabulary/generate`, 'Không tạo được từ vựng bằng AI.', { method: 'POST' }),
+
+  updateManualVocabulary: (storyId: number, versionId: number, items: VocabularyItemDto[]): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/vocabulary`, 'Không lưu được từ vựng.', { method: 'PUT', body: { versionId, items } }),
+
+  generateManualQuiz: (storyId: number): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/quiz/generate`, 'Không tạo được câu hỏi bằng AI.', { method: 'POST' }),
+
+  updateManualQuiz: (storyId: number, versionId: number, items: QuizQuestionDto[]): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/quiz`, 'Không lưu được câu hỏi.', { method: 'PUT', body: { versionId, items } }),
+
+  generateManualListening: (storyId: number, type: string): Promise<CreatorResult<ManualLearningPackage>> =>
+    send(`${base(storyId)}/manual/learning/listening/${encodeURIComponent(type)}/generate`, 'Không sinh được tương tác.', { method: 'POST' }),
 
   /** Lưu một phiên bản mới (V+1). Không trim nội dung để giữ nguyên xuống dòng. */
   save: (storyId: number, operationId: string, revisionToken: string, baseVersionId: number | null, input: SaveVersionInput): Promise<CreatorResult<ContentSaved>> =>

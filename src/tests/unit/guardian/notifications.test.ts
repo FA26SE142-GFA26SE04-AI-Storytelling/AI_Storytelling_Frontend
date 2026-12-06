@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isUnread, notificationKey, notificationTarget, notificationText } from '@/app/lib/notifications';
+import { isUnread, notificationEventId, notificationKey, notificationQuery, notificationStoryId, notificationTarget, notificationText, staffNotificationAction } from '@/app/lib/notifications';
 import { authService } from '@/app/services/authService';
 import { guardianService } from '@/app/services/guardianService';
 import type { AppNotification } from '@/app/types/progress';
@@ -24,6 +24,14 @@ describe('thông báo trong app', () => {
     }))).toBe('Lộ trình “Cùng bạn khám phá và sẻ chia” đang chờ bạn duyệt');
   });
 
+  it('hiện câu và mở hàng đợi cho thông báo truyện Creator gửi duyệt', () => {
+    const fresh = n('PublicStoryReviewRequested', { payload: JSON.stringify({ itemId: 5, storyTitle: 'Bông và Na' }) });
+    expect(notificationText(fresh)).toBe('Truyện “Bông và Na” đang chờ bạn duyệt');
+    expect(notificationText(n('PublicStoryReviewRequested', { payload: JSON.stringify({ storyTitle: 'Bông và Na', isResubmission: true }) })))
+      .toBe('Truyện “Bông và Na” được gửi duyệt lại');
+    expect(staffNotificationAction(fresh, 'Moderator')).toEqual({ page: 'queue', query: { itemId: 5 } });
+  });
+
   it('hiện câu cho thông báo bé lên tuổi và bé quá 10 tuổi', () => {
     expect(notificationText(n('ChildAgedUp', { payload: JSON.stringify({ nickname: 'Bé An', age: 7, ageBandChanged: false }) })))
       .toBe('Bé An vừa tròn 7 tuổi.');
@@ -46,8 +54,87 @@ describe('thông báo trong app', () => {
     expect(notificationTarget(n('RoadmapTemplateReviewRequested', { group: 'moderation' }))).toBe('roadmap');
     expect(notificationTarget(n('SupervisionInvite', { group: 'supervisors' }))).toBe('children');
     expect(notificationTarget(n('StoryModerationResult', { group: 'stories' }))).toBe('library');
+    expect(notificationTarget(n('StoryArchivedByModeration', { payload: JSON.stringify({ storyId: 12 }) }))).toBe('created');
+    expect(notificationTarget(n('ContentModerationResult', { payload: JSON.stringify({ storyId: 12 }) }))).toBe('created');
     expect(notificationTarget(n('AccountSecurityChanged', { group: 'account' }))).toBe('account');
     expect(notificationTarget(n('ModerationSlaWarning', { group: 'moderation' }))).toBeNull();
+  });
+
+  it('hiển thị tên truyện cho thông báo phê duyệt, yêu cầu sửa, từ chối và gỡ truyện', () => {
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'approved' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” đã được phê duyệt công khai');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'rejected' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” đã bị từ chối duyệt');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryReview', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'changes_requested' }),
+    }))).toBe('Truyện “Mèo Con Dũng Cảm” cần chỉnh sửa theo góp ý kiểm duyệt');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'PublicStoryRemoval', storyId: 51, storyTitle: 'Mèo Con Dũng Cảm', decision: 'approved' }),
+    }))).toBe('Yêu cầu gỡ truyện “Mèo Con Dũng Cảm” đã được chấp thuận');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'GrayZoneStory', storyId: 52, storyTitle: 'Hành Tinh Xanh', decision: 'Clear' }),
+    }))).toBe('Truyện “Hành Tinh Xanh” đã qua kiểm duyệt vùng xám');
+
+    expect(notificationText(n('ContentModerationResult', {
+      payload: JSON.stringify({ itemType: 'GrayZoneStory', storyId: 52, storyTitle: 'Hành Tinh Xanh', decision: 'Block' }),
+    }))).toBe('Truyện “Hành Tinh Xanh” đã bị chặn sau kiểm duyệt vùng xám');
+
+    expect(notificationText(n('CreatorContentFlagged', {
+      payload: JSON.stringify({ storyId: 53, storyTitle: 'Khu Rừng Bí Mật', reason: 'Inappropriate' }),
+    }))).toBe('Truyện “Khu Rừng Bí Mật” đã bị gỡ (nội dung không phù hợp)');
+
+    expect(notificationText(n('StoryArchivedByModeration', {
+      payload: JSON.stringify({ storyId: 54, storyTitle: 'Bầu Trời Đêm', reason: 'Copyright' }),
+    }))).toBe('Truyện “Bầu Trời Đêm” đã bị gỡ (vi phạm bản quyền)');
+  });
+
+  it('trích xuất storyId và điều hướng Creator sang my-stories kèm storyId khi nhấn thông báo', () => {
+    const flagged = n('CreatorContentFlagged', { payload: JSON.stringify({ storyId: 53, storyTitle: 'Khu Rừng Bí Mật' }) });
+    expect(notificationStoryId(flagged)).toBe(53);
+    expect(staffNotificationAction(flagged, 'ContentCreator')).toEqual({ page: 'my-stories', target: 53 });
+    expect(staffNotificationAction(flagged, 'Moderator')).toBeNull();
+    expect(staffNotificationAction(n('RoadmapTemplateReviewRequested'), 'Moderator')).toEqual({ page: 'templates' });
+  });
+
+  it('nhân viên bấm thông báo mở đúng trang theo vai trò, sự kiện mở thẳng theo eventId', () => {
+    const ev = n('EventResultPublished', { payload: JSON.stringify({ eventId: 7, eventTitle: 'Mùa hè' }) });
+    expect(notificationEventId(ev)).toBe(7);
+    for (const role of ['Administrator', 'Moderator', 'ContentCreator']) expect(staffNotificationAction(ev, role)).toEqual({ page: 'events', eventId: 7 });
+    expect(staffNotificationAction(n('EventEnded', { payload: '{hỏng' }), 'Moderator')).toEqual({ page: 'events' });
+    expect(staffNotificationAction(n('ModerationSlaWarning'), 'Administrator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ModerationSlaWarning'), 'Moderator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ContentReportEscalated'), 'Administrator')).toEqual({ page: 'queue' });
+    expect(staffNotificationAction(n('ContentReportEscalated'), 'Moderator')).toEqual({ page: 'content-reports' });
+    expect(staffNotificationAction(n('CreatorPayoutPaid'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
+    expect(staffNotificationAction(n('CreatorTierChanged'), 'Administrator')).toEqual({ page: 'creators' });
+    expect(staffNotificationAction(n('SubscriptionExpiring'), 'ContentCreator')).toEqual({ page: 'account-plan' });
+    expect(staffNotificationAction(n('AdminRoleChanged'), 'Administrator')).toEqual({ page: 'account' });
+    expect(staffNotificationAction(n('CommunityLibraryReviewed'), 'ContentCreator')).toEqual({ page: 'my-stories' });
+    expect(staffNotificationAction(n('SomethingNew'), 'Administrator')).toBeNull();
+  });
+
+  it('phụ huynh: bé lên tuổi, đánh giá, báo cáo nội dung có trang đích dù thiếu nhóm', () => {
+    expect(notificationTarget(n('ChildAgeRangeExceeded'))).toBe('children');
+    expect(notificationTarget(n('StoryRatingModerated'))).toBe('library');
+    expect(notificationTarget(n('ContentReportResolved'))).toBe('library');
+    expect(notificationTarget(n('EventAwardApproved', { payload: JSON.stringify({ eventId: 3 }) }))).toBe('events');
+  });
+
+  it('URL mở đúng bé, đúng tab, đúng mục từ thông báo', () => {
+    expect(notificationQuery(n('StorySummarySent', { childProfileId: 4 }))).toEqual({ childId: '4', tab: 'results' });
+    expect(notificationQuery(n('RoadmapCompleted', { childProfileId: 4 }))).toEqual({ childId: '4', tab: 'roadmap' });
+    expect(notificationQuery(n('ChildAgedUp', { payload: JSON.stringify({ childProfileId: 9, age: 7 }) }))).toEqual({ childId: '9' });
+    expect(notificationQuery(n('RoadmapCompleted'))).toBeNull();
+    expect(notificationQuery(n('PaymentConfirmed', { childProfileId: 4 }))).toBeNull();
+    expect(staffNotificationAction(n('ModerationSlaWarning', { payload: JSON.stringify({ itemId: 15 }) }), 'Moderator')).toEqual({ page: 'queue', query: { itemId: 15 } });
+    expect(staffNotificationAction(n('CreatorPayoutCancelled'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
+    expect(staffNotificationAction(n('CreatorTierChanged'), 'ContentCreator')).toEqual({ page: 'stats' });
   });
 
   it('xoá thông báo backend gọi DELETE /Notification/{id}', async () => {

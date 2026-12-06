@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Save, X } from "lucide-react";
 import type { StoryReviewDto } from "@/app/types/aiStory";
 import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
 import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
+import { safetyHighlightRanges, splitParagraphHighlights } from "@/app/features/story-workflow/safetyWarnings";
 import {
   normalizeSelection, overlapInParagraph, paragraphSelection, paragraphsWithOffsets, type StorySelection,
 } from "@/app/features/story-workflow/storySelection";
@@ -14,6 +15,7 @@ type ViewProps = {
   story: StoryReviewDto;
   selection: StorySelection | null;
   selectable: boolean;
+  showSafetyWarnings?: boolean;
   onSelect: (s: StorySelection | null) => void;
 };
 
@@ -29,8 +31,12 @@ function offsetOf(node: Node | null, offset: number): number | null {
 }
 
 /** Bản thảo để đọc và chọn đoạn: bôi đen để chọn một phần, chạm vào đoạn để chọn cả đoạn. */
-export function StoryView({ story, selection, selectable, onSelect }: ViewProps) {
+export function StoryView({ story, selection, selectable, showSafetyWarnings = true, onSelect }: ViewProps) {
   const paragraphs = useMemo(() => paragraphsWithOffsets(story.content), [story.content]);
+  const safetyRanges = useMemo(
+    () => (showSafetyWarnings ? safetyHighlightRanges(story.content, story.safetyWarnings) : []),
+    [showSafetyWarnings, story.content, story.safetyWarnings],
+  );
 
   const pick = (e: React.MouseEvent) => {
     if (!selectable) return;
@@ -54,9 +60,21 @@ export function StoryView({ story, selection, selectable, onSelect }: ViewProps)
     <div className={`story-text${selectable ? " selectable" : ""}`} onMouseUp={pick}>
       {paragraphs.map((p, i) => {
         const hit = overlapInParagraph(p, selection);
+        const segments = splitParagraphHighlights(p, selection, safetyRanges);
         return (
           <p key={`${p.start}-${i}`} data-i={i} data-start={p.start} className={hit ? "picked" : ""}>
-            {hit ? <>{p.text.slice(0, hit[0])}<mark>{p.text.slice(hit[0], hit[1])}</mark>{p.text.slice(hit[1])}</> : p.text}
+            {segments.map((seg, j) => {
+              if (seg.picked && seg.warningReasons.length > 0) {
+                return <mark key={j} className="safety-hl picked" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{seg.text}</mark>;
+              }
+              if (seg.picked) {
+                return <mark key={j}>{seg.text}</mark>;
+              }
+              if (seg.warningReasons.length > 0) {
+                return <mark key={j} className="safety-hl" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{seg.text}</mark>;
+              }
+              return <Fragment key={j}>{seg.text}</Fragment>;
+            })}
           </p>
         );
       })}

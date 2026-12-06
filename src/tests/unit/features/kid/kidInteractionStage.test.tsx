@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import KidInteraction from "@/app/features/kid/KidInteraction";
+import KidInteraction, { WorldReward } from "@/app/features/kid/KidInteraction";
+import { BODIES } from "@/app/features/kid/interaction/bodies";
+import { WORLD } from "@/app/features/kid/interaction/worlds";
 import { ClipPlayer } from "@/app/features/kid/interaction/useClips";
 import { canRetry, placeCard, pointIn, toneOf } from "@/app/features/kid/interaction/kit";
 import { voiceDone } from "@/app/features/kid/interaction/VoiceTry";
 import { afterGrade } from "@/app/features/kid/interaction/RelationshipMap";
+import { modelEditorClips, storyEditor } from "@/app/features/kid/interaction/Age9Bodies";
 import { coverage, onTrack, strokesFor, traced, GLYPH_W, GAP } from "@/app/features/kid/interaction/letterStrokes";
 import type { ListeningAttemptResult, ReadAloudResult, ReadingInteraction } from "@/app/types/childReading";
 
@@ -44,6 +47,23 @@ describe("ClipPlayer (phát chuỗi tiếng của tương tác)", () => {
     expect(reading).toContain("prompt");
     expect(reading).toContain(8);
     expect(reading.at(-1)).toBeNull();
+  });
+
+  it("reports playing while a clip runs and idle once the chain ends or stops", async () => {
+    const audio = fakeAudio();
+    const p = new ClipPlayer({ reading: () => {}, word: () => {} }, audio.make as never);
+    expect(p.playing).toBe(false);
+    const done = p.play([{ url: "a.mp3" }, { url: "b.mp3" }]);
+    expect(p.playing).toBe(true);
+    audio.live[0].end();
+    expect(p.playing).toBe(true);
+    audio.live[1].end();
+    await done;
+    expect(p.playing).toBe(false);
+    void p.play([{ url: "c.mp3" }]);
+    expect(p.playing).toBe(true);
+    p.stop();
+    expect(p.playing).toBe(false);
   });
 
   it("stops the running chain when a new one starts and never plays after close (Bỏ qua / đóng hộp)", async () => {
@@ -260,6 +280,16 @@ describe("tương tác tuổi 8–9", () => {
     expect(html).toContain("5/3");
   });
 
+  it("StoryEditor identifies each sentence while reading choices and model answers", () => {
+    const intro = storyEditor.intro!({ ...base, type: "StoryEditor", audioUrls: { instruction: "prompt.mp3" },
+      editSentences: [{ ...card(11, "Câu một"), audioUrl: "one.mp3" }, { ...card(12, "Câu hai"), audioUrl: "two.mp3" }] });
+    expect(intro.map(clip => [clip.url, clip.id])).toEqual([
+      ["prompt.mp3", "prompt"], ["one.mp3", 11], ["two.mp3", 12],
+    ]);
+    expect(modelEditorClips(result({ modelKeptOptionIds: [12, 11], modelSentenceAudioUrls: ["two.mp3", "one.mp3"] })))
+      .toEqual([{ url: "two.mp3", id: 12 }, { url: "one.mp3", id: 11 }]);
+  });
+
   it("WhatIf offers prepared outcomes and a box for the child's own idea", () => {
     const html = render({ type: "WhatIf", question: "Nếu thỏ không ngủ thì sao?", outcomes: [card(1, "Thỏ thắng"), card(2, "Hai bạn hoà")], allowsFreeAnswer: true, freeAnswerMaxLength: 100 });
     expect(html).toContain("Nếu thỏ không ngủ thì sao?");
@@ -271,5 +301,71 @@ describe("tương tác tuổi 8–9", () => {
     expect(afterGrade({ 0: 9, 1: 10, 2: 9 }, [
       { edgeIndex: 0, matched: true }, { edgeIndex: 1, matched: false }, { edgeIndex: 2, matched: false, acceptedCardOptionId: 11 },
     ])).toEqual({ 0: 9, 2: 11 });
+  });
+});
+
+describe("thế giới chơi (bản thử)", () => {
+  it("attaches pond or case world attributes and badges for the 6 trial types", () => {
+    const pondExtras: Record<string, Partial<ReadingInteraction>> = {
+      Checkpoint: {},
+      WhoSaidIt: {},
+      EventOrdering: {},
+    };
+    for (const type of ["Checkpoint", "WhoSaidIt", "EventOrdering"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử", ...pondExtras[type] });
+      expect(html).toContain('data-world="pond"');
+      expect(html).toContain("Câu cá");
+    }
+
+    const caseExtras: Record<string, Partial<ReadingInteraction>> = {
+      InferenceQuestion: { passage: "Thỏ run." },
+      FindWrongDetail: { instruction: "Em hãy tìm câu có chi tiết lạ nhé!", retoldSentences: [{ index: 0, text: "Thỏ đội nón xanh." }] },
+      PictureSearch: { searchImageUrl: "https://cdn.test/pic.png" },
+    };
+    for (const type of ["InferenceQuestion", "FindWrongDetail", "PictureSearch"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử", ...caseExtras[type] });
+      expect(html).toContain('data-world="case"');
+      expect(html).toContain("Thám tử nhí");
+      expect(html).not.toContain("HỒ SƠ VỤ ÁN");
+      expect(html).toContain("kid-stage-q display is-bubble");
+    }
+  });
+
+  it("attaches stage world attributes and badge for the 5 speaking types", () => {
+    for (const type of ["RolePlay", "AlternateReading", "CharacterLetter", "WhatIf", "StoryEditor"] as const) {
+      const html = render({ type, prompt: "Câu hỏi thử" });
+      expect(html).toContain('data-world="stage"');
+      expect(html).toContain("Sân khấu");
+      expect(html).not.toContain("kid-case-tab");
+    }
+  });
+
+  it("renders the drum and blooms reward for the stage world", () => {
+    const html = renderToStaticMarkup(<WorldReward world="stage" />);
+    expect(html).toContain("kid-drum");
+    expect(html.match(/kid-bloom/g)).toHaveLength(6);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("kid-case-stamp");
+  });
+
+  it("every interaction type with a body belongs to a world", () => {
+    expect(Object.keys(BODIES).filter(t => !WORLD[t])).toEqual([]);
+  });
+
+  it("does not render data-win or kid-case-stamp on initial render without feedback", () => {
+    const html = render({ type: "InferenceQuestion", prompt: "Câu hỏi thử", passage: "Thỏ run." });
+    expect(html).not.toContain("data-win");
+    expect(html).not.toContain("kid-case-stamp");
+  });
+
+  it("renders WorldReward for case and pond worlds", () => {
+    const caseHtml = renderToStaticMarkup(<WorldReward world="case" />);
+    expect(caseHtml).toContain("kid-case-stamp");
+    expect(caseHtml).toContain("ĐÃ TÌM RA!");
+
+    const pondHtml = renderToStaticMarkup(<WorldReward world="pond" />);
+    expect(pondHtml).toContain("kid-ripple");
+    expect(pondHtml).toContain("kid-coin");
+    expect(pondHtml).not.toContain("kid-case-stamp");
   });
 });

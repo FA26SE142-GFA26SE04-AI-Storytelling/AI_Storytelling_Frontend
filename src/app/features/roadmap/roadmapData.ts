@@ -7,6 +7,8 @@ import { storyService } from "@/app/services/storyService";
 import { coverFor, DEFAULT_COVER } from "@/app/lib/storyView";
 import type * as B from "@/app/types/backendContracts";
 
+export const PHASE_LABELS: Record<string, string> = { Familiarize: "Làm quen", Practice: "Rèn luyện", Apply: "Vận dụng" };
+
 /**
  * Dữ liệu dùng chung của trang Lộ trình, có bộ nhớ đệm theo phiên để mỗi lộ trình mẫu / ảnh bìa chỉ tải một lần.
  * API lộ trình mẫu không có ảnh bìa nên bìa album ghép từ ảnh bìa của vài truyện đầu (GET /Story/{id}).

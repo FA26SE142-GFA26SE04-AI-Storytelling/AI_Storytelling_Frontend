@@ -1,7 +1,7 @@
 import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryDto, StoryFilterRequest } from '@/app/types/story';
 import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
-import type { StoryMediaPackage } from '@/app/types/aiStory';
+import type { CommunityLearningPreviewDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { apiRequest } from './apiClient';
 
 /**
@@ -52,6 +52,10 @@ export const storyService = {
   /** `GET /Story/community/{id}/media`: ảnh minh họa và giọng đọc (chỉ đọc) của truyện Creator đã công khai. */
   getCommunityStoryMedia(id: number, signal?: AbortSignal): Promise<ApiResponse<StoryMediaPackage>> {
     return apiRequest(`/Story/community/${id}/media`, 'Không tải được tranh và giọng đọc.', { signal });
+  },
+
+  getCommunityLearning(id: number, signal?: AbortSignal): Promise<ApiResponse<CommunityLearningPreviewDto>> {
+    return apiRequest(`/Story/community/${id}/learning`, 'Không tải được phần tương tác và câu đố.', { signal });
   },
 
   getStoryById(id: number, signal?: AbortSignal): Promise<ApiResponse<StoryDto>> {

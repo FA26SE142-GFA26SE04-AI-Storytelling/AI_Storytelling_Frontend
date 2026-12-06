@@ -1,8 +1,8 @@
 "use client";
 
 import "@/app/styles/features/library/library.css";
-import { useCallback, useRef, useState } from "react";
-import { Eye, PencilLine, WandSparkles } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Eye, FilePen, PencilLine, ShieldAlert, Sparkles, WandSparkles } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import EventHighlightBanner from "@/app/features/events/EventHighlightBanner";
 import { useAuth } from "@/app/context/AuthContext";
@@ -11,9 +11,19 @@ import LibraryFilterSidebar from "@/app/features/library/LibraryFilterSidebar";
 import LibraryHeader from "@/app/features/library/LibraryHeader";
 import LibraryStoriesView from "@/app/features/library/LibraryStoriesView";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
-import { useLibraryCatalog } from "@/app/features/library/useLibraryCatalog";
+import { clearLibraryCatalogCache, useLibraryCatalog } from "@/app/features/library/useLibraryCatalog";
 import { useLibraryDiscovery } from "@/app/features/library/useLibraryDiscovery";
+import { confirmDialog } from "@/app/lib/confirm";
+import type { StoryCard } from "@/app/lib/storyView";
+import { showToast } from "@/app/lib/toast";
+import { creatorPublicationService } from "@/app/services/creatorPublicationService";
+import type { CreatorPublicationStatus } from "@/app/types/backendContracts";
 import type { ChildProfile } from "@/app/types/childProfile";
+import type { CreatorDraft } from "@/app/types/creator";
+import { CreatorModerationNotice } from "./CreatorMyStories";
+import { canReuseStoryIdea, startIdeaReuseFlow } from "./creatorIdeaReuse";
+import { canCreateRevisionFromPub, isStoryLockedByModeration } from "./creatorPublicationState";
+import RemovalReasonDialog from "./RemovalReasonDialog";
 import type { CreatorPageProps } from "./CreatorStories";
 
 const NO_KIDS: ChildProfile[] = [];
@@ -31,20 +41,125 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
   const closeFilter = useCallback(() => setFilterOpen(false), []);
 
   const [selected, setSelected] = useState<number | null>(null);
+  const [selectedSnapshot, setSelectedSnapshot] = useState<StoryCard | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [pubState, setPubState] = useState<{ storyId: number; data: CreatorPublicationStatus } | null>(null);
+  const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
+  const [revising, setRevising] = useState(false);
+  const [reusing, setReusing] = useState(false);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   const pickStory = useCallback((storyId: number, button: HTMLButtonElement) => {
     returnFocus.current = button;
     setPreviewing(false);
+    setRemovalReasonOpen(false);
     setSelected(storyId);
   }, []);
   const closeDetails = useCallback(() => {
     setSelected(null);
+    setSelectedSnapshot(null);
+    setPubState(null);
+    setRemovalReasonOpen(false);
     if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
   }, []);
 
-  const sel = [...stories, ...d.viewedCards, ...d.favoritedCards].find((s) => s.id === selected) ?? null;
+  const catalogSel = [...stories, ...d.viewedCards, ...d.favoritedCards].find((s) => s.id === selected) ?? null;
+  useEffect(() => {
+    if (catalogSel) setSelectedSnapshot(catalogSel);
+  }, [catalogSel]);
+
+  const sel = catalogSel ?? (selected !== null && selectedSnapshot?.id === selected ? selectedSnapshot : null);
   const mine = !!sel && user?.id !== undefined && sel.raw.authorUserId === user.id;
+  const selId = sel?.id ?? null;
+
+  useEffect(() => {
+    if (!mine || selId === null) {
+      setPubState(null);
+      return;
+    }
+    const controller = new AbortController();
+    void creatorPublicationService.status(selId, controller.signal).then((r) => {
+      if (controller.signal.aborted || !r.success || !r.data) return;
+      setPubState({ storyId: selId, data: r.data });
+      if (!r.data.isPublished) {
+        clearLibraryCatalogCache();
+        retryStories();
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [mine, selId, retryStories]);
+
+  const pub = pubState && sel && pubState.storyId === sel.id ? pubState.data : null;
+  const lockedByModeration = isStoryLockedByModeration(pub);
+  const matchesTargetVersion = pub?.targetVersionId == null || pub.versionId === pub.targetVersionId;
+  const canCreateRev = !!pub && !lockedByModeration && !pub.openItemId && !pub.isPublished
+    && (pub.reviewStatus === "ChangesRequested"
+      || (pub.moderationOutcome === "RequestEditAndResubmit" && matchesTargetVersion)
+      || pub.reviewStatus === "Approved")
+    && canCreateRevisionFromPub(pub);
+
+  const syntheticDraft: CreatorDraft | null = sel ? {
+    storyId: sel.id,
+    authorUserId: sel.raw.authorUserId ?? user?.id ?? 0,
+    title: sel.title,
+    description: sel.raw.description ?? "",
+    language: sel.raw.language ?? "vi",
+    ageBand: sel.raw.ageBand ?? "6-8",
+    genre: sel.raw.genre ?? "",
+    experienceMode: "reading",
+    audienceRevision: 1,
+    revisionToken: "",
+    selectedVersionId: pub?.versionId ?? null,
+    lastVersionNo: pub?.targetVersionNo ?? 0,
+    coverImageUrl: sel.cover ?? null,
+    createdAt: sel.raw.createdAt ?? "",
+    updatedAt: sel.raw.updatedAt ?? null,
+    source: sel.fromAi ? "Ai" : "Manual",
+    status: sel.raw.status,
+    isPublished: pub?.isPublished ?? true,
+    reviewStatus: pub?.reviewStatus ?? null,
+    isArchived: pub?.isArchived,
+    moderationOutcome: pub?.moderationOutcome,
+    violatedParts: pub?.violatedParts,
+    targetVersionId: pub?.targetVersionId,
+    targetVersionNo: pub?.targetVersionNo,
+    isLocked: pub?.isLocked,
+    allowedActions: pub?.allowedActions,
+  } : null;
+
+  const createRevisionAndOpen = async () => {
+    if (!sel || !pub || revising) return;
+    const sourceVersionId = pub.versionId;
+    if (!(await confirmDialog("Tạo bản chỉnh sửa mới từ phiên bản này? Bạn sẽ được chuyển sang Studio để chỉnh sửa và gửi duyệt lại."))) return;
+    setRevising(true);
+    const r = await creatorPublicationService.revision(sel.id, sourceVersionId);
+    setRevising(false);
+    if (!r.success) {
+      showToast(r.message || "Không tạo được bản chỉnh sửa.", "err");
+      return;
+    }
+    showToast("Đã tạo bản chỉnh sửa mới. Đang mở Studio…", "ok");
+    go(sel.fromAi ? "create-ai" : "create-manual", sel.id);
+  };
+  const canReuse = !!mine && !!sel && !!pub && canReuseStoryIdea({
+    ...pub,
+    source: sel.fromAi ? "Ai" : "Manual",
+  });
+  const reuseIdea = async () => {
+    if (!sel || reusing) return;
+    setReusing(true);
+    await startIdeaReuseFlow({
+      storyId: sel.id,
+      userId: user?.id,
+      onNavigate: (pageId) => go(pageId),
+      onDenied: () => {
+        clearLibraryCatalogCache();
+        retryStories();
+      },
+    });
+    setReusing(false);
+  };
+
+  if (sel && previewing) return <Preview story={sel} onClose={() => setPreviewing(false)} />;
 
   return (
     <section className="ws dock lib lib-catalog">
@@ -146,25 +261,50 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
         </div>
       </div>
 
-      {sel && !previewing && (
+      {sel && (
         <LibraryDetailShell story={sel} onClose={closeDetails} rating={{ averageRating: sel.raw.averageRating ?? null, ratingCount: sel.raw.ratingCount ?? 0 }}>
+          {mine && pub && syntheticDraft && (!pub.isPublished || lockedByModeration || pub.moderationOutcome === "RequestEditAndResubmit") && (
+            <div style={{ width: "100%" }}>
+              <CreatorModerationNotice story={syntheticDraft} pub={pub} />
+            </div>
+          )}
           {mine && (
             <div className="lib-detail-primary">
-              <button type="button" className="btn btn-p btn-c" onClick={() => go(sel.fromAi ? "create-ai" : "create-manual", sel.id)}>
-                {sel.fromAi ? <WandSparkles className="ic" aria-hidden="true" /> : <PencilLine className="ic" aria-hidden="true" />}
-                Mở để soạn tiếp
-              </button>
+              {lockedByModeration ? (
+                <button type="button" className="btn btn-p btn-c" onClick={() => setRemovalReasonOpen(true)}>
+                  <ShieldAlert className="ic" aria-hidden="true" />
+                  Xem lý do gỡ
+                </button>
+              ) : canCreateRev ? (
+                <button type="button" className="btn btn-p btn-c" disabled={revising} onClick={() => void createRevisionAndOpen()}>
+                  <FilePen className="ic" aria-hidden="true" />
+                  {revising ? "Đang tạo bản chỉnh sửa…" : "Tạo bản chỉnh sửa"}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-p btn-c" onClick={() => go(sel.fromAi ? "create-ai" : "create-manual", sel.id)}>
+                  {sel.fromAi ? <WandSparkles className="ic" aria-hidden="true" /> : <PencilLine className="ic" aria-hidden="true" />}
+                  Mở để soạn tiếp
+                </button>
+              )}
             </div>
           )}
           <div className="lib-detail-secondary">
+            {canReuse && (
+              <button type="button" className="btn btn-s" disabled={reusing} onClick={() => void reuseIdea()}>
+                <Sparkles className="ic" aria-hidden="true" />
+                {reusing ? "Đang tải ý tưởng…" : "Dùng lại ý tưởng"}
+              </button>
+            )}
             <button type="button" className="btn btn-s" onClick={() => setPreviewing(true)}>
               <Eye className="ic" aria-hidden="true" />
-              Đọc thử như bé thấy
+              Xem trước
             </button>
           </div>
         </LibraryDetailShell>
       )}
-      {sel && previewing && <Preview story={sel} onClose={() => setPreviewing(false)} />}
+      {sel && removalReasonOpen && (
+        <RemovalReasonDialog open={removalReasonOpen} title={sel.title} pub={pub} draft={syntheticDraft} canReuseIdea={canReuse} reusing={reusing} onReuseIdea={() => void reuseIdea()} onClose={() => setRemovalReasonOpen(false)} />
+      )}
     </section>
   );
 }

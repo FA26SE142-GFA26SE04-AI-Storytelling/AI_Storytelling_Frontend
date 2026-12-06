@@ -85,6 +85,8 @@
 
 /* Lá rơi bay trên nội dung (không chặn bấm, trừ 3 lá bắt được ở sát mép), dưới nút khóa và dock đáy */
 .kid > .kid-leaves.kid-leaves { position: absolute; inset: 0; z-index: 3; }
+/* Lá trang trí nằm trong khung .kid nên có thể vẽ đè popup; ẩn khi đang mở popup. */
+.kid:has(.kid-quiz-backdrop) > .kid-leaves { visibility: hidden; }
 
 .kid .pond { translate: calc(var(--px, 0) * -5px) calc(var(--py, 0) * -3px); transition: translate .6s cubic-bezier(.2, .8, .3, 1); }
 

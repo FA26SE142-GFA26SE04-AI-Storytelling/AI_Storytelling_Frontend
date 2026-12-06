@@ -51,6 +51,7 @@ export const STATUS_LABELS_BY_TYPE: Record<QueueItemType, Partial<Record<QueueIt
     Pending: 'Chờ tiếp nhận',
     Claimed: 'Đang xử lý',
     Escalated: 'Đã chuyển quản trị viên',
+    ChangesRequested: 'Đã yêu cầu sửa',
     Dismissed: 'Đã bác báo cáo',
     Archived: 'Đã xử lý gỡ vi phạm',
     Closed: 'Hồ sơ đã đóng',

@@ -75,7 +75,6 @@ export interface ModerationItem {
     targetAgeBand: string | null;
     readingLevel: number | null;
     tags: string[];
-    wishCardIds: number[];
     reportReason?: string | null;
     reportDescription?: string | null;
     modelRiskScore?: number | null;
@@ -129,7 +128,6 @@ export interface AiMetrics {
   revisionRateByIntent: Record<string, number>;
   avgTokensPerStory: number;
   avgLatencyMs: number;
-  wishAcceptanceRate: number;
   avgModerationHours: number;
   overdueModeration: number;
 }
@@ -160,7 +158,7 @@ export interface PromptCatalogVersion {
   createdAt: string;
 }
 
-export type CatalogKind = 'wish_card' | 'moral_lesson' | 'sample_character';
+export type CatalogKind = 'moral_lesson' | 'sample_character';
 export interface CatalogEntry { id: number; kind: CatalogKind; label: string; emoji: string | null; group: string | null; ageBands: string[]; isActive: boolean }
 
 export interface EvaluationPrompt {

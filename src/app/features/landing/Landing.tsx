@@ -96,7 +96,7 @@ export default function Landing({ onStart, onKidCode }: {
         </div>
         <nav className="ld-foot-links" aria-label="Thông tin nền tảng">
           <h2 className="display">Thông tin nền tảng</h2>
-          <Link className="ld-policy-link" href="/chinh-sach">Chính sách và bản quyền</Link>
+          <Link className="ld-policy-link" href="/policy">Chính sách và bản quyền</Link>
         </nav>
       </footer>
     </div>
