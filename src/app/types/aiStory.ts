@@ -6,6 +6,7 @@ export interface AIStoryInputContextDto {
   childProfileId: number;
   childNickname: string;
   ageBand: string;
+  age?: number | null;
   readingLevel: number;
   defaultVocabularyLevel: VocabularyLevel;
   availableVocabularyLevels: VocabularyLevel[];

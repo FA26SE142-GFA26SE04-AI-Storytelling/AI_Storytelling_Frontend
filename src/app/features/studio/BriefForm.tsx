@@ -294,7 +294,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     <form ref={formRef} className="pb brief" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
       <div className="brief-head">
         <h3 className="display">{locked ? "Yêu cầu đã gửi" : `Truyện mới cho ${context.childNickname}`}</h3>
-        <span className="brief-tag" title="Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"><Lock aria-hidden />{context.ageBand.replace("Age_", "").replace("_", "–")} tuổi</span>
+        <span className="brief-tag" title="Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"><Lock aria-hidden />{context.age ? context.age : context.ageBand.replace("Age_", "").replace("_", "–")} tuổi</span>
         <span className="brief-tag" title={levelMeta ? `${levelMeta.grade} — ${levelMeta.title}: câu thường ~${levelMeta.typicalWords} từ, ví dụ “${levelMeta.sample}”. Đổi trong Cài đặt an toàn` : "Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"}>
           <Lock aria-hidden />Mức đọc {context.readingLevel}{levelMeta ? ` · Lớp ${levelMeta.level}` : ""}
         </span>

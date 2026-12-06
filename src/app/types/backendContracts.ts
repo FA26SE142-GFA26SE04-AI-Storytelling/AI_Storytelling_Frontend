@@ -1714,6 +1714,8 @@ export interface PublicReviewStoryDto {
   'description': string | null;
   'genre': string | null;
   'ageBand': string;
+  /** Tuổi cụ thể 6–10 đã ghim khi tạo truyện; null thì hiện theo ageBand. */
+  'age'?: number | null;
   'readingLevel': number | null;
   'vocabularyLevel': string | null;
   'language': string;
