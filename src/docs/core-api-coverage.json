@@ -22,18 +22,39 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/ai-story-input/input-warnings",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "AIStoryInputController.cs",
+    "action": "GetInputWarnings",
+    "controllerLine": 33,
+    "evidence": [
+      {
+        "key": "POST /api/v1/ai-story-input/input-warnings",
+        "service": "aiStoryCreationService",
+        "operation": "getInputWarnings",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 132,
+        "callers": [
+          "app/features/studio/BriefForm.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/ai-story-input/requests",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "Submit",
-    "controllerLine": 33,
+    "controllerLine": 38,
     "evidence": [
       {
         "key": "POST /api/v1/ai-story-input/requests",
         "service": "aiStoryCreationService",
         "operation": "submitInput",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 132,
+        "line": 133,
         "callers": [
           "app/features/story-workflow/useAIStoryInputFlow.ts"
         ]
@@ -47,14 +68,14 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "GetProgress",
-    "controllerLine": 43,
+    "controllerLine": 48,
     "evidence": [
       {
         "key": "GET /api/v1/ai-story-input/stories/{}/requests/{}",
         "service": "aiStoryCreationService",
         "operation": "getInputProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 133,
+        "line": 134,
         "callers": [
           "app/features/story-workflow/resumeStory.ts",
           "app/features/story-workflow/useAIStoryInputFlow.ts"
@@ -69,14 +90,14 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "Retry",
-    "controllerLine": 53,
+    "controllerLine": 58,
     "evidence": [
       {
         "key": "POST /api/v1/ai-story-input/stories/{}/requests/{}/retry",
         "service": "aiStoryCreationService",
         "operation": "retryInput",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 134,
+        "line": 135,
         "callers": [
           "app/features/story-workflow/useAIStoryInputFlow.ts"
         ]
@@ -2822,7 +2843,7 @@
         "service": "aiStoryCreationService",
         "operation": "getGenerationProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 143,
+        "line": 144,
         "callers": [
           "app/features/story-workflow/generationSnapshot.ts"
         ]
@@ -2843,7 +2864,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryGeneration",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 144,
+        "line": 145,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/useStoryPipeline.ts"
@@ -2980,18 +3001,39 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/creator/ai-story-input/input-warnings",
+    "authorization": "Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAIStoryInputController.cs",
+    "action": "GetInputWarnings",
+    "controllerLine": 32,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/ai-story-input/input-warnings",
+        "service": "creatorInputService",
+        "operation": "inputWarnings",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 32,
+        "callers": [
+          "app/features/staff/CreatorBrief.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/creator/ai-story-input/requests",
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "Submit",
-    "controllerLine": 32,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "POST /api/v1/creator/ai-story-input/requests",
         "service": "creatorInputService",
         "operation": "submit",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3005,7 +3047,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "GetSavedInput",
-    "controllerLine": 41,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "GET /api/v1/creator/ai-story-input/stories/{}/saved-input",
@@ -3029,14 +3071,14 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "GetProgress",
-    "controllerLine": 50,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "GET /api/v1/creator/ai-story-input/stories/{}/requests/{}",
         "service": "creatorInputService",
         "operation": "progress",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3050,14 +3092,14 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "Retry",
-    "controllerLine": 60,
+    "controllerLine": 65,
     "evidence": [
       {
         "key": "POST /api/v1/creator/ai-story-input/stories/{}/requests/{}/retry",
         "service": "creatorInputService",
         "operation": "retry",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 34,
+        "line": 35,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -5951,7 +5993,7 @@
         "service": "aiStoryCreationService",
         "operation": "getMediaProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 173,
+        "line": 174,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/staff/CreatorGeneration.tsx",
@@ -5977,7 +6019,7 @@
         "service": "aiStoryCreationService",
         "operation": "getMediaPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 174,
+        "line": 175,
         "callers": [
           "app/features/created/CoverPickerDialog.tsx",
           "app/features/library/usePreviewPages.ts",
@@ -6001,7 +6043,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateIllustration",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 176,
+        "line": 177,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6022,7 +6064,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 178,
+        "line": 179,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts",
           "app/features/story-workflow/useStudioCompletion.ts"
@@ -6044,7 +6086,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateAudio",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 177,
+        "line": 178,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6065,7 +6107,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 175,
+        "line": 176,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/MediaProgress.tsx",
@@ -6088,7 +6130,7 @@
         "service": "aiStoryCreationService",
         "operation": "keepCurrentMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 179,
+        "line": 180,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6648,7 +6690,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 135,
+        "line": 136,
         "callers": [
           "app/features/created/CreatedStories.tsx",
           "app/features/story-workflow/generationSnapshot.ts",
@@ -6671,7 +6713,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutlineVersions",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 136,
+        "line": 137,
         "callers": [
           "app/features/studio/OutlineHistory.tsx"
         ]
@@ -6692,7 +6734,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutlineVersion",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 137,
+        "line": 138,
         "callers": [
           "app/features/studio/OutlineHistory.tsx"
         ]
@@ -6713,7 +6755,7 @@
         "service": "aiStoryCreationService",
         "operation": "editOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 138,
+        "line": 139,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6734,7 +6776,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 139,
+        "line": 140,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6755,7 +6797,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 140,
+        "line": 141,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/useStoryPipeline.ts"
@@ -6777,7 +6819,7 @@
         "service": "aiStoryCreationService",
         "operation": "approveOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 141,
+        "line": 142,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6798,7 +6840,7 @@
         "service": "aiStoryCreationService",
         "operation": "rejectOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 142,
+        "line": 143,
         "callers": [
           "app/features/studio/useStoryPipeline.ts"
         ]
@@ -8875,7 +8917,7 @@
         "service": "aiStoryCreationService",
         "operation": "getReviewPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 145,
+        "line": 146,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -8896,7 +8938,7 @@
         "service": "aiStoryCreationService",
         "operation": "generateArtifacts",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 146,
+        "line": 147,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -8928,7 +8970,7 @@
         "service": "aiStoryCreationService",
         "operation": "getStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 147,
+        "line": 148,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -8949,7 +8991,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 148,
+        "line": 149,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -8970,7 +9012,7 @@
         "service": "aiStoryCreationService",
         "operation": "partialEditStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 168,
+        "line": 169,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -8991,7 +9033,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 161,
+        "line": 162,
         "callers": []
       },
       {
@@ -8999,7 +9041,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9018,7 +9060,7 @@
         "service": "aiStoryCreationService",
         "operation": "getVocabularyReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 149,
+        "line": 150,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -9039,7 +9081,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateVocabularyReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 150,
+        "line": 151,
         "callers": [
           "app/features/review/ReviewTools.tsx"
         ]
@@ -9060,7 +9102,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateReviewArtifact",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 169,
+        "line": 170,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9082,7 +9124,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9101,7 +9143,7 @@
         "service": "aiStoryCreationService",
         "operation": "getQuizReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 151,
+        "line": 152,
         "callers": [
           "app/features/library/usePreviewLearning.ts",
           "app/features/story-workflow/storyReviewBundle.ts"
@@ -9123,7 +9165,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateQuizReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 152,
+        "line": 153,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9145,7 +9187,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateReviewArtifact",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 169,
+        "line": 170,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9167,7 +9209,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9186,7 +9228,7 @@
         "service": "aiStoryCreationService",
         "operation": "getListeningReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 153,
+        "line": 154,
         "callers": [
           "app/features/library/usePreviewLearning.ts",
           "app/features/story-workflow/storyReviewBundle.ts"
@@ -9208,7 +9250,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateListeningInteraction",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 156,
+        "line": 157,
         "callers": []
       }
     ],
@@ -9227,7 +9269,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 159,
+        "line": 160,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9237,7 +9279,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 159,
+        "line": 160,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9258,7 +9300,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 160,
+        "line": 161,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9279,7 +9321,7 @@
         "service": "aiStoryCreationService",
         "operation": "validateReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 163,
+        "line": 164,
         "callers": []
       }
     ],
@@ -9319,7 +9361,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmCreatorContent",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 164,
+        "line": 165,
         "callers": []
       }
     ],
@@ -9338,7 +9380,7 @@
         "service": "aiStoryCreationService",
         "operation": "approveStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 165,
+        "line": 166,
         "callers": []
       }
     ],
@@ -9357,7 +9399,7 @@
         "service": "aiStoryCreationService",
         "operation": "archiveStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 167,
+        "line": 168,
         "callers": [
           "app/features/studio/useStoryPipeline.ts"
         ]
@@ -9378,7 +9420,7 @@
         "service": "aiStoryCreationService",
         "operation": "getProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 170,
+        "line": 171,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9399,7 +9441,7 @@
         "service": "aiStoryCreationService",
         "operation": "applyProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 171,
+        "line": 172,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9420,7 +9462,7 @@
         "service": "aiStoryCreationService",
         "operation": "discardProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 172,
+        "line": 173,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -10512,7 +10554,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 155,
+        "line": 156,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]

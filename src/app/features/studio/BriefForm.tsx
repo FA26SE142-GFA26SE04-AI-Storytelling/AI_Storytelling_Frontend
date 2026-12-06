@@ -17,6 +17,9 @@ import {
 } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
+import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import InputWarningsNotice from "./InputWarningsNotice";
+import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { useRiseIn } from "@/app/lib/motion";
 
 const LENGTHS: [LengthPreset, string][] = [["short", "Ngắn"], ["medium", "Vừa"], ["long", "Dài"]];
@@ -233,16 +236,21 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   };
   const invalidCount = Object.keys(fieldErrors).length;
 
-  const submitDisabled = !loaded || isBusy || outOfQuota;
+  // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
+  const warnGate = useInputWarningsGate(
+    warningsBody(values?.topic ?? "", values?.charactersText ?? "", values?.outputMode ?? "learning"),
+    aiStoryCreationService.getInputWarnings,
+  );
+  const submitDisabled = !loaded || isBusy || warnGate.checking || outOfQuota;
   const submitReason = !loaded ? "Đang tải cấu hình của bé…"
     : outOfQuota ? "Bạn đã hết lượt tạo truyện AI."
     : invalidCount > 0 ? `Còn ${invalidCount} ô cần sửa (đánh dấu đỏ).`
     : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
-  const onSubmit = () => {
+  const onSubmit = async () => {
     if (submitDisabled) return;
     const first = BRIEF_FIELDS.find((k) => blocking[k]);
     if (first) { setSubmitted(true); focusField(first); return; }
-    void submit();
+    if (await warnGate.passes()) void submit();
   };
   const formRef = useRiseIn<HTMLFormElement>(".kv, .field, button[type=submit], .btn-p", [!!values && !!context], { delay: 50 });
 
@@ -370,9 +378,12 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
           {!locked && (
             <div className="brief-submit">
               {errorMessage && !serverField && <div className="notice err" role="alert">{errorMessage}</div>}
+              <InputWarningsNotice warnings={warnGate.warnings} busy={isBusy}
+                onEdit={() => { warnGate.dismiss(); focusField("topic"); }}
+                onConfirm={() => { warnGate.confirm(); void submit(); }} />
               {outOfQuota && <div className="notice err row" role="alert" data-inline-notice style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><span>Bạn đã hết lượt tạo truyện AI. Nâng lên Gói Sáng tạo hoặc mua Add-on để tạo thêm.</span><Link className="btn btn-s" href="/app/account-payment">Nâng cấp gói</Link></div>}
               <button type="submit" className="btn btn-p brief-go" disabled={submitDisabled} aria-describedby={submitReason ? "brief-go-why" : undefined}>
-                <Sparkles className="ic" aria-hidden />{isBusy ? "Đang gửi ý tưởng…" : "Viết dàn ý"}
+                <Sparkles className="ic" aria-hidden />{isBusy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
               </button>
               <div className="brief-submit-info">
                 {submitReason && <span id="brief-go-why" className="brief-why">

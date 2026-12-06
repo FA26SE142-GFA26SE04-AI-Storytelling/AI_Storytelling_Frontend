@@ -29,6 +29,7 @@ export const creatorPublicationService = {
 };
 export const creatorInputService = {
   context: (ageBand: string, readingLevel: number, language: string, signal?: AbortSignal) => apiRequest<B.CreatorAIStoryInputContextDto>(`/creator/ai-story-input/context${apiQuery({ ageBand, readingLevel, language })}`, 'Không tải được bối cảnh sáng tác.', { signal }),
+  inputWarnings: (body: B.AIStoryInputWarningsRequestDto, signal?: AbortSignal) => apiRequest<B.AIStoryInputWarningDto[]>('/creator/ai-story-input/input-warnings', 'Không kiểm tra được ý tưởng.', { method: 'POST', body, signal }),
   submit: (body: B.SubmitCreatorAIStoryInputRequestDto, signal?: AbortSignal) => apiRequest<B.AIStoryInputProgressDto>('/creator/ai-story-input/requests', 'Không gửi được ý tưởng.', { method: 'POST', body, signal }),
   progress: (id: number, requestId: number, signal?: AbortSignal) => apiRequest<B.AIStoryInputProgressDto>(`/creator/ai-story-input/stories/${id}/requests/${requestId}`, 'Không kiểm tra được ý tưởng.', { signal }),
   retry: (id: number, requestId: number, body: B.RetryAIStoryInputRequestDto, signal?: AbortSignal) => apiRequest<B.AIStoryInputProgressDto>(`/creator/ai-story-input/stories/${id}/requests/${requestId}/retry`, 'Không thử lại được ý tưởng.', { method: 'POST', body, signal }),

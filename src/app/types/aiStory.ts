@@ -45,6 +45,19 @@ export interface AIStoryCreativeInputDto {
   targetLength: number;
 }
 
+/** Cảnh báo ý tưởng dễ làm truyện thiếu tương tác; chỉ để nhắc, không chặn việc tạo truyện. */
+export interface AIStoryInputWarningDto {
+  code: 'NO_QUOTED_DIALOGUE' | 'NO_NAMED_CHARACTER' | string;
+  message: string;
+}
+
+export interface AIStoryInputWarningsRequestDto {
+  topic?: string;
+  characterMode?: CharacterMode;
+  characters?: string[];
+  outputMode?: string;
+}
+
 export type GenerationMode = 'standard' | 'quick';
 
 export interface SubmitAIStoryInputRequestDto extends AIStoryCreativeInputDto {
