@@ -74,7 +74,7 @@ describe('restCopy', () => {
   it('break counts down to breakUntil and names the activity', () => {
     const c = restCopy(status('Break', { breakUntil: '2026-11-24T12:05:00Z', breakActivity: 'Water' }));
     expect(c.title).toBe('Nghỉ một chút nhé');
-    expect(c.hint).toBe('Em uống một ngụm nước nhé!');
+    expect(c.hint).toBe('Bé uống một ngụm nước nhé!');
     expect(c.until).toBe('2026-11-24T12:05:00Z');
   });
   it('break without an activity falls back to the eyes prompt', () => {
@@ -82,7 +82,7 @@ describe('restCopy', () => {
   });
   it.each([
     ['Bedtime', 'Đến giờ đi ngủ rồi'],
-    ['ScreenLimitReached', 'Hôm nay em đọc đủ rồi'],
+    ['ScreenLimitReached', 'Hôm nay bé đọc đủ rồi'],
     ['Outside', 'Chưa tới giờ đọc'],
   ] as const)('%s title', (state, title) => {
     const c = restCopy(status(state, { nextAllowedAt: '2026-11-25T01:00:00Z' }));
@@ -99,7 +99,7 @@ describe('warnLine', () => {
     expect(warnLine(status('EndingSoon', { endsAt: '2026-11-24T12:03:10Z' }), NOW)).toBe('Sắp hết giờ đọc rồi, còn khoảng 4 phút nhé!');
   });
   it('Grace tells the child to finish the passage with the grace countdown', () => {
-    expect(warnLine(status('Grace', { graceEndsAt: '2026-11-24T12:08:20Z' }), NOW)).toBe('Đến giờ nghỉ rồi, em đọc nốt đoạn này nhé! (còn 8:20)');
+    expect(warnLine(status('Grace', { graceEndsAt: '2026-11-24T12:08:20Z' }), NOW)).toBe('Đến giờ nghỉ rồi, bé đọc nốt đoạn này nhé! (còn 8:20)');
   });
   it('shows nothing for the other states', () => {
     expect(warnLine(status('Allowed'), NOW)).toBeNull();

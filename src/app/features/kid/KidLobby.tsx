@@ -26,7 +26,7 @@ export interface KidLobbyProps {
 }
 
 /**
- * Sảnh chính của bé kiểu "sân khấu linh vật": truyện em đọc được (trái),
+ * Sảnh chính của bé kiểu "sân khấu linh vật": truyện bé đọc được (trái),
  * sân khấu bạn ếch với các nút đi tới mọi khu (giữa), truyện gia đình + từ vựng (phải).
  */
 export default function KidLobby(props: KidLobbyProps) {
@@ -70,7 +70,7 @@ export default function KidLobby(props: KidLobbyProps) {
         <div className="kl-edge-card"><StageCards side="r" roadmap={props.roadmap} rewards={rewards} busy={busy} onRead={props.onRead} onRewards={props.onRewards} /></div>
         {/* Cột nút sát mép phải màn hình */}
         <nav className="kl-rail kl-rail-r" aria-label="Lối tắt bên phải">
-          <StageButton icon={Award} label="Huy hiệu" variant="is-gold" frog="tongue" off={!rewardsOn} badge={earned} badgeLabel={`em có ${earned} huy hiệu`} onClick={props.onRewards} />
+          <StageButton icon={Award} label="Huy hiệu" variant="is-gold" frog="tongue" off={!rewardsOn} badge={earned} badgeLabel={`bé có ${earned} huy hiệu`} onClick={props.onRewards} />
         </nav>
       </div>
     </div>

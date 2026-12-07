@@ -47,7 +47,7 @@ function CharacterTrialBody({ kit }: BodyProps) {
       <Spoken kit={kit} id="situation" text={q.situation ?? ''} className="kid-passage-text" />
       <Listen kit={kit} clip={textClip(kit, 'situation', q.situation)} label="Nghe tình huống" />
     </div>
-    <div className="kid-verdicts" role="group" aria-label="Em thấy việc này thế nào?">
+    <div className="kid-verdicts" role="group" aria-label="Bé thấy việc này thế nào?">
       {(q.verdicts ?? []).map(v => {
         const Icon = VERDICT_ICON[v.code] ?? Sparkles;
         return <button key={v.code} type="button" className="kid-verdict" aria-pressed={verdict === v.code} disabled={done || kit.busy} onClick={() => setVerdict(v.code)}>
@@ -150,7 +150,7 @@ function StoryEditorBody({ kit }: BodyProps) {
   const send = async () => {
     const r = await kit.submit({ keptOptionIds: kept }, { after: modelEditorClips });
     if (!r) return;
-    if (r.canRetry) { if (r.tooLong) kit.say(`Đoạn còn dài, em giữ ${limit} câu thôi nhé.`, 'hint'); return; }
+    if (r.canRetry) { if (r.tooLong) kit.say(`Đoạn còn dài, bé giữ ${limit} câu thôi nhé.`, 'hint'); return; }
     setResult(r);
     if (r.modelKeptOptionIds) setRemoved(list.filter(s => !r.modelKeptOptionIds!.includes(s.id)).map(s => s.id));
     kit.finish();

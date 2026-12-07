@@ -78,7 +78,7 @@ export const toneOf = (r: ListeningAttemptResult): Tone =>
 /** EventOrdering không có canRetry: xếp chưa khớp mà chưa lộ thứ tự đúng thì cho xếp lại. */
 export const canRetry = (r: ListeningAttemptResult) =>
   r.type === 'EventOrdering' ? r.matched === false && !r.revealed : !!r.canRetry;
-export const fallbackFeedback = (tone: Tone) => tone === 'hint' ? 'Mình thử lại nhé.' : tone === 'info' ? 'Mình cùng xem nhé.' : 'Em làm tốt lắm!';
+export const fallbackFeedback = (tone: Tone) => tone === 'hint' ? 'Mình thử lại nhé.' : tone === 'info' ? 'Mình cùng xem nhé.' : 'Bé làm tốt lắm!';
 
 /** Điểm chạm trong tranh, chuẩn hoá 0–1 theo khung ảnh đang hiện (góc trên trái là 0,0) như HotspotBox của Backend. */
 export function pointIn(rect: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number) {

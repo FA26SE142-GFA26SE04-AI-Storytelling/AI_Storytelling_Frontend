@@ -11,25 +11,31 @@ const ANSWER_MAX = 100;
 
 /**
  * Nói theo nhân vật. Tuổi 6 (maxVoiceRetries): nghe mẫu (chữ sáng theo giọng), bé nhấn mic, chữ chưa rõ sáng vàng để đọc lại;
- * đọc xong hoặc bấm Bỏ qua thì vẫn gửi attempt (Backend tính đã tham gia, cùng phiên không hỏi lại; đồng bộ Mobile). Tuổi khác / bố mẹ tắt giọng nói: nghe mẫu rồi bấm "Em nói xong rồi".
+ * đọc xong hoặc bấm Bỏ qua thì vẫn gửi attempt (Backend tính đã tham gia, cùng phiên không hỏi lại; đồng bộ Mobile). Bỏ qua khi chưa nói lần nào thì không khen. Tuổi khác / bố mẹ tắt giọng nói: nghe mẫu rồi bấm "Bé nói xong rồi".
  */
 function RolePlayBody({ kit }: BodyProps) {
   const { q } = kit;
   const [sent, setSent] = useState(false);
   const voice = q.maxVoiceRetries != null && kit.voiceOn;
   const model = { url: q.modelAudioUrl, id: 'model', text: q.modelSentence, timings: q.audioWordTimings?.text };
-  const done = async () => { if (await kit.submit({})) { setSent(true); kit.finish(); } };
+  // tried=false: bé bấm Bỏ qua mà chưa nói lần nào. Vẫn gửi attempt (Backend tính đã tham gia) nhưng không hiện/đọc lời khen.
+  const done = async (tried = true) => {
+    if (await kit.submit({}, { quiet: !tried })) {
+      if (!tried) kit.say('Không sao, mình đọc tiếp nhé!', 'info');
+      setSent(true); kit.finish();
+    }
+  };
   return <>
     <ScenePicture kit={kit} />
     <div className="kid-stage-card kid-roleplay">
       {q.characterName && <b className="kid-roleplay-who display">{q.characterName}</b>}
       {voice
-        ? <VoiceTry kit={kit} text={q.modelSentence ?? ''} sample={model} maxRetries={q.maxVoiceRetries ?? 2} onDone={() => void done()} />
+        ? <VoiceTry kit={kit} text={q.modelSentence ?? ''} sample={model} maxRetries={q.maxVoiceRetries ?? 2} onDone={tried => void done(tried)} />
         : <>
           <Spoken kit={kit} id="model" text={q.modelSentence ?? ''} className="kid-roleplay-line" />
           <div className="kid-actions">
             <button type="button" className="kid-btn3d is-sky" disabled={!q.modelAudioUrl} onClick={() => void kit.play([model])}><Volume2 aria-hidden="true" />Nghe mẫu</button>
-            {!sent && <button type="button" className="kid-btn3d is-gold" disabled={kit.busy} onClick={() => void done()}><Check aria-hidden="true" />Em nói xong rồi</button>}
+            {!sent && <button type="button" className="kid-btn3d is-gold" disabled={kit.busy} onClick={() => void done()}><Check aria-hidden="true" />Bé nói xong rồi</button>}
           </div>
         </>}
     </div>
@@ -55,7 +61,7 @@ function FillBlankBody({ kit }: BodyProps) {
     {q.hint && q.audioUrls?.hint && <button type="button" className="kid-btn3d is-sky" onClick={() => void kit.play([{ url: q.audioUrls.hint }])}><Volume2 aria-hidden="true" />Nghe gợi ý</button>}
     {suggested && <p className="kid-hint">Chữ cần điền là: <b>{suggested}</b></p>}
     {!sent && <div className="kid-actions">
-      <input className="inp" aria-label="Chữ em điền" maxLength={ANSWER_MAX} value={answer} onChange={e => setAnswer(e.target.value)} />
+      <input className="inp" aria-label="Chữ bé điền" maxLength={ANSWER_MAX} value={answer} onChange={e => setAnswer(e.target.value)} />
       <button type="button" className="kid-btn3d is-gold" disabled={kit.busy || !answer.trim()} onClick={() => void send()}><Check aria-hidden="true" />Xong</button>
     </div>}
   </div>;

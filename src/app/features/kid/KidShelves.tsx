@@ -168,14 +168,14 @@ export default function KidShelves({
     <div ref={shelvesRef}>
       {waiting && <div className="kid-shelves-loading" role="status" aria-label="Đang tải truyện"><span className="kid-skeleton" /><span className="kid-skeleton" /></div>}
       {lock?.locked ? (
-        <KidShelf title="Truyện em có thể đọc" icon={BookOpen} tone="gold">
+        <KidShelf title="Truyện bé có thể đọc" icon={BookOpen} tone="gold">
           <button className="bk" disabled={busy} aria-label={"Đọc lại truyện " + (unlockTitle ?? "đang mở")} onClick={() => { if (lock.unlockStoryId) onOpen(lock.unlockStoryId); }}>
             <span className="bk-cover" style={{ background: coverFor() }}>
               <span className="pill ok bk-badge"><BookOpen className="ic" aria-hidden="true" />Đọc được</span>
               <span className="bk-name display">{unlockTitle ?? "Truyện đang mở"}</span>
             </span>
             <span className="bk-title">{unlockTitle ?? "Truyện đang mở"}</span>
-            <span className="bk-meta">Em đọc lại truyện này nhé</span>
+            <span className="bk-meta">Bé đọc lại truyện này nhé</span>
           </button>
         </KidShelf>
       ) : (
@@ -185,7 +185,7 @@ export default function KidShelves({
               {searching ? (
                 <p role="status">Đang tìm truyện…</p>
               ) : searchResults.length === 0 ? (
-                <p>Chưa có truyện phù hợp. Em thử từ khác nhé.</p>
+                <p>Chưa có truyện phù hợp. Bé thử từ khác nhé.</p>
               ) : searchResults.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
@@ -197,7 +197,7 @@ export default function KidShelves({
           )}
 
           {mineShown.length > 0 && (
-            <KidShelf title="Truyện của em" icon={Heart} tone="rose" action={searchAction} hasMore={mine.totalCount > mine.items.length} loadingMore={mine.loadingMore} onMore={() => void handleMore("mine")}>
+            <KidShelf title="Truyện của bé" icon={Heart} tone="rose" action={searchAction} hasMore={mine.totalCount > mine.items.length} loadingMore={mine.loadingMore} onMore={() => void handleMore("mine")}>
               {mineShown.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
@@ -211,7 +211,7 @@ export default function KidShelves({
           {empty && (
             <div className="kl-panel kid-shelves-empty" role="status">
               <Frog mood="think" size={96} />
-              <p className="display">Bố mẹ chưa chọn truyện cho em</p>
+              <p className="display">Bố mẹ chưa chọn truyện cho bé</p>
             </div>
           )}
         </>

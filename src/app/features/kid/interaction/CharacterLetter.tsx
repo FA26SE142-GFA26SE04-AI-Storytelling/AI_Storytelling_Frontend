@@ -49,7 +49,7 @@ function CharacterLetterBody({ kit }: BodyProps) {
     if (!steps.current.sound || !steps.current.trace) return;
     sendSteps();
     setPhase('done');
-    kit.say(steps.current.praise || 'Em làm tốt lắm!', 'ok', kit.q.audioUrls?.match);
+    kit.say(steps.current.praise || 'Bé làm tốt lắm!', 'ok', kit.q.audioUrls?.match);
     kit.finish();
   };
 

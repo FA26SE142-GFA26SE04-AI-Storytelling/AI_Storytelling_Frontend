@@ -42,7 +42,7 @@ export default function KidDock({ value, onChange }: { value: DockTab; onChange:
   }, []);
 
   return (
-    <nav className="kid-dock" aria-label="Các khu của em">
+    <nav className="kid-dock" aria-label="Các khu của bé">
       <div className="kid-dock-row">
         {ITEMS.map((item) => {
           const active = value === item.id;

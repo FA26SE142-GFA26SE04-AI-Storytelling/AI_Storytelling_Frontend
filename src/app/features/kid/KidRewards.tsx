@@ -39,7 +39,7 @@ export default function KidRewards({ token, onWatered }: { token: string; /** B�
         setGain(g => ({ amount: result.expPoured, key: (g?.key ?? 0) + 1 }));
         window.setTimeout(() => setGain(null), 1600);
         onWatered?.();
-        if (result.newTreePlanted) showToast('Cây đã ra hoa! Em vừa trồng một hạt giống mới.', 'ok');
+        if (result.newTreePlanted) showToast('Cây đã ra hoa! Bé vừa trồng một hạt giống mới.', 'ok');
       });
     }, 700);
     return () => window.clearTimeout(t);
@@ -67,7 +67,7 @@ export default function KidRewards({ token, onWatered }: { token: string; /** B�
         </div>
       </section>
       <section className="kl-panel kid-badge-panel" aria-labelledby="kid-badge-h">
-        <h2 id="kid-badge-h" className="kl-head display"><Award aria-hidden="true" />Huy hiệu của em<span className="kid-badge-count">{earned.length}/{data.badges.length}</span></h2>
+        <h2 id="kid-badge-h" className="kl-head display"><Award aria-hidden="true" />Huy hiệu của bé<span className="kid-badge-count">{earned.length}/{data.badges.length}</span></h2>
         <div className="kid-badge-grid">{data.badges.map((b, i) => <article key={b.code} className={`kid-badge-card ${b.earned ? 'is-earned' : 'is-locked'}`} style={b.earned ? { animationDelay: `${Math.min(i, 12) * 0.06}s` } : undefined} title={b.earned && b.earnedAt ? `Đã nhận ngày ${new Date(b.earnedAt).toLocaleDateString('vi-VN')}` : 'Chưa nhận'}>
           <span className="kid-badge-icon">{b.earned ? <Award aria-hidden="true" /> : <Lock aria-hidden="true" />}</span>
           <b className="display">{b.name}</b>

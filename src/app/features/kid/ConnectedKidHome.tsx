@@ -68,7 +68,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
   const endedRef = usePop<HTMLElement>(ended, 0.9);
   const [roadmap, setRoadmap] = useState<B.MyRoadmapDto | null>(null);
   const [library, setLibrary] = useState<B.ParentFamilyConfirmationDto[]>([]);
-  /** Truyện bé vừa bấm trong "Hành trình của em"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
+  /** Truyện bé vừa bấm trong "Hành trình của bé"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
   const [startStory, setStartStory] = useState<{ storyId: number; familyConfirmationId?: number; local?: ReadingContent } | null>(() => (openStoryId ? { storyId: openStoryId } : null));
   const [errors, setErrors] = useState<string[]>([]);
   const [nickname, setNickname] = useState('');
@@ -153,7 +153,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
             <section ref={endedRef} className="ksection kid-ended" role="status">
               <Frog mood="idle" size={150} />
               <h2 className="display">Phiên đọc đã kết thúc</h2>
-              <p>Em nhờ bố mẹ mở lại nhé.</p>
+              <p>Bé nhờ bố mẹ mở lại nhé.</p>
               <button className="btn btn-p" onClick={onExit}><Home className="ic" aria-hidden />Về với bố mẹ</button>
             </section>
           ) : (
@@ -201,13 +201,13 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                 }
                 libraryExtra={
                   library.length > 0 ? (
-                    <KidShelf title="Truyện gia đình dành cho em" icon={Home} tone="gold" hasMore={false}>
+                    <KidShelf title="Truyện gia đình dành cho bé" icon={Home} tone="gold" hasMore={false}>
                       {library.map(c => (
                         <Cover
                           key={c.confirmationId}
                           id={c.storyId}
                           title={c.title || "Truyện gia đình #" + c.storyId}
-                          meta="Bố mẹ giao cho em"
+                          meta="Bố mẹ giao cho bé"
                           disabled={busy}
                           onOpen={() => void openManual(c)}
                         />

@@ -14,13 +14,13 @@ import { useRecorder } from './useRecorder';
 const play = (el: HTMLAudioElement | null) => { if (el) { el.currentTime = 0; void el.play().catch(() => {}); } };
 /**
  * Lời khen soạn sẵn của bài (praiseFeedback + tiếng) chỉ khen sự cố gắng và mời đọc lại, không theo kết quả chấm:
- * đọc đúng hết thì không hiện / không phát, chỉ còn lời chấm của Backend ("Em đọc hay quá!").
+ * đọc đúng hết thì không hiện / không phát, chỉ còn lời chấm của Backend ("Bé đọc hay quá!").
  */
 export const needsRetry = (r: ReadAloudResult) => r.goodCount < r.totalCount;
 
 /**
  * Trang cuối của màn đọc: bé nghe câu mẫu rồi đọc to, kết quả tô màu từng chữ như đọc theo đoạn.
- * children: hàng điều hướng (trang trước, số trang, "Em đã đọc xong") do màn đọc truyền vào.
+ * children: hàng điều hướng (trang trước, số trang, "Bé đã đọc xong") do màn đọc truyền vào.
  */
 export default function KidReadAloudPractice({ practice, disabled, onRecord, children }: {
   practice: ReadAloudPractice; disabled: boolean;
@@ -39,7 +39,7 @@ export default function KidReadAloudPractice({ practice, disabled, onRecord, chi
   const swap = useSwap<HTMLDivElement>('practice');
 
   useEffect(() => {
-    if (rec.state === 'denied') showToast('Em cần cho phép dùng micro để đọc nhé.', 'warn');
+    if (rec.state === 'denied') showToast('Bé cần cho phép dùng micro để đọc nhé.', 'warn');
     else if (rec.state === 'unsupported') showToast('Máy này chưa hỗ trợ ghi âm.', 'warn');
   }, [rec.state]);
 
@@ -50,10 +50,10 @@ export default function KidReadAloudPractice({ practice, disabled, onRecord, chi
     sent.current = blob;
     void sendRef.current(practice.interactionId, blob).then(r => {
       if (r.success && r.data) {
-        setResult(r.data); showToast(r.data.message || 'Em đọc hay quá!', 'ok');
+        setResult(r.data); showToast(r.data.message || 'Bé đọc hay quá!', 'ok');
         if (needsRetry(r.data)) play(praiseRef.current);
       }
-      else showToast(r.message || 'Em thử đọc lại nhé.', 'err');
+      else showToast(r.message || 'Bé thử đọc lại nhé.', 'err');
     }).finally(() => setWant(false));
   }, [want, rec.state, rec.blob, practice.interactionId]);
 
@@ -72,7 +72,7 @@ export default function KidReadAloudPractice({ practice, disabled, onRecord, chi
         <Frog mood={result ? 'happy' : 'idle'} size={72} />
         <h2 id="kid-practice-title" className="display">Luyện đọc to</h2>
       </div>
-      <blockquote className="kid-practice-quote" aria-label="Câu em luyện đọc">
+      <blockquote className="kid-practice-quote" aria-label="Câu bé luyện đọc">
         <Caption text={practice.text} part={null} result={result} segment={null} segmentStart={0} />
       </blockquote>
       <div className="kid-actions">

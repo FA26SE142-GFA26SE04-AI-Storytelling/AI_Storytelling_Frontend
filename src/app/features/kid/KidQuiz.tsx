@@ -46,8 +46,8 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   }, [token, sessionId]);
   useEffect(() => { if (note) showToast(note, 'err'); }, [note]);
   useEffect(() => {
-    if (rec.state === 'denied') showToast('Em cần cho phép dùng micro để nói nhé.', 'warn');
-    else if (rec.state === 'unsupported') showToast('Máy này chưa ghi âm được, em gõ câu trả lời nhé.', 'warn');
+    if (rec.state === 'denied') showToast('Bé cần cho phép dùng micro để nói nhé.', 'warn');
+    else if (rec.state === 'unsupported') showToast('Máy này chưa ghi âm được, bé gõ câu trả lời nhé.', 'warn');
   }, [rec.state]);
   useEffect(() => {
     const blob = rec.blob;
@@ -55,7 +55,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     sentAudio.current = blob;
     void childQuizService.transcribe(token, sessionId, blob).then(r => {
       if (r.success && r.data?.text.trim()) setText(r.data.text.trim().slice(0, 200));
-      else showToast(r.success ? 'Mình nghe chưa rõ, em nói lại nhé.' : r.message, r.success ? 'warn' : 'err');
+      else showToast(r.success ? 'Mình nghe chưa rõ, bé nói lại nhé.' : r.message, r.success ? 'warn' : 'err');
     }).finally(() => setListening(false));
   }, [listening, rec.state, rec.blob, token, sessionId]);
   const recording = rec.state === 'recording';
@@ -89,8 +89,8 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   if (!quiz.questions.length) return <section className="kid-quiz"><p>Truyện này chưa có câu đố.</p></section>;
   if (result) return <section className="kid-quiz kid-story-finish">
     <Frog mood="happy" size={80} />
-    <h3 className="display">Em trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>
-    {result.answered < result.totalQuestions && <p>Em đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
+    <h3 className="display">Bé trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>
+    {result.answered < result.totalQuestions && <p>Bé đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
     <p>Lần này: {pct(result.currentPercent)} · Tốt nhất: {pct(result.bestPercent)}</p>
     <div className="kid-quiz-footer">
       {onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><ArrowLeft aria-hidden="true" />Trở về</button>}
@@ -108,9 +108,9 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
       return <button key={c} className={`kid-choice${mine ? (answer!.isCorrect ? ' right' : ' wrong') : ''}`} disabled={busy || !!answer} onClick={() => void send(c)}><span className="kid-choice-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span className="kid-choice-text">{c}</span></button>;
     })}</div>}
     {!answer && !q.choices.length && (<form className="row" onSubmit={e => { e.preventDefault(); void send(text); }}>
-        <input className="inp" aria-label="Câu trả lời của em" maxLength={200} value={text} disabled={recording || transcribing} onChange={e => setText(e.target.value)} />
+        <input className="inp" aria-label="Câu trả lời của bé" maxLength={200} value={text} disabled={recording || transcribing} onChange={e => setText(e.target.value)} />
         {voiceOn && <button type="button" className={`kid-btn3d is-sky kid-btn-icon kid-read-aloud-btn${recording ? ' kid-read-aloud-btn--recording' : transcribing ? ' kid-read-aloud-btn--busy' : ''}`}
-          aria-label={recording ? 'Dừng nói' : 'Em nói'} title={recording ? 'Dừng nói' : 'Em nói'} disabled={busy || (transcribing && !recording)}
+          aria-label={recording ? 'Dừng nói' : 'Bé nói'} title={recording ? 'Dừng nói' : 'Bé nói'} disabled={busy || (transcribing && !recording)}
           onClick={() => { if (recording) { rec.stop(); return; } setListening(true); void rec.start(); }}><Mic aria-hidden="true" /></button>}
         <IconButton icon={Check} label="Trả lời" type="submit" iconClassName="" className="kid-btn3d is-sky kid-btn-icon" disabled={busy || recording || transcribing || !text.trim()} />
       </form>)}

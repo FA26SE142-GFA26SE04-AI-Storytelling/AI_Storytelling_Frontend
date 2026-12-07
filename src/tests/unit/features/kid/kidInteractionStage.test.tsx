@@ -160,7 +160,7 @@ describe("tương tác tuổi 6–7: khung sân khấu và phần thân", () => 
   });
 
   it("CharacterLetter shows the character, the name with one blank and three letters to pick", () => {
-    const html = render({ type: "CharacterLetter", instruction: "Em hãy chọn chữ còn thiếu trong tên bạn Thỏ nhé!", characterImageUrl: "https://cdn.test/tho.png",
+    const html = render({ type: "CharacterLetter", instruction: "Bé hãy chọn chữ còn thiếu trong tên bạn Thỏ nhé!", characterImageUrl: "https://cdn.test/tho.png",
       nameUnits: ["Th", null], maskedName: "Th_", letterOptions: [{ id: 11, text: "o" }, { id: 12, text: "a" }, { id: 13, text: "e" }] });
     expect(html).toContain("https://cdn.test/tho.png");
     expect(html.match(/kid-name-unit/g)).toHaveLength(2);
@@ -169,7 +169,7 @@ describe("tương tác tuổi 6–7: khung sân khấu và phần thân", () => 
   });
 
   it("WhoSaidIt shows the spoken line in a bubble and every speaker as a big button", () => {
-    const html = render({ type: "WhoSaidIt", instruction: "Em hãy nghe rồi chạm vào bạn đã nói câu này nhé!", speakerLine: "Ai ăn cà rốt của tớ?",
+    const html = render({ type: "WhoSaidIt", instruction: "Bé hãy nghe rồi chạm vào bạn đã nói câu này nhé!", speakerLine: "Ai ăn cà rốt của tớ?",
       audioUrls: { text: "line.mp3" }, speakers: [{ id: 1, name: "Thỏ" }, { id: 2, name: "Gấu" }] });
     expect(html).toContain("Ai ăn cà rốt của tớ?");
     expect(html).toContain('aria-label="Nghe câu thoại"');
@@ -199,15 +199,15 @@ describe("tương tác tuổi 6–7: khung sân khấu và phần thân", () => 
     expect(html).toContain("con thỏ");
   });
 
-  it("RolePlay for age 6 uses the mic with a skip button; without voice it keeps 'Em nói xong rồi'", () => {
+  it("RolePlay for age 6 uses the mic with a skip button; without voice it keeps 'Bé nói xong rồi'", () => {
     const q = { type: "RolePlay", characterName: "Thỏ", modelSentence: "Có ai không?", modelAudioUrl: "m.mp3", maxVoiceRetries: 2 };
     const onPractice = async () => ({ success: false, data: null, message: "" });
     const voice = render(q, { voiceOn: true, onPractice });
     expect(voice).toContain('aria-label="Đọc to"');
     expect(voice).toContain("Bỏ qua");
-    expect(voice).not.toContain("Em nói xong rồi");
+    expect(voice).not.toContain("Bé nói xong rồi");
     const quiet = render(q, { voiceOn: false, onPractice });
-    expect(quiet).toContain("Em nói xong rồi");
+    expect(quiet).toContain("Bé nói xong rồi");
   });
 
   it("PicturePrediction shows the two pictures as the stage", () => {
@@ -222,7 +222,7 @@ describe("tương tác tuổi 8–9", () => {
   const card = (id: number, text: string) => ({ id, text, audioUrl: null });
 
   it("AlternateReading starts by asking which character the child plays", () => {
-    const html = render({ type: "AlternateReading", instruction: "Em hãy chọn một bạn rồi cùng đọc lời của bạn ấy nhé!", characters: ["Thỏ", "Rùa"],
+    const html = render({ type: "AlternateReading", instruction: "Bé hãy chọn một bạn rồi cùng đọc lời của bạn ấy nhé!", characters: ["Thỏ", "Rùa"],
       lines: [{ id: 1, speaker: "Thỏ", text: "Chào Rùa!" }, { id: 2, speaker: "Rùa", text: "Chào Thỏ!" }], maxVoiceRetries: 2 });
     expect(html.match(/class="kid-role"/g)).toHaveLength(2);
     expect(html).not.toContain("Chào Rùa!");   // lời thoại hiện sau khi chọn vai
@@ -253,17 +253,17 @@ describe("tương tác tuổi 8–9", () => {
   });
 
   it("CharacterTrial keeps the instruction on top and shows the situation with three verdicts", () => {
-    const html = render({ type: "CharacterTrial", prompt: "Thỏ bỏ cuộc đua để đi ngủ.", situation: "Thỏ bỏ cuộc đua để đi ngủ.", instruction: "Em hãy nghe tình huống rồi chọn nhận định và lý do của mình nhé!",
+    const html = render({ type: "CharacterTrial", prompt: "Thỏ bỏ cuộc đua để đi ngủ.", situation: "Thỏ bỏ cuộc đua để đi ngủ.", instruction: "Bé hãy nghe tình huống rồi chọn nhận định và lý do của mình nhé!",
       verdicts: [{ code: "reasonable", label: "Hợp lý" }, { code: "notYet", label: "Chưa hợp lý" }, { code: "couldBeBetter", label: "Có thể làm tốt hơn" }],
       reasons: [card(5, "Vì thỏ mệt")], allowsFreeAnswer: true, freeAnswerMaxLength: 100 });
-    expect(html).toMatch(/kid-stage-q[^>]*>.*Em hãy nghe tình huống/);
+    expect(html).toMatch(/kid-stage-q[^>]*>.*Bé hãy nghe tình huống/);
     expect(html.match(/class="kid-verdict"/g)).toHaveLength(3);
     expect(html).not.toContain("Vì thỏ mệt");   // lý do hiện sau khi chọn nhận định
   });
 
   it("FindWrongDetail lets the child tap a sentence before the detail choices unlock", () => {
     const option = (id: number, text: string) => ({ id, text, imageUrl: null, audioUrl: null, feedback: null, feedbackAudioUrl: null });
-    const html = render({ type: "FindWrongDetail", prompt: "Thỏ đội nón xanh. Rùa chạy nhanh.", instruction: "Em hãy tìm câu có chi tiết lạ rồi chọn chi tiết trong truyện nhé!",
+    const html = render({ type: "FindWrongDetail", prompt: "Thỏ đội nón xanh. Rùa chạy nhanh.", instruction: "Bé hãy tìm câu có chi tiết lạ rồi chọn chi tiết trong truyện nhé!",
       retoldSentences: [{ index: 0, text: "Thỏ đội nón xanh." }, { index: 1, text: "Rùa chạy nhanh." }], options: [option(7, "nón đỏ"), option(8, "nón vàng")] });
     expect(html.match(/class="kid-sentence"/g)).toHaveLength(2);
     expect(html.match(/class="kid-answer"[^>]*disabled=""/g)).toHaveLength(2);
@@ -322,7 +322,7 @@ describe("thế giới chơi (bản thử)", () => {
 
     const caseExtras: Record<string, Partial<ReadingInteraction>> = {
       InferenceQuestion: { passage: "Thỏ run." },
-      FindWrongDetail: { instruction: "Em hãy tìm câu có chi tiết lạ nhé!", retoldSentences: [{ index: 0, text: "Thỏ đội nón xanh." }] },
+      FindWrongDetail: { instruction: "Bé hãy tìm câu có chi tiết lạ nhé!", retoldSentences: [{ index: 0, text: "Thỏ đội nón xanh." }] },
       PictureSearch: { searchImageUrl: "https://cdn.test/pic.png" },
     };
     for (const type of ["InferenceQuestion", "FindWrongDetail", "PictureSearch"] as const) {

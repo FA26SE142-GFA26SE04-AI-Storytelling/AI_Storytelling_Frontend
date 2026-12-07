@@ -43,8 +43,8 @@ export const minutesOf = (seconds: number): number => Math.max(1, Math.ceil(seco
 
 const BREAK_HINT: Record<BreakActivity, string> = {
   Eyes: 'Nhìn ra xa một chút cho mắt nghỉ nhé!',
-  Water: 'Em uống một ngụm nước nhé!',
-  Move: 'Em đứng dậy vươn vai, đi lại vài bước nhé!',
+  Water: 'Bé uống một ngụm nước nhé!',
+  Move: 'Bé đứng dậy vươn vai, đi lại vài bước nhé!',
 };
 
 export type RestCopy = { title: string; hint: string; mood: 'idle' | 'happy' | 'think'; label: string; until: string | null };
@@ -53,13 +53,13 @@ export type RestCopy = { title: string; hint: string; mood: 'idle' | 'happy' | '
 export function restCopy(status: ReadingTimeStatus): RestCopy {
   switch (status.state) {
     case 'Break':
-      return { title: 'Nghỉ một chút nhé', hint: BREAK_HINT[status.breakActivity ?? 'Eyes'], mood: 'idle', label: 'Em đọc tiếp được sau', until: status.breakUntil };
+      return { title: 'Nghỉ một chút nhé', hint: BREAK_HINT[status.breakActivity ?? 'Eyes'], mood: 'idle', label: 'Bé đọc tiếp được sau', until: status.breakUntil };
     case 'Bedtime':
-      return { title: 'Đến giờ đi ngủ rồi', hint: 'Chúc em ngủ ngon! Mai mình đọc tiếp nhé.', mood: 'idle', label: 'Em đọc tiếp được sau', until: status.nextAllowedAt };
+      return { title: 'Đến giờ đi ngủ rồi', hint: 'Chúc bé ngủ ngon! Mai mình đọc tiếp nhé.', mood: 'idle', label: 'Bé đọc tiếp được sau', until: status.nextAllowedAt };
     case 'ScreenLimitReached':
-      return { title: 'Hôm nay em đọc đủ rồi', hint: 'Mai mình đọc tiếp nhé!', mood: 'happy', label: 'Em đọc tiếp được sau', until: status.nextAllowedAt };
+      return { title: 'Hôm nay bé đọc đủ rồi', hint: 'Mai mình đọc tiếp nhé!', mood: 'happy', label: 'Bé đọc tiếp được sau', until: status.nextAllowedAt };
     default:
-      return { title: 'Chưa tới giờ đọc', hint: 'Giờ đọc hôm nay đã hết, hẹn em ở giờ đọc sau nhé!', mood: 'think', label: 'Giờ đọc kế tiếp sau', until: status.nextAllowedAt };
+      return { title: 'Chưa tới giờ đọc', hint: 'Giờ đọc hôm nay đã hết, hẹn bé ở giờ đọc sau nhé!', mood: 'think', label: 'Giờ đọc kế tiếp sau', until: status.nextAllowedAt };
   }
 }
 
@@ -92,7 +92,7 @@ export function warnLine(status: ReadingTimeStatus | null | undefined, nowMs: nu
   }
   if (status.state === 'Grace') {
     const left = secondsUntil(status.graceEndsAt, nowMs);
-    return left === null ? 'Đến giờ nghỉ rồi, em đọc nốt đoạn này nhé!' : `Đến giờ nghỉ rồi, em đọc nốt đoạn này nhé! (còn ${formatCountdown(left)})`;
+    return left === null ? 'Đến giờ nghỉ rồi, bé đọc nốt đoạn này nhé!' : `Đến giờ nghỉ rồi, bé đọc nốt đoạn này nhé! (còn ${formatCountdown(left)})`;
   }
   return null;
 }
