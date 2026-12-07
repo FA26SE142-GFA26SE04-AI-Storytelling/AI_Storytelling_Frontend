@@ -334,5 +334,6 @@ Reading slots, tạo/cài đặt gói đã có service và giao diện. Các s�
 - Ngoài phạm vi (tài liệu 6 mục 5): đa ngôn ngữ, nhân bản giọng nói, đọc offline, chi trả / thuế / hoàn tiền cho Creator.
 - Đã bỏ: truyện rẽ nhánh, Hỏi nhân vật, câu thảo luận, Additional Supervisor và bộ 7 quyền, Assignment/Teacher, Hold Mode, dashboard và báo cáo tuần của phụ huynh, gợi ý học thích ứng, can thiệp O2O.
 - Cài đặt an toàn tự lưu; bỏ thao tác "Lưu trữ truyện" của phụ huynh; trang giới thiệu không dùng dữ liệu mẫu.
+- **Tạm ẩn Sự kiện với Phụ huynh và Creator** (07/12): bỏ mục menu, banner + kệ truyện sự kiện ở Thư viện, popup kết quả sự kiện; bấm thông báo sự kiện không mở trang. Admin, Moderator vẫn quản lý sự kiện. Code `features/events` giữ nguyên; bật lại: trả mục `events` trong `nav.ts` và `StaffApp.tsx` (PAGES + NAV ContentCreator), banner ở `LibraryWorkspace.tsx`, `CreatorLibrary.tsx`, popup ở `ParentShell.tsx`, `StaffApp.tsx`.
 
 Lịch sử các việc đã làm trước 10/11 xem trong git log và bản TASKS.md cũ (`git show 10ec335:TASKS.md`).

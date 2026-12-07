@@ -17,10 +17,8 @@ import ChildrenWorkspace from "@/app/features/children/ChildrenWorkspace";
 import AccountWorkspace from "@/app/features/account/AccountWorkspace";
 import LearningWorkspace from "@/app/features/learning/LearningWorkspace";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
-import EventResultPopupHost from "@/app/features/events/EventResultPopup";
-import { eventResultHref } from "@/app/features/events/eventNavigation";
 import { transitionWorkspace } from "@/app/lib/motion";
-import { notificationEventId, notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
+import { notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
 import "@/app/styles/mobile.css";
 
@@ -93,9 +91,8 @@ export default function ParentShell({
           onSelectNotification={(n) => {
             const wsTarget = notificationTarget(n);
             if (!wsTarget) return false;
-            // Thông báo sự kiện mở thẳng sự kiện đó (cùng đường với popup kết quả sự kiện).
-            const eventId = wsTarget === "events" ? notificationEventId(n) : null;
-            if (eventId) { router.push(eventResultHref("/app/events", { eventId }), { scroll: false }); return true; }
+            // Sự kiện đang ẩn với phụ huynh: thông báo sự kiện không mở trang nào.
+            if (wsTarget === "events") return false;
             // Thông báo của một bé mở đúng bé (và đúng tab) ở Hồ sơ bé / Học tập.
             const query = notificationQuery(n);
             if (query) { transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`)); return true; }
@@ -120,13 +117,6 @@ export default function ParentShell({
       </div>
       {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}
       {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} resume={kid?.resume} onExit={closeKid} />}
-      {!kidOpen && (
-        <EventResultPopupHost
-          onNavigateToEvent={(eventId, claimAwardId) => {
-            router.push(eventResultHref("/app/events", { eventId, claimAwardId }), { scroll: false });
-          }}
-        />
-      )}
     </>
   );
 }

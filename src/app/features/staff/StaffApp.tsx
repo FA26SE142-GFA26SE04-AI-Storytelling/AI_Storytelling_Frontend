@@ -47,7 +47,6 @@ import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
-import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import type { EventResultDestination } from "@/app/features/events/eventNavigation";
 import AdminOverview from "./AdminOverview";
 import ModeratorOverview from "./ModeratorOverview";
@@ -126,7 +125,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "create-manual", label: "Tự viết truyện", menuLabel: "Tự viết", short: "Tự viết", icon: PencilLine, view: CreatorCreateManual, hint: "Bạn tự viết nội dung, lưu thành từng phiên bản" },
     { id: "my-stories", label: "Truyện của tôi", short: "Truyện của tôi", icon: FolderOpen, view: CreatorMyStories, hint: "Mọi truyện bạn đã tạo, kể cả bản nháp đang soạn dở" },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: CreatorStatistics, hint: "Lượt đọc, thu nhập và nội dung truyện" },
-    { id: "events", label: "Sự kiện", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace />, hint: "Tham gia sự kiện sáng tác và nhận thưởng" },
     ...CREATOR_ACCOUNT_PAGES,
   ],
 };
@@ -150,7 +148,8 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog"] },
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
-  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "events", "stats"],
+  // Sự kiện tạm ẩn với Creator.
+  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "stats"],
 };
 
 const MODERATOR_QUEUE_NAV_MAP: Record<string, string> = {
@@ -423,11 +422,6 @@ function StaffAppInner({
           </Page>
         )}
       </main>
-      {role === "ContentCreator" && (
-        <EventResultPopupHost
-          onNavigateToEvent={(eventId, claimAwardId) => go("events", null, { eventId, claimAwardId })}
-        />
-      )}
     </div>
   );
 }
