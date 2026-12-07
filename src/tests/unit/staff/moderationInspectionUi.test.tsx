@@ -201,12 +201,10 @@ describe('Moderator inspection UI primitives', () => {
     expect(html).toContain('mod-desk-split');
     expect(html).toContain('mod-desk-main');
     expect(html).toContain('mod-desk-rail');
-    // Cột kiểm tra & quyết định thu gọn mặc định, tab hiện số việc còn chặn duyệt.
-    expect(html).toContain('mod-desk-split peek');
-    expect(html).toContain('class="mod-peek-rail"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('<span class="mod-peek-badge" aria-label="1 việc cần xử lý">1</span>');
-    expect(html).toContain('Ghim mở');
+    // Cột kiểm tra & quyết định xếp chồng dưới nội dung (không còn thu gọn dạng peek), việc chặn duyệt hiện ngay trong cột.
+    expect(html).toContain('mod-desk-split stacked');
+    expect(html).not.toContain('mod-peek-rail');
+    expect(html).toContain('Còn 1 cảnh chưa xác nhận đã xem');
     expect(html).toContain('mod-read-tabs');
     expect(html).toContain('Thông tin &amp; Dàn ý');
     expect(html).toContain('Cảnh &amp; Media (1)');

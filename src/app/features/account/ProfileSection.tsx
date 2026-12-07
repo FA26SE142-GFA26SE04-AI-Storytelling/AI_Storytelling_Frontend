@@ -2,20 +2,23 @@
 
 import PasswordInput from "@/app/components/PasswordInput";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
-import { useState, type FormEvent } from "react";
-import { Mail, Save, X } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ImagePlus, Mail, Save, Trash2, X } from "lucide-react";
 import { showToast } from "@/app/lib/toast";
 import { useAuth } from "@/app/context/AuthContext";
 import { accountService } from "@/app/services/accountService";
 
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const ROLE: Record<string, string> = { User: "Phụ huynh", Administrator: "Quản trị viên", ContentCreator: "Người tạo nội dung", Moderator: "Kiểm duyệt viên" };
 type Note = { ok: boolean; text: string } | null;
 
-/** Luồng 1 Bước 1.1b — sửa họ tên, ảnh đại diện; đổi email bằng mã xác thực gửi tới email mới (chỉ Phụ huynh). */
+/** Luồng 1 Bước 1.1b — sửa họ tên, ảnh đại diện (chọn ảnh từ máy); đổi email bằng mã xác thực gửi tới email mới (chỉ Phụ huynh). */
 export default function ProfileSection() {
   const { user, refreshProfile } = useAuth();
   const [fullName, setFullName] = useState(user?.fullName ?? "");
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [aNote, setANote] = useState<Note>(null);
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState({ password: "", next: "", otp: "", sent: false });
@@ -24,15 +27,38 @@ export default function ProfileSection() {
   const closeEmail = () => { setEmailOpen(false); setEmail({ password: "", next: "", otp: "", sent: false }); setENote(null); };
   const canSelf = useAccessLookup()("account.self.manage").state !== "Hidden";
   const isParent = user?.role === "User" && canSelf;
-  const dirty = fullName.trim() !== (user?.fullName ?? "") || avatarUrl.trim() !== (user?.avatarUrl ?? "");
+  const dirty = fullName.trim() !== (user?.fullName ?? "");
 
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setNote(null);
-    const r = await accountService.updateProfile({ fullName, avatarUrl });
+    const r = await accountService.updateProfile({ fullName, avatarUrl: user?.avatarUrl });
     setBusy(false);
     setNote({ ok: r.success, text: r.success ? "Đã lưu thông tin." : r.message });
+    if (r.success) await refreshProfile();
+  };
+
+  const pickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!AVATAR_TYPES.includes(file.type)) { setANote({ ok: false, text: "Ảnh đại diện chỉ nhận JPG, PNG hoặc WebP." }); return; }
+    if (file.size > AVATAR_MAX_BYTES) { setANote({ ok: false, text: "Ảnh đại diện phải nhỏ hơn 2 MB." }); return; }
+    setBusy(true);
+    setANote(null);
+    const r = await accountService.uploadAvatar(file);
+    setBusy(false);
+    setANote({ ok: r.success, text: r.success ? "Đã cập nhật ảnh đại diện." : r.message });
+    if (r.success) await refreshProfile();
+  };
+
+  const removeAvatar = async () => {
+    setBusy(true);
+    setANote(null);
+    const r = await accountService.removeAvatar();
+    setBusy(false);
+    setANote({ ok: r.success, text: r.success ? "Đã gỡ ảnh đại diện." : r.message });
     if (r.success) await refreshProfile();
   };
 
@@ -70,8 +96,20 @@ export default function ProfileSection() {
         </div>
         <label className="field"><span className="lbl">Họ và tên</span>
           <input className="inp" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" /></label>
-        <label className="field"><span className="lbl">Ảnh đại diện (đường dẫn ảnh, không bắt buộc)</span>
-          <input className="inp" type="url" maxLength={500} value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" /></label>
+        <div className="field">
+          <span className="lbl">Ảnh đại diện (không bắt buộc)</span>
+          <div className="row" style={{ gap: 14, alignItems: "center" }}>
+            {user?.avatarUrl
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={user.avatarUrl} alt="Ảnh đại diện" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--line)" }} />
+              : <span aria-hidden="true" className="display" style={{ width: 72, height: 72, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--surface-2)", border: "2px solid var(--line)", fontSize: "var(--fs-2xl)" }}>{(user?.fullName ?? user?.username ?? "?").trim().charAt(0).toUpperCase()}</span>}
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Chọn ảnh đại diện" onChange={(e) => void pickAvatar(e)} />
+            <button type="button" className="btn btn-s" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus className="ic" />Chọn ảnh</button>
+            {user?.avatarUrl && <button type="button" className="btn btn-g" disabled={busy} onClick={() => void removeAvatar()}><Trash2 className="ic" />Gỡ ảnh</button>}
+          </div>
+          <small className="muted">JPG, PNG hoặc WebP, tối đa 2 MB.</small>
+          {aNote && <div className={`notice ${aNote.ok ? "ok" : "err"}`} role="status">{aNote.text}</div>}
+        </div>
         {note && <div className={`notice ${note.ok ? "ok" : "err"}`} role="status">{note.text}</div>}
         <button className="btn btn-s" style={{ width: "fit-content" }} disabled={busy || !dirty || !fullName.trim()}><Save className="ic" />Lưu thông tin</button>
       </form>

@@ -25,7 +25,7 @@ export const KID: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: BookOpen, title: "Đọc và nghe", text: "Nghe giọng đọc, chữ sáng lên theo từng từ." },
   { icon: Star, title: "Câu đố nhỏ", text: "Đúng được sao thưởng, sai thì ếch động viên thử lại." },
   { icon: NotebookPen, title: "Sổ từ vựng", text: "Chạm vào từ mới để xem nghĩa và lưu lại." },
-  { icon: Route, title: "Bố mẹ chọn cho em", text: "Truyện mở lần lượt theo lộ trình bố mẹ sắp sẵn." },
+  { icon: Route, title: "Bố mẹ chọn cho bé", text: "Truyện mở lần lượt theo lộ trình bố mẹ sắp sẵn." },
 ];
 
 export const WAYS: { icon: LucideIcon; title: string; text: string }[] = [

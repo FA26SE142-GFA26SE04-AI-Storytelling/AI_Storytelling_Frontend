@@ -14,7 +14,7 @@ import { FEATURE_OFF_MESSAGE, isFeatureDisabledError, KID_FEATURE, useKidFeature
 /** Số từ hiện trong khung, còn lại xem trong Sổ tay. */
 const WORDS_SHOWN = 6;
 
-/** Cột phải của sảnh: dải "Truyện gia đình" và khung "Từ vựng của em" (các từ bé lưu vào Sổ tay, mới nhất trước). */
+/** Cột phải của sảnh: dải "Truyện gia đình" và khung "Từ vựng của bé" (các từ bé lưu vào Sổ tay, mới nhất trước). */
 export default function KidLobbySide({
   childId,
   busy,
@@ -85,9 +85,9 @@ export default function KidLobbySide({
       )}
 
       <section className={`kl-panel kl-words${ready && !notebookOn ? " is-off" : ""}`} aria-labelledby="kl-words-h" aria-busy={notebookOn && words === null}>
-        <h2 id="kl-words-h" className="kl-head kl-words-head display"><BookA aria-hidden="true" />Từ vựng của em</h2>
-        {ready && !notebookOn && <p className="kl-words-empty">{FEATURE_OFF_MESSAGE} Em hỏi bố mẹ nhé.</p>}
-        {notebookOn && words && words.length === 0 && <p className="kl-words-empty">Em chưa lưu từ nào. Gặp từ mới trong truyện thì bấm lưu nhé!</p>}
+        <h2 id="kl-words-h" className="kl-head kl-words-head display"><BookA aria-hidden="true" />Từ vựng của bé</h2>
+        {ready && !notebookOn && <p className="kl-words-empty">{FEATURE_OFF_MESSAGE} Bé hỏi bố mẹ nhé.</p>}
+        {notebookOn && words && words.length === 0 && <p className="kl-words-empty">Bé chưa lưu từ nào. Gặp từ mới trong truyện thì bấm lưu nhé!</p>}
         {notebookOn && words && words.length > 0 && (
           <>
             <ul className="kl-words-list">

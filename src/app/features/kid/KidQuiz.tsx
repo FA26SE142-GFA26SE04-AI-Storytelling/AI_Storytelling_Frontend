@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { shuffle } from '@/app/lib/shuffle';
-import { ArrowLeft, Check, ChevronRight, Flag, RotateCcw, SkipForward } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Flag, Mic, RotateCcw, SkipForward } from 'lucide-react';
 import IconButton from '@/app/components/IconButton';
 import { childQuizService } from '@/app/services/childReadingService';
 import type { ChildQuiz, ChildQuizResult, QuizAnswerResult } from '@/app/types/childReading';
 import Frog from '@/app/components/brand/Frog';
 import { showToast } from '@/app/lib/toast';
+import { useRecorder } from './useRecorder';
+import { KID_FEATURE, useKidFeature } from './kidFeatures';
 
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v)}%`);
 
@@ -24,6 +26,11 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const gained = useRef({ exp: 0, badges: [] as string[] });
+  // Câu tự luận: bé có thể bấm mic để nói; lời nói được chuyển thành chữ điền vào ô, bé xem lại rồi mới gửi.
+  const voiceOn = useKidFeature(KID_FEATURE.voice);
+  const rec = useRecorder(1_000_000, 20);
+  const [listening, setListening] = useState(false);
+  const sentAudio = useRef<Blob | null>(null);
   // Đáp án của từng câu đã xáo trộn: xáo khi tải câu đố và xáo lại khi bé làm lại, để không học thuộc vị trí.
   const [shuffled, setShuffled] = useState<string[][]>([]);
   const reshuffle = (q: ChildQuiz) => setShuffled(q.questions.map(item => shuffle(item.choices)));
@@ -38,6 +45,21 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     return () => controller.abort();
   }, [token, sessionId]);
   useEffect(() => { if (note) showToast(note, 'err'); }, [note]);
+  useEffect(() => {
+    if (rec.state === 'denied') showToast('Bé cần cho phép dùng micro để nói nhé.', 'warn');
+    else if (rec.state === 'unsupported') showToast('Máy này chưa ghi âm được, bé gõ câu trả lời nhé.', 'warn');
+  }, [rec.state]);
+  useEffect(() => {
+    const blob = rec.blob;
+    if (!listening || rec.state !== 'ready' || !blob || sentAudio.current === blob) return;
+    sentAudio.current = blob;
+    void childQuizService.transcribe(token, sessionId, blob).then(r => {
+      if (r.success && r.data?.text.trim()) setText(r.data.text.trim().slice(0, 200));
+      else showToast(r.success ? 'Mình nghe chưa rõ, bé nói lại nhé.' : r.message, r.success ? 'warn' : 'err');
+    }).finally(() => setListening(false));
+  }, [listening, rec.state, rec.blob, token, sessionId]);
+  const recording = rec.state === 'recording';
+  const transcribing = listening && (rec.state === 'converting' || rec.state === 'ready');
 
   const finish = async () => {
     setBusy(true);
@@ -47,6 +69,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     onDone(gained.current.exp, gained.current.badges);
   };
   const next = () => {
+    rec.stop(); setListening(false);
     setAnswer(null); setText(''); setNote(''); setPicked('');
     if (quiz && index < quiz.questions.length - 1) setIndex(index + 1); else void finish();
   };
@@ -66,8 +89,8 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   if (!quiz.questions.length) return <section className="kid-quiz"><p>Truyện này chưa có câu đố.</p></section>;
   if (result) return <section className="kid-quiz kid-story-finish">
     <Frog mood="happy" size={80} />
-    <h3 className="display">Em trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>
-    {result.answered < result.totalQuestions && <p>Em đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
+    <h3 className="display">Bé trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>
+    {result.answered < result.totalQuestions && <p>Bé đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
     <p>Lần này: {pct(result.currentPercent)} · Tốt nhất: {pct(result.bestPercent)}</p>
     <div className="kid-quiz-footer">
       {onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><ArrowLeft aria-hidden="true" />Trở về</button>}
@@ -85,8 +108,11 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
       return <button key={c} className={`kid-choice${mine ? (answer!.isCorrect ? ' right' : ' wrong') : ''}`} disabled={busy || !!answer} onClick={() => void send(c)}><span className="kid-choice-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span className="kid-choice-text">{c}</span></button>;
     })}</div>}
     {!answer && !q.choices.length && (<form className="row" onSubmit={e => { e.preventDefault(); void send(text); }}>
-        <input className="inp" aria-label="Câu trả lời của em" maxLength={200} value={text} onChange={e => setText(e.target.value)} />
-        <IconButton icon={Check} label="Trả lời" type="submit" iconClassName="" className="kid-btn3d is-sky kid-btn-icon" disabled={busy || !text.trim()} />
+        <input className="inp" aria-label="Câu trả lời của bé" maxLength={200} value={text} disabled={recording || transcribing} onChange={e => setText(e.target.value)} />
+        {voiceOn && <button type="button" className={`kid-btn3d is-sky kid-btn-icon kid-read-aloud-btn${recording ? ' kid-read-aloud-btn--recording' : transcribing ? ' kid-read-aloud-btn--busy' : ''}`}
+          aria-label={recording ? 'Dừng nói' : 'Bé nói'} title={recording ? 'Dừng nói' : 'Bé nói'} disabled={busy || (transcribing && !recording)}
+          onClick={() => { if (recording) { rec.stop(); return; } setListening(true); void rec.start(); }}><Mic aria-hidden="true" /></button>}
+        <IconButton icon={Check} label="Trả lời" type="submit" iconClassName="" className="kid-btn3d is-sky kid-btn-icon" disabled={busy || recording || transcribing || !text.trim()} />
       </form>)}
     {answer && <div className={`kid-quiz-feedback ${answer.isCorrect ? 'ok' : 'try'}`} role="status">
       <Frog mood={answer.isCorrect ? 'happy' : 'think'} size={56} />

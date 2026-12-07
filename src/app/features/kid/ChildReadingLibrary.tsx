@@ -90,7 +90,7 @@ export default function ChildReadingLibrary({
     onPaneChange?.(pane);
   }, [pane, onPaneChange]);
 
-  // Bé bấm truyện trong "Hành trình của em" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
+  // Bé bấm truyện trong "Hành trình của bé" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
   useEffect(() => {
     if (!story) return;
     if (story.local) reader.openLocal(story.local);
@@ -151,7 +151,7 @@ export default function ChildReadingLibrary({
 
   const notebookRef = useRiseIn<HTMLDivElement>('.kl-panel', [pane, loading], { delay: 70 });
 
-  if (!token) return <p className="notice">Phiên của bé đã hết hạn. Em nhờ bố mẹ mở lại nhé.</p>;
+  if (!token) return <p className="notice">Phiên của bé đã hết hạn. Bé nhờ bố mẹ mở lại nhé.</p>;
   // Đọc xong bấm "Trở về": về chỗ cây tri thức, cây tự được tưới bằng EXP vừa nhận.
   const finished = () => {
     reader.close();
@@ -191,11 +191,11 @@ export default function ChildReadingLibrary({
         {pane === 'notebook' && notebookOn && (
           <div ref={notebookRef}>
             <section className="kl-panel kl-words kid-notebook-panel" aria-labelledby="kid-notebook-h" aria-busy={loading}>
-              <h2 id="kid-notebook-h" className="kl-head kl-words-head display"><BookA aria-hidden="true" />Từ vựng của em</h2>
+              <h2 id="kid-notebook-h" className="kl-head kl-words-head display"><BookA aria-hidden="true" />Từ vựng của bé</h2>
               {!loading && !entries.length && (
                 <div className="kid-pane-empty">
                   <Frog mood="think" size={96} />
-                  <p className="kl-words-empty">Em chưa lưu từ nào. Gặp từ mới trong truyện thì bấm lưu nhé!</p>
+                  <p className="kl-words-empty">Bé chưa lưu từ nào. Gặp từ mới trong truyện thì bấm lưu nhé!</p>
                 </div>
               )}
               {entries.length > 0 && (

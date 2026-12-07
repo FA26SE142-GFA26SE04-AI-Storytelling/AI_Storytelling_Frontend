@@ -14,7 +14,7 @@ type Pic = { key: string; label: string; sceneId: number; sceneIndex: number; be
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export const micToast = (s: RecorderState) => {
-  if (s === 'denied') showToast('Em cần cho phép dùng micro nhé.', 'warn');
+  if (s === 'denied') showToast('Bé cần cho phép dùng micro nhé.', 'warn');
   else if (s === 'unsupported') showToast('Máy này chưa ghi âm được.', 'warn');
 };
 /**
@@ -63,7 +63,7 @@ export default function KidSummary({ token, sessionId, scenes, part }: { token: 
     setBusy(true); setNote('');
     const r = await childReadingService.summaryQuestion(token, sessionId, { sceneId: pick.sceneId, beatOrder: pick.beatOrder, text, audio: ask.blob });
     setBusy(false);
-    // 409: tranh này em đã hỏi từ trước, khoá ô lại như đã gửi.
+    // 409: tranh này bé đã hỏi từ trước, khoá ô lại như đã gửi.
     if ((r.success && r.data) || r.status === 409) { setAsked(v => [...v, pick.key]); setPick(null); setText(''); ask.reset(); }
     if (r.success && r.data) { setLastSent(r.data.message); showToast(r.data.message, 'ok'); } else setNote(r.message);
   };
@@ -76,7 +76,7 @@ export default function KidSummary({ token, sessionId, scenes, part }: { token: 
           ? <button type="button" className="kid-btn3d is-gold" onClick={rec.stop}><Square aria-hidden="true" />Dừng ({clock(rec.seconds)})</button>
           : <button type="button" className="kid-btn3d is-sky" disabled={rec.state === 'converting'} onClick={() => void rec.start()}><Mic aria-hidden="true" />{rec.state === 'converting' ? 'Đang chuẩn bị…' : rec.state === 'ready' ? 'Ghi lại' : 'Bấm để kể'}</button>}
         {rec.state === 'ready' && rec.url && <>
-          <audio controls src={rec.url} aria-label="Nghe lại bản em vừa kể" />
+          <audio controls src={rec.url} aria-label="Nghe lại bản bé vừa kể" />
           <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Bỏ bản ghi" title="Bỏ bản ghi" onClick={rec.reset}><RotateCcw aria-hidden="true" /></button>
           <button type="button" className="kid-btn3d is-gold" disabled={busy} onClick={() => void sendVoice()}><Send aria-hidden="true" />Gửi bố mẹ</button>
         </>}
@@ -84,9 +84,9 @@ export default function KidSummary({ token, sessionId, scenes, part }: { token: 
     )}
 
     {part === 'questions' && pics.length > 0 && <>
-      <h3 className="display"><HelpCircle aria-hidden="true" /> Chỗ nào em còn thắc mắc? <span className="kid-ask-count">({asked.length}/{SUMMARY_MAX_QUESTIONS})</span></h3>
+      <h3 className="display"><HelpCircle aria-hidden="true" /> Chỗ nào bé còn thắc mắc? <span className="kid-ask-count">({asked.length}/{SUMMARY_MAX_QUESTIONS})</span></h3>
       {asked.length >= SUMMARY_MAX_QUESTIONS ? <Sent text={lastSent || 'Đã gửi cho bố mẹ'} /> : <>
-        <KidSceneGrid tiles={pics} picked={pick?.key ?? null} done={asked} doneLabel="em đã hỏi" disabled={busy || recording} label="Chọn tranh em muốn hỏi bố mẹ" onPick={choose} />
+        <KidSceneGrid tiles={pics} picked={pick?.key ?? null} done={asked} doneLabel="bé đã hỏi" disabled={busy || recording} label="Chọn tranh bé muốn hỏi bố mẹ" onPick={choose} />
         {pick && <div className="kid-ask-panel" key={pick.key}>
           <SafeImage className="kid-ask-pic" src={pick.url} alt={pick.label} />
           <div className="kid-actions">
@@ -94,11 +94,11 @@ export default function KidSummary({ token, sessionId, scenes, part }: { token: 
               ? <button type="button" className="kid-btn3d is-gold" onClick={ask.stop}><Square aria-hidden="true" />Dừng ({clock(ask.seconds)})</button>
               : <button type="button" className="kid-btn3d is-sky" disabled={ask.state === 'converting' || busy} onClick={() => void ask.start()}><Mic aria-hidden="true" />{ask.state === 'converting' ? 'Đang chuẩn bị…' : ask.state === 'ready' ? 'Ghi lại' : 'Bấm để hỏi'}</button>}
             {ask.state === 'ready' && ask.url && <>
-              <audio controls src={ask.url} aria-label="Nghe lại câu em vừa hỏi" />
+              <audio controls src={ask.url} aria-label="Nghe lại câu bé vừa hỏi" />
               <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Bỏ bản ghi" title="Bỏ bản ghi" onClick={ask.reset}><RotateCcw aria-hidden="true" /></button>
             </>}
           </div>
-          <input className="inp" aria-label="Câu hỏi của em" placeholder="Em gõ câu hỏi…" maxLength={SUMMARY_QUESTION_MAX_CHARS} value={text} onChange={e => setText(e.target.value)} />
+          <input className="inp" aria-label="Câu hỏi của bé" placeholder="Bé gõ câu hỏi…" maxLength={SUMMARY_QUESTION_MAX_CHARS} value={text} onChange={e => setText(e.target.value)} />
           <button type="button" className="kid-btn3d is-gold" disabled={busy || recording} onClick={() => void sendQuestion()}><Send aria-hidden="true" />Gửi bố mẹ</button>
         </div>}
       </>}

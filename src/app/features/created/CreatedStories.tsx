@@ -5,7 +5,7 @@ import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
-import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Route, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { moveStoryToTrash, purgeStory } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
@@ -26,6 +26,7 @@ import { showToast } from "@/app/lib/toast";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
 import StoryDetailDock from "./StoryDetailDock";
 import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
+import AddToRoadmapDialog from "@/app/features/roadmap/AddToRoadmapDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import { familyToCard, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 import CreatorTrashView from "@/app/features/staff/CreatorTrashView";
@@ -39,7 +40,7 @@ const GROUPS: { id: string; label: string; keys: string[] }[] = [
   { id: "media", label: "Đang chuẩn bị", keys: ["approved", "media_processing", "media_review"] },
   { id: "other", label: "Bị chặn / từ chối", keys: ["blocked", "rejected", "archived"] },
 ];
-const groupOf = (s: StoryCard) => GROUPS.find((g) => g.keys.includes(statusKey(s.raw)))?.id ?? "doing";
+const groupOf = (s: StoryCard) => s.deliveredCount ? "done" : GROUPS.find((g) => g.keys.includes(statusKey(s.raw)))?.id ?? "doing";
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const SOURCES = [{ id: "all", label: "Tất cả" }, { id: "ai", label: "Do AI tạo" }, { id: "manual", label: "Thủ công" }];
 
@@ -197,6 +198,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const canEdit = (s: StoryCard) => !s.family;
   // Đổi ảnh bìa: chọn một tranh minh họa của chính truyện (PUT /stories/{id}/cover), nên chỉ mở khi truyện AI đã xong phần tranh.
   const [pickingCover, setPickingCover] = useState(false);
+  const [addingToRoadmap, setAddingToRoadmap] = useState(false);
   const saveInfo = async (s: StoryCard, v: StoryInfoEdit) => {
     if (saving) return;
     setSaving(true);
@@ -326,6 +328,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
               : <button className="btn btn-gold btn-c" title="Truyện tự viết cần xác nhận giao ở bước Chuẩn bị và giao trước khi bé đọc được." onClick={() => open(sel)}><Send className="ic" />Giao cho bé</button>)}
             {canKids && groupOf(sel) === "done" && sel.family && legacyGrant[sel.id] && <button className="btn btn-c" title="Truyện này giao theo cách cũ nên bé đọc chưa có câu hỏi nghe, từ vựng, quiz. Tạo gói để bé đọc đầy đủ." onClick={() => { requestPackageUpgrade(sel.id); open(sel); }}><Send className="ic" />Thêm tương tác cho bé</button>}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
+            {canKids && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setAddingToRoadmap(true)}><Route className="ic" />Thêm vào lộ trình</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
@@ -334,6 +337,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
       </AsidePane>}
       {sel && editing && canEdit(sel) && <EditStoryDialog key={sel.id} story={sel.raw} saving={saving} onSave={(v) => void saveInfo(sel, v)} onClose={() => setEditing(false)} />}
+      {sel && addingToRoadmap && <AddToRoadmapDialog key={sel.id} story={{ storyId: sel.id, title: sel.title || "Truyện chưa đặt tên", ageBand: sel.ageBand, length: sel.words }}
+        onClose={() => setAddingToRoadmap(false)} />}
       {sel && pickingCover && <CoverPickerDialog key={sel.id} storyId={sel.id} cover={sel.raw.coverImageUrl} onClose={() => setPickingCover(false)} onSaved={() => void load()} />}
     </StoryDetailDock>
     </AsideContext.Provider>

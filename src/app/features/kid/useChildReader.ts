@@ -54,7 +54,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   const activeSeconds=useRef(0);
   const close = () => { scope.current++; ticket.current++; lock.current=false; setBusy(false); setContent(null); setSession(null); setDefinition(null); setTimeStatus(null); onLibrary(); };
   /** Thoát khi chưa đọc xong thì hỏi lại; tiến độ vẫn được lưu. */
-  const leave = async () => { if (!done && !completed && !await confirmDialog('Em muốn thoát truyện?')) return; close(); };
+  const leave = async () => { if (!done && !completed && !await confirmDialog('Bé muốn thoát truyện?')) return; close(); };
   // Đổi phiên bé hoặc gỡ màn: bỏ kết quả đang chờ và nhả khóa. React (dev) gỡ rồi gắn lại màn ngay lúc mở,
   // nếu không nhả khóa thì lần mở truyện chạy lại bị chặn còn lần đầu bị bỏ, truyện giao từ phụ huynh không bao giờ hiện.
   useEffect(() => () => { scope.current++; ticket.current++; lock.current=false; }, [token]);
@@ -97,7 +97,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     lock.current=true; setBusy(true); setNote(''); const run=scope.current; const mine=++ticket.current;
     const r=await call();
     // Luôn nhả khóa khi xong, kể cả lúc phiên đã đổi giữa chừng (vd. token làm mới): trước đây thoát sớm mà không nhả nên khóa kẹt
-    // và mọi nút (kể cả "Em đã đọc xong") im lặng không làm gì dù không bị tắt.
+    // và mọi nút (kể cả "Bé đã đọc xong") im lặng không làm gì dù không bị tắt.
     if (ticket.current===mine) { lock.current=false; setBusy(false); }
     if (run!==scope.current) return false;
     if (!r.success || r.data===null) {
@@ -155,7 +155,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   const complete = async () => {
     // Đọc xong không mất gì (đọc lại được) nên không hỏi lại; lời chúc nằm trong popup nên không cần toast.
     if (!session || done || !await save()) return;
-    if (session.sessionId < 0) { setDone(true); setNote('Em đã đọc xong truyện!'); return; }
+    if (session.sessionId < 0) { setDone(true); setNote('Bé đã đọc xong truyện!'); return; }
     await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);onLibrary();});
   };
   /** "Chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */

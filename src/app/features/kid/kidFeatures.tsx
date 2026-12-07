@@ -18,7 +18,7 @@ export const FEATURE_OFF_MESSAGE = "Bố mẹ chưa bật chức năng này.";
 
 /** Bé bấm nút của chức năng bố mẹ đang tắt: nút vẫn hiện nhưng mờ (như mobile), bấm thì báo nhẹ nhàng. */
 export function notifyFeatureOff() {
-  showToast(`${FEATURE_OFF_MESSAGE} Em hỏi bố mẹ nhé.`, "info");
+  showToast(`${FEATURE_OFF_MESSAGE} Bé hỏi bố mẹ nhé.`, "info");
 }
 
 /** Ô trên dock / khu của bé ứng với chức năng nào; khu không có trong bảng là cốt lõi, luôn hiện. */
@@ -38,7 +38,7 @@ export function tabEnabled(tab: string, disabled: ReadonlySet<string>): boolean 
   return !feature || !disabled.has(feature);
 }
 
-/** Nguồn truyện của khung "Truyện em đọc được" ở sảnh: tắt thư viện thì chỉ còn truyện của em. */
+/** Nguồn truyện của khung "Truyện bé đọc được" ở sảnh: tắt thư viện thì chỉ còn truyện của bé. */
 // `ready = false`: chưa biết chức năng nào bị tắt (thông tin phiên chưa về) → chưa tải gì, tránh gọi thư viện rồi bị 403.
 export function lobbyStorySources(disabled: ReadonlySet<string>, ready = true): ("mine" | "library")[] {
   if (!ready) return [];
@@ -75,7 +75,7 @@ export function KidFeatureOff() {
   return (
     <section className="kl-panel" role="status">
       <Frog mood="idle" size={96} />
-      <p>{FEATURE_OFF_MESSAGE} Em hỏi bố mẹ nhé.</p>
+      <p>{FEATURE_OFF_MESSAGE} Bé hỏi bố mẹ nhé.</p>
     </section>
   );
 }

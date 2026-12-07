@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, UserRound } from 'lucide-react';
 import { shake } from '@/app/lib/motion';
 import type { InteractionLine } from '@/app/types/childReading';
@@ -15,7 +15,7 @@ const lineClip = (l: InteractionLine) => ({ url: l.audioUrl, id: l.id, text: l.t
 /**
  * Đọc luân phiên: bé chọn vai (gửi attempt {speaker} NGAY lúc chọn, vì Backend chỉ chấm lời của vai đã chọn — chưa chọn thì
  * read-aloud-practice trả 409). Hệ thống đọc lời vai kia (chữ sáng theo giọng); tới lượt bé thì lời sáng lên, bé nhấn mic,
- * chấm mềm theo từng lượt (lineId), có Bỏ qua. Hết đoạn thì khen.
+ * chấm mềm theo từng lượt (lineId), có Bỏ qua. Hết đoạn thì khen, trừ khi bé bỏ qua mọi lượt của mình.
  */
 function AlternateReadingBody({ kit }: BodyProps) {
   const { q } = kit;
@@ -24,13 +24,15 @@ function AlternateReadingBody({ kit }: BodyProps) {
   const [at, setAt] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [done, setDone] = useState(false);
+  const tried = useRef(false);   // bé đã nói ít nhất một lượt (bấm Bỏ qua mọi lượt thì không khen)
 
   const go = async (i: number, me: string) => {
     if (kit.closed()) return;
     const line = lines[i];
     if (!line) {
       setAt(lines.length); setDone(true);
-      kit.say('Em đọc hay quá!', 'ok', q.audioUrls?.match);
+      if (tried.current) kit.say('Bé đọc hay quá!', 'ok', q.audioUrls?.match);
+      else kit.say('Không sao, mình đọc tiếp nhé!', 'info');
       kit.finish();
       return;
     }
@@ -60,9 +62,9 @@ function AlternateReadingBody({ kit }: BodyProps) {
     {lines.map((l, i) => {
       const mine = same(l.speaker, speaker), current = i === at;
       return <div key={l.id} className="kid-line" data-me={mine || undefined} data-current={current || undefined} data-past={i < at || undefined}>
-        <b className="kid-line-who">{l.speaker}{mine ? ' (em)' : ''}</b>
+        <b className="kid-line-who">{l.speaker}{mine ? ' (bé)' : ''}</b>
         {current && mine && !done
-          ? <VoiceTry key={l.id} kit={kit} text={l.text} sample={lineClip(l)} lineId={l.id} maxRetries={q.maxVoiceRetries ?? 2} onDone={() => void go(i + 1, speaker)} />
+          ? <VoiceTry key={l.id} kit={kit} text={l.text} sample={lineClip(l)} lineId={l.id} maxRetries={q.maxVoiceRetries ?? 2} onDone={t => { if (t) tried.current = true; void go(i + 1, speaker); }} />
           : <Spoken kit={kit} id={l.id} text={l.text} className="kid-line-text" />}
         {current && !mine && !playing && !done && <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Tiếp" title="Tiếp" onClick={() => void go(i + 1, speaker)}><ArrowRight aria-hidden="true" /></button>}
       </div>;

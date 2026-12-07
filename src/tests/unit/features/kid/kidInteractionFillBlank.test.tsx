@@ -32,18 +32,18 @@ describe("KidInteraction FillBlank sentence audio", () => {
 describe("KidInteraction question and instruction audio", () => {
   const roleplay = (audioUrls: Record<string, string>): ReadingInteraction => ({
     ...fillBlank(audioUrls), type: "RolePlay", prompt: null, maskedSentence: null, hint: null,
-    instruction: "Em hãy đóng vai Thỏ, nghe mẫu rồi nói theo câu này nhé!", characterName: "Thỏ", modelSentence: "Có ai không?",
+    instruction: "Bé hãy đóng vai Thỏ, nghe mẫu rồi nói theo câu này nhé!", characterName: "Thỏ", modelSentence: "Có ai không?",
   });
 
   it("shows the instruction as the heading with a listen button when its audio exists", () => {
     const html = render(roleplay({ instruction: "https://cdn.test/instruction.mp3", match: "https://cdn.test/match.mp3" }));
-    expect(html).toContain("Em hãy đóng vai Thỏ, nghe mẫu rồi nói theo câu này nhé!");
+    expect(html).toContain("Bé hãy đóng vai Thỏ, nghe mẫu rồi nói theo câu này nhé!");
     expect(html).toContain("Nghe câu hỏi");
   });
 
   it("shows the instruction text without a listen button when its audio is missing", () => {
     const html = render(roleplay({ match: "https://cdn.test/match.mp3" }));
-    expect(html).toContain("Em hãy đóng vai Thỏ");
+    expect(html).toContain("Bé hãy đóng vai Thỏ");
     expect(html).not.toContain("Nghe câu hỏi");
   });
 
@@ -69,7 +69,7 @@ describe("KidInteraction question and instruction audio", () => {
     const card = (id: number, text: string, imageUrl: string | null) =>
       ({ id, text, imageUrl, audioUrl: `https://cdn.test/o${id}.mp3`, feedback: null, feedbackAudioUrl: null });
     const ordering = (imageUrls: (string | null)[]) => render({ ...fillBlank({}), type: "EventOrdering", prompt: null, maskedSentence: null,
-      hint: null, instruction: "Em hãy chạm vào các thẻ theo đúng thứ tự chuyện xảy ra trong truyện nhé!",
+      hint: null, instruction: "Bé hãy chạm vào các thẻ theo đúng thứ tự chuyện xảy ra trong truyện nhé!",
       options: imageUrls.map((url, i) => card(i + 1, `Sự kiện ${i + 1}`, url)) });
     const withPics = ordering(["https://cdn.test/scene-1.png", null]);
     expect(withPics).toContain("kid-slots pics");

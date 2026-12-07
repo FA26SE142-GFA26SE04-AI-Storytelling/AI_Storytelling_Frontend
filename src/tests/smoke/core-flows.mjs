@@ -156,7 +156,7 @@ function api({ path, method, body, url, state }) {
     // Ba lần đọc truyện 7 và một lần truyện 8: danh sách phải gộp thành 2 thẻ.
     case path === '/ParentReadingFeedback/10' && state.grouped: return paged([3, 2, 1].map((n) => ({ sessionId: 100 + n, storyId: 7, title: 'Sóc Bông và Thỏ Trắng', completedAt: now, startedAt: now, feeling: 'Like', feelingLabel: 'Thích', quizTotalQuestions: 5, quizBestPercent: 54, timeSpentSeconds: 60 * n, pagesCompleted: 3, totalPages: 4, readCount: 3, readOrdinal: n, status: 'Completed', expEarned: 0 }))
       .concat([{ sessionId: 200, storyId: 8, title: 'Rùa và thỏ', completedAt: now, startedAt: now, feeling: null, feelingLabel: null, quizTotalQuestions: 0, quizBestPercent: null, timeSpentSeconds: 180, pagesCompleted: 2, totalPages: 3, readCount: 1, readOrdinal: 1, status: 'Completed', expEarned: 10 }]).filter((run) => !url.searchParams.has('storyId') || run.storyId === Number(url.searchParams.get('storyId'))));
-    case path === '/ParentReadingFeedback/10': return paged([{ sessionId: 1, storyId: 7, title: 'Truyện đã đọc xong', completedAt: now, feeling: 'VeryLike', feelingLabel: 'Rất thích', quizTotalQuestions: 5, quizBestPercent: 90, conversationAnswers: [{ question: 'Em thấy thế nào?', kind: 'Emotion', answerText: 'Vui lắm', sceneIndex: 0, answeredAt: now }],
+    case path === '/ParentReadingFeedback/10': return paged([{ sessionId: 1, storyId: 7, title: 'Truyện đã đọc xong', completedAt: now, feeling: 'VeryLike', feelingLabel: 'Rất thích', quizTotalQuestions: 5, quizBestPercent: 90, conversationAnswers: [{ question: 'Bé thấy thế nào?', kind: 'Emotion', answerText: 'Vui lắm', sceneIndex: 0, answeredAt: now }],
       retell: { summaryId: 3, createdAt: now, hasRecording: false, flagCount: state.withQuestions ? 2 : 0, unansweredCount: state.withQuestions ? 2 : 0 }, quizRunCount: 1, quizLatestPercent: 80,
       ...(state.withReflection ? { emotions: [{ code: 'Happy', label: 'Vui' }, { code: 'Touched', label: 'Cảm động' }], reflection: state.noteRemoved ? { favoriteSceneId: 1, favoriteSceneIndex: 0, hasNoteText: false, hasNoteRecording: false } : { favoriteSceneId: 1, favoriteSceneIndex: 0, hasNoteText: true, hasNoteRecording: true },
         readAloudRecordingCount: 2, readAloudPractice: { attempts: 2, totalWords: 5, latestGoodWords: 4, latestGoodPercent: 80, bestGoodPercent: 100 } } : {}) }]);
@@ -605,7 +605,7 @@ try {
 
   await smoke('KidHome', 'Parent', async ({ page, state }) => {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
-    const stage = page.getByRole('region', { name: 'Sân khấu của em' });
+    const stage = page.getByRole('region', { name: 'Sân khấu của bé' });
     await stage.getByText('Bé Sen', { exact: true }).waitFor();
     await stage.getByText('Đọc ngay', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Đọc truyện hôm nay: Ếch con hôm nay', exact: true }).waitFor();
@@ -767,13 +767,13 @@ try {
     // Truyện không có câu đố: popup sau khi đọc chỉ còn 6 trang, không có trang "Câu đố về truyện".
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
-    const finish = page.getByRole('button', { name: 'Em đã đọc xong', exact: true });
+    const finish = page.getByRole('button', { name: 'Bé đã đọc xong', exact: true });
     for (let i = 0; i < 10 && !(await finish.isVisible()); i++) {
       await page.getByRole('button', { name: 'Trang sau', exact: true }).click(); await page.waitForTimeout(600);
     }
     await finish.click();
     await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    const popup = page.getByRole('dialog', { name: 'Em đã đọc xong' });
+    const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
     await popup.getByRole('list', { name: 'Bước 1 trên 6' }).waitFor();
     for (let i = 0; i < 5; i++) await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
     await popup.getByRole('list', { name: 'Bước 6 trên 6' }).waitFor();
@@ -790,16 +790,16 @@ try {
     await page.getByText('Trang 1/5').waitFor();
     assert.equal(await page.getByRole('switch').count(), 0, 'Không còn công tắc Tự đọc / Nghe đọc');
     await shots(page, 'KidReader-top', 'body');
-    const finish = page.getByRole('button', { name: 'Em đã đọc xong', exact: true });
+    const finish = page.getByRole('button', { name: 'Bé đã đọc xong', exact: true });
     for (let i = 0; i < 10 && !(await finish.isVisible()); i++) {
       await page.getByRole('button', { name: 'Trang sau', exact: true }).click(); await page.waitForTimeout(600);
       if (process.env.SMOKE_DEBUG) console.log('  ', await page.locator('.kid-scene-count').textContent());
     }
     await finish.click();
     await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    const popup = page.getByRole('dialog', { name: 'Em đã đọc xong' });
+    const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
     // 7 trang, mỗi trang một việc, một thanh điều hướng: trang 1 là mức thích.
-    await popup.getByRole('heading', { name: 'Em thấy truyện này thế nào?' }).waitFor();
+    await popup.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).waitFor();
     assert.equal(await popup.getByText('Câu chuyện đã khép lại!').count(), 0, 'Popup không còn tiêu đề và ếch phía trên');
     await popup.getByRole('list', { name: 'Bước 1 trên 7' }).waitFor();
     await shots(page, 'KidFinish-popup', 'body');
@@ -807,7 +807,7 @@ try {
     for (let i = 0; i < 5; i++) await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
     await popup.getByRole('list', { name: 'Bước 6 trên 7' }).waitFor();
     assert.equal(state.feeling, undefined, 'Bỏ qua thì không gửi gì');
-    const grid = page.getByRole('group', { name: 'Chọn tranh em muốn hỏi bố mẹ' });
+    const grid = page.getByRole('group', { name: 'Chọn tranh bé muốn hỏi bố mẹ' });
     const tiles = grid.getByRole('button');
     await tiles.first().waitFor();
     assert.equal(await tiles.count(), 5, 'Cảnh 1 có 3 tranh, cảnh 2 và 3 mỗi cảnh một ô');
@@ -816,7 +816,7 @@ try {
     await shots(page, 'KidSummaryQuestions-grid', '.kid-finish-dialog');
     // Hỏi về tranh 2 của cảnh 1, có gõ chữ.
     await tiles.nth(1).click();
-    await page.getByRole('textbox', { name: 'Câu hỏi của em' }).fill('Sao thỏ lại ra vườn?');
+    await page.getByRole('textbox', { name: 'Câu hỏi của bé' }).fill('Sao thỏ lại ra vườn?');
     await shots(page, 'KidSummaryQuestions-panel', '.kid-finish-dialog');
     await page.locator('.kid-ask-panel').getByRole('button', { name: 'Gửi bố mẹ' }).click();
     await page.getByText('(1/5)').waitFor();
@@ -904,11 +904,11 @@ try {
     state.multiScene = true; state.withPractice = true;
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
-    // Trang luyện đọc to là trang cuối: "Em đã đọc xong" chỉ hiện ở đó, không hiện ở trang cuối truyện.
+    // Trang luyện đọc to là trang cuối: "Bé đã đọc xong" chỉ hiện ở đó, không hiện ở trang cuối truyện.
     const practice = page.getByRole('heading', { name: 'Luyện đọc to' });
-    const finish = page.getByRole('button', { name: 'Em đã đọc xong', exact: true });
+    const finish = page.getByRole('button', { name: 'Bé đã đọc xong', exact: true });
     for (let i = 0; i < 10 && !(await practice.isVisible()); i++) {
-      assert(!(await finish.isVisible()), 'Chưa tới trang luyện thì chưa hiện "Em đã đọc xong"');
+      assert(!(await finish.isVisible()), 'Chưa tới trang luyện thì chưa hiện "Bé đã đọc xong"');
       await page.getByRole('button', { name: 'Trang sau', exact: true }).click(); await page.waitForTimeout(600);
     }
     await page.getByText('Trang 6/6').waitFor();
@@ -919,43 +919,43 @@ try {
     await finish.click();
     await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     // Popup 7 trang: mức thích → 2 cảm xúc → tranh 4 (cảnh 2) → viết lời, mỗi bước gửi xong tự sang trang sau.
-    const card = page.getByRole('dialog', { name: 'Em đã đọc xong' });
+    const card = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
     await card.getByRole('list', { name: 'Bước 1 trên 7' }).waitFor();
     // Bước 1 là mức thích: chọn xong tự sang bước cảm xúc.
-    await card.getByRole('heading', { name: 'Em thấy truyện này thế nào?' }).waitFor();
-    assert.equal(await page.getByRole('heading', { name: 'Em thấy truyện này thế nào?' }).count(), 1, 'Chỉ còn một chỗ hỏi cảm nhận');
+    await card.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).count(), 1, 'Chỉ còn một chỗ hỏi cảm nhận');
     await card.getByRole('button', { name: 'Thích', exact: true }).click();
-    await card.getByRole('heading', { name: 'Truyện làm em cảm thấy gì?' }).waitFor();
+    await card.getByRole('heading', { name: 'Truyện làm bé cảm thấy gì?' }).waitFor();
     assert.deepEqual(state.feeling, { feeling: 'Like' });
     // Không còn nút "Tiếp": chọn là lưu, đủ 2 cảm xúc thì tự sang trang tranh.
     assert.equal(await card.getByRole('button', { name: 'Tiếp' }).count(), 0, 'Đã bỏ nút Tiếp');
     await card.getByRole('button', { name: 'Vui', exact: true }).click();
     await card.getByRole('button', { name: 'Cảm động', exact: true }).click();
     await shots(page, 'KidReflection-emotions', '.kid-finish-dialog');
-    await card.getByRole('heading', { name: 'Tranh em thích nhất' }).waitFor();
+    await card.getByRole('heading', { name: 'Tranh bé thích nhất' }).waitFor();
     assert.deepEqual(state.emotions, { emotions: ['Happy', 'Touched'] });
     // Chạm tranh là lưu và sang trang lời gửi.
-    await card.getByRole('group', { name: 'Chọn tranh em thích nhất' }).getByRole('button', { name: 'Tranh 4' }).click();
-    await card.getByRole('heading', { name: 'Điều gì em thích ở tranh này?' }).waitFor();
+    await card.getByRole('group', { name: 'Chọn tranh bé thích nhất' }).getByRole('button', { name: 'Tranh 4' }).click();
+    await card.getByRole('heading', { name: 'Điều gì bé thích ở tranh này?' }).waitFor();
     assert.deepEqual(state.favorite, { sceneId: 2 });
-    await card.getByRole('textbox', { name: 'Điều em thích ở tranh này' }).fill('Con thích thỏ về nhà');
+    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('Con thích thỏ về nhà');
     await shots(page, 'KidReflection-note', '.kid-finish-dialog');
     await card.getByRole('button', { name: 'Gửi bố mẹ' }).click();
     // Gửi xong tự sang trang 5: kể lại cho bố mẹ.
-    await card.getByRole('heading', { name: 'Em kể lại cho bố mẹ nghe nhé' }).waitFor();
+    await card.getByRole('heading', { name: 'Bé kể lại cho bố mẹ nghe nhé' }).waitFor();
     await card.getByRole('list', { name: 'Bước 5 trên 7' }).waitFor();
     assert(state.noteSent, 'Phải gửi lời của bé');
     // Quay lại trang lời nhắn: thấy đã gửi và lời đã gửi, không còn nút gửi tới khi bé sửa chữ (khi đó nút thành "Gửi lại").
     await card.getByRole('button', { name: 'Phần trước', exact: true }).click();
     await card.getByRole('status').filter({ hasText: 'Đã gửi cho bố mẹ' }).waitFor();
-    assert.equal(await card.getByRole('textbox', { name: 'Điều em thích ở tranh này' }).inputValue(), 'x');
+    assert.equal(await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).inputValue(), 'x');
     assert.equal(await card.getByRole('button', { name: /Gửi bố mẹ|Gửi lại/ }).count(), 0, 'Đã gửi thì ẩn nút gửi');
-    await card.getByRole('textbox', { name: 'Điều em thích ở tranh này' }).fill('x thêm');
+    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('x thêm');
     await card.getByRole('button', { name: 'Gửi lại' }).waitFor();
     await shots(page, 'KidReflection-note-sent', '.kid-finish-dialog');
-    await card.getByRole('textbox', { name: 'Điều em thích ở tranh này' }).fill('x');
+    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('x');
     await card.getByRole('button', { name: 'Phần sau', exact: true }).click();
-    await card.getByRole('heading', { name: 'Em kể lại cho bố mẹ nghe nhé' }).waitFor();
+    await card.getByRole('heading', { name: 'Bé kể lại cho bố mẹ nghe nhé' }).waitFor();
     const note = requests.find((r) => r.path.endsWith('/reflection/note'))?.raw ?? '';
     assert(/name="Text"\r?\n\r?\nCon thích thỏ về nhà/.test(note), 'Lời bé gửi dạng multipart Text');
     await shots(page, 'KidReflection-done', '.kid-finish-dialog');
@@ -1018,7 +1018,7 @@ try {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     const dialog = page.getByRole('alertdialog', { name: 'Đến giờ đi ngủ rồi' });
     await dialog.waitFor();
-    await dialog.getByText('Chúc em ngủ ngon! Mai mình đọc tiếp nhé.', { exact: true }).waitFor();
+    await dialog.getByText('Chúc bé ngủ ngon! Mai mình đọc tiếp nhé.', { exact: true }).waitFor();
     assert.match(await dialog.getByRole('timer').innerText(), /2 giờ/, 'Phải đếm ngược tới lúc được đọc lại');
     await dialog.getByRole('button', { name: 'Về với bố mẹ', exact: true }).waitFor();
     await shots(page, 'KidTimeBlocked', '.kid-rest');
@@ -1031,7 +1031,7 @@ try {
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Nghỉ một chút nhé' });
     await dialog.waitFor();
-    await dialog.getByText('Em uống một ngụm nước nhé!', { exact: true }).waitFor();
+    await dialog.getByText('Bé uống một ngụm nước nhé!', { exact: true }).waitFor();
     // Đang nghỉ trong truyện vẫn có lối về với bố mẹ.
     await dialog.getByRole('button', { name: 'Về với bố mẹ', exact: true }).waitFor();
     await shots(page, 'KidBreakInReader', '.kid-rest');
@@ -1045,7 +1045,7 @@ try {
     state.habit = { enabled: true, streakDays: 2, daysReadThisWeek: 1, weeklyGoalDays: 3, goalMetThisWeek: false,
       reminders: [{ at: inFuture(2000), message: 'Đến giờ đọc truyện rồi, bé vào đọc nhé!' }], quietPeriods: [] };
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
-    const habit = page.getByRole('region', { name: 'Thói quen đọc của em' });
+    const habit = page.getByRole('region', { name: 'Thói quen đọc của bé' });
     await habit.getByText('2 ngày', { exact: true }).waitFor();
     await habit.getByText('1 / 3 ngày', { exact: true }).waitFor();
     await page.getByText(/Sắp hết giờ đọc rồi, còn khoảng \d+ phút nhé!/).waitFor();

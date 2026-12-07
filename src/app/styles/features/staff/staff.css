@@ -438,6 +438,9 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 @media (max-width: 1120px) {
   .mod-desk-split { grid-template-columns: minmax(0, 1fr); }
 }
+/* 'stacked': không có cột phải; phần Kiểm tra & quyết định xếp ngay dưới nội dung, chiếm toàn chiều ngang. */
+.mod-desk-split.stacked { grid-template-columns: minmax(0, 1fr); }
+.mod-desk-split.stacked > .mod-desk-rail { position: static; }
 /* Duyệt truyện Creator: cột "Kiểm tra & quyết định" thu thành tab dọc; rê chuột vào thì cột mở rộng và cột đọc co lại nhường chỗ (PeekReviewRail). */
 @media (min-width: 1121px) {
   .mod-desk-split.peek { grid-template-columns: minmax(0, 1fr) 48px; transition: grid-template-columns .22s ease; }

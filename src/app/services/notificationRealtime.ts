@@ -7,6 +7,7 @@ export type RealtimeTopic =
   | 'community_library'
   | 'creator_stories'
   | 'roadmaps'
+  | 'child_roadmap'
   | 'events'
   | 'admin_todo';
 

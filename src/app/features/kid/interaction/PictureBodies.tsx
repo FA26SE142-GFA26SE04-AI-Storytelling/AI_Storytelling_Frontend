@@ -87,7 +87,7 @@ function PictureSearchBody({ kit }: BodyProps) {
     setDone(true); kit.finish();
   };
   return <div className="kid-stage-pic is-search">
-    <HotspotPicture src={q.searchImageUrl} alt="Tranh để em tìm" box={reveal} lens={world === 'case' && !broken} onBroken={() => setBroken(true)} onTap={done || broken ? undefined : e => void touch(e)}>
+    <HotspotPicture src={q.searchImageUrl} alt="Tranh để bé tìm" box={reveal} lens={world === 'case' && !broken} onBroken={() => setBroken(true)} onTap={done || broken ? undefined : e => void touch(e)}>
       {tap && <span className="kid-search-tap" data-state={tap.state} aria-hidden="true" style={{ left: pct(tap.x), top: pct(tap.y) }} />}
     </HotspotPicture>
   </div>;

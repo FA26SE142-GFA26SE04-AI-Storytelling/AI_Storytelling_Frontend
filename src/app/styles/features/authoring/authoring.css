@@ -65,6 +65,8 @@
 .pa-story-switch { max-width: 260px; border-radius: 999px; padding: 6px 12px; border: 1px solid var(--border, rgba(0,0,0,.12)); background: var(--surface); color: var(--text); font: inherit; }
 .pa-new-draft-btn { background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 14px; }
 .pa-new-draft-btn:hover:not(:disabled) { background: var(--surface-2); }
+.pa-abandon-btn { background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 14px; }
+.pa-abandon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--danger); }
 
 /* Thanh tiến trình 4 bước phẳng nằm ngang trên đỉnh (.pa-steps) + Khung nội dung (.pa-stage) bên dưới */
 .pa-flow { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -280,6 +282,12 @@
 .fp-card-h { gap: 8px; align-items: center; }
 .fp-card-h .display { font-size: var(--fs-lg); }
 .fp-progress { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Bốn phần của bước tạo học liệu: thu gọn sẵn, bấm tiêu đề để xem chi tiết. */
+.fp-fold > summary { cursor: pointer; list-style: none; }
+.fp-fold > summary::-webkit-details-marker { display: none; }
+.fp-fold .fp-fold-chev { width: 14px; height: 14px; flex: none; color: var(--faint); transition: transform .15s; }
+.fp-fold[open] .fp-fold-chev { transform: rotate(180deg); }
+.fp-fold-body { padding: 4px 2px 10px 26px; }
 .fp-counts { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
 .fp-deliver { border-top: 1px solid var(--line); padding-top: 12px; }
 .fp-foot { justify-content: flex-start; }
@@ -294,6 +302,9 @@
 .fp-preview-head { gap: 12px; align-items: center; }
 .fp-story-media { display: flex; flex-direction: column; gap: 12px; }
 .fp-story-media > .sub { margin: 0; }
+.fp-media-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.fp-media-aside { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+@media (max-width: 1100px) { .fp-media-layout { grid-template-columns: minmax(0, 1fr); } }
 .fp-media-summary { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); font-size: var(--fs-sm); }
 .fp-scene { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .fp-scene h4, .fp-scene h5 { margin: 0; }

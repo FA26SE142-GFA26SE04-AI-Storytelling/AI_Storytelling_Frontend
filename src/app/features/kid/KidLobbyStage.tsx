@@ -200,7 +200,7 @@ export default function KidLobbyStage({
   }, []);
 
   return (
-    <section ref={boxRef} className="kls" aria-label="Sân khấu của em" aria-busy={!roadmap}>
+    <section ref={boxRef} className="kls" aria-label="Sân khấu của bé" aria-busy={!roadmap}>
       <div ref={fitRef} className="kls-grid">
         <div className="kls-center">
           {nickname ? <span className="kls-name display">{nickname}</span> : null}

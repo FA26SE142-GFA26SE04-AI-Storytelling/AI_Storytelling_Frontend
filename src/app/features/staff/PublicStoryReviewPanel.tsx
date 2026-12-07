@@ -164,8 +164,10 @@ export default function PublicStoryReviewPanel({
   const [flagReason, setFlagReason] = useState('');
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const [savedInputOpen, setSavedInputOpen] = useState(false);
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   useEffect(() => {
+    setChecklistOpen(false);
     setReadTab('all');
     setCompare(null);
     setChangeOpen(false);
@@ -199,6 +201,7 @@ export default function PublicStoryReviewPanel({
   const has = (code: string) => blockers.some(b => b.code === code);
   const locked = busy || claimBlocked;
   const jumpPublic = (targetId: string) => {
+    if (targetId === 'creator-sec-checklist') { setChecklistOpen(true); return; }
     if (targetId === 'creator-sec-media' || targetId === 'creator-sec-learning') setReadTab('all');
     requestAnimationFrame(() => jumpTo(targetId));
   };
@@ -226,6 +229,31 @@ export default function PublicStoryReviewPanel({
     const ok = await act(fn, false);
     if (ok) onDecision(outcome);
   };
+
+  const checklistKeys = (Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[])
+    .filter(key => key !== 'interaction' || !d.readingMediaOnly);
+  const checklistFields = (
+    <div className="st-checks">
+      {checklistKeys.map(key => {
+        const evidence = criterionEvidence(d, key);
+        return (
+          <div className="field" key={key}>
+            <span className="st-flabel">
+              {CHECK_LABEL[key]} <InfoTip text={evidence} />
+              {d.checklist[key] === null && <Warn why="Chưa chấm" />}
+            </span>
+            <Select<string>
+              ariaLabel={CHECK_LABEL[key]}
+              disabled={locked}
+              value={d.checklist[key] === null ? '' : String(d.checklist[key])}
+              options={CHECK_OPTIONS}
+              onChange={v => { if (v && !locked) void setCheck(key, v === 'true'); }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const showBrief = readTab === 'all' || readTab === 'brief';
   const showScenes = readTab === 'all' || readTab === 'scenes';
@@ -394,26 +422,8 @@ export default function PublicStoryReviewPanel({
           Danh sách tiêu chí chấm điểm của kiểm duyệt viên
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
-        <div className="st-checks">
-          {(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).filter(key => key !== 'interaction' || !d.readingMediaOnly).map(key => {
-            const evidence = criterionEvidence(d, key);
-            return (
-              <div className="field" key={key}>
-                <span className="st-flabel">
-                  {CHECK_LABEL[key]} <InfoTip text={evidence} />
-                  {d.checklist[key] === null && <Warn why="Chưa chấm" />}
-                </span>
-                <Select<string>
-                  ariaLabel={CHECK_LABEL[key]}
-                  disabled={locked}
-                  value={d.checklist[key] === null ? '' : String(d.checklist[key])}
-                  options={CHECK_OPTIONS}
-                  onChange={v => { if (v && !locked) void setCheck(key, v === 'true'); }}
-                />
-              </div>
-            );
-          })}
-        </div>
+        {!checklistOpen && checklistFields}
+        {checklistOpen && <p className="sub">Đang chấm trong cửa sổ Checklist.</p>}
       </div>
 
       <div id="creator-sec-labels" className="st-group mod-anchor-target">
@@ -521,8 +531,7 @@ export default function PublicStoryReviewPanel({
         }
         left={left}
         right={right}
-        railMode="peek"
-        railBadge={blockers.length}
+        railMode="stacked"
       />
 
       <ChangeRequestDialog
@@ -541,6 +550,18 @@ export default function PublicStoryReviewPanel({
           return ok;
         }}
       />
+
+      {checklistOpen && (
+        <Dialog title="Checklist chấm điểm của kiểm duyệt viên" className="st-dlg" onClose={() => setChecklistOpen(false)}>
+          <p className="sub">
+            Chấm từng tiêu chí là Đạt hoặc Không đạt (bấm biểu tượng ⓘ để xem bằng chứng). Đã chấm {checklistKeys.filter(k => d.checklist[k] !== null).length}/{checklistKeys.length} mục.
+          </p>
+          {checklistFields}
+          <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="btn btn-s" onClick={() => setChecklistOpen(false)}>Xong</button>
+          </div>
+        </Dialog>
+      )}
 
       {rejectOpen && (
         <Dialog title="Từ chối &amp; khóa truyện" className="st-dlg st-change-dlg" onClose={() => { if (!locked) setRejectOpen(false); }}>
