@@ -78,4 +78,4 @@ export interface AppNotification {
   createdAt: string;
 }
 
-export type ChildRef = { id: number; nickname: string; status: string; ageBand: string; maxStoryLength: number };
+export type ChildRef = { id: number; nickname: string; status: string; ageBand: string; age?: number | null; maxStoryLength: number };

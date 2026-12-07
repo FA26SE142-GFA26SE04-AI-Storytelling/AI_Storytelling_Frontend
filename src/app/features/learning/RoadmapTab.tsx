@@ -95,6 +95,11 @@ export default function RoadmapTab({ child, items, counts, error, canEdit, onCha
     if (await confirmDialog(`Gỡ mọi truyện chưa đọc khỏi lộ trình của ${child.nickname}? Truyện đã đọc vẫn được giữ.`)) void act(() => guardianService.clearRoadmap(child.id), "Đã làm trống lộ trình.");
   };
 
+  /** Truyện nằm trong Thư viện: báo bé/chặng đích rồi chuyển sang đó; chọn xong sẽ tự quay lại lộ trình. */
+  const addStory = (stage?: number | "new") => {
+    showToast(`Hãy chọn truyện trong Thư viện để thêm vào lộ trình của ${child.nickname}. Truyện bạn tự tạo thì vào “Truyện của tôi” và bấm “Thêm vào lộ trình”.`, "info");
+    pickStoryInLibrary(go, child.id, stage);
+  };
   const canAddStage = canEdit && active;
   const steps: LilyStep[] = stages.map((s) => ({
     key: s.number, stage: s.number, storyId: s.items[0].storyId,
@@ -116,7 +121,7 @@ export default function RoadmapTab({ child, items, counts, error, canEdit, onCha
           {canEdit && (
             <div className="lr-actions">
               {(queued.length > 0 || opens.length > 0) && <button className="btn btn-no icon-only" aria-label="Làm trống lộ trình" title="Làm trống lộ trình" disabled={busy} onClick={() => void clear()}><Trash2 className="ic" /></button>}
-              <button className="btn btn-p" disabled={busy || !active} onClick={() => pickStoryInLibrary(go, child.id)}><Plus className="ic" />Thêm truyện</button>
+              <button className="btn btn-p" disabled={busy || !active} onClick={() => addStory()}><Plus className="ic" />Thêm truyện</button>
             </div>
           )}
         </div>
@@ -125,7 +130,7 @@ export default function RoadmapTab({ child, items, counts, error, canEdit, onCha
         {error && <p className="notice err lr-notice" role="alert">{error}</p>}
 
         {items === undefined ? <p className="sub">Đang tải lộ trình…</p> : <LilyPondRoadmap steps={steps} mode="parent" storageKey={`parent:${child.id}`} done={doneCount} total={total} emptyText="Lộ trình đang trống. Thêm một truyện hoặc chọn một lộ trình mẫu bên dưới."
-          onStepClick={(s) => { if (s.empty) pickStoryInLibrary(go, child.id, "new"); else setPicked(s.key); }}
+          onStepClick={(s) => { if (s.empty) addStory("new"); else setPicked(s.key); }}
           onAddStage={canAddStage && !emptyStage ? () => setEmptyStage(true) : undefined}
           draggable={(s) => canEdit && !busy && s.status === "next" && !s.empty}
           onReorder={canEdit ? dropStage : undefined} />}
@@ -151,7 +156,7 @@ export default function RoadmapTab({ child, items, counts, error, canEdit, onCha
           {canEdit && ((active && pickedStage.status !== "done") || pickedStage.status === "next") && (
             <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
               {active && (
-                <button className="btn btn-p" disabled={busy} onClick={() => { setPicked(null); pickStoryInLibrary(go, child.id, pickedStage.number); }}><Plus className="ic" />Thêm truyện vào chặng này</button>
+                <button className="btn btn-p" disabled={busy} onClick={() => { setPicked(null); addStory(pickedStage.number); }}><Plus className="ic" />Thêm truyện vào chặng này</button>
               )}
               {pickedStage.status === "next" && (
                 <>

@@ -235,14 +235,14 @@ export function EditorialReviewSplit({
   left: ReactNode;
   right: ReactNode;
   /** 'peek': cột phải thu gọn ở mép, rê chuột vào mới mở (Duyệt truyện Creator). */
-  railMode?: 'docked' | 'peek';
+  railMode?: 'docked' | 'peek' | 'stacked';
   /** Số việc còn chặn duyệt, hiện trên tab khi cột phải đang thu gọn. */
   railBadge?: number;
 }) {
   return (
     <div className="mod-desk-shell st-review" ref={innerRef}>
       <div className="st-card mod-desk-header-card">{header}</div>
-      <div className={`mod-desk-split${railMode === 'peek' ? ' peek' : ''}`}>
+      <div className={`mod-desk-split${railMode === 'peek' ? ' peek' : railMode === 'stacked' ? ' stacked' : ''}`}>
         <div className="st-card mod-desk-main">
           {readingControls}
           {left}
