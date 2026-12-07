@@ -7,6 +7,7 @@ import "@/app/styles/features/learning/learning.css";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { guardianService } from "@/app/services/guardianService";
 import { avatarOf } from "@/app/lib/guardian";
 import { useRiseIn } from "@/app/lib/motion";
@@ -66,6 +67,12 @@ export default function LearningWorkspace({ go }: WorkspaceProps) {
     const r = await guardianService.roadmap(id);
     setRoadmaps((m) => ({ ...m, [id]: { items: r.data ?? [], error: r.success ? null : r.message, counts: r.counts } }));
   }, []);
+
+  // Bé đọc xong một truyện: backend báo tiến độ lộ trình đổi, tải lại đúng bé đó (không cần F5). Tải lại toàn bộ khi nối lại kết nối.
+  useRealtimeActivity(["child_roadmap"], (event) => {
+    if (event?.entityId) void reloadOne(event.entityId);
+    else void loadRoadmaps();
+  }, { debounceMs: 800, enabled: kids.length > 0 });
 
   const listRef = useRiseIn<HTMLUListElement>(".rm-kidcard", [kids.length]);
   const bodyRef = useRiseIn<HTMLDivElement>(".lr-card, .lr-tile", [child?.id, tab], { delay: 40, distance: 10 });
