@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Flag, Flower2, Footprints, RefreshCw, type LucideIcon } from "lucide-react";
+import { Check, Flag, Flower2, Footprints, RefreshCw, Save, type LucideIcon } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
 import type { OutlineProgressDto, OutlineVersionDto, RegenerationCounter } from "@/app/types/aiStory";
@@ -108,8 +108,8 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
         {BEATS.map(([k, label, hint, Icon]) => (
           <div key={k} className={`beat${k === "ending" ? " end" : ""}`}>
             <span className="dot"><Icon /></span>
-            <label className="field"><span className="lbl">{label}<small>{hint}</small></span>
-              <textarea className="inp" rows={3} disabled={!editable || busy} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} /></label>
+            <label className="field"><span className="lbl">{label}</span>
+              <textarea className="inp" rows={3} placeholder={`Viết về ${hint}`} disabled={!editable || busy} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} /></label>
           </div>
         ))}
       </div>
@@ -120,7 +120,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       {editable && (
         <>
           <div className="row">
-            <button type="button" className="btn btn-s grow btn-c" disabled={busy || !dirty} onClick={() => void save()}>Lưu chỉnh sửa</button>
+            {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
             <button type="button" className="btn btn-s grow btn-c" disabled={busy || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
