@@ -202,14 +202,16 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           <InputWarningsNotice warnings={warnGate.warnings} busy={busy}
             onEdit={() => { warnGate.dismiss(); document.getElementById("cbrief-topic")?.focus(); }}
             onConfirm={() => { warnGate.confirm(); onSubmit(); }} />
-          <button type="submit" className="btn btn-p brief-go" disabled={disabled} aria-describedby="cbrief-go-why">
-            <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
-          </button>
-          <div className="brief-submit-info">
-            <span id="cbrief-go-why" className={reason ? "brief-why" : "hint"}>
-              {reason && <CircleAlert aria-hidden />}{reason ?? "AI viết dàn ý trước để bạn duyệt, rồi mới viết truyện."}
-            </span>
-          </div>
+          {!warnGate.warnings.length && <>
+            <button type="submit" className="btn btn-p brief-go" disabled={disabled} aria-describedby="cbrief-go-why">
+              <Sparkles className="ic" aria-hidden />{busy ? "Đang gửi ý tưởng…" : warnGate.checking ? "Đang kiểm tra ý tưởng…" : "Viết dàn ý"}
+            </button>
+            <div className="brief-submit-info">
+              <span id="cbrief-go-why" className={reason ? "brief-why" : "hint"}>
+                {reason && <CircleAlert aria-hidden />}{reason ?? "AI viết dàn ý trước để bạn duyệt, rồi mới viết truyện."}
+              </span>
+            </div>
+          </>}
         </div>
       </div>
     </form>
