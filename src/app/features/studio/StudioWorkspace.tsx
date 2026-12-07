@@ -61,6 +61,12 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
     if (p.storyId) window.history.replaceState(null,'',workspaceLocation(window.location.href,'studio',p.storyId));
   }, [p.storyId]);
   const media = useMediaProgress(canMedia && p.stage === "media" ? p.storyId : null);
+  // Truyện đã hoàn tất (media xác nhận xong): bỏ phiên tạm của bé để lần bấm "Tạo truyện" sau bắt đầu truyện mới,
+  // không mở lại truyện cũ. Truyện vẫn mở lại được bằng ?storyId= hoặc từ "Truyện của tôi".
+  const storyDone = media.data?.isReady === true && media.data.isConfirmed === true;
+  useEffect(() => {
+    if (storyDone) removeStorySession(userId, childId);
+  }, [storyDone, userId, childId]);
   const capacityState = useAiGenerationCapacity(true, `${p.stage}:${p.storyId ?? "new"}:${p.flow.concurrencyLimitReached}`);
   const section = sectionOf(p.stage, p.storyId);
   // Chỉ phần thân (các khung mới vào) hiện dần khi đổi bố cục; thanh tiến trình đứng yên nên không nháy.
