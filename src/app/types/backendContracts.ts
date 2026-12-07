@@ -784,6 +784,8 @@ export interface CreatorDraftDto {
   'hasSavedInput'?: boolean;
   'canReuseIdea'?: boolean;
   'canMoveToTrash'?: boolean;
+  /** Số bé đang có quyền đọc qua gói đã giao (truyện phụ huynh tự soạn). */
+  'deliveredChildCount'?: number;
   'isTrashed'?: boolean;
   'trashedAt'?: string | null;
   'restoreDeadlineAt'?: string | null;

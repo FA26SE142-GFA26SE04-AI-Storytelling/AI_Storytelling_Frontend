@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eye, Loader2, Lock, PackagePlus, RefreshCw, RotateCcw, Send, Undo2, User, Wand2 } from 'lucide-react';
+import { Check, Eye, ImagePlus, Loader2, Lock, PackagePlus, RefreshCw, RotateCcw, Send, Undo2, User, Wand2 } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import { confirmDialog } from '@/app/lib/confirm';
 import { showToast } from '@/app/lib/toast';
@@ -8,6 +8,9 @@ import type * as B from '@/app/types/backendContracts';
 import type { ChildProfile } from '@/app/types/childProfile';
 import { parentAuthoringService } from '@/app/services/parentAuthoringService';
 import { parentPackageService as svc, type PackageComponents, type ParentPackage, type ParentPackagePreview } from '@/app/services/parentPackageService';
+import { CoverPickerPanel, type CoverPic } from '@/app/features/created/CoverPickerDialog';
+import { coverFor } from '@/app/lib/storyView';
+import '@/app/styles/features/created/created.css';
 import PackageAssessmentPanel from './PackageAssessmentPanel';
 import { acknowledgementKey, isCheckEligible, isGeneratingPackage, needsAssessmentAcknowledgement, packageFailureMessage, runningBannerText } from './packageAssessment';
 import PackageReselectForm, { PartPicker } from './PackageReselectForm';
@@ -65,6 +68,75 @@ const choicesOf = (c: unknown): string[] => {
   if (typeof c === 'string') { try { const v = JSON.parse(c); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } }
   return [];
 };
+
+/** Tranh và giọng đọc theo từng cảnh hiện ngay trong thẻ gói (bước tạo học liệu), tự làm mới khi còn đang tạo. */
+function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
+  const [data, setData] = useState<ParentPackagePreview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const running = RUNNING.includes(pkg.status) || busyPart(pkg);
+  const mediaStatus = pkg.componentStatus?.media;
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      const r = await svc.preview(storyId, pkg.packageId);
+      if (!alive) return;
+      if (r.success && r.data) { setData(r.data); setFailed(false); } else setFailed(true);
+    };
+    void refresh();
+    if (!running) return () => { alive = false; };
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [storyId, pkg.packageId, pkg.status, mediaStatus, running]);
+  if (!data) return failed ? null : <p className="sub">Đang tải tranh và giọng đọc…</p>;
+  return <PackageMediaPreview data={data} storyId={storyId} packageId={pkg.packageId} />;
+}
+
+/** Khung Ảnh bìa ở bước chốt và giao: chọn một tranh trong các gói của truyện (bìa dùng chung cho mọi bé). */
+function CoverFrame({ storyId, packages, kidName, canWrite }: { storyId: number; packages: ParentPackage[]; kidName: (id: number) => string; canWrite: boolean }) {
+  const [cover, setCover] = useState<string | null | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
+  const [pics, setPics] = useState<CoverPic[] | null>(null);
+  const [tick, setTick] = useState(0);
+  const urls = useRef<string[]>([]);
+  const release = () => { urls.current.forEach((u) => URL.revokeObjectURL(u)); urls.current = []; };
+  useEffect(() => () => release(), []);
+  useEffect(() => {
+    let alive = true;
+    // Truyện tự soạn không có trong GET /Story/{id}: lấy bìa (đã ký) từ chính bản nháp của phụ huynh, như trang Truyện của tôi.
+    void parentAuthoringService.get(storyId).then((res) => { if (alive && res.success) setCover(res.data?.story.coverImageUrl ?? null); });
+    return () => { alive = false; };
+  }, [storyId, tick]);
+  const open = async () => {
+    setPicking(true);
+    if (pics !== null) return;
+    const list: CoverPic[] = [];
+    for (const p of packages) {
+      const r = await svc.preview(storyId, p.packageId);
+      if (!r.success || !r.data) continue;
+      const ready = (r.data.media ?? []).filter((m) => m.type === 'Illustration' && m.status === 'Ready' && !!m.previewUrl).sort((a, b) => (a.sceneIndex ?? 0) - (b.sceneIndex ?? 0));
+      for (const m of ready) {
+        const blob = await svc.asset(storyId, p.packageId, m.assetId);
+        if (!blob.success || !blob.data) continue;
+        urls.current.push(blob.data.url);
+        list.push({ assetId: m.assetId, url: blob.data.url, label: `${packages.length > 1 ? `${kidName(p.childProfileId)} · ` : ''}Cảnh ${(m.sceneIndex ?? 0) + 1}` });
+      }
+    }
+    setPics(list);
+  };
+  return <div className={`pa-cover${picking ? ' expanded' : ''}`} role="group" aria-label="Ảnh bìa">
+    {picking
+      ? pics === null ? <p className="sub" role="status">Đang tải tranh của truyện…</p>
+        : <CoverPickerPanel inline storyId={storyId} cover={cover} pictures={pics} onClose={() => setPicking(false)} onSaved={(next) => { if (next !== undefined) setCover(next); setTick((n) => n + 1); }} />
+      : <>
+        <b>Ảnh bìa</b>
+        <div className="edit-story-cover">
+          <div className="edit-story-cover-preview" role="img" aria-label="Ảnh bìa hiện tại" style={{ background: coverFor(cover) }} />
+          <button type="button" className="btn btn-s" disabled={!canWrite} onClick={() => void open()}><ImagePlus className="ic" />{cover ? 'Đổi ảnh bìa' : 'Chọn ảnh bìa'}</button>
+        </div>
+        {cover === null && <span className="notice warn" role="status">Truyện chưa có ảnh bìa. Hãy chọn một tranh trong truyện.</span>}
+      </>}
+  </div>;
+}
 
 function PreviewDialog({ storyId, pkg, kidName, onClose }: { storyId: number; pkg: ParentPackage; kidName: string; onClose: () => void }) {
   const [data, setData] = useState<ParentPackagePreview | null>(null);
@@ -133,7 +205,11 @@ export default function FamilyPackages({
   onCancelReselect,
   onBusyChange,
   defaultChildId = null,
+  view = 'choose',
+  onCreated,
 }: {
+  /** Phần của khung hiện ở bước nào: chọn bé (bước 2), tạo học liệu (bước 3), chốt và giao (bước 4). */ view?: 'choose' | 'make' | 'send';
+  /** Gọi sau khi tạo gói thành công để workspace chuyển sang bước tạo học liệu. */ onCreated?: () => void;
   /** Bé đã chọn lúc bắt đầu soạn: được tích sẵn khi chưa có gói nào. */ defaultChildId?: number | null;
   story: B.CreatorDraftDto; kids: ChildProfile[]; workflow: B.ParentOperationDto[]; canWrite: boolean;
   /** Tải lại bản nháp (token mới, quyền đọc). */ onReload: () => Promise<void> | void;
@@ -256,7 +332,7 @@ export default function FamilyPackages({
     const created = await run(() => svc.create(storyId, cmd(), picked), `Đã tạo gói cho ${picked.length} bé. Hệ thống đang kiểm tra truyện theo hồ sơ từng bé.`);
     // Finalize locks the content even when package creation fails. Refresh the editor state either way.
     await onReload();
-    if (created) setPick({});
+    if (created) { setPick({}); onCreated?.(); }
   };
   const submitReselect = async () => {
     if (lock || !canWrite) return;
@@ -330,7 +406,7 @@ export default function FamilyPackages({
   };
 
   return <section className="pa-card fp" aria-label="Gói cho từng bé">
-    <div className="pa-head"><h3><span className="pa-num">2</span>Gói cho từng bé</h3>
+    <div className="pa-head"><h3><span className="pa-num">{view === 'choose' ? 2 : view === 'make' ? 3 : 4}</span>{view === 'choose' ? 'Chọn bé nhận truyện' : view === 'make' ? 'Tạo học liệu cho từng bé' : 'Chốt và giao'}</h3>
       <button className="btn btn-g icon-only" disabled={busy} onClick={() => void load()} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button></div>
 
     {list === null ? <p className="sub">Đang tải…</p> : <>
@@ -340,7 +416,7 @@ export default function FamilyPackages({
           {bannerText}
         </p>
       )}
-      {reselectMode ? (
+      {reselectMode && view === 'choose' ? (
         <PackageReselectForm
           livePackages={live}
           eligibleNewKids={eligibleNewKids}
@@ -374,7 +450,7 @@ export default function FamilyPackages({
         />
       ) : (
         <>
-          {eligible.length > 0 && canWrite && <div className="pa-step fp-new">
+          {view === 'choose' && eligible.length > 0 && canWrite && <div className="pa-step fp-new">
             <h4><PackagePlus className="ic" aria-hidden />{active ? 'Thêm bé nhận truyện' : 'Chọn bé nhận truyện'}</h4>
             {eligible.map((k) => <div className={`fp-kid${pick[k.id] ? ' on' : ''}`} key={k.id}>
               <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? { ...DEFAULT_PACKAGE_PARTS } : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
@@ -386,7 +462,9 @@ export default function FamilyPackages({
             </div>
           </div>}
 
-          {live.map((p) => {
+          {view === 'choose' && live.length > 0 && <p className="sub">Đã có gói cho: {live.map((p) => kidName(p.childProfileId)).join(', ')}. Qua bước 3 để tạo học liệu.</p>}
+
+          {view !== 'choose' && live.map((p) => {
             const [tone, label] = headline(p);
             const grant = grantOf(p.childProfileId);
             // Gói đang chờ người dùng thao tác (tạo học liệu, chốt, giao) có viền vàng nhấn.
@@ -397,31 +475,33 @@ export default function FamilyPackages({
             const confirmReady = canConfirm(p);
             return <article className={`fp-card${todo ? ' todo' : ''}`} key={p.packageId}>
               <div className="row fp-card-h"><b className="display grow">{kidName(p.childProfileId)}</b>{p.revision > 1 && <span className="pill draft">Bản {p.revision}</span>}<span className={`pill ${grant ? 'ok' : tone}`}>{grant ? 'Đã giao' : label}</span></div>
-              <div className="fp-progress">{STATUS_GROUP.filter((g) => p.componentStatus?.[g.key] && p.componentStatus[g.key] !== 'NotRequested').map((g) => { const [t, l] = PART_STATE[p.componentStatus[g.key]] ?? ['draft', p.componentStatus[g.key]]; return <span key={g.key} className={`pill ${t}`}>{g.label}: {l}</span>; })}</div>
+              {view === 'make' && <div className="fp-progress">{STATUS_GROUP.filter((g) => p.componentStatus?.[g.key] && p.componentStatus[g.key] !== 'NotRequested').map((g) => { const [t, l] = PART_STATE[p.componentStatus[g.key]] ?? ['draft', p.componentStatus[g.key]]; return <span key={g.key} className={`pill ${t}`}>{g.label}: {l}</span>; })}</div>}
               <PackageAssessmentPanel
                 pkg={p}
                 kidName={kidName(p.childProfileId)}
-                canConfirmPackage={confirmReady}
+                canConfirmPackage={confirmReady && view === 'send'}
                 canWrite={canWrite}
                 busy={busy}
                 acknowledged={acked}
                 onAcknowledgeChange={(checked) => setAcks((prev) => ({ ...prev, [ackKey]: checked }))}
               />
               {p.status === 'Failed' && <p className="notice warn" data-inline-notice>{packageFailureMessage(p)}</p>}
-              {p.components.images && p.status !== 'Failed' && p.componentStatus?.media !== 'Completed' &&
-                <p className="sub">Tranh AI sẽ xuất hiện trong Xem trước sau khi tạo xong. Bạn không cần tải ảnh riêng lên.</p>}
-              {(p.vocabularyCount > 0 || p.quizCount > 0 || p.listeningCount > 0) && <p className="fp-counts">{[p.vocabularyCount && `${p.vocabularyCount} từ vựng`, p.quizCount && `${p.quizCount} câu đố`, p.listeningCount && `${p.listeningCount} tương tác`].filter(Boolean).join(' · ')}</p>}
+              {view === 'make' && !STALE.includes(p.status) && p.status !== 'Blocked' && (p.components.images || p.components.narration) &&
+                <LiveMedia storyId={storyId} pkg={p} />}
+              {view === 'make' && (p.vocabularyCount > 0 || p.quizCount > 0 || p.listeningCount > 0) && <p className="fp-counts">{[p.vocabularyCount && `${p.vocabularyCount} từ vựng`, p.quizCount && `${p.quizCount} câu đố`, p.listeningCount && `${p.listeningCount} tương tác`].filter(Boolean).join(' · ')}</p>}
               <div className="pa-actions">
-                {needsGenerate(p) && <button className="btn btn-p" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.generate(storyId, f), 'Đang tạo học liệu cho gói.')}><Wand2 className="ic" />Tạo học liệu</button>}
+                {view === 'make' && needsGenerate(p) && <button className="btn btn-p" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.generate(storyId, f), 'Đang tạo học liệu cho gói.')}><Wand2 className="ic" />Tạo học liệu</button>}
                 {!STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreview(p)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
-                {confirmReady && <button className="btn btn-ok" disabled={busy || !canWrite || (requiresAck && !acked)} onClick={async () => { if (await confirmDialog(`Chốt gói của ${kidName(p.childProfileId)}? Gói đã chốt không sửa được, chỉ tạo bản mới.`)) void onPackage(p, (f) => svc.confirm(storyId, f, f.packageToken === p.packageToken && acked), 'Đã chốt gói.'); }}><Check className="ic" />Chốt gói</button>}
-                {p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
-                {grant && <button className="btn btn-no" disabled={busy || !canWrite} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
+                {view === 'send' && confirmReady && <button className="btn btn-ok" disabled={busy || !canWrite || (requiresAck && !acked)} onClick={async () => { if (await confirmDialog(`Chốt gói của ${kidName(p.childProfileId)}? Gói đã chốt không sửa được, chỉ tạo bản mới.`)) void onPackage(p, (f) => svc.confirm(storyId, f, f.packageToken === p.packageToken && acked), 'Đã chốt gói.'); }}><Check className="ic" />Chốt gói</button>}
+                {view === 'make' && p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
+                {view === 'send' && grant && <button className="btn btn-no" disabled={busy || !canWrite} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
               </div>
             </article>;
           })}
 
-          {confirmed.length > 0 && <div className="pa-step fp-deliver">
+          {view === 'send' && live.some((p) => !STALE.includes(p.status) && p.components.images) && <CoverFrame storyId={storyId} packages={live.filter((p) => !STALE.includes(p.status) && p.components.images)} kidName={kidName} canWrite={canWrite} />}
+
+          {view === 'send' && confirmed.length > 0 && <div className="pa-step fp-deliver">
             <h4><Send className="ic" aria-hidden />Giao truyện</h4>
             <div className="fp-parts">{confirmed.map((p) => { const on = selected.includes(p.packageId); return <button key={p.packageId} type="button" className={`fp-part${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setSendIds(on ? selected.filter((x) => x !== p.packageId) : [...selected, p.packageId])}>{on && <Check className="ic" aria-hidden />}{kidName(p.childProfileId)}</button>; })}</div>
             <div className="pa-actions"><button className="btn btn-ok push" disabled={lock || !canWrite || !selected.length} onClick={() => void deliver()}><Send className="ic" />Giao cho {selected.length} bé</button></div>

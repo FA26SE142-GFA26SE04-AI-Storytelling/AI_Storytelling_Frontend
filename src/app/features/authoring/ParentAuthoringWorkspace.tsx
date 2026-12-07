@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Trash2,
   Undo2,
   Upload,
   UserRoundPen,
@@ -73,6 +74,8 @@ type StepId =
   | "pk-make"
   | "pk-send";
 /** Các bước của cách nhiều bé cùng dùng khung "Gói cho từng bé". */
+/** Số truyện tự soạn dở dang tối đa cùng lúc (khớp giới hạn 2 truyện đang tạo của phần tạo bằng AI). */
+const MAX_UNFINISHED = 2;
 const PACKAGE_STEPS: StepId[] = ["packages", "pk-make", "pk-send"];
 const CHECK_LABEL: Record<keyof B.ParentChecklist, string> = {
   intendedMeaning: "Đúng ý định của tôi",
@@ -119,6 +122,10 @@ export default function ParentAuthoringWorkspace({
   onDone?: () => void;
 }) {
   const h = useParentAuthoring(childId);
+  // Truyện dở dang: đã qua bước 1 (có nội dung đã lưu) mà chưa giao cho bé. Bản nháp trống không tính và không hiện trong danh sách.
+  const openDrafts = (h.list?.items ?? []).filter((s) => !s.isPublished && !s.isTrashed && !s.isArchived);
+  const unfinished = openDrafts.filter((s) => s.selectedVersionId != null && !(s.deliveredChildCount && s.deliveredChildCount > 0));
+  const emptyDraft = openDrafts.find((s) => s.selectedVersionId == null);
   // Mở thẳng bản nháp được chọn từ Thư viện. Đợi danh sách tải xong, vì lần tải danh sách đầu tiên huỷ mọi lần mở bản nháp trước đó.
   const opened = useRef(false);
   useEffect(() => {
@@ -138,8 +145,23 @@ export default function ParentAuthoringWorkspace({
     )
       return;
     createdInitial.current = true;
-    void h.create("Truyện của gia đình");
-  }, [initialStoryId, h.list, h]);
+    // Không tạo thêm bản nháp trống: dùng lại bản trống của đúng bé này, hoặc mở truyện dở dang gần nhất khi đã đủ 2 truyện.
+    void (async () => {
+      if (emptyDraft) {
+        const r = await service.get(emptyDraft.storyId);
+        if (r.success && r.data && (childId == null || r.data.childProfileId == null || r.data.childProfileId === childId)) {
+          await h.load(emptyDraft.storyId, true);
+          return;
+        }
+      }
+      if (unfinished.length >= MAX_UNFINISHED) {
+        showToast("Bạn đang có 2 truyện dở dang. Hãy hoàn tất hoặc bỏ một truyện trước khi tạo truyện mới.", "info");
+        await h.load(unfinished[0].storyId, true, true);
+        return;
+      }
+      await h.create("Truyện của gia đình");
+    })();
+  }, [initialStoryId, h.list, h, emptyDraft, unfinished, childId]);
 
   const { children: kids } = useWorkspaceData();
   const resolvedChildId = h.draft?.childProfileId ?? childId;
@@ -215,7 +237,24 @@ export default function ParentAuthoringWorkspace({
     setPackageCommandBusy(false);
   }, [storyKey]);
   // Các truyện đang soạn dở (chưa xuất bản/lưu trữ/xoá) để chuyển qua lại và tạo thêm truyện mới.
-  const switchable = (h.list?.items ?? []).filter((s) => !s.isPublished && !s.isTrashed && !s.isArchived);
+  // Truyện đã giao cho bé là truyện xong: không tính là dở dang, không nằm trong danh sách chuyển và không bỏ được ở đây.
+  const delivered = (story?.deliveredChildCount ?? 0) > 0;
+  const current = story && story.selectedVersionId != null && !delivered ? story : null;
+  const switchable = current && !unfinished.some((s) => s.storyId === current.storyId) ? [current, ...unfinished] : unfinished;
+  // Truyện đang mở cũng tính khi vừa lưu nội dung mà danh sách chưa kịp tải lại.
+  const unfinishedCount = switchable.length;
+  const atLimit = unfinishedCount >= MAX_UNFINISHED;
+  const abandonStory = async () => {
+    if (!story) return;
+    if (!(await confirmDialog("Bỏ truyện này? Truyện sẽ chuyển vào thùng rác, bạn có 15 ngày để khôi phục."))) return;
+    const r = await service.moveToTrash(story.storyId);
+    if (!r.success) { showToast(r.message, "err"); return; }
+    showToast("Đã bỏ truyện.");
+    h.refreshList();
+    const next = unfinished.find((s) => s.storyId !== story.storyId);
+    if (next) void h.load(next.storyId, true, true);
+    else onDone?.();
+  };
   // Giao cho nhiều bé (gói riêng từng bé). Truyện đã có gói thì luôn ở cách này, không trộn với cách giao một bé.
   const [multi, setMulti] = useState(false);
   const [hasPackages, setHasPackages] = useState(false);
@@ -708,7 +747,7 @@ export default function ParentAuthoringWorkspace({
                 </>
               )}
             </span>
-            {story && switchable.length > 1 && (
+            {story && switchable.length > 1 && switchable.some((s) => s.storyId === story.storyId) && (
               <select
                 className="pa-story-switch"
                 aria-label="Chuyển sang truyện đang soạn khác"
@@ -717,12 +756,12 @@ export default function ParentAuthoringWorkspace({
                 onChange={async (e) => {
                   const id = Number(e.target.value);
                   if (id === story.storyId) return;
-                  if (!dirty || (await confirmDialog("Bỏ thay đổi chưa lưu để mở truyện khác?"))) void h.load(id, true);
+                  if (!dirty || (await confirmDialog("Bỏ thay đổi chưa lưu để mở truyện khác?"))) void h.load(id, true, true);
                 }}
               >
                 {switchable.map((s) => (
                   <option key={s.storyId} value={s.storyId}>
-                    {(s.title || "Truyện chưa đặt tên").slice(0, 40)} · #{s.storyId}
+                    {(s.title || "Truyện chưa đặt tên").slice(0, 40)}
                   </option>
                 ))}
               </select>
@@ -731,7 +770,8 @@ export default function ParentAuthoringWorkspace({
               <button
                 className="btn btn-g pa-new-draft-btn"
                 // Gói đang tạo học liệu vẫn cho tạo bản nháp mới (giới hạn số truyện cùng lúc do Backend giữ); chỉ chặn khi đang gửi lệnh gói.
-                disabled={h.busy || h.uncertain || !canAssign || packageCommandBusy}
+                disabled={h.busy || h.uncertain || !canAssign || packageCommandBusy || atLimit || story.selectedVersionId == null}
+                title={atLimit ? "Bạn đang có 2 truyện dở dang. Hãy hoàn tất hoặc bỏ một truyện trước khi tạo truyện mới." : story.selectedVersionId == null ? "Hãy lưu nội dung truyện này trước khi tạo truyện mới." : undefined}
                 onClick={async () => {
                   if (
                     !dirty ||
@@ -745,6 +785,17 @@ export default function ParentAuthoringWorkspace({
               >
                 <FilePlus2 className="ic" />
                 Bản nháp mới
+              </button>
+            )}
+            {story && !delivered && (
+              <button
+                className="btn btn-g pa-abandon-btn"
+                disabled={h.busy || h.uncertain || packageCommandBusy}
+                title="Bỏ truyện đang soạn và thoát"
+                onClick={() => void abandonStory()}
+              >
+                <Trash2 className="ic" />
+                Bỏ truyện
               </button>
             )}
           </div>
@@ -1289,6 +1340,14 @@ export default function ParentAuthoringWorkspace({
                     <>
                       <FamilyPackages
                         key={story.storyId}
+                        view={
+                          active.id === "pk-make"
+                            ? "make"
+                            : active.id === "pk-send"
+                              ? "send"
+                              : "choose"
+                        }
+                        onCreated={() => setStepId("pk-make")}
                         story={story}
                         kids={kids}
                         defaultChildId={h.draft?.childProfileId ?? null}

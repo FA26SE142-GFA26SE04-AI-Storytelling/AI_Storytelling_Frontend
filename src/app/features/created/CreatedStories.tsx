@@ -40,7 +40,7 @@ const GROUPS: { id: string; label: string; keys: string[] }[] = [
   { id: "media", label: "Đang chuẩn bị", keys: ["approved", "media_processing", "media_review"] },
   { id: "other", label: "Bị chặn / từ chối", keys: ["blocked", "rejected", "archived"] },
 ];
-const groupOf = (s: StoryCard) => GROUPS.find((g) => g.keys.includes(statusKey(s.raw)))?.id ?? "doing";
+const groupOf = (s: StoryCard) => s.deliveredCount ? "done" : GROUPS.find((g) => g.keys.includes(statusKey(s.raw)))?.id ?? "doing";
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const SOURCES = [{ id: "all", label: "Tất cả" }, { id: "ai", label: "Do AI tạo" }, { id: "manual", label: "Thủ công" }];
 
