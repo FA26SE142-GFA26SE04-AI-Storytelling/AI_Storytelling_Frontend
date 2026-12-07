@@ -55,9 +55,12 @@ export default function AdminSidebar({
   // Tự động mở nhóm chứa trang đang xem nếu người dùng chuyển trang
   useEffect(() => {
     const currentGroup = groups.find((g) => g.label && g.items.some((it) => it.id === pageId));
-    if (currentGroup?.label && collapsedGroups[currentGroup.label]) {
+    const label = currentGroup?.label;
+    if (label) {
+      // Đọc trạng thái trong updater để effect chỉ chạy khi đổi trang, không mở lại nhóm người dùng vừa thu gọn.
       setCollapsedGroups((prev) => {
-        const next = { ...prev, [currentGroup.label!]: false };
+        if (!prev[label]) return prev;
+        const next = { ...prev, [label]: false };
         try {
           localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next));
         } catch {}
