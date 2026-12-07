@@ -93,6 +93,9 @@
 .kid-letter-hero { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; border-radius: 16px; }
 .kid-name { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .kid-name-unit { display: grid; place-items: center; min-width: 52px; height: 60px; padding: 0 8px; border: 3px solid var(--line-2); border-radius: 14px; background: var(--paper); font-size: var(--fs-2xl); font-weight: 800; }
+.kid-letter-practice { flex-flow: row wrap; justify-content: center; align-items: center; gap: 16px 28px; }
+.kid-letter-practice > * { flex: 1 1 240px; }
+.kid-name-space { width: 18px; } /* khoảng cách giữa các tiếng trong tên, không vẽ ô */
 .kid-name-unit.is-blank { border: 3px dashed var(--gold-deep); background: color-mix(in srgb, var(--gold) 22%, var(--paper)); color: var(--gold-deep); }
 .kid-name-unit.is-blank[data-state="ok"] { border-style: solid; border-color: var(--primary); color: var(--primary-strong); background: color-mix(in srgb, var(--primary) 16%, var(--paper)); }
 .kid-letters { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; }
