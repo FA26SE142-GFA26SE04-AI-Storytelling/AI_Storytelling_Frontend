@@ -115,15 +115,15 @@ function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
 function LearningSections({ data, storyId, packageId, running, part, bare = false }: { data: ParentPackagePreview; storyId: number; packageId: number; running: boolean; part?: 'vocabulary' | 'quiz' | 'listening'; bare?: boolean }) {
   const mediaList = (pick: (m: NonNullable<ParentPackagePreview['media']>[number]) => boolean) => (data.media ?? []).filter(pick).map((m) =>
     <PackageMediaItem key={m.assetId} storyId={storyId} packageId={packageId} item={m} label={audioPartLabel(m)} running={running} />);
-  const Title = ({ children }: { children: string }) => bare ? null : <h4>{children}</h4>;
+  const title = (text: string) => bare ? null : <h4>{text}</h4>;
   const has = { vocabulary: (data.vocabulary ?? []).length > 0, quiz: (data.quiz ?? []).length > 0, listening: (data.listening ?? []).length > 0 };
   if (part && !has[part]) return <p className="sub">Chưa có nội dung.</p>;
   return <>
-    {(!part || part === 'vocabulary') && has.vocabulary && <section><Title>Từ vựng</Title><ul className="fp-list">{(data.vocabulary ?? []).map((w) => <li key={w.id}><b>{w.term}</b>{w.definition && <> — {w.definition}</>}{w.example && <small>Ví dụ: {w.example}</small>}{mediaList((m) => m.storyVocabularyId === w.id)}</li>)}</ul></section>}
-    {(!part || part === 'quiz') && has.quiz && <section><Title>Câu đố (có đáp án, bé không thấy phần này)</Title><ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
+    {(!part || part === 'vocabulary') && has.vocabulary && <section>{title('Từ vựng')}<ul className="fp-list">{(data.vocabulary ?? []).map((w) => <li key={w.id}><b>{w.term}</b>{w.definition && <> — {w.definition}</>}{w.example && <small>Ví dụ: {w.example}</small>}{mediaList((m) => m.storyVocabularyId === w.id)}</li>)}</ul></section>}
+    {(!part || part === 'quiz') && has.quiz && <section>{title('Câu đố (có đáp án, bé không thấy phần này)')}<ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
       {choicesOf(q.choices).length > 0 && <span className="fp-choices">{choicesOf(q.choices).map((c) => <span key={c} className={`pill${c === q.correctAnswer ? ' ok' : ''}`}>{c}</span>)}</span>}
       {q.correctAnswer && choicesOf(q.choices).length === 0 && <small>Đáp án: {q.correctAnswer}</small>}</li>)}</ol></section>}
-    {(!part || part === 'listening') && has.listening && <section><Title>Tương tác khi nghe</Title><ul className="fp-list">{(data.listening ?? []).map((l) => <li key={l.id}><b>{l.prompt ?? l.type}</b>
+    {(!part || part === 'listening') && has.listening && <section>{title('Tương tác khi nghe')}<ul className="fp-list">{(data.listening ?? []).map((l) => <li key={l.id}><b>{l.prompt ?? l.type}</b>
       {(l.options ?? []).length > 0 && <span className="fp-choices">{(l.options ?? []).map((o) => <span key={o.id} className={`pill${o.isMatch ? ' ok' : ''}`}>{o.text}</span>)}</span>}
       {mediaList((m) => m.listeningInteractionId === l.id || (m.listeningInteractionOptionId != null && (l.options ?? []).some((o) => o.id === m.listeningInteractionOptionId)))}</li>)}</ul></section>}
   </>;
