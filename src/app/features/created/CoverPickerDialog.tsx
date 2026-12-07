@@ -12,7 +12,8 @@ import { coverFor, joinCover, type CoverCrop } from "@/app/lib/storyView";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { storyService } from "@/app/services/storyService";
 
-type Pic = { assetId: number; url: string; label: string };
+export type CoverPic = { assetId: number; url: string; label: string };
+type Pic = CoverPic;
 
 /**
  * Danh sách tranh của truyện lấy từ gói media (backend dựng gói và ký lại link nên chậm). Giữ tạm trong bộ nhớ để mở lại tức thì,
@@ -67,14 +68,14 @@ export default function CoverPickerDialog(props: PickerProps) {
  * Dùng chung cho phụ huynh và Content Creator. Nút Lưu chỉ hiện khi đã chọn ảnh.
  * `inline`: đặt thẳng trong khung giữa (có tiêu đề và nút đóng riêng, tranh bên trái, khung chọn vị trí bên phải) thay vì trong popup.
  */
-export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = false }: PickerProps & { inline?: boolean }) {
-  const [pics, setPics] = useState<Pic[] | null>(() => freshPics(storyId));
+export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = false, pictures }: PickerProps & { inline?: boolean; /** Danh sách tranh có sẵn (truyện phụ huynh tự viết: tranh nằm trong gói từng bé); không truyền thì lấy từ gói media của truyện. */ pictures?: CoverPic[] }) {
+  const [pics, setPics] = useState<Pic[] | null>(() => pictures ?? freshPics(storyId));
   const [picked, setPicked] = useState<Pic | null>(null);
   const [crop, setCrop] = useState<CoverCrop | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (pics !== null) return;
+    if (pics !== null || pictures) return;
     let alive = true;
     void fetchPics(storyId).then(({ pics: list, error }) => {
       if (!alive) return;
@@ -82,7 +83,7 @@ export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = fa
       setPics(list);
     });
     return () => { alive = false; };
-  }, [storyId, pics]);
+  }, [storyId, pics, pictures]);
 
   const preview = useMemo(() => (picked ? coverFor(joinCover(picked.url, crop)) : coverFor(cover)), [picked, crop, cover]);
 

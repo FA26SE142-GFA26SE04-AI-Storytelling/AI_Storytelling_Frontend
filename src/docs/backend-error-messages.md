@@ -156,6 +156,8 @@ Ký hiệu: ✏️ = câu đã được Web/Mobile đổi lại. Chữ `…` là
 | File DOCX không hợp lệ: … | File DOCX không hợp lệ: … | DocxTextExtractor |
 | File upload không hợp lệ. | File upload không hợp lệ. | ExistingStoryService |
 | File upload vượt quá giới hạn 5 MB. | File upload vượt quá giới hạn 5 MB. | ExistingStoryService |
+| GENRE_BLOCKED_FOR_CHILD | Thể loại này đang bị chặn trong cấu hình an toàn của bé. | ParentAuthoringService |
+| GENRE_INVALID | Thể loại đã chọn không có trong danh sách. | ParentAuthoringService |
 | GENERATION_MODE_INVALID | Thông tin gửi lên chưa hợp lệ. Bạn kiểm tra lại rồi thử lại nhé. | AIStoryInputService |
 | Ghi chú báo cáo tối đa 500 ký tự. | Ghi chú báo cáo tối đa 500 ký tự. | StoryRatingService.Reports |
 | Ghi chú chung tối đa … ký tự. | Ghi chú chung tối đa … ký tự. | PublicStoryReviewService.Decision |

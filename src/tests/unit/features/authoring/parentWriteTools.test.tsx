@@ -29,11 +29,11 @@ describe("lựa chọn thiết lập", () => {
 });
 
 describe("ParentSetupPanel", () => {
-  it("mặc định chỉ hiện dòng tóm tắt và nút Đổi, chưa hiện các thẻ chọn", () => {
+  it("mặc định chỉ hiện dòng tóm tắt và nút Chỉnh sửa, chưa hiện các thẻ chọn", () => {
     const html = renderToStaticMarkup(<ParentSetupPanel draft={draft} disabled={false} onSave={() => {}} />);
     expect(html).toContain("Thiết lập bài");
     expect(html).toContain("Kỷ niệm gia đình · Bé nghe · Tiếng Việt");
-    expect(html).toContain("Đổi");
+    expect(html).toContain("Chỉnh sửa");
     expect(html).not.toContain("Truyện này để làm gì?");
   });
   it("khoá toàn bộ khi đang bị vô hiệu", () => {
