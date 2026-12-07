@@ -102,6 +102,3 @@ export function coverage(strokes: Stroke[], drawn: Stroke[], tolerance = 12): nu
     return samples.filter(p => distanceTo(drawn, p) <= tolerance).length / samples.length;
   }));
 }
-
-/** Bé đã tô xong: vẽ ít nhất bằng số nét (nhấc tay giữa các nét) và nét mẫu nào cũng được tô đủ. */
-export const traced = (strokes: Stroke[], drawn: Stroke[], done = 0.8) => drawn.length >= strokes.length && coverage(strokes, drawn) >= done;

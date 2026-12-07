@@ -8,7 +8,9 @@ import { canRetry, placeCard, pointIn, toneOf } from "@/app/features/kid/interac
 import { voiceDone } from "@/app/features/kid/interaction/VoiceTry";
 import { afterGrade } from "@/app/features/kid/interaction/RelationshipMap";
 import { modelEditorClips, storyEditor } from "@/app/features/kid/interaction/Age9Bodies";
-import { coverage, onTrack, strokesFor, traced, GLYPH_W, GAP } from "@/app/features/kid/interaction/letterStrokes";
+import { coverage, onTrack, strokesFor, GLYPH_W, GAP } from "@/app/features/kid/interaction/letterStrokes";
+import LetterTrace from "@/app/features/kid/interaction/LetterTrace";
+import type { Kit } from "@/app/features/kid/interaction/kit";
 import type { ListeningAttemptResult, ReadAloudResult, ReadingInteraction } from "@/app/types/childReading";
 
 const base: ReadingInteraction = {
@@ -137,11 +139,12 @@ describe("tương tác: hàm thuần", () => {
     expect(coverage(strokes, [off])).toBe(0);
   });
 
-  it("does not finish a multi-stroke letter after tracing only its first stroke", () => {
-    const { strokes } = strokesFor("u");
-    expect(traced(strokes, [strokes[0]])).toBe(false);
-    expect(traced(strokes, [strokes[0], [[60, 100], [60, 105]]])).toBe(false);   // nét thứ hai vẽ lệch
-    expect(traced(strokes, strokes)).toBe(true);
+  it("shows only the first stroke (number 1) of a multi-stroke letter until it is traced", () => {
+    const html = renderToStaticMarkup(<LetterTrace kit={{} as Kit} letter="ng" onDone={() => {}} />);
+    expect(html.match(/kid-trace-guide/g)).toHaveLength(1);
+    expect(html).toContain("is-active");
+    expect(html).toContain('aria-label="Nét 1"');
+    expect(html).not.toContain('aria-label="Nét 2"');
   });
 });
 

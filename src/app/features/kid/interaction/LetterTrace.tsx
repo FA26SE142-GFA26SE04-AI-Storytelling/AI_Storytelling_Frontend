@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Eraser, Hand, Pencil, SkipForward } from 'lucide-react';
 import { shake } from '@/app/lib/motion';
-import { GLYPH_H, onTrack, strokesFor, traced, type Pt, type Stroke } from './letterStrokes';
+import { GLYPH_H, coverage, onTrack, strokesFor, type Pt, type Stroke } from './letterStrokes';
 import type { Kit } from './kit';
 
 const PAD = 10;
@@ -18,8 +18,12 @@ function arrowOf(s: Stroke): string {
   return [tip, [base[0] - uy * 4, base[1] + ux * 4], [base[0] + uy * 4, base[1] - ux * 4]].map(p => p.join(',')).join(' ');
 }
 
+/** Phần nét mẫu phải tô phủ để tính là xong nét đó. */
+const STROKE_DONE = 0.8;
+
 /**
- * Bé tô chữ theo nét mờ (có mũi tên và số thứ tự nét) bằng ngón tay hoặc chuột; đi lệch thì được nhắc và vẽ lại, không báo sai.
+ * Bé tô chữ theo nét mờ bằng ngón tay hoặc chuột, lần lượt từng nét: chỉ hiện nét đang tô (nhấp nháy, có số và mũi tên),
+ * tô xong mới hiện nét tiếp theo. Đi lệch thì nét vừa vẽ bị xoá và được nhắc, không báo sai.
  * Máy không vẽ được (không có pointer events / canvas) hoặc bé bấm nút bàn tay thì bấm từng nét theo thứ tự.
  */
 export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter: string; onDone: (tried: boolean) => void }) {
@@ -29,10 +33,11 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
   }, [letter]);
   const [mode, setMode] = useState<'draw' | 'tap'>(() =>
     typeof window !== 'undefined' && 'PointerEvent' in window && !!document.createElement('canvas').getContext ? 'draw' : 'tap');
-  const [filled, setFilled] = useState(0);
+  const [cur, setCur] = useState(0);   // nét đang tô; các nét trước đã xong
   const [done, setDone] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawn = useRef<Stroke[]>([]);
+  const curInk = useRef<Stroke[]>([]);   // phần bé vẽ cho nét đang tô
   const active = useRef(false);
   const tried = useRef(false);
 
@@ -54,9 +59,14 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
   };
   // Đổi chế độ / chữ: xoá nét cũ (không chạy theo mỗi lần vẽ lại do phản hồi, kẻo mất nét bé đang tô).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { drawn.current = []; redraw(); }, [mode, W]);
+  useEffect(() => { drawn.current = []; curInk.current = []; redraw(); }, [mode, W]);
 
   const finish = (wasTried: boolean) => { if (done) return; setDone(true); onDone(wasTried); };
+  const next = () => {
+    curInk.current = [];
+    if (cur + 1 >= strokes.length) { setCur(strokes.length); finish(true); } else setCur(cur + 1);
+  };
+  const restart = () => { drawn.current = []; curInk.current = []; setCur(0); redraw(); };
   const nudge = (el: Element | null) => { kit.say(RETRY_ARROW, 'hint', kit.q.audioUrls?.retryArrow); shake(el as HTMLElement | null); };
   const point = (e: PointerEvent<HTMLCanvasElement>): Pt => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -76,15 +86,12 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
     if (!active.current) return;
     active.current = false;
     const last = drawn.current[drawn.current.length - 1];
-    if (last.length > 3 && onTrack(strokes, last) < ON_TRACK) { drawn.current = []; redraw(); nudge(e.currentTarget.parentElement); return; }
-    if (traced(strokes, drawn.current)) finish(true);
+    const guide = [strokes[cur]];
+    if (last.length > 3 && onTrack(guide, last) < ON_TRACK) { drawn.current.pop(); redraw(); nudge(e.currentTarget.parentElement); return; }
+    curInk.current.push(last);
+    if (coverage(guide, curInk.current) >= STROKE_DONE) next();
   };
-  const tap = (k: number, el: Element) => {
-    tried.current = true;
-    if (k !== filled) { nudge(el); return; }
-    setFilled(k + 1);
-    if (k + 1 >= strokes.length) finish(true);
-  };
+  const tap = () => { tried.current = true; next(); };
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return <div className="kid-trace">
@@ -92,21 +99,22 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
       <svg viewBox={`0 0 ${W} ${GLYPH_H}`} aria-hidden="true">
         <line className="kid-trace-rule" x1="0" x2={W} y1="45" y2="45" />
         <line className="kid-trace-rule" x1="0" x2={W} y1="80" y2="80" />
-        {strokes.map((s, k) => <polyline key={k} className={`kid-trace-guide${mode === 'tap' && k < filled ? ' is-filled' : ''}`} points={s.map(p => p.join(',')).join(' ')} />)}
-        {strokes.map((s, k) => <g key={`a${k}`} className="kid-trace-start">
-          <polygon points={arrowOf(s)} />
-          {mode === 'draw' && <><circle cx={s[0][0]} cy={s[0][1]} r="4.5" /><text x={s[0][0]} y={s[0][1] + 2} fontSize="6">{k + 1}</text></>}
-        </g>)}
+        {/* Chỉ vẽ các nét đã xong và nét đang tô; nét sau hiện khi tô xong nét trước. */}
+        {strokes.slice(0, cur + 1).map((s, k) => <polyline key={k} className={`kid-trace-guide${k < cur ? ' is-filled' : ' is-active'}`} points={s.map(p => p.join(',')).join(' ')} />)}
+        {!done && strokes[cur] && <g key={`a${cur}`} className="kid-trace-start">
+          <polygon points={arrowOf(strokes[cur])} />
+          {mode === 'draw' && <><circle cx={strokes[cur][0][0]} cy={strokes[cur][0][1]} r="4.5" /><text x={strokes[cur][0][0]} y={strokes[cur][0][1] + 2} fontSize="6">{cur + 1}</text></>}
+        </g>}
       </svg>
       {mode === 'draw'
-        ? <canvas ref={canvas} className="kid-trace-ink" aria-label={`Vẽ chữ ${letter}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
-        : strokes.map((s, k) => <button key={k} type="button" className="kid-trace-dot" aria-label={`Nét ${k + 1}`} disabled={done || k < filled}
-          style={{ left: pct(s[0][0], W), top: pct(s[0][1], GLYPH_H) }} onClick={e => tap(k, e.currentTarget.parentElement!)}>{k + 1}</button>)}
+        ? <canvas ref={canvas} className="kid-trace-ink" aria-label={`Vẽ chữ ${letter}, nét ${Math.min(cur + 1, strokes.length)} trên ${strokes.length}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+        : !done && strokes[cur] && <button key={cur} type="button" className="kid-trace-dot" aria-label={`Nét ${cur + 1}`}
+          style={{ left: pct(strokes[cur][0][0], W), top: pct(strokes[cur][0][1], GLYPH_H) }} onClick={tap}>{cur + 1}</button>}
     </div>
     {!done && <div className="kid-actions">
-      {mode === 'draw' && <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Vẽ lại" title="Vẽ lại" onClick={() => { drawn.current = []; redraw(); }}><Eraser aria-hidden="true" /></button>}
+      {mode === 'draw' && <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Vẽ lại" title="Vẽ lại" onClick={restart}><Eraser aria-hidden="true" /></button>}
       <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label={mode === 'draw' ? 'Bấm từng nét' : 'Vẽ bằng tay'} title={mode === 'draw' ? 'Bấm từng nét' : 'Vẽ bằng tay'}
-        onClick={() => { setFilled(0); setMode(mode === 'draw' ? 'tap' : 'draw'); }}>{mode === 'draw' ? <Hand aria-hidden="true" /> : <Pencil aria-hidden="true" />}</button>
+        onClick={() => { setCur(0); setMode(mode === 'draw' ? 'tap' : 'draw'); }}>{mode === 'draw' ? <Hand aria-hidden="true" /> : <Pencil aria-hidden="true" />}</button>
       <button type="button" className="kid-btn3d is-sky" onClick={() => finish(tried.current)}><SkipForward aria-hidden="true" />Bỏ qua</button>
     </div>}
   </div>;
