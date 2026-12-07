@@ -65,9 +65,9 @@ export function bestReading(items: ParentReadingFeedbackItem[]): ParentReadingFe
   return best;
 }
 
-function Row({ title, caption, pct, aria }: { title: string; caption?: string; pct: number; aria: string }) {
+function Row({ metric, title, caption, pct, aria }: { metric: string; title: string; caption?: string; pct: number; aria: string }) {
   return (
-    <div className="lr-meter-row">
+    <div className="lr-meter-row" data-metric={metric}>
       <span className="lr-meter-name"><b>{title}</b>{caption && <small>{caption}</small>}</span>
       <Meter value={pct} max={100} label={aria} text={`${pct}%`} thin />
     </div>
@@ -85,13 +85,13 @@ export default function SessionRings({ item, quiz, completion = null }: { item: 
   return (
     <div className="lr-meters">
       {completion != null && (
-        <Row title="Hoàn thành" caption="Đọc · Tương tác · Câu đố" pct={completion} aria={`Hoàn thành truyện ${completion}%`} />
+        <Row metric="done" title="Hoàn thành" caption="Đọc · Tương tác · Câu đố" pct={completion} aria={`Hoàn thành truyện ${completion}%`} />
       )}
       {totalPages > 0 && (
-        <Row title="Đọc" caption={`${pagesCompleted}/${totalPages} trang`} pct={readPct} aria={`Đọc ${pagesCompleted} trên ${totalPages} trang, ${readPct}%`} />
+        <Row metric="read" title="Đọc" caption={`${pagesCompleted}/${totalPages} trang`} pct={readPct} aria={`Đọc ${pagesCompleted} trên ${totalPages} trang, ${readPct}%`} />
       )}
       {listenTotal > 0 && (
-        <div className="lr-meter-row">
+        <div className="lr-meter-row" data-metric="listen">
           <span className="lr-meter-name"><b>Tương tác khi nghe</b></span>
           <div className="lr-seg-wrap">
             <div className="lr-seg" role="img" aria-label={`Tương tác khi nghe: ${segs[0].count} tự tìm ra, ${segs[1].count} tìm ra sau, ${segs[2].count} xem gợi ý, ${skipped} bé bỏ qua, ${listenPct}% đúng`}>
@@ -108,10 +108,10 @@ export default function SessionRings({ item, quiz, completion = null }: { item: 
         </div>
       )}
       {readAloud && (
-        <Row title="Đọc to" caption="chữ đọc tốt" pct={goodPct} aria={`Đọc to: ${goodPct}% chữ đọc tốt`} />
+        <Row metric="aloud" title="Đọc to" caption="chữ đọc tốt" pct={goodPct} aria={`Đọc to: ${goodPct}% chữ đọc tốt`} />
       )}
       {quiz && (
-        <Row title="Câu đố" caption={`Tốt nhất · ${quiz.runs} lần làm`} pct={quizPct} aria={`Câu đố: tốt nhất ${quizPct}% sau ${quiz.runs} lần làm`} />
+        <Row metric="quiz" title="Câu đố" caption={`Tốt nhất · ${quiz.runs} lần làm`} pct={quizPct} aria={`Câu đố: tốt nhất ${quizPct}% sau ${quiz.runs} lần làm`} />
       )}
     </div>
   );

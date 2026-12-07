@@ -1,4 +1,4 @@
-/** Cành lá trang trí góc khối "Hôm nay em đọc": thân cong, 4 lá có gân, đung đưa quanh gốc (CSS). */
+/** Cành lá trang trí góc khối "Hôm nay bé đọc": thân cong, 4 lá có gân, đung đưa quanh gốc (CSS). */
 const LEAVES = [
   // [cx, cy, góc xoay, màu]
   [30, 58, -35, "var(--primary)"],

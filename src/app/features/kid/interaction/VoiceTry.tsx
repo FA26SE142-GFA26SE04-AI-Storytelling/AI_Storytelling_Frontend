@@ -39,8 +39,8 @@ export default function VoiceTry({ kit, text, sample, maxRetries, lineId, plain,
   // Bố mẹ tắt giọng nói: bỏ qua bước đọc to.
   useEffect(() => { if (!kit.voiceOn) endRef.current(false); }, [kit.voiceOn]);
   useEffect(() => {
-    if (rec.state === 'denied') showToast('Em cần cho phép dùng micro để đọc nhé.', 'warn');
-    else if (rec.state === 'unsupported') showToast('Máy này chưa ghi âm được, em bấm Bỏ qua nhé.', 'warn');
+    if (rec.state === 'denied') showToast('Bé cần cho phép dùng micro để đọc nhé.', 'warn');
+    else if (rec.state === 'unsupported') showToast('Máy này chưa ghi âm được, bé bấm Bỏ qua nhé.', 'warn');
   }, [rec.state]);
 
   const scored = (r: ApiResponse<ReadAloudResult>) => {
@@ -51,15 +51,15 @@ export default function VoiceTry({ kit, text, sample, maxRetries, lineId, plain,
       setResult(r.data);
       if (voiceDone(r.data, tries.current, max)) {
         const clear = r.data.goodCount >= r.data.totalCount;
-        k.say(clear ? r.data.message || 'Em đọc hay quá!' : 'Em cố gắng lắm!', 'ok', k.q.audioUrls?.match);
+        k.say(clear ? r.data.message || 'Bé đọc hay quá!' : 'Bé cố gắng lắm!', 'ok', k.q.audioUrls?.match);
         endRef.current(true);
       } else {
         k.say(UNCLEAR, 'hint');
         void k.play([{ url: k.q.audioUrls?.unclear }, ...(s ? [s] : [])]);
       }
-    } else if (r.status === 409) { k.say('Em cố gắng lắm!', 'ok', k.q.audioUrls?.match); endRef.current(true); }   // hết lượt chấm (LISTENING_VOICE_RETRY_LIMIT)
+    } else if (r.status === 409) { k.say('Bé cố gắng lắm!', 'ok', k.q.audioUrls?.match); endRef.current(true); }   // hết lượt chấm (LISTENING_VOICE_RETRY_LIMIT)
     else if (r.status === 403) { showToast(r.message || 'Bố mẹ đang tắt đọc to.', 'warn'); endRef.current(false); }
-    else showToast(r.message || 'Mình chưa nghe được, em đọc lại nhé.', 'err');
+    else showToast(r.message || 'Mình chưa nghe được, bé đọc lại nhé.', 'err');
   };
   const scoredRef = useRef(scored);
   useEffect(() => { scoredRef.current = scored; });

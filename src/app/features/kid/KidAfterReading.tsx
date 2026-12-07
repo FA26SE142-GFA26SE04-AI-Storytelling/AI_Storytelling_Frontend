@@ -25,12 +25,12 @@ function QuizPopup({ onClose, children }: { onClose: () => void; children: React
 
 /** Tối đa 7 trang trong popup sau khi đọc: cảm nhận 4 trang, ghi âm, thắc mắc, câu đố (trang của chức năng bị tắt thì ẩn). */
 const TITLES = [
-  'Em thấy truyện này thế nào?',
-  'Truyện làm em cảm thấy gì?',
-  'Tranh em thích nhất',
-  'Điều gì em thích ở tranh này?',
-  'Em kể lại cho bố mẹ nghe nhé',
-  'Chỗ nào em còn thắc mắc?',
+  'Bé thấy truyện này thế nào?',
+  'Truyện làm bé cảm thấy gì?',
+  'Tranh bé thích nhất',
+  'Điều gì bé thích ở tranh này?',
+  'Bé kể lại cho bố mẹ nghe nhé',
+  'Chỗ nào bé còn thắc mắc?',
   'Câu đố về truyện',
 ];
 
@@ -52,7 +52,7 @@ function AfterStats({ percent, exp }: { percent: number; exp: number }) {
         </svg>
         <b className="display">{shownPercent}%</b>
       </div>
-      {exp > 0 && <p className="kid-after-exp display" role="status" aria-label={`Em nhận được ${exp} EXP`}>+{shownExp} <small>EXP</small></p>}
+      {exp > 0 && <p className="kid-after-exp display" role="status" aria-label={`Bé nhận được ${exp} EXP`}>+{shownExp} <small>EXP</small></p>}
   </aside>;
 }
 
@@ -108,7 +108,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
       {newBadges.length > 0 && <p className="kid-reward-line display" role="status">
         Huy hiệu mới: <b>{newBadges.join(', ')}</b>!
       </p>}
-      {completed.roadmapStepCompleted && <p>Em đã đi thêm một bước trong hành trình đọc!</p>}
+      {completed.roadmapStepCompleted && <p>Bé đã đi thêm một bước trong hành trình đọc!</p>}
     </div>}
     <div className="kid-after-page" ref={swap}>
       {/* Trang cảm nhận đứng đầu danh sách nên vị trí 0–3 (và 4 = trang kế tiếp khi resume) trùng bước của KidReflection. */}

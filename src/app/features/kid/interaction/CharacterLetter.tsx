@@ -47,7 +47,7 @@ function CharacterLetterBody({ kit }: BodyProps) {
     steps.current.trace = t ? 'tried' : 'skipped';
     sendSteps();
     setPhase('done');
-    kit.say(steps.current.praise || 'Em làm tốt lắm!', 'ok', kit.q.audioUrls?.match);
+    kit.say(steps.current.praise || 'Bé làm tốt lắm!', 'ok', kit.q.audioUrls?.match);
     kit.finish();
   };
 

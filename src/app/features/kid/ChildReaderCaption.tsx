@@ -3,9 +3,9 @@ import {Fragment,useEffect,useRef,type ReactNode} from 'react';
 import type {ReadAloudHint,ReadAloudResult,ReadAloudWord,ReadingSegment} from '@/app/types/childReading';
 
 function wordHintTitle(hint: ReadAloudHint | null): string | undefined {
-  if (hint === 'tone') return 'Sai dấu, em thử lại nhé';
+  if (hint === 'tone') return 'Sai dấu, bé thử lại nhé';
   if (hint === 'unclear') return 'Chưa nghe rõ';
-  if (hint === 'different') return 'Em đọc thành chữ khác';
+  if (hint === 'different') return 'Bé đọc thành chữ khác';
   return undefined;
 }
 

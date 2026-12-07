@@ -36,7 +36,7 @@ describe('kid lobby', () => {
     expect(stage).toMatch(/onClick=\{off \? notifyFeatureOff : onClick\}/);
   });
 
-  // Lỗi 26/11: sổ từ bị tắt mà khung "Từ vựng của em" vẫn gọi API, toast lỗi ngay khi bé vào sảnh.
+  // Lỗi 26/11: sổ từ bị tắt mà khung "Từ vựng của bé" vẫn gọi API, toast lỗi ngay khi bé vào sảnh.
   it('does not load the notebook panel when the notebook is off', () => {
     const side = readFileSync(path.resolve(process.cwd(), 'app/features/kid/KidLobbySide.tsx'), 'utf8');
     expect(side).toMatch(/!ready \|\| !notebookOn\) return;/);

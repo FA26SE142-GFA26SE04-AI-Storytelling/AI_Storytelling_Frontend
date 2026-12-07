@@ -65,7 +65,7 @@ export default function KidToday({
   const selected = stops.find((s) => s.storyId === selectedId) ?? defaultStop;
   const cardRef = usePop<HTMLElement>(selected?.storyId);
 
-  const hello = nickname ? `Chào ${nickname}!` : 'Chào em!';
+  const hello = nickname ? `Chào ${nickname}!` : 'Chào bé!';
   if (!roadmap) {
     return (
       <div className="kl-panel kid-today-center kid-today-loading" aria-busy="true">
@@ -85,8 +85,8 @@ export default function KidToday({
         <Frog mood="think" size={96} />
         <p className="display kid-today-say">
           {finished
-            ? 'Em đã đọc hết truyện bố mẹ chọn rồi. Giỏi quá!'
-            : 'Hôm nay em muốn đọc truyện gì?'}
+            ? 'Bé đã đọc hết truyện bố mẹ chọn rồi. Giỏi quá!'
+            : 'Hôm nay bé muốn đọc truyện gì?'}
         </p>
         <button type="button" className="kid-btn3d is-gold is-big" onClick={onOpenLibrary}>
           <Library aria-hidden="true" />Chọn truyện
@@ -111,7 +111,7 @@ export default function KidToday({
   return (
     <section className="kl-panel kid-today-journey">
       <h2 className="kl-head display">
-        <MapIcon aria-hidden="true" />Hành trình của em
+        <MapIcon aria-hidden="true" />Hành trình của bé
         <span
           className="kid-today-count"
           aria-label={`Đã đọc ${roadmap.completedCount} trên ${roadmap.totalCount} truyện`}

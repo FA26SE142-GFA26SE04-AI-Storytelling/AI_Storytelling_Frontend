@@ -13,7 +13,7 @@ import { isFeatureDisabledError, KID_FEATURE, lobbyStorySources, notifyFeatureOf
 const SHOWN = 4;
 
 /**
- * Cột trái của sảnh: "Truyện em đọc được" — cùng nguồn với Kho truyện (truyện của em trước, rồi thư viện).
+ * Cột trái của sảnh: "Truyện bé đọc được" — cùng nguồn với Kho truyện (truyện của bé trước, rồi thư viện).
  * Thư viện đang khóa thì backend chỉ cho đọc truyện đang mở, nên chỉ giữ truyện đó.
  */
 export default function KidLobbyStories({ childId, busy, onRead, onOpenLibrary }: {
@@ -49,8 +49,8 @@ export default function KidLobbyStories({ childId, busy, onRead, onOpenLibrary }
 
   return (
     <section className="kl-panel kl-stories" aria-labelledby="kl-stories-h" aria-busy={stories === null}>
-      <h2 id="kl-stories-h" className="kl-head kl-stories-head display"><BookOpen aria-hidden="true" />Truyện em đọc được</h2>
-      {stories && stories.length === 0 && <p className="kl-words-empty">Chưa có truyện nào mở cho em.</p>}
+      <h2 id="kl-stories-h" className="kl-head kl-stories-head display"><BookOpen aria-hidden="true" />Truyện bé đọc được</h2>
+      {stories && stories.length === 0 && <p className="kl-words-empty">Chưa có truyện nào mở cho bé.</p>}
       {stories && stories.length > 0 && (
         <div className="kl-rows">
           {stories.slice(0, SHOWN).map((s) => (
