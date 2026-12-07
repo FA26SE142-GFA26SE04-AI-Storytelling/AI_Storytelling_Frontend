@@ -169,4 +169,12 @@
    và thanh điều hướng ở giữa trang. Nhóm không co nhỏ hơn nội dung nên không đè lên nhau khi màn hẹp. */
 .hdr-l, .hdr-r { flex: 1 1 0; display: flex; align-items: center; gap: 10px; min-width: max-content; }
 .hdr-r { justify-content: flex-end; }
+/* Logo + tên: nút về Thư viện, dạng viên thuốc vàng nhạt; rê chuột thì nổi lên và ếch nghiêng đầu. */
+.brand-home { display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px; border: 2px solid color-mix(in srgb, var(--gold) 60%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); color: inherit; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.brand-home .logo { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--primary) 16%, var(--paper)); transition: transform .3s; }
+.brand-home > b.display { font-size: var(--fs-lg); font-weight: 800; }
+.brand-home:hover { transform: translateY(-1px); border-color: var(--gold-deep); box-shadow: 0 4px 12px color-mix(in srgb, var(--gold-deep) 25%, transparent); }
+.brand-home:hover .logo { transform: rotate(-8deg); }
+.brand-home:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .brand-home, .brand-home .logo { transition: none; } .brand-home:hover, .brand-home:hover .logo { transform: none; } }
 .hdr-center .topnav { flex: none; }
