@@ -72,11 +72,12 @@ type StepId =
   | "deliver"
   | "packages"
   | "pk-make"
+  | "pk-media"
   | "pk-send";
 /** Các bước của cách nhiều bé cùng dùng khung "Gói cho từng bé". */
 /** Số truyện tự soạn dở dang tối đa cùng lúc (khớp giới hạn 2 truyện đang tạo của phần tạo bằng AI). */
 const MAX_UNFINISHED = 2;
-const PACKAGE_STEPS: StepId[] = ["packages", "pk-make", "pk-send"];
+const PACKAGE_STEPS: StepId[] = ["packages", "pk-make", "pk-media", "pk-send"];
 const CHECK_LABEL: Record<keyof B.ParentChecklist, string> = {
   intendedMeaning: "Đúng ý định của tôi",
   suitableForChild: "Phù hợp với bé",
@@ -538,9 +539,20 @@ export default function ParentAuthoringWorkspace({
           label: "Tạo học liệu",
           note: !pk.total
             ? "Chọn bé trước"
+            : pk.learning === pk.total
+              ? "Đã xong"
+              : "Chưa xong",
+          done: pk.total > 0 && pk.learning === pk.total,
+          locked: !pk.total,
+        },
+        {
+          id: "pk-media",
+          label: "Tranh và giọng đọc",
+          note: !pk.total
+            ? "Chọn bé trước"
             : pk.prepared === pk.total
               ? "Đã xong"
-              : `Xong ${pk.prepared}/${pk.total} bé`,
+              : "Chưa xong",
           done: pk.total > 0 && pk.prepared === pk.total,
           locked: !pk.total,
         },
@@ -550,8 +562,8 @@ export default function ParentAuthoringWorkspace({
           note: !pk.total
             ? "Chọn bé trước"
             : pk.delivered === pk.total
-              ? "Đã giao cho các bé"
-              : `Đã giao ${pk.delivered}/${pk.total} bé`,
+              ? "Đã giao"
+              : "Chưa giao",
           done: pk.total > 0 && pk.delivered === pk.total,
           locked: !pk.total,
         },
@@ -597,7 +609,7 @@ export default function ParentAuthoringWorkspace({
   // Bấm bước 3 hoặc 4 của cách nhiều bé: cuộn tới thẻ gói hoặc phần giao.
   useEffect(() => {
     const target =
-      active.id === "pk-make"
+      active.id === "pk-make" || active.id === "pk-media"
         ? ".fp-card"
         : active.id === "pk-send"
           ? ".fp-deliver, .fp-foot"
@@ -607,6 +619,23 @@ export default function ParentAuthoringWorkspace({
         ?.querySelector(target)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [active.id, stageRef]);
+  // Đang ở bước Tạo học liệu và vừa thấy học liệu của mọi bé tạo xong (sau khi đã thấy còn đang tạo) thì tự chuyển sang bước Tranh và giọng đọc.
+  const learningReady = pk.total > 0 && pk.learning === pk.total;
+  const sawLearningPending = useRef(false);
+  useEffect(() => {
+    sawLearningPending.current = false;
+  }, [storyKey]);
+  useEffect(() => {
+    if (!learningReady) {
+      if (pkBusy) sawLearningPending.current = true;
+      return;
+    }
+    // Tranh và giọng đọc còn đang tạo thì thanh bước bị khoá, nên chuyển luôn sang bước 4 để bạn theo dõi.
+    if ((sawLearningPending.current || pkBusy) && active.id === "pk-make" && !rail.reviewing) {
+      sawLearningPending.current = false;
+      setStepId("pk-media");
+    }
+  }, [learningReady, pkBusy, active.id, rail.reviewing]);
   // Vào bước Xác nhận mà bản đã lưu chưa được kiểm tra thì tự kiểm tra (mỗi phiên bản một lần; lỗi thì có nút "Kiểm tra lại").
   const autoChecked = useRef<number | null>(null);
   const versionId = story?.selectedVersionId ?? null;
@@ -1343,6 +1372,8 @@ export default function ParentAuthoringWorkspace({
                         view={
                           active.id === "pk-make"
                             ? "make"
+                            : active.id === "pk-media"
+                              ? "media"
                             : active.id === "pk-send"
                               ? "send"
                               : "choose"

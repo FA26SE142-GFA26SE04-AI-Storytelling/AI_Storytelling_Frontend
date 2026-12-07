@@ -282,6 +282,12 @@
 .fp-card-h { gap: 8px; align-items: center; }
 .fp-card-h .display { font-size: var(--fs-lg); }
 .fp-progress { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Bốn phần của bước tạo học liệu: thu gọn sẵn, bấm tiêu đề để xem chi tiết. */
+.fp-fold > summary { cursor: pointer; list-style: none; }
+.fp-fold > summary::-webkit-details-marker { display: none; }
+.fp-fold .fp-fold-chev { width: 14px; height: 14px; flex: none; color: var(--faint); transition: transform .15s; }
+.fp-fold[open] .fp-fold-chev { transform: rotate(180deg); }
+.fp-fold-body { padding: 4px 2px 10px 26px; }
 .fp-counts { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
 .fp-deliver { border-top: 1px solid var(--line); padding-top: 12px; }
 .fp-foot { justify-content: flex-start; }

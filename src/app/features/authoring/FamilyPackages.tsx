@@ -1,6 +1,6 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eye, ImagePlus, Loader2, Lock, PackagePlus, RefreshCw, RotateCcw, Send, Undo2, User, Wand2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, Circle, CircleAlert, Eye, ImagePlus, Loader2, Lock, PackagePlus, RefreshCw, RotateCcw, Send, Undo2, User, Wand2 } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import { confirmDialog } from '@/app/lib/confirm';
 import { showToast } from '@/app/lib/toast';
@@ -25,8 +25,8 @@ import {
 
 /** Nhóm tiến độ của Backend: check, vocabulary, quiz, listening, media (tranh + giọng đọc chung một nhóm). */
 const STATUS_GROUP: { key: string; label: string }[] = [
-  { key: 'check', label: 'Kiểm tra' }, { key: 'vocabulary', label: 'Từ vựng' }, { key: 'quiz', label: 'Câu đố' },
-  { key: 'listening', label: 'Tương tác' }, { key: 'media', label: 'Tranh và giọng đọc' },
+  { key: 'check', label: 'Kiểm tra an toàn' }, { key: 'vocabulary', label: 'Từ vựng' }, { key: 'quiz', label: 'Câu đố' },
+  { key: 'listening', label: 'Tương tác lúc nghe' }, { key: 'media', label: 'Tranh và giọng đọc' },
 ];
 const PART_STATE: Record<string, [string, string]> = {
   NotStarted: ['draft', 'chưa tạo'], Pending: ['wait', 'đang chờ'], Processing: ['wait', 'đang tạo'], Completed: ['ok', 'xong'], Failed: ['flag', 'lỗi'], Cancelled: ['draft', 'đã huỷ'],
@@ -39,6 +39,8 @@ const requested = (p: ParentPackage) => STATUS_GROUP.filter((g) => g.key !== 'ch
 const allDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).every((g) => p.componentStatus[g.key] === 'Completed');
 const needsGenerate = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && requested(p).some((g) => p.componentStatus[g.key] === 'NotStarted');
 const canConfirm = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && allDone(p);
+/** Đã xong phần học liệu (kiểm tra, từ vựng, câu đố, tương tác); chưa tính tranh và giọng đọc. */
+const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media').every((g) => p.componentStatus[g.key] === 'Completed');
 
 /** Tóm tắt trạng thái một gói thành [tông, chữ] cho người dùng. */
 function headline(p: ParentPackage): [string, string] {
@@ -56,6 +58,15 @@ function headline(p: ParentPackage): [string, string] {
   return ['draft', p.status];
 }
 
+/** Danh sách tiến độ hiện thẳng trong thẻ gói: bước tạo học liệu (4 phần) hoặc bước tranh và giọng đọc. */
+function PartChecklist({ pkg, media }: { pkg: ParentPackage; media: boolean }) {
+  const parts = STATUS_GROUP.filter((g) => (media ? g.key === 'media' : g.key !== 'media') && pkg.componentStatus?.[g.key] && pkg.componentStatus[g.key] !== 'NotRequested');
+  return <div className="prep-list fp-checklist">{parts.map((g) => {
+    const st = pkg.componentStatus[g.key];
+    return <div className="ck" key={g.key}><span className={`st ${st === 'Completed' ? 'ok' : 'warn'}`}>{st === 'Completed' ? <Check /> : st === 'Failed' ? <CircleAlert /> : <Circle />}</span>{g.label}<small>{PART_STATE[st]?.[1] ?? st}</small></div>;
+  })}</div>;
+}
+
 /** Gói đang dùng của mỗi bé: bản (revision) mới nhất. */
 function latestByChild(list: ParentPackage[]) {
   const map = new Map<number, ParentPackage>();
@@ -69,8 +80,8 @@ const choicesOf = (c: unknown): string[] => {
   return [];
 };
 
-/** Tranh và giọng đọc theo từng cảnh hiện ngay trong thẻ gói (bước tạo học liệu), tự làm mới khi còn đang tạo. */
-function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
+/** Tải bản xem trước của gói và tự làm mới khi còn đang tạo (dùng cho phần học liệu ở bước 3 và tranh, giọng đọc ở bước 4). */
+function useLivePreview(storyId: number, pkg: ParentPackage) {
   const [data, setData] = useState<ParentPackagePreview | null>(null);
   const [failed, setFailed] = useState(false);
   const running = RUNNING.includes(pkg.status) || busyPart(pkg);
@@ -87,8 +98,56 @@ function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
     const timer = window.setInterval(() => void refresh(), 5000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [storyId, pkg.packageId, pkg.status, mediaStatus, running]);
+  return { data, failed, running };
+}
+
+/** Tranh, lời truyện và giọng đọc theo từng cảnh, hiện ngay trong thẻ gói ở bước 4. */
+function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
+  const { data, failed } = useLivePreview(storyId, pkg);
   if (!data) return failed ? null : <p className="sub">Đang tải tranh và giọng đọc…</p>;
   return <PackageMediaPreview data={data} storyId={storyId} packageId={pkg.packageId} />;
+}
+
+/**
+ * Từ vựng, câu đố và tương tác khi nghe của gói; giọng đọc gắn với từng mục hiện ngay dưới mục đó.
+ * `part` chỉ hiện một phần; `bare` bỏ tiêu đề (khi phần đã nằm trong khung thu gọn có tiêu đề riêng).
+ */
+function LearningSections({ data, storyId, packageId, running, part, bare = false }: { data: ParentPackagePreview; storyId: number; packageId: number; running: boolean; part?: 'vocabulary' | 'quiz' | 'listening'; bare?: boolean }) {
+  const mediaList = (pick: (m: NonNullable<ParentPackagePreview['media']>[number]) => boolean) => (data.media ?? []).filter(pick).map((m) =>
+    <PackageMediaItem key={m.assetId} storyId={storyId} packageId={packageId} item={m} label={audioPartLabel(m)} running={running} />);
+  const Title = ({ children }: { children: string }) => bare ? null : <h4>{children}</h4>;
+  const has = { vocabulary: (data.vocabulary ?? []).length > 0, quiz: (data.quiz ?? []).length > 0, listening: (data.listening ?? []).length > 0 };
+  if (part && !has[part]) return <p className="sub">Chưa có nội dung.</p>;
+  return <>
+    {(!part || part === 'vocabulary') && has.vocabulary && <section><Title>Từ vựng</Title><ul className="fp-list">{(data.vocabulary ?? []).map((w) => <li key={w.id}><b>{w.term}</b>{w.definition && <> — {w.definition}</>}{w.example && <small>Ví dụ: {w.example}</small>}{mediaList((m) => m.storyVocabularyId === w.id)}</li>)}</ul></section>}
+    {(!part || part === 'quiz') && has.quiz && <section><Title>Câu đố (có đáp án, bé không thấy phần này)</Title><ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
+      {choicesOf(q.choices).length > 0 && <span className="fp-choices">{choicesOf(q.choices).map((c) => <span key={c} className={`pill${c === q.correctAnswer ? ' ok' : ''}`}>{c}</span>)}</span>}
+      {q.correctAnswer && choicesOf(q.choices).length === 0 && <small>Đáp án: {q.correctAnswer}</small>}</li>)}</ol></section>}
+    {(!part || part === 'listening') && has.listening && <section><Title>Tương tác khi nghe</Title><ul className="fp-list">{(data.listening ?? []).map((l) => <li key={l.id}><b>{l.prompt ?? l.type}</b>
+      {(l.options ?? []).length > 0 && <span className="fp-choices">{(l.options ?? []).map((o) => <span key={o.id} className={`pill${o.isMatch ? ' ok' : ''}`}>{o.text}</span>)}</span>}
+      {mediaList((m) => m.listeningInteractionId === l.id || (m.listeningInteractionOptionId != null && (l.options ?? []).some((o) => o.id === m.listeningInteractionOptionId)))}</li>)}</ul></section>}
+  </>;
+}
+
+/** Bốn phần của bước tạo học liệu (kiểm tra an toàn, từ vựng, câu đố, tương tác), thu gọn sẵn; bấm vào một phần mới hiện chi tiết. */
+function LearningFolds({ storyId, pkg, assessment }: { storyId: number; pkg: ParentPackage; assessment: ReactNode }) {
+  const { data, running } = useLivePreview(storyId, pkg);
+  const parts = STATUS_GROUP.filter((g) => g.key !== 'media' && pkg.componentStatus?.[g.key] && pkg.componentStatus[g.key] !== 'NotRequested');
+  const counts: Record<string, number | undefined> = { vocabulary: pkg.vocabularyCount, quiz: pkg.quizCount, listening: pkg.listeningCount };
+  return <>
+    <div className="prep-list fp-folds">{parts.map((g) => {
+      const st = pkg.componentStatus[g.key];
+      const n = counts[g.key];
+      const body = g.key === 'check' ? assessment
+        : data ? <LearningSections data={data} storyId={storyId} packageId={pkg.packageId} running={running} part={g.key as 'vocabulary' | 'quiz' | 'listening'} bare />
+        : <p className="sub">Đang tải…</p>;
+      return <details className="fp-fold" key={g.key}>
+        <summary className="ck"><span className={`st ${st === 'Completed' ? 'ok' : 'warn'}`}>{st === 'Completed' ? <Check /> : st === 'Failed' ? <CircleAlert /> : <Circle />}</span>{g.label}<small>{[PART_STATE[st]?.[1] ?? st, n ? `${n}` : null].filter(Boolean).join(' · ')}</small><ChevronDown className="ic fp-fold-chev" aria-hidden /></summary>
+        <div className="fp-fold-body">{body}</div>
+      </details>;
+    })}</div>
+    {!parts.some((g) => g.key === 'check') && assessment}
+  </>;
 }
 
 /** Khung Ảnh bìa ở bước chốt và giao: chọn một tranh trong các gói của truyện (bìa dùng chung cho mọi bé). */
@@ -154,21 +213,12 @@ function PreviewDialog({ storyId, pkg, kidName, onClose }: { storyId: number; pk
     return () => window.clearInterval(timer);
   }, [refresh, currentStatus]);
   const running = RUNNING.includes(currentStatus);
-  // Âm thanh/tranh gắn với một từ vựng hoặc tương tác nghe được hiện ngay dưới mục đó.
-  const mediaList = (pick: (m: NonNullable<ParentPackagePreview['media']>[number]) => boolean) => (data?.media ?? []).filter(pick).map((m) =>
-    <PackageMediaItem key={m.assetId} storyId={storyId} packageId={pkg.packageId} item={m} label={audioPartLabel(m)} running={running} />);
   return <Dialog title={`Truyện và học liệu của ${kidName}`} wide onClose={onClose}>
     {error && <p className="notice err" data-inline-notice>{error} <button type="button" className="btn btn-s" onClick={() => void refresh()}><RefreshCw className="ic" />Thử tải lại</button></p>}
     {!data ? !error && <p className="sub">Đang tải…</p> : <div className="fp-preview">
       <div className="row fp-preview-head"><b className="display grow">{data.title}</b><button type="button" className="btn btn-g" onClick={() => void refresh()}><RefreshCw className="ic" />Làm mới</button></div>
       <PackageMediaPreview data={data} storyId={storyId} packageId={pkg.packageId} />
-      {(data.vocabulary ?? []).length > 0 && <section><h4>Từ vựng</h4><ul className="fp-list">{(data.vocabulary ?? []).map((w) => <li key={w.id}><b>{w.term}</b>{w.definition && <> — {w.definition}</>}{w.example && <small>Ví dụ: {w.example}</small>}{mediaList((m) => m.storyVocabularyId === w.id)}</li>)}</ul></section>}
-      {(data.quiz ?? []).length > 0 && <section><h4>Câu đố (có đáp án, bé không thấy phần này)</h4><ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
-        {choicesOf(q.choices).length > 0 && <span className="fp-choices">{choicesOf(q.choices).map((c) => <span key={c} className={`pill${c === q.correctAnswer ? ' ok' : ''}`}>{c}</span>)}</span>}
-        {q.correctAnswer && choicesOf(q.choices).length === 0 && <small>Đáp án: {q.correctAnswer}</small>}</li>)}</ol></section>}
-      {(data.listening ?? []).length > 0 && <section><h4>Tương tác khi nghe</h4><ul className="fp-list">{(data.listening ?? []).map((l) => <li key={l.id}><b>{l.prompt ?? l.type}</b>
-        {(l.options ?? []).length > 0 && <span className="fp-choices">{(l.options ?? []).map((o) => <span key={o.id} className={`pill${o.isMatch ? ' ok' : ''}`}>{o.text}</span>)}</span>}
-        {mediaList((m) => m.listeningInteractionId === l.id || (m.listeningInteractionOptionId != null && (l.options ?? []).some((o) => o.id === m.listeningInteractionOptionId)))}</li>)}</ul></section>}
+      <LearningSections data={data} storyId={storyId} packageId={pkg.packageId} running={running} />
     </div>}
   </Dialog>;
 }
@@ -181,12 +231,13 @@ function PreviewDialog({ storyId, pkg, kidName, onClose }: { storyId: number; pk
 export const packagesBusy = (list: ParentPackage[]) => latestByChild(list).some((p) => RUNNING.includes(p.status) || busyPart(p));
 
 /** Tiến độ gói của các bé: số bé có gói, số bé đã xong học liệu (chốt được), số bé đã giao. */
-export type PackageProgress = { total: number; prepared: number; delivered: number };
+export type PackageProgress = { total: number; learning: number; prepared: number; delivered: number };
 export function packageProgress(list: ParentPackage[], workflow: B.ParentOperationDto[]): PackageProgress {
   const granted = new Set(workflow.filter((o) => o.kind === 'FamilyConfirmation' && !o.revokedAt).map((o) => (o.result as B.ParentFamilyConfirmationDto | null)?.childProfileId));
   const usable = latestByChild(list).filter((p) => !STALE.includes(p.status));
   return {
     total: usable.length,
+    learning: usable.filter((p) => granted.has(p.childProfileId) || p.status === 'Confirmed' || (!STALE.includes(p.status) && p.status !== 'Blocked' && p.status !== 'Failed' && isCheckEligible(p) && learningDone(p))).length,
     prepared: usable.filter((p) => granted.has(p.childProfileId) || p.status === 'Confirmed' || canConfirm(p)).length,
     delivered: usable.filter((p) => granted.has(p.childProfileId)).length,
   };
@@ -208,7 +259,7 @@ export default function FamilyPackages({
   view = 'choose',
   onCreated,
 }: {
-  /** Phần của khung hiện ở bước nào: chọn bé (bước 2), tạo học liệu (bước 3), chốt và giao (bước 4). */ view?: 'choose' | 'make' | 'send';
+  /** Phần của khung hiện ở bước nào: chọn bé (bước 2), tạo học liệu (bước 3), tranh và giọng đọc (bước 4), chốt và giao (bước 5). */ view?: 'choose' | 'make' | 'media' | 'send';
   /** Gọi sau khi tạo gói thành công để workspace chuyển sang bước tạo học liệu. */ onCreated?: () => void;
   /** Bé đã chọn lúc bắt đầu soạn: được tích sẵn khi chưa có gói nào. */ defaultChildId?: number | null;
   story: B.CreatorDraftDto; kids: ChildProfile[]; workflow: B.ParentOperationDto[]; canWrite: boolean;
@@ -406,7 +457,7 @@ export default function FamilyPackages({
   };
 
   return <section className="pa-card fp" aria-label="Gói cho từng bé">
-    <div className="pa-head"><h3><span className="pa-num">{view === 'choose' ? 2 : view === 'make' ? 3 : 4}</span>{view === 'choose' ? 'Chọn bé nhận truyện' : view === 'make' ? 'Tạo học liệu cho từng bé' : 'Chốt và giao'}</h3>
+    <div className="pa-head"><h3><span className="pa-num">{view === 'choose' ? 2 : view === 'make' ? 3 : view === 'media' ? 4 : 5}</span>{view === 'choose' ? 'Chọn bé nhận truyện' : view === 'make' ? 'Tạo học liệu cho từng bé' : view === 'media' ? 'Tranh và giọng đọc cho từng bé' : 'Chốt và giao'}</h3>
       <button className="btn btn-g icon-only" disabled={busy} onClick={() => void load()} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button></div>
 
     {list === null ? <p className="sub">Đang tải…</p> : <>
@@ -473,27 +524,28 @@ export default function FamilyPackages({
             const acked = !!acks[ackKey];
             const requiresAck = needsAssessmentAcknowledgement(p);
             const confirmReady = canConfirm(p);
+            const assessmentPanel = <PackageAssessmentPanel
+              pkg={p}
+              kidName={kidName(p.childProfileId)}
+              canConfirmPackage={confirmReady && view === 'send'}
+              canWrite={canWrite}
+              busy={busy}
+              acknowledged={acked}
+              onAcknowledgeChange={(checked) => setAcks((prev) => ({ ...prev, [ackKey]: checked }))}
+            />;
             return <article className={`fp-card${todo ? ' todo' : ''}`} key={p.packageId}>
               <div className="row fp-card-h"><b className="display grow">{kidName(p.childProfileId)}</b>{p.revision > 1 && <span className="pill draft">Bản {p.revision}</span>}<span className={`pill ${grant ? 'ok' : tone}`}>{grant ? 'Đã giao' : label}</span></div>
-              {view === 'make' && <div className="fp-progress">{STATUS_GROUP.filter((g) => p.componentStatus?.[g.key] && p.componentStatus[g.key] !== 'NotRequested').map((g) => { const [t, l] = PART_STATE[p.componentStatus[g.key]] ?? ['draft', p.componentStatus[g.key]]; return <span key={g.key} className={`pill ${t}`}>{g.label}: {l}</span>; })}</div>}
-              <PackageAssessmentPanel
-                pkg={p}
-                kidName={kidName(p.childProfileId)}
-                canConfirmPackage={confirmReady && view === 'send'}
-                canWrite={canWrite}
-                busy={busy}
-                acknowledged={acked}
-                onAcknowledgeChange={(checked) => setAcks((prev) => ({ ...prev, [ackKey]: checked }))}
-              />
+              {view === 'media' && <PartChecklist pkg={p} media />}
+              {view === 'make' && !STALE.includes(p.status) && p.status !== 'Blocked' ? <LearningFolds storyId={storyId} pkg={p} assessment={assessmentPanel} /> : assessmentPanel}
               {p.status === 'Failed' && <p className="notice warn" data-inline-notice>{packageFailureMessage(p)}</p>}
-              {view === 'make' && !STALE.includes(p.status) && p.status !== 'Blocked' && (p.components.images || p.components.narration) &&
+              {view === 'media' && !STALE.includes(p.status) && p.status !== 'Blocked' && (p.components.images || p.components.narration) &&
                 <LiveMedia storyId={storyId} pkg={p} />}
-              {view === 'make' && (p.vocabularyCount > 0 || p.quizCount > 0 || p.listeningCount > 0) && <p className="fp-counts">{[p.vocabularyCount && `${p.vocabularyCount} từ vựng`, p.quizCount && `${p.quizCount} câu đố`, p.listeningCount && `${p.listeningCount} tương tác`].filter(Boolean).join(' · ')}</p>}
+              {view === 'media' && !STALE.includes(p.status) && !(p.components.images || p.components.narration) && <p className="sub">Gói này không có tranh và giọng đọc.</p>}
               <div className="pa-actions">
                 {view === 'make' && needsGenerate(p) && <button className="btn btn-p" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.generate(storyId, f), 'Đang tạo học liệu cho gói.')}><Wand2 className="ic" />Tạo học liệu</button>}
-                {!STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreview(p)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
+                {view !== 'make' && view !== 'media' && !STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreview(p)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
                 {view === 'send' && confirmReady && <button className="btn btn-ok" disabled={busy || !canWrite || (requiresAck && !acked)} onClick={async () => { if (await confirmDialog(`Chốt gói của ${kidName(p.childProfileId)}? Gói đã chốt không sửa được, chỉ tạo bản mới.`)) void onPackage(p, (f) => svc.confirm(storyId, f, f.packageToken === p.packageToken && acked), 'Đã chốt gói.'); }}><Check className="ic" />Chốt gói</button>}
-                {view === 'make' && p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
+                {(view === 'make' || view === 'media') && p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
                 {view === 'send' && grant && <button className="btn btn-no" disabled={busy || !canWrite} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
               </div>
             </article>;

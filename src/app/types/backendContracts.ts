@@ -1330,6 +1330,8 @@ export interface ParentDraftDto {
   'readOnlyReason': string | null;
   'canUseAiAssistance': boolean;
   'aiUnavailableReason': string | null;
+  /** Mã danh mục bé đang bị chặn (truyện chưa gắn bé thì rỗng); dùng để ẩn thể loại khỏi ô chọn. */
+  'blockedCategoryCodes'?: (string)[] | null;
 }
 
 export interface ParentFamilyConfirmRequest {
@@ -1406,6 +1408,8 @@ export interface ParentSetupRequest {
   'purpose': string | null;
   'language': string | null;
   'experienceMode': string | null;
+  /** Tên thể loại; null giữ nguyên, chuỗi rỗng bỏ thể loại. */
+  'genre'?: string | null;
 }
 
 export interface PartialEditRequestDto {
