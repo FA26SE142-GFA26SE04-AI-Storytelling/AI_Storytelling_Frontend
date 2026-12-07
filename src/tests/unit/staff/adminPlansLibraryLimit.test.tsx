@@ -1,4 +1,4 @@
-import { Children, isValidElement, type FormEvent, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminPlans } from "@/app/features/staff/AdminSystem";
 import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
@@ -298,15 +298,20 @@ const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
 const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";
 const perFamilyLabel = "Số lượt mỗi gia đình / tháng * (1–3000)";
 
+/** Gọi mỗi component hàm một lần (kể cả khi nằm trong panel của tab), không gọi tiếp bên trong. */
+function expandOnce(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) return node.map(expandOnce);
+  if (!isValidElement<Props>(node)) return node;
+  if (typeof node.type === "function") return (node.type as (props: Props) => ReactNode)(node.props);
+  if (node.props.children === undefined) return node;
+  return cloneElement(node as ReactElement<Props>, {}, expandOnce(node.props.children));
+}
+
 function renderSettings() {
   host.begin();
   const tree = PlanSettingsDialog({ open: true, onClose: () => {} });
   const form = find(tree, (type) => type === "form");
-  const sections = Children.toArray(form?.children).map((child) =>
-    isValidElement<Parameters<typeof PlanFreeSections>[0]>(child) && typeof child.type === "function"
-      ? (child.type as typeof PlanFreeSections)(child.props)
-      : child,
-  );
+  const sections = Children.toArray(form?.children).map(expandOnce);
   return { form, sections };
 }
 

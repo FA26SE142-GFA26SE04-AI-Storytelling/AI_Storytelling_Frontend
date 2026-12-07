@@ -10,14 +10,14 @@ import { questionClip, type BodyEntry, type BodyProps } from './kit';
 type Step = ListeningStepsRequest['sound'];
 
 /**
- * Tên nhân vật và chữ cái: chọn chữ còn thiếu (chọn lại 1 lần) → nghe âm và đọc theo bằng mic → tô chữ theo nét mờ → khen.
+ * Tên nhân vật và chữ cái: chọn chữ còn thiếu (chọn lại 1 lần) → đọc to theo âm mẫu và tô chữ theo nét mờ (cùng lúc, thứ tự tùy bé) → khen.
  * Bước đọc âm và tô chữ chỉ ghi "đã thử"/"bỏ qua" qua listeningSteps, gửi SAU attempt chọn chữ (Backend trả 409 nếu chưa chọn);
  * bé đóng hộp giữa chừng thì bước chưa làm ghi là bỏ qua.
  */
 function CharacterLetterBody({ kit }: BodyProps) {
   const { q } = kit;
   const letters = q.letterOptions ?? [];
-  const [phase, setPhase] = useState<'pick' | 'sound' | 'trace' | 'done'>('pick');
+  const [phase, setPhase] = useState<'pick' | 'practice' | 'done'>('pick');
   const [tried, setTried] = useState<number[]>([]);
   const [letter, setLetter] = useState<InteractionLetterOption | null>(null);
   const [matched, setMatched] = useState(false);
@@ -41,10 +41,12 @@ function CharacterLetterBody({ kit }: BodyProps) {
     setLetter(r.matched ? o : letters.find(l => l.id === r.correctOptionId) ?? o);
     setMatched(r.matched === true);
     requestAnimationFrame(() => bounce(document.querySelector<HTMLElement>('.kid-stage .kid-name-unit.is-blank')));
-    setPhase('sound');
+    setPhase('practice');
   };
-  const traced = (t: boolean) => {
-    steps.current.trace = t ? 'tried' : 'skipped';
+  // Đọc to và tô chữ hiện cùng lúc, bé làm cái nào trước cũng được; xong cả hai mới khen.
+  const partDone = (part: 'sound' | 'trace', t: boolean) => {
+    steps.current[part] = t ? 'tried' : 'skipped';
+    if (!steps.current.sound || !steps.current.trace) return;
     sendSteps();
     setPhase('done');
     kit.say(steps.current.praise || 'Bé làm tốt lắm!', 'ok', kit.q.audioUrls?.match);
@@ -57,6 +59,7 @@ function CharacterLetterBody({ kit }: BodyProps) {
       <div className="kid-name" aria-label={q.maskedName ?? undefined}>
         {(q.nameUnits ?? []).map((u, i) => u == null
           ? <span key={i} className="kid-name-unit is-blank display" data-state={letter ? (matched ? 'ok' : 'info') : undefined}>{letter?.text ?? '?'}</span>
+          : !u.trim() ? <span key={i} className="kid-name-space" aria-hidden />
           : <span key={i} className="kid-name-unit display">{u}</span>)}
       </div>
     </div>
@@ -64,11 +67,12 @@ function CharacterLetterBody({ kit }: BodyProps) {
       {letters.map(o => <button key={o.id} type="button" className="kid-letter display" data-state={tried.includes(o.id) ? 'tried' : undefined}
         data-reading={kit.reading === o.id || undefined} disabled={kit.busy || tried.includes(o.id)} onClick={e => void pick(o, e.currentTarget)}>{o.text}</button>)}
     </div>}
-    {phase === 'sound' && letter && <div className="kid-stage-card">
+    {/* Giữ lại khi xong để chữ vừa tô nhấp nháy xanh trước khi hộp tự đóng. */}
+    {phase !== 'pick' && letter &&<div className="kid-stage-card kid-letter-practice">
       <VoiceTry kit={kit} plain text={letter.text} sample={{ url: letter.soundAudioUrl, id: 'sound' }} maxRetries={q.maxVoiceRetries ?? 2}
-        onDone={t => { steps.current.sound = t ? 'tried' : 'skipped'; setPhase('trace'); }} />
+        onDone={t => partDone('sound', t)} />
+      <LetterTrace kit={kit} letter={letter.text} onDone={t => partDone('trace', t)} />
     </div>}
-    {phase === 'trace' && letter && <div className="kid-stage-card"><LetterTrace kit={kit} letter={letter.text} onDone={traced} /></div>}
   </>;
 }
 
