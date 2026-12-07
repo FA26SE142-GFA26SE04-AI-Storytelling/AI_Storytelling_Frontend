@@ -67,7 +67,8 @@ function CharacterLetterBody({ kit }: BodyProps) {
       {letters.map(o => <button key={o.id} type="button" className="kid-letter display" data-state={tried.includes(o.id) ? 'tried' : undefined}
         data-reading={kit.reading === o.id || undefined} disabled={kit.busy || tried.includes(o.id)} onClick={e => void pick(o, e.currentTarget)}>{o.text}</button>)}
     </div>}
-    {phase === 'practice' && letter && <div className="kid-stage-card kid-letter-practice">
+    {/* Giữ lại khi xong để chữ vừa tô nhấp nháy xanh trước khi hộp tự đóng. */}
+    {phase !== 'pick' && letter &&<div className="kid-stage-card kid-letter-practice">
       <VoiceTry kit={kit} plain text={letter.text} sample={{ url: letter.soundAudioUrl, id: 'sound' }} maxRetries={q.maxVoiceRetries ?? 2}
         onDone={t => partDone('sound', t)} />
       <LetterTrace kit={kit} letter={letter.text} onDone={t => partDone('trace', t)} />

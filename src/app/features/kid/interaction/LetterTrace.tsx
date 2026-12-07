@@ -35,6 +35,7 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
     typeof window !== 'undefined' && 'PointerEvent' in window && !!document.createElement('canvas').getContext ? 'draw' : 'tap');
   const [cur, setCur] = useState(0);   // nét đang tô; các nét trước đã xong
   const [done, setDone] = useState(false);
+  const [won, setWon] = useState(false);   // tô đủ mọi nét (không phải bấm Bỏ qua): chữ nhấp nháy xanh
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawn = useRef<Stroke[]>([]);
   const curInk = useRef<Stroke[]>([]);   // phần bé vẽ cho nét đang tô
@@ -64,7 +65,7 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
   const finish = (wasTried: boolean) => { if (done) return; setDone(true); onDone(wasTried); };
   const next = () => {
     curInk.current = [];
-    if (cur + 1 >= strokes.length) { setCur(strokes.length); finish(true); } else setCur(cur + 1);
+    if (cur + 1 >= strokes.length) { setCur(strokes.length); setWon(true); finish(true); } else setCur(cur + 1);
   };
   const restart = () => { drawn.current = []; curInk.current = []; setCur(0); redraw(); };
   const nudge = (el: Element | null) => { kit.say(RETRY_ARROW, 'hint', kit.q.audioUrls?.retryArrow); shake(el as HTMLElement | null); };
@@ -95,7 +96,7 @@ export default function LetterTrace({ kit, letter, onDone }: { kit: Kit; letter:
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return <div className="kid-trace">
-    <div className="kid-trace-pad" style={{ aspectRatio: `${W} / ${GLYPH_H}`, '--pad-ar': W / GLYPH_H } as CSSProperties}>
+    <div className="kid-trace-pad" data-win={won || undefined} style={{ aspectRatio: `${W} / ${GLYPH_H}`, '--pad-ar': W / GLYPH_H } as CSSProperties}>
       <svg viewBox={`0 0 ${W} ${GLYPH_H}`} aria-hidden="true">
         <line className="kid-trace-rule" x1="0" x2={W} y1="45" y2="45" />
         <line className="kid-trace-rule" x1="0" x2={W} y1="80" y2="80" />
