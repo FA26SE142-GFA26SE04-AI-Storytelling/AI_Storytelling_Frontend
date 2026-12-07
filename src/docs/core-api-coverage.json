@@ -404,7 +404,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Register",
-    "controllerLine": 41,
+    "controllerLine": 42,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/register",
@@ -425,7 +425,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RegisterCreator",
-    "controllerLine": 54,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/register-creator",
@@ -446,7 +446,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Login",
-    "controllerLine": 68,
+    "controllerLine": 69,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/login",
@@ -467,7 +467,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ActivateStaffAccount",
-    "controllerLine": 82,
+    "controllerLine": 83,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/staff-activation",
@@ -488,7 +488,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "VerifyEmail",
-    "controllerLine": 97,
+    "controllerLine": 98,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/verify-email",
@@ -517,7 +517,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ResendVerificationEmail",
-    "controllerLine": 111,
+    "controllerLine": 112,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/resend-verification-email",
@@ -538,7 +538,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ForgotPassword",
-    "controllerLine": 127,
+    "controllerLine": 128,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/forgot-password",
@@ -559,7 +559,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ResetPassword",
-    "controllerLine": 141,
+    "controllerLine": 142,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/reset-password",
@@ -580,7 +580,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ChangePassword",
-    "controllerLine": 155,
+    "controllerLine": 156,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-password",
@@ -611,7 +611,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RefreshToken",
-    "controllerLine": 169,
+    "controllerLine": 170,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/refresh-token",
@@ -633,7 +633,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetProfile",
-    "controllerLine": 182,
+    "controllerLine": 183,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me",
@@ -654,7 +654,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetMyAccess",
-    "controllerLine": 195,
+    "controllerLine": 196,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/access",
@@ -675,7 +675,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "UpdateProfile",
-    "controllerLine": 205,
+    "controllerLine": 206,
     "evidence": [
       {
         "key": "PUT /api/v1/Auth/me",
@@ -692,18 +692,60 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/Auth/me/avatar",
+    "authorization": "AllowAnonymous",
+    "controller": "AuthController.cs",
+    "action": "UploadAvatar",
+    "controllerLine": 217,
+    "evidence": [
+      {
+        "key": "POST /api/v1/Auth/me/avatar",
+        "service": "accountService",
+        "operation": "uploadAvatar",
+        "file": "app/services/accountService.ts",
+        "line": 36,
+        "callers": [
+          "app/features/account/ProfileSection.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/Auth/me/avatar",
+    "authorization": "AllowAnonymous",
+    "controller": "AuthController.cs",
+    "action": "RemoveAvatar",
+    "controllerLine": 237,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/Auth/me/avatar",
+        "service": "accountService",
+        "operation": "removeAvatar",
+        "file": "app/services/accountService.ts",
+        "line": 40,
+        "callers": [
+          "app/features/account/ProfileSection.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/Auth/change-email",
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RequestEmailChange",
-    "controllerLine": 216,
+    "controllerLine": 246,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-email",
         "service": "accountService",
         "operation": "requestEmailChange",
         "file": "app/services/accountService.ts",
-        "line": 34,
+        "line": 45,
         "callers": [
           "app/features/account/ProfileSection.tsx"
         ]
@@ -717,14 +759,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ConfirmEmailChange",
-    "controllerLine": 228,
+    "controllerLine": 258,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-email/confirm",
         "service": "accountService",
         "operation": "confirmEmailChange",
         "file": "app/services/accountService.ts",
-        "line": 38,
+        "line": 49,
         "callers": [
           "app/features/account/ProfileSection.tsx"
         ]
@@ -738,14 +780,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetDeleteAccountPreview",
-    "controllerLine": 240,
+    "controllerLine": 270,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/delete-preview",
         "service": "accountService",
         "operation": "getDeleteAccountPreview",
         "file": "app/services/accountService.ts",
-        "line": 42,
+        "line": 53,
         "callers": [
           "app/features/account/DeleteAccountSection.tsx"
         ]
@@ -759,14 +801,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "DeleteAccount",
-    "controllerLine": 251,
+    "controllerLine": 281,
     "evidence": [
       {
         "key": "DELETE /api/v1/Auth/me",
         "service": "accountService",
         "operation": "deleteAccount",
         "file": "app/services/accountService.ts",
-        "line": 46,
+        "line": 57,
         "callers": [
           "app/features/account/DeleteAccountSection.tsx"
         ]
@@ -780,7 +822,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Logout",
-    "controllerLine": 264,
+    "controllerLine": 294,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/logout",
@@ -802,14 +844,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "LogoutAllDevices",
-    "controllerLine": 278,
+    "controllerLine": 308,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/logout-all-devices",
         "service": "accountService",
         "operation": "logoutAllDevices",
         "file": "app/services/accountService.ts",
-        "line": 58,
+        "line": 69,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -823,14 +865,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ListSessions",
-    "controllerLine": 289,
+    "controllerLine": 319,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/sessions",
         "service": "accountService",
         "operation": "listSessions",
         "file": "app/services/accountService.ts",
-        "line": 50,
+        "line": 61,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -844,14 +886,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RevokeSession",
-    "controllerLine": 302,
+    "controllerLine": 332,
     "evidence": [
       {
         "key": "DELETE /api/v1/Auth/sessions/{}",
         "service": "accountService",
         "operation": "revokeSession",
         "file": "app/services/accountService.ts",
-        "line": 54,
+        "line": 65,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -865,14 +907,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetMyAuditLog",
-    "controllerLine": 314,
+    "controllerLine": 344,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/audit-log",
         "service": "accountService",
         "operation": "myAuditLog",
         "file": "app/services/accountService.ts",
-        "line": 63,
+        "line": 74,
         "callers": []
       },
       {
