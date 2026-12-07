@@ -277,7 +277,7 @@ export function filterRoadmaps(
     const matchesAge = targetAge === null || normalizeAgeKey(item.ageBand) === targetAge;
     if (!matchesAge) return false;
     if (!needle) return true;
-    const hay = `${item.name} ${item.description ?? ""} ${item.mainCategory?.displayName ?? ""}`.toLowerCase();
+    const hay = `${item.name} ${item.description ?? ""} ${item.categories.map(c => c.displayName).join(" ")}`.toLowerCase();
     return hay.includes(needle);
   });
 }

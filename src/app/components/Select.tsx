@@ -6,6 +6,8 @@ import { Check, ChevronDown } from "lucide-react";
 
 export type SelectOption<T extends string> = { value: T; label: string };
 
+const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().trim();
+
 type PortalPos = { top?: number; bottom?: number; left: number; width: number; maxHeight: number };
 
 function measurePortalPos(btn: HTMLButtonElement | null): PortalPos | null {
@@ -25,23 +27,41 @@ function measurePortalPos(btn: HTMLButtonElement | null): PortalPos | null {
 }
 
 /** Ô chọn có danh sách thả xuống theo giao diện của app, thay cho <select> gốc của trình duyệt. */
-export default function Select<T extends string>({ value, options, onChange, placeholder, ariaLabel, className, portal, disabled }: {
-  value: T;
+export default function Select<T extends string>({ value, options, onChange, placeholder, ariaLabel, className, portal, disabled, searchable, searchPlaceholder, multiple, values, onChangeValues, maxSelected }: {
+  value?: T;
   options: SelectOption<T>[];
-  onChange: (v: T) => void;
+  onChange?: (v: T) => void;
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
   portal?: boolean;
   disabled?: boolean;
+  /** Hiện ô gõ để lọc danh sách (không phân biệt hoa thường, bỏ dấu tiếng Việt). */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  /** Chọn nhiều: dùng values/onChangeValues thay cho value/onChange; danh sách giữ mở sau mỗi lần chọn. */
+  multiple?: boolean;
+  values?: T[];
+  onChangeValues?: (v: T[]) => void;
+  /** Số lựa chọn tối đa khi chọn nhiều. */
+  maxSelected?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
   const [pos, setPos] = useState<PortalPos | null>(null);
+  const [q, setQ] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const cur = options.find((o) => o.value === value);
+  const picked = multiple ? (values ?? []) : value !== undefined ? [value] : [];
+  const isOn = (v: T) => picked.includes(v);
+  const full = !!multiple && maxSelected !== undefined && picked.length >= maxSelected;
+  const cur = multiple
+    ? picked.length ? { label: options.filter((o) => isOn(o.value)).map((o) => o.label).join(", ") } : undefined
+    : options.find((o) => o.value === value);
+  const needle = searchable ? fold(q) : "";
+  const shown = needle ? options.filter((o) => fold(o.label).includes(needle)) : options;
 
   useEffect(() => {
     if (!open) return;
@@ -75,15 +95,28 @@ export default function Select<T extends string>({ value, options, onChange, pla
     item?.scrollIntoView?.({ block: "nearest" });
   }, [open, hi]);
 
+  useEffect(() => {
+    if (open && searchable) searchRef.current?.focus();
+  }, [open, searchable, pos]);
+
   const openList = () => {
     if (disabled || options.length === 0) return;
     if (portal) setPos(measurePortalPos(btnRef.current));
-    setHi(Math.max(0, options.findIndex((o) => o.value === value)));
+    setQ("");
+    setHi(Math.max(0, options.findIndex((o) => isOn(o.value))));
     setOpen(true);
   };
-  const pick = (v: T) => { onChange(v); setOpen(false); btnRef.current?.focus(); };
+  const pick = (v: T) => {
+    if (multiple) {
+      if (!isOn(v) && full) return;
+      onChangeValues?.(isOn(v) ? picked.filter((x) => x !== v) : [...picked, v]);
+      return;
+    }
+    onChange?.(v); setOpen(false); setQ(""); btnRef.current?.focus();
+  };
   const onKey = (e: React.KeyboardEvent) => {
     if (disabled || options.length === 0) return;
+    if (searchable && open && e.key === " ") return;
     if (e.key === "Escape") {
       if (open) { e.stopPropagation(); setOpen(false); btnRef.current?.focus(); }
       return;
@@ -91,14 +124,14 @@ export default function Select<T extends string>({ value, options, onChange, pla
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!open) { openList(); return; }
-      setHi((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
-    } else if (e.key === "Home" && open) {
+      if (shown.length) setHi((i) => (Math.max(i, 0) + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+    } else if (e.key === "Home" && open && !searchable) {
       e.preventDefault(); setHi(0);
-    } else if (e.key === "End" && open) {
-      e.preventDefault(); setHi(options.length - 1);
-    } else if ((e.key === "Enter" || e.key === " ") && open && hi >= 0) {
+    } else if (e.key === "End" && open && !searchable) {
+      e.preventDefault(); setHi(shown.length - 1);
+    } else if ((e.key === "Enter" || e.key === " ") && open && hi >= 0 && shown[hi]) {
       e.preventDefault();
-      pick(options[hi].value);
+      pick(shown[hi].value);
     }
   };
 
@@ -108,18 +141,34 @@ export default function Select<T extends string>({ value, options, onChange, pla
       className={`sel-list${portal ? " sel-portal" : ""}`}
       role="listbox"
       aria-label={ariaLabel}
+      aria-multiselectable={multiple || undefined}
       style={portal && pos ? pos : undefined}
     >
-      {options.map((o, i) => (
+      {searchable && (
+        <li className="sel-search" role="presentation">
+          <input
+            ref={searchRef}
+            className="inp"
+            type="text"
+            value={q}
+            placeholder={searchPlaceholder ?? "Tìm…"}
+            aria-label={searchPlaceholder ?? "Tìm trong danh sách"}
+            onChange={(e) => { setQ(e.target.value); setHi(0); }}
+          />
+        </li>
+      )}
+      {searchable && shown.length === 0 && <li className="sel-empty" role="presentation">Không tìm thấy kết quả.</li>}
+      {shown.map((o, i) => (
         <li
           key={o.value}
           role="option"
-          aria-selected={o.value === value}
-          className={`sel-opt${i === hi ? " hi" : ""}${o.value === value ? " on" : ""}`}
+          aria-selected={isOn(o.value)}
+          aria-disabled={multiple && full && !isOn(o.value) ? true : undefined}
+          className={`sel-opt${i === hi ? " hi" : ""}${isOn(o.value) ? " on" : ""}${multiple && full && !isOn(o.value) ? " off" : ""}`}
           onMouseMove={() => { if (hi !== i) setHi(i); }}
           onMouseDown={(e) => { e.preventDefault(); pick(o.value); }}
         >
-          <span>{o.label}</span>{o.value === value && <Check className="ic" />}
+          <span>{o.label}</span>{isOn(o.value) && <Check className="ic" />}
         </li>
       ))}
     </ul>

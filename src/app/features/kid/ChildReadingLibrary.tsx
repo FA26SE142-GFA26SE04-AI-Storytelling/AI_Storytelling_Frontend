@@ -7,7 +7,6 @@ import { childNotebookService } from '@/app/services/childReadingService';
 import type { NotebookEntry } from '@/app/types/childReading';
 import { useChildReader } from './useChildReader';
 import ChildReader from './ChildReader';
-import KidWish from './KidWish';
 import KidRewards from './KidRewards';
 import KidShelves from './KidShelves';
 import { DOCK_TINT, type DockTab } from './KidDock';
@@ -25,7 +24,7 @@ import { KID_FEATURE, KidFeatureOff, tabEnabled, useKidDisabledFeatures } from '
 export type LibraryPane = DockTab;
 
 const PANE_ORDER: readonly LibraryPane[] = [
-  'lobby', 'library', 'journey', 'notebook', 'wishes', 'rewards',
+  'lobby', 'library', 'journey', 'notebook', 'rewards',
 ];
 
 export default function ChildReadingLibrary({
@@ -233,9 +232,6 @@ export default function ChildReadingLibrary({
           </div>
         )}
         {pane === 'rewards' && tabEnabled(pane, disabled) && <KidRewards key={revision} token={token} onWatered={onRewardsChange} />}
-        {pane === 'wishes' && tabEnabled(pane, disabled) && (
-          <KidWish key={revision} token={token} busy={reader.busy} onRead={(target) => void reader.open(target)} />
-        )}
       </PaneSwap>
     </section>
   );

@@ -6,6 +6,7 @@ export interface AIStoryInputContextDto {
   childProfileId: number;
   childNickname: string;
   ageBand: string;
+  age?: number | null;
   readingLevel: number;
   defaultVocabularyLevel: VocabularyLevel;
   availableVocabularyLevels: VocabularyLevel[];
@@ -43,6 +44,19 @@ export interface AIStoryCreativeInputDto {
   vocabularyLevel: VocabularyLevel;
   language?: string;
   targetLength: number;
+}
+
+/** Cảnh báo ý tưởng dễ làm truyện thiếu tương tác; chỉ để nhắc, không chặn việc tạo truyện. */
+export interface AIStoryInputWarningDto {
+  code: 'NO_QUOTED_DIALOGUE' | 'NO_NAMED_CHARACTER' | string;
+  message: string;
+}
+
+export interface AIStoryInputWarningsRequestDto {
+  topic?: string;
+  characterMode?: CharacterMode;
+  characters?: string[];
+  outputMode?: string;
 }
 
 export type GenerationMode = 'standard' | 'quick';

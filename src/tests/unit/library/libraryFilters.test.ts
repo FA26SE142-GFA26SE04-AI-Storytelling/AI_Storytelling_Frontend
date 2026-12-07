@@ -215,14 +215,14 @@ describe("libraryFilters", () => {
         name: "Bộ khám phá",
         description: "Đọc vui mỗi tối",
         ageBand: "6-8",
-        mainCategory: { id: 1, code: "nature", displayName: "Thiên nhiên" },
+        categories: [{ id: 1, code: "nature", displayName: "Thiên nhiên" }],
       },
       {
         id: 2,
         name: "Vũ trụ kỳ thú",
         description: null,
         ageBand: "9-10",
-        mainCategory: { id: 2, code: "science", displayName: "Khoa học" },
+        categories: [{ id: 2, code: "science", displayName: "Khoa học" }],
       },
     ] as unknown as B.RoadmapLibraryItemDto[];
 

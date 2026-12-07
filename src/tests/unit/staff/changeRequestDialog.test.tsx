@@ -146,7 +146,7 @@ const roadmapItem: ChangeReviewItem = {
       name: 'Lộ trình yêu thương',
       description: null,
       ageBand: '6-8',
-      mainCategory: null,
+      categories: [],
       readingLevelMin: 1,
       readingLevelMax: 3,
       defaultDaysPerStory: 3,

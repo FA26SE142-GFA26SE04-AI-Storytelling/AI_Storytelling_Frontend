@@ -13,7 +13,7 @@ export interface RoadmapItem {
   title: string;
   position: number;
   status: RoadmapStatus;
-  source: 'parent' | 'template' | 'wish';
+  source: 'parent' | 'template';
   sourceTemplateId: number | null;
   note: string | null;
   dueDays: number | null;

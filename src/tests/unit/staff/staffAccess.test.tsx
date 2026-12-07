@@ -8,7 +8,6 @@ const { AccessNotice, accessOf, StaffAccessProvider, toAccessMap } = await impor
 const { default: RoadmapTemplates } = await import('@/app/features/staff/RoadmapTemplates');
 const { AdminCreators } = await import('@/app/features/staff/AdminCreators');
 const { default: ConnectedModerationQueue } = await import('@/app/features/staff/ConnectedModerationQueue');
-const { default: WishCardManagement } = await import('@/app/features/staff/WishCardManagement');
 const { default: RubricWorkspace } = await import('@/app/features/staff/RubricWorkspace');
 
 const WHY = 'Còn kiểm duyệt viên';
@@ -51,9 +50,6 @@ describe('pages follow access, not role', () => {
   });
 
   it('config pages lock write buttons and say why when blocked', () => {
-    const wish = render(<WishCardManagement />, map({ 'wishcard.manage': 'Blocked' }));
-    expect(wish).toContain(WHY);
-    expect(wish).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Thêm thẻ mới"|<button[^>]*aria-label="Thêm thẻ mới"[^>]*disabled=""/);
     const rubric = render(<RubricWorkspace />, map({ 'rubric.manage': 'Blocked' }));
     expect(rubric).toContain(WHY);
     expect(rubric).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Tạo bản nháp"|<button[^>]*aria-label="Tạo bản nháp"[^>]*disabled=""/);

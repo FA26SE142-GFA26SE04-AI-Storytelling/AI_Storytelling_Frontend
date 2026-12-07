@@ -8,9 +8,13 @@ import { adminPaymentService } from "@/app/services/paymentService";
 import type { PlanSettings, UpdatePlanSettingsRequest } from "@/app/types/planSettings";
 import { fmt } from "@/app/features/staff/ui";
 import PlanQuotaSections from "./plan-settings/PlanQuotaSections";
+import PlanCreatorFundSection from "./plan-settings/PlanCreatorFundSection";
 import PlanFreeSections from "./plan-settings/PlanFreeSections";
 import PlanRegenerationSection, { MAX_REGENERATION_LIMIT } from "./plan-settings/PlanRegenerationSection";
 import PlanValidReadSection, { validReadLimitFields } from "@/app/features/staff/plan-settings/PlanValidReadSection";
+import PlanSettingsTabs, {
+  PLAN_TABS, planPanelId, planTabId, type PlanTabId, type PlanTabStatus,
+} from "@/app/features/staff/plan-settings/PlanSettingsTabs";
 import "@/app/styles/features/staff/plan-settings/plan-dialogs.css";
 
 export interface PlanSettingsDialogProps {
@@ -121,12 +125,72 @@ function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
   return false;
 }
 
+/** Khoảng [min, max] của từng ô số nguyên; ba ô đặc biệt (null / boolean) kiểm tra riêng trong isFieldValid. */
+const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?]>> = {
+  readingFundPercent: [0, 100],
+  creativeFundPercent: [0, 100],
+  minimumPayoutVnd: [0, MAX_MINIMUM_PAYOUT_VND],
+  creatorPeriodCloseDay: [1, MAX_CREATOR_PERIOD_CLOSE_DAY],
+  payoutAccountChangeHoldDays: [0, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS],
+  creatorMonthlyAiCredits: [0],
+  creatorMonthlySubmitCredits: [0],
+  creatorWritingAssistPerDay: [0],
+  partnerMonthlyAiCredits: [0],
+  partnerMonthlySubmitCredits: [0],
+  partnerWritingAssistPerDay: [0],
+  freeMaxChildProfiles: [1],
+  freeWritingAssistPerDay: [0],
+  trialAiCredits: [0],
+  outlineRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  contentRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
+};
+
+function isFieldValid(draft: DraftState, key: keyof DraftState): boolean {
+  switch (key) {
+    case "freeWeeklyNewLibraryStories":
+      return draft.freeWeeklyNewLibraryStories === null || isValidInteger(draft.freeWeeklyNewLibraryStories, 0);
+    case "freeReadAloudPerMonth":
+      return draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === "" || isValidInteger(draft.freeReadAloudPerMonth, 0);
+    case "freeCanCopyRoadmapTemplates":
+      return typeof draft.freeCanCopyRoadmapTemplates === "boolean";
+    default: {
+      const [min, max] = INTEGER_RANGES[key] ?? [0];
+      return isValidInteger(draft[key], min, max);
+    }
+  }
+}
+
+function isFieldDirty(draft: DraftState, original: PlanSettings, key: keyof DraftState): boolean {
+  if (key === "freeCanCopyRoadmapTemplates") {
+    return draft.freeCanCopyRoadmapTemplates !== original.freeCanCopyRoadmapTemplates;
+  }
+  if (key === "freeWeeklyNewLibraryStories") {
+    const dVal = draft.freeWeeklyNewLibraryStories === null ? null : Number(draft.freeWeeklyNewLibraryStories);
+    return dVal !== original.freeWeeklyNewLibraryStories;
+  }
+  if (key === "freeReadAloudPerMonth") {
+    const dVal =
+      draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === ""
+        ? null
+        : Number(draft.freeReadAloudPerMonth);
+    return dVal !== original.freeReadAloudPerMonth;
+  }
+  const raw = draft[key];
+  if (raw === "" || raw === null || raw === undefined) return true;
+  const originalValue = key === "payoutAccountChangeHoldDays" ? original[key] ?? 0 : original[key];
+  return Number(raw) !== originalValue;
+}
+
 export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialogProps) {
   const [original, setOriginal] = useState<PlanSettings | null>(null);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<PlanTabId>("parent");
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -140,6 +204,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
       setUpdatedAt(null);
       setLoading(false);
       setSaving(false);
+      setTab("parent");
       return;
     }
 
@@ -182,82 +247,15 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
   };
 
-  // Kiểm tra tính hợp lệ
-  let isValid = false;
-  if (draft) {
-    const isReadingFundValid = isValidInteger(draft.readingFundPercent, 0, 100);
-    const isCreativeFundValid = isValidInteger(draft.creativeFundPercent, 0, 100);
-    const isMinimumPayoutValid = isValidInteger(draft.minimumPayoutVnd, 0, MAX_MINIMUM_PAYOUT_VND);
-    const isPeriodCloseDayValid = isValidInteger(draft.creatorPeriodCloseDay, 1, MAX_CREATOR_PERIOD_CLOSE_DAY);
-    const isHoldDaysValid = isValidInteger(draft.payoutAccountChangeHoldDays, 0, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS);
-    const isCreatorAiValid = isValidInteger(draft.creatorMonthlyAiCredits, 0);
-    const isCreatorSubmitValid = isValidInteger(draft.creatorMonthlySubmitCredits, 0);
-    const isCreatorWritingValid = isValidInteger(draft.creatorWritingAssistPerDay, 0);
-    const isPartnerAiValid = isValidInteger(draft.partnerMonthlyAiCredits, 0);
-    const isPartnerSubmitValid = isValidInteger(draft.partnerMonthlySubmitCredits, 0);
-    const isPartnerWritingValid = isValidInteger(draft.partnerWritingAssistPerDay, 0);
-    const isFreeProfilesValid = isValidInteger(draft.freeMaxChildProfiles, 1);
-    const isFreeWeeklyValid =
-      draft.freeWeeklyNewLibraryStories === null || isValidInteger(draft.freeWeeklyNewLibraryStories, 0);
-    const isFreeRoadmapValid = typeof draft.freeCanCopyRoadmapTemplates === "boolean";
-    const isFreeReadAloudValid =
-      draft.freeReadAloudPerMonth === null ||
-      draft.freeReadAloudPerMonth === "" ||
-      isValidInteger(draft.freeReadAloudPerMonth, 0);
-    const isFreeWritingValid = isValidInteger(draft.freeWritingAssistPerDay, 0);
-    const areValidReadFieldsValid = validReadLimitFields.every(({ key, max }) =>
-      isValidInteger(draft[key], 1, max)
-    );
-    const isTrialAiValid = isValidInteger(draft.trialAiCredits, 0);
-    const isRegenerationValid = ([draft.outlineRegenerationLimit, draft.contentRegenerationLimit, draft.imageRegenerationLimit, draft.audioRegenerationLimit] as const)
-      .every((value) => isValidInteger(value, 0, MAX_REGENERATION_LIMIT));
-
-    isValid =
-      isReadingFundValid &&
-      isCreativeFundValid &&
-      isMinimumPayoutValid &&
-      isPeriodCloseDayValid &&
-      isHoldDaysValid &&
-      isCreatorAiValid &&
-      isCreatorSubmitValid &&
-      isCreatorWritingValid &&
-      isPartnerAiValid &&
-      isPartnerSubmitValid &&
-      isPartnerWritingValid &&
-      isFreeProfilesValid &&
-      isFreeWeeklyValid &&
-      isFreeRoadmapValid &&
-      isFreeReadAloudValid &&
-      isFreeWritingValid &&
-      areValidReadFieldsValid &&
-      isTrialAiValid &&
-      isRegenerationValid;
-  }
-
-  // Kiểm tra có thay đổi so với original
-  let isDirty = false;
-  if (original && draft) {
-    isDirty = SETTINGS_KEYS.some((key) => {
-      if (key === "freeCanCopyRoadmapTemplates") {
-        return draft.freeCanCopyRoadmapTemplates !== original.freeCanCopyRoadmapTemplates;
-      }
-      if (key === "freeWeeklyNewLibraryStories") {
-        const dVal = draft.freeWeeklyNewLibraryStories === null ? null : Number(draft.freeWeeklyNewLibraryStories);
-        return dVal !== original.freeWeeklyNewLibraryStories;
-      }
-      if (key === "freeReadAloudPerMonth") {
-        const dVal =
-          draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === ""
-            ? null
-            : Number(draft.freeReadAloudPerMonth);
-        return dVal !== original.freeReadAloudPerMonth;
-      }
-      const raw = draft[key];
-      if (raw === "" || raw === null || raw === undefined) return true;
-      const originalValue = key === "payoutAccountChangeHoldDays" ? original[key] ?? 0 : original[key];
-      return Number(raw) !== originalValue;
-    });
-  }
+  // Hợp lệ / có thay đổi tính theo từng tab để đánh dấu tab, rồi gộp lại cho nút Lưu.
+  const tabStatus = Object.fromEntries(PLAN_TABS.map((t) => {
+    let status: PlanTabStatus = null;
+    if (draft && t.keys.some((key) => !isFieldValid(draft, key))) status = "invalid";
+    else if (draft && original && t.keys.some((key) => isFieldDirty(draft, original, key))) status = "dirty";
+    return [t.id, status];
+  })) as Record<PlanTabId, PlanTabStatus>;
+  const isValid = !!draft && SETTINGS_KEYS.every((key) => isFieldValid(draft, key));
+  const isDirty = !!draft && !!original && SETTINGS_KEYS.some((key) => isFieldDirty(draft, original, key));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -334,10 +332,26 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         </div>
       ) : (
         <form className="cp-dialog-body" onSubmit={handleSubmit}>
-          <PlanQuotaSections draft={draft} onChange={updateField} />
-          <PlanFreeSections draft={draft} onChange={updateField} />
-          <PlanValidReadSection draft={draft} onChange={updateField} />
-          <PlanRegenerationSection draft={draft} onChange={updateField} />
+          <PlanSettingsTabs active={tab} status={tabStatus} onSelect={setTab} />
+          {PLAN_TABS.map((t) => (
+            <div
+              key={t.id}
+              role="tabpanel"
+              id={planPanelId(t.id)}
+              aria-labelledby={planTabId(t.id)}
+              hidden={tab !== t.id}
+              className="ps-panel"
+            >
+              <p className="ps-hint">{t.hint}</p>
+              {t.id === "parent" && <PlanFreeSections draft={draft} onChange={updateField} />}
+              {t.id === "creators" && <>
+                <PlanCreatorFundSection draft={draft} onChange={updateField} />
+                <PlanValidReadSection draft={draft} onChange={updateField} />
+                <PlanQuotaSections draft={draft} onChange={updateField} />
+              </>}
+              {t.id === "general" && <PlanRegenerationSection draft={draft} onChange={updateField} />}
+            </div>
+          ))}
 
           {/* Dòng cuối popup và nút hành động */}
           <div className="ps-footer">

@@ -41,7 +41,7 @@ const draft = { storyId: 7, authorUserId: 1, title: story.title, description: ''
 const roadmapSkill = { code: 'identify_details', name: 'Nhận biết chi tiết', scoringMode: 'Accuracy', interactionTypes: [] };
 const roadmapDomain = { code: 'comprehension', name: 'Hiểu truyện', skills: [roadmapSkill] };
 /** Chi tiết bộ lộ trình mẫu giả, dựng từ những gì Moderator đã gửi lên. */
-const roadmapDetail = (state) => ({ id: 40, name: state.rtCreated?.name ?? '', description: state.rtCreated?.description ?? null, ageBand: '6-8', mainCategory: { id: 1, code: 'nature', displayName: 'Thiên nhiên' },
+const roadmapDetail = (state) => ({ id: 40, name: state.rtCreated?.name ?? '', description: state.rtCreated?.description ?? null, ageBand: '6-8', categories: [{ id: 1, code: 'nature', displayName: 'Thiên nhiên' }],
   readingLevelMin: state.rtCreated?.readingLevelMin ?? 1, readingLevelMax: state.rtCreated?.readingLevelMax ?? 3, defaultDaysPerStory: state.rtCreated?.defaultDaysPerStory ?? 3,
   targetAge: state.rtCreated?.targetAge ?? 6, domain: roadmapDomain, skills: [roadmapSkill], outcomeGoal: state.rtCreated?.outcomeGoal ?? null,
   status: state.rtSubmitted ? 'PendingReview' : 'Draft', createdByUserId: 1, createdByName: null, isMine: true, submittedAt: null, publishedAt: null, clonedFromId: null,
@@ -50,7 +50,6 @@ const roadmapDetail = (state) => ({ id: 40, name: state.rtCreated?.name ?? '', d
   canSubmit: (state.rtItems?.length ?? 0) >= 2, lastReview: null, needsUpdate: false, retiredStoryIds: [] });
 
 /** Điều ước bố mẹ đã chọn "Tạo truyện mới": truyện 50 đang được tạo. */
-const makingWish = { wishId: 6, childProfileId: 10, kind: 'Wish', status: 'Accepted', cards: [{ id: 2, group: 'Place', label: 'Khu rừng', imageUrl: '', audioUrl: null }], lessonLeftToParent: false, submittedAt: now, expiresAt: null, declineReason: null, resolutionNote: null, generatedStoryId: 50, fulfilledStoryId: null, fulfilledWithExistingStory: false, resolvedAt: null };
 
 /** Cảnh 2 không có tranh riêng (chỉ illustrationUrl), cảnh 3 có ảnh hỏng để thử ảnh mặc định. */
 const extraScenes = [2, 3].map((n) => ({ sceneId: n, sceneIndex: n - 1, text: `Cảnh ${n}.`, illustrationUrl: n === 2 ? pictureUrl('#9c6') : 'http://broken.invalid/x.png', illustrations: [], interaction: null, attemptedInSession: false,
@@ -149,8 +148,8 @@ function api({ path, method, body, url, state }) {
     case path === '/ChildRoadmap/10' && method === 'GET': return { childProfileId: 10, openItems: [{ id: 55, storyId: 7, title: 'Ếch con trong lộ trình', position: 0, status: 'Open', source: 'Manual', skipReason: null, note: 'Đọc cùng mẹ', expectedDays: 7, expectedCompletionAt: null, openedAt: now, completedAt: null, addedByUserId: 1, isStoryAvailable: true }], currentStage: 0, waiting: [], history: [], completedCount: 2, totalCount: 3 };
     case path.startsWith('/ChildRoadmap/') && method === 'GET': return { childProfileId: 11, openItems: [], currentStage: null, waiting: [], history: [], completedCount: 0, totalCount: 0 };
     case path === '/ChildRoadmap/stories': state.added = body; return { results: [{ childProfileId: 10, outcome: 'Added', itemId: 90, warnings: [], skipCode: null, message: null }] };
-    case path === '/RoadmapLibrary': return paged([{ id: 2, name: 'Bộ khám phá', description: 'Bộ truyện mẫu', ageBand: '6-8', mainCategory: { id: 1, code: 'nature', displayName: 'Thiên nhiên' }, readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 3, storyCount: 1, needsUpdate: false, publishedAt: now }]);
-    case path === '/RoadmapLibrary/2': return { id: 2, name: 'Bộ khám phá', description: 'Bộ truyện mẫu', ageBand: '6-8', mainCategory: { id: 1, code: 'nature', displayName: 'Thiên nhiên' }, readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 3, storyCount: 1, needsUpdate: false, publishedAt: now, stories: [{ storyId: 7, position: 1, days: 3, title: story.title, ageBand: '6-8', readingLevel: 2, isAvailable: true }] };
+    case path === '/RoadmapLibrary': return paged([{ id: 2, name: 'Bộ khám phá', description: 'Bộ truyện mẫu', ageBand: '6-8', categories: [{ id: 1, code: 'nature', displayName: 'Thiên nhiên' }], readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 3, storyCount: 1, needsUpdate: false, publishedAt: now }]);
+    case path === '/RoadmapLibrary/2': return { id: 2, name: 'Bộ khám phá', description: 'Bộ truyện mẫu', ageBand: '6-8', categories: [{ id: 1, code: 'nature', displayName: 'Thiên nhiên' }], readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 3, storyCount: 1, needsUpdate: false, publishedAt: now, stories: [{ storyId: 7, position: 1, days: 3, title: story.title, ageBand: '6-8', readingLevel: 2, isAvailable: true }] };
     case path === '/RoadmapLibrary/2/preview' || path === '/RoadmapLibrary/2/copy':
       if (path.endsWith('copy')) state.copied = body;
       return { roadmapId: 2, roadmapName: 'Bộ khám phá', children: [{ childProfileId: 10, outcome: path.endsWith('preview') ? 'Copy' : 'Copied', skipCode: null, message: null, steps: [{ storyId: 7, title: story.title, position: 1, days: 3, action: 'Copy', skipCode: null, message: null }], warnings: ['reading_level_outside_range'] }] };
@@ -177,12 +176,6 @@ function api({ path, method, body, url, state }) {
     case path === '/ParentStorySummary/10': return paged(state.summaryDeleted ? [] : [{ summaryId: 3, sessionId: 1, storyId: 7, title: 'Truyện bé kể lại', createdAt: now, recordingUrl: null, recordingSentAt: null, flagsSentAt: now, unansweredCount: state.withQuestions ? 2 : 0, flags: state.withQuestions ? questions : [] }]);
     case /^\/ParentStorySummary\/10\/3\/questions\/\d+\/answered$/.test(path): state.answered = body; return { questionId: Number(path.split('/')[5]), answeredAt: body.answered ? now : null };
     case path === '/ParentStorySummary/10/3' && method === 'DELETE': state.summaryDeleted = true; return null;
-    case path === '/parent/wishes' && url.searchParams.get('childProfileId') === '10': return [...(state.declined ? [] : [{ wishId: 5, childProfileId: 10, kind: 'Story', status: 'Pending', cards: [{ id: 1, group: 'Character', label: 'Thỏ con', imageUrl: '', audioUrl: null }], lessonLeftToParent: false, submittedAt: now, expiresAt: '2099-01-01T00:00:00Z', declineReason: null, resolutionNote: null, generatedStoryId: null, fulfilledStoryId: null, fulfilledWithExistingStory: false, resolvedAt: null }]), makingWish];
-    case path === '/parent/wishes/6': return { wish: makingWish, suggestions: { wishId: 6, items: [], emptyMessage: null } };
-    case path === '/parent/wishes/6/generation': return { storyId: 50, outputMode: 'learning', requestId: 3, inputStatus: 'input_accepted', handoffStatus: 'Completed', handoffJobId: null, attemptCount: 1, maxAttempts: 3, reasonCode: null, fallbackMessage: null, canRetry: false, createdAt: now, updatedAt: now };
-    case path === '/parent/wishes': return [];
-    case path === '/parent/wishes/5/suggestions': return { wishId: 5, items: [{ rank: 1, storyId: 7, communitySubmissionId: null, title: story.title, coverImageUrl: null, matchedCards: [], opened: false, completed: true, feeling: 'Like', feelingLabel: 'Thích', hint: null }], emptyMessage: null };
-    case path === '/parent/wishes/5/decline': state.declined = body; return null;
     // Cho bé đọc truyện này (Luồng 1c)
     case path === '/ChildAccessCredential/story-handover': return { storyId: Number(url.searchParams.get('storyId')), suggestedChildProfileId: 10, children: [{ childProfileId: 10, nickname: 'Bé Sen', canRead: true, skipCode: null, message: null }, { childProfileId: 11, nickname: 'Bé Lan', canRead: false, skipCode: 'wrong_age', message: 'Truyện không hợp nhóm tuổi của bé.' }] };
     case path === '/ChildAccessCredential/10/handover-story': state.handover = body; return { childProfileId: 10, avatarId: 'frog', accessToken: 'child-fixture', expiresInSeconds: 3600, storyId: body.storyId };
@@ -224,7 +217,7 @@ function api({ path, method, body, url, state }) {
     case path === '/child/reading/sessions/31/signal': return { shouldExit: false, returnTo: null, message: null, sessionStatus: 'Active', readingTime: state.signalTime ?? null };
     case path === '/child/reading/sessions/31/events': return null;
     // Moderator: lộ trình mẫu
-    case path === '/RoadmapTemplate' && method === 'GET': return paged(state.rtCreated ? [{ id: 40, name: state.rtCreated.name, ageBand: '6-8', mainCategory: null, storyCount: state.rtItems?.length ?? 0, status: state.rtSubmitted ? 'PendingReview' : 'Draft', createdByUserId: 1, createdByName: null, isMine: true, submittedAt: null, publishedAt: null, openCloneId: null, needsUpdate: false, retiredStoryCount: 0 }] : []);
+    case path === '/RoadmapTemplate' && method === 'GET': return paged(state.rtCreated ? [{ id: 40, name: state.rtCreated.name, ageBand: '6-8', categories: [], storyCount: state.rtItems?.length ?? 0, status: state.rtSubmitted ? 'PendingReview' : 'Draft', createdByUserId: 1, createdByName: null, isMine: true, submittedAt: null, publishedAt: null, openCloneId: null, needsUpdate: false, retiredStoryCount: 0 }] : []);
     case path === '/RoadmapTemplate/skills': return { age: Number(url.searchParams.get('age')), domains: [roadmapDomain] };
     case path === '/RoadmapTemplate/candidates': return paged([{ storyId: 7, title: story.title, ageBand: '6-8', readingLevel: 2, labels: [], publishedAt: now }, { storyId: 9, title: 'Truyện thứ hai', ageBand: '6-8', readingLevel: 3, labels: [], publishedAt: now }]);
     case path === '/RoadmapTemplate' && method === 'POST': state.rtCreated = body; return roadmapDetail(state);
@@ -582,24 +575,6 @@ try {
     await card.locator('.session-row').first().getByRole('button', { name: 'Đăng xuất' }).click();
     await card.getByText('11', { exact: true }).waitFor();
     assert.equal(await card.locator('.session-row').count(), 1);
-  });
-
-  await smoke('LearningWishes', 'Parent', async ({ page, state }) => {
-    await page.goto(parent('#roadmap'), { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: /Điều ước/ }).click();
-    await page.getByText('Bé Sen đã đọc · thích', { exact: true }).waitFor();
-    // Điều ước đang được làm thành truyện mới: có tiến độ và nút mở Studio đúng truyện.
-    const making = page.locator('.lr-card', { hasText: 'Đang tạo truyện' });
-    await making.getByText('AI đang viết truyện', { exact: true }).waitFor();
-    await making.getByText('Nơi chốn: Khu rừng', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Từ chối', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Từ chối điều ước' });
-    await dialog.getByRole('textbox').fill('Để tuần sau');
-    await dialog.getByRole('button', { name: 'Từ chối', exact: true }).click();
-    await page.getByText('Bé Sen chưa có điều ước nào đang chờ', { exact: true }).waitFor();
-    await making.getByRole('button', { name: 'Mở trong Studio', exact: true }).click();
-    await page.waitForURL(/storyId=50/);
-    assert.deepEqual(state.declined, { reason: 'Để tuần sau' });
   });
 
   await smoke('CreatedShelves', 'Parent', async ({ page }) => {
@@ -991,10 +966,12 @@ try {
     await nav(page, 'Lộ trình mẫu');
     await page.getByRole('button', { name: 'Tạo lộ trình mới', exact: true }).first().click();
     // Bước 1: thông tin chung. Thiếu tên / chủ đề thì nút Lưu nháp bị khoá và nói rõ thiếu gì.
-    await page.getByText('Còn thiếu: tên lộ trình, chủ đề chính, lĩnh vực kỹ năng, kỹ năng mục tiêu', { exact: true }).waitFor();
+    await page.getByText('Còn thiếu: tên lộ trình, chủ đề, lĩnh vực kỹ năng, kỹ năng mục tiêu', { exact: true }).waitFor();
     assert(await page.getByRole('button', { name: 'Lưu nháp', exact: true }).isDisabled());
     await page.getByPlaceholder('Ví dụ: Khám phá thiên nhiên cho bé 6–8 tuổi').fill('Khám phá rừng xanh');
-    await page.getByRole('combobox').filter({ hasText: 'Chọn chủ đề' }).selectOption({ label: 'Thiên nhiên' });
+    await page.getByRole('button', { name: 'Chủ đề', exact: true }).click();
+    await page.getByRole('option', { name: 'Thiên nhiên' }).click();
+    await page.keyboard.press('Escape');
     await page.getByRole('combobox', { name: 'Tuổi mục tiêu' }).selectOption('6');
     await page.getByRole('combobox', { name: 'Lĩnh vực kỹ năng' }).selectOption(roadmapDomain.code);
     await page.getByRole('checkbox', { name: roadmapSkill.name }).check();
@@ -1024,7 +1001,7 @@ try {
     await page.screenshot({ path: new URL('ModeratorRoadmap-edit.png', output).pathname.replace(/^\/(\w:)/, '$1'), fullPage: true });
     await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
     await page.getByRole('button', { name: 'Gửi duyệt', exact: true }).waitFor();
-    assert.deepEqual(state.rtCreated, { name: 'Khám phá rừng xanh', description: null, ageBand: '6-8', mainCategoryId: 1, readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 5, targetAge: 6, domain: roadmapDomain.code, skillCodes: [roadmapSkill.code], outcomeGoal: null });
+    assert.deepEqual(state.rtCreated, { name: 'Khám phá rừng xanh', description: null, ageBand: '6-8', categoryIds: [1], readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 5, targetAge: 6, domain: roadmapDomain.code, skillCodes: [roadmapSkill.code], outcomeGoal: null });
     assert.deepEqual(state.rtItems, [{ storyId: 9, days: 20 }, { storyId: 7, days: null }], 'Lưu đúng thứ tự và số ngày riêng (tới 30 ngày)');
     // Bước 3: lưu xong thì nút Lưu nháp ẩn, gửi duyệt được.
     assert.equal(await page.getByRole('button', { name: 'Lưu nháp', exact: true }).count(), 0);

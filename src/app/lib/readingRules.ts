@@ -75,11 +75,10 @@ export const BADGES: Record<string, { label: string; emoji: string; hint: string
   roadmap_finisher: { label: "Đọc hết lộ trình", emoji: "🗺️", hint: "Đọc hết truyện bố mẹ chọn" },
   bookworm: { label: "Mọt sách", emoji: "📚", hint: "Đọc xong 5 truyện" },
   streak_3: { label: "3 ngày chăm chỉ", emoji: "✨", hint: "Đọc truyện 3 ngày liên tiếp" },
-  wish_maker: { label: "Điều ước thành thật", emoji: "🌟", hint: "Điều ước đầu tiên thành truyện" },
 };
 
 /** Huy hiệu mới đạt được sau một phiên hoàn thành. */
-export function earnedBadges(stats: { storiesCompleted: number; streakDays: number; wordsCollected: number; roadmapFinished: boolean; wishFulfilled: boolean }, owned: string[]): string[] {
+export function earnedBadges(stats: { storiesCompleted: number; streakDays: number; wordsCollected: number; roadmapFinished: boolean }, owned: string[]): string[] {
   const rules: [string, boolean][] = [
     ["first_story", stats.storiesCompleted >= 1],
     ["bookworm", stats.storiesCompleted >= 5],
@@ -87,7 +86,6 @@ export function earnedBadges(stats: { storiesCompleted: number; streakDays: numb
     ["streak_7", stats.streakDays >= 7],
     ["word_collector_50", stats.wordsCollected >= 50],
     ["roadmap_finisher", stats.roadmapFinished],
-    ["wish_maker", stats.wishFulfilled],
   ];
   return rules.filter(([code, ok]) => ok && !owned.includes(code)).map(([code]) => code);
 }
