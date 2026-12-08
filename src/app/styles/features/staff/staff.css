@@ -538,15 +538,8 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-filter-nocount .lib-side-group small { display: none; }
 .st-filter-nocount .lib-side-group:last-child { padding-bottom: 10px; }
 .st-pub-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; font-weight: 700; }
-/* Popup tóm tắt: bìa dọc 3:4 nhỏ, nội dung xếp từ trên xuống. */
-.dlg.st-pub-dlg { gap: 14px; }
-.st-pub-cover { display: block; width: 132px; aspect-ratio: 3 / 4; margin: 0 auto; border-radius: 16px; border: 2px solid var(--line); animation: st-pub-pop .25s ease-out; }
-.st-pub-dlg .st-label-pills { justify-content: center; }
-.st-pub-dlg-actions { justify-content: flex-end; gap: 10px; }
 /* Nút mở Bộ lọc đứng sát nhóm tab nguồn ở bên trái, nút thao tác vẫn ở bên phải. */
 .st-pub-layout .created-bar > .created-pills { margin-right: auto; }
-@keyframes st-pub-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .st-pub-cover { animation: none; } }
 
 /* Nhóm nút lọc ngắn: chữ trong nút không xuống dòng. */
 .st-seg-nowrap button { white-space: nowrap; padding: 6px 12px; }
