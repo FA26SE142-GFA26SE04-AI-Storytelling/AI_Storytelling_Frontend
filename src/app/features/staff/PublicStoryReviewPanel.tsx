@@ -383,7 +383,8 @@ export default function PublicStoryReviewPanel({
             )}
           </details>}
           <div className="row">
-            {(['previous', 'public'] as const).map(against => (
+            {/* Backend chỉ có "bản trước" khi hồ sơ là bản gửi lại. */}
+            {(d.isResubmission ? ['previous', 'public'] as const : ['public'] as const).map(against => (
               <button
                 key={against}
                 type="button"
