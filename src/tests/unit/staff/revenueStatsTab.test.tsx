@@ -164,6 +164,7 @@ describe('RevenueStatsTab', () => {
     for (const label of ['Theo loại gói', 'Theo gói', '99.000 đ', 'Quỹ nhà sáng tạo', '12.000 đ']) {
       expect(content).toContain(label);
     }
+    expect(content).toContain('Phần trích từ Gói Đọc và Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.');
     expect(content).not.toContain('Giao dịch chờ thanh toán');
     button(tree, 'Giao dịch đã thanh toán').onClick!();
     expect(button(render(), 'Giao dịch đã thanh toán')['aria-pressed']).toBe(true);

@@ -444,6 +444,7 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('Quỹ nhà sáng tạo');
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
+      expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
     });
 
     it('giải thích lượt đọc hợp lệ theo giới hạn API trả về', async () => {
