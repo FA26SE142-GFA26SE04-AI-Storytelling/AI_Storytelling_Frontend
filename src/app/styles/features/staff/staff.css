@@ -498,7 +498,8 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .pr-options li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); }
 .pr-options li.ok { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); font-weight: 700; }
 .pr-options .ic { width: 15px; height: 15px; color: var(--primary-strong); flex: none; }
-.pr-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; margin-left: auto; }
+.pr-thumb { flex: none; width: 180px; height: 135px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); margin-left: auto; }
+@media (max-width: 640px) { .pr-thumb { width: 112px; height: 84px; } }
 
 /* Form trong popup (soạn hướng dẫn, nhập nội dung của Creator): xếp dọc, cách đều. */
 .st-guide-form, .st-import { display: flex; flex-direction: column; gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
