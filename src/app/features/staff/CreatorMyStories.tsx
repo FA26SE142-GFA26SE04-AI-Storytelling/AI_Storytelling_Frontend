@@ -486,6 +486,25 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea,
     allowedActions: pub?.allowedActions ?? sel.allowedActions,
   });
+  // Chỉ rút được khi yêu cầu duyệt công khai còn Pending (kiểm duyệt viên chưa nhận xử lý).
+  const canWithdraw = !!sel && !!pub && !sel.isTrashed && !lockedByModeration
+    && pub.openItemType === "PublicStoryReview" && pub.openItemStatus === "Pending" && !!pub.openItemId;
+  const [withdrawing, setWithdrawing] = useState(false);
+  const withdrawReview = async () => {
+    if (withdrawing || !pub?.openItemId) return;
+    if (!(await confirmDialog("Rút yêu cầu duyệt? Nội dung, tranh và giọng đọc đã xác nhận được giữ nguyên. Bạn có thể gửi lại cùng phiên bản khi sẵn sàng."))) return;
+    setWithdrawing(true);
+    const r = await creatorPublicationService.withdraw(pub.openItemId);
+    setWithdrawing(false);
+    if (!r.success) {
+      showToast(r.message || "Không rút được yêu cầu.", "err");
+      setPubTick((n) => n + 1);
+      return;
+    }
+    showToast("Đã rút yêu cầu duyệt.", "ok");
+    setPubTick((n) => n + 1);
+    void load(undefined, true);
+  };
   const canMoveToTrash = !!sel && !sel.trashedAt && !sel.isTrashed && ((pub ? pub.allowedActions?.canMoveToTrash : sel.canMoveToTrash) === true);
 
   const moveToTrash = async (s: CreatorDraft) => {
@@ -634,6 +653,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canReuse && <button className="btn btn-s btn-c" disabled={reusing} onClick={() => void reuseIdea(sel)}><Sparkles className="ic" />{reusing ? "Đang tải ý tưởng…" : "Dùng lại ý tưởng"}</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
+              {canWithdraw && <button className="btn btn-s btn-c" disabled={withdrawing} onClick={() => void withdrawReview()}><Undo2 className="ic" />{withdrawing ? "Đang rút…" : "Rút yêu cầu duyệt"}</button>}
               {lockedByModeration ? (
                 <button className="btn btn-p btn-c" onClick={() => setRemovalReasonOpen(true)}><ShieldAlert className="ic" />Xem lý do gỡ</button>
               ) : canCreateRev ? (
