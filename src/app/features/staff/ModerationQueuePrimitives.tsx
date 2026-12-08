@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import Select from '@/app/components/Select';
+import { useRiseIn } from '@/app/lib/motion';
 import type { QueueItem } from '@/app/types/staff';
 import {
   claimOwnershipBadge,
@@ -269,8 +270,9 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
   { value: 'Low', label: 'Ưu tiên thấp' },
 ];
 
-function ExpandableModerationCard({ item, children }: { item: QueueItem; children: () => ReactNode }) {
-  const [expanded, setExpanded] = useState(false);
+/** Thẻ hồ sơ: trong danh sách chỉ có phần tóm tắt + nút Xem chi tiết; ở trang chi tiết (`children`) hiện toàn bộ nội dung bên dưới. */
+function ModerationCard({ item, onOpen, children }: { item: QueueItem; onOpen?: () => void; children?: ReactNode }) {
+  const expanded = !!children;
   const typeLabel = moderationTypeLabel(item.itemType);
   const title = queueWorkTitle(item, typeLabel);
   const author = queueSubmitterLabel(item);
@@ -279,7 +281,6 @@ function ExpandableModerationCard({ item, children }: { item: QueueItem; childre
   const dueLabel = due
     ? due.done ? `Hạn xử lý: ${due.text}` : due.late ? `Quá hạn ${due.span}` : `Còn ${due.span}`
     : 'Chưa đặt hạn';
-  const panelId = `mod-card-detail-${item.itemType}-${item.id}`;
 
   return (
     <article className={`mod-compact-card mod-compact-card--${due?.late ? 'late' : mark.tone}${expanded ? ' expanded' : ''}`}>
@@ -303,18 +304,14 @@ function ExpandableModerationCard({ item, children }: { item: QueueItem; childre
             {item.isResubmission && <span className="mod-card-resubmission">Gửi lại</span>}
           </span>
         </div>
-        <button
-          type="button"
-          className="btn btn-g mod-compact-card-toggle"
-          aria-expanded={expanded}
-          aria-controls={expanded ? panelId : undefined}
-          onClick={() => setExpanded(value => !value)}
-        >
-          {expanded ? 'Thu gọn' : 'Xem chi tiết'}
-          <ChevronDown className="ic" aria-hidden="true" />
-        </button>
+        {onOpen && (
+          <button type="button" className="btn btn-g mod-compact-card-toggle" onClick={onOpen}>
+            Xem chi tiết
+            <ChevronRight className="ic" aria-hidden="true" />
+          </button>
+        )}
       </div>
-      {expanded && <div id={panelId} className="mod-compact-card-detail">{children()}</div>}
+      {expanded && <div className="mod-compact-card-detail">{children}</div>}
     </article>
   );
 }
@@ -375,6 +372,11 @@ export function ModerationQueueFrame({
   }, [claimFocusKey]);
   const hasSelection = selectedId !== null;
   const collapseList = hasSelection && listCollapsed;
+  // Hồ sơ đang mở trang chi tiết; hồ sơ rời khỏi danh sách (đã xử lý, đổi trang/bộ lọc) thì tự về danh sách.
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const cardKey = (item: QueueItem) => `${item.itemType}:${item.id}`;
+  const openItem = renderCard && openKey ? items.find(item => cardKey(item) === openKey) : undefined;
+  const scrollRef = useRiseIn<HTMLDivElement>('.mod-compact-card, .mod-detail-back', [openKey, !!openItem]);
 
   if (renderCard) {
     return (
@@ -389,18 +391,24 @@ export function ModerationQueueFrame({
           {actionNote && <div className={`notice ${actionNote.ok ? 'ok' : 'err'} mod-banner`} role="status">{actionNote.text}</div>}
           {banner}
           {error && <div className="notice err mod-banner" role="alert"><span>{error}</span><button type="button" className="btn btn-s" onClick={onReload}>Thử lại</button></div>}
+          {openItem ? (
+            <div className="mod-cards-scroll" key="detail" ref={scrollRef}>
+              <button type="button" className="btn btn-s mod-detail-back" onClick={() => setOpenKey(null)}>
+                <ArrowLeft className="ic" aria-hidden="true" />Quay lại danh sách
+              </button>
+              <ModerationCard item={openItem}>{renderCard(openItem)}</ModerationCard>
+            </div>
+          ) : <>
           <div className="mod-cards-tools">
             <div><b>{sectionLabel}</b><span className="sub">{loading ? 'Đang tải…' : `${totalCount} hồ sơ · Trang ${pageIndex}/${Math.max(1, totalPages)}`}</span></div>
             {filters}
           </div>
           {sectionHint && <p className="sub mod-section-hint">{sectionHint}</p>}
-          <div className="mod-cards-scroll">
+          <div className="mod-cards-scroll" key="list" ref={scrollRef}>
             {loading && items.length === 0 && <p className="sub">Đang tải danh sách hồ sơ…</p>}
             {!loading && !error && items.length === 0 && <p className="empty-line">Chưa có hồ sơ nào trong mục này.</p>}
             {items.map(item => (
-              <ExpandableModerationCard key={`${item.itemType}:${item.id}`} item={item}>
-                {() => renderCard(item)}
-              </ExpandableModerationCard>
+              <ModerationCard key={cardKey(item)} item={item} onOpen={() => setOpenKey(cardKey(item))} />
             ))}
           </div>
           <div className="mod-pager">
@@ -408,6 +416,7 @@ export function ModerationQueueFrame({
             <span className="sub">Trang {pageIndex}/{Math.max(1, totalPages)}</span>
             <button type="button" className="btn btn-g" aria-label="Trang tiếp" disabled={loading || !hasNextPage} onClick={() => onPageChange(pageIndex + 1)}><ChevronRight className="ic" /></button>
           </div>
+          </>}
         </div>
       </section>
     );

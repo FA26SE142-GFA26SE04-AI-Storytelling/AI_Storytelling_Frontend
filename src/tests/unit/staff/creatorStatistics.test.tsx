@@ -315,6 +315,21 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorReadingTab', () => {
+    it('hiện tuổi cụ thể trong cột độ tuổi của bảng', async () => {
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: [{ ...readingFixture.stories[0], targetAge: 7 }, readingFixture.stories[1]],
+        },
+      });
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const ageCells = nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Độ tuổi');
+      expect(allText(ageCells[0])).toBe('7 tuổi');
+    });
+
     it('mặc định ẩn truyện đã gỡ, chọn tất cả thì hiện và tính lại tổng', async () => {
       host.reading.mockResolvedValue({
         success: true,
@@ -470,6 +485,33 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorContentTab', () => {
+    it('uses the configured partner progress window in the InfoTip', async () => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          partnerProgress: { ...contentFixture.partnerProgress, windowDays: 30 },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(tooltip?.props.title).toBe('Tính trong 30 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+    });
+
+    it('does not guess a partner window when the API omits windowDays', async () => {
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(tooltip?.props.title).toBe('Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+      expect(tooltip?.props.title).not.toContain('90');
+    });
     it('shows published count, the 4 partner criteria and the "Đủ điều kiện" badge when isEligible is true', async () => {
       renderContent();
       await tick();

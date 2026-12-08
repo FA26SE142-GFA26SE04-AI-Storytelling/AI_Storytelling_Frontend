@@ -129,7 +129,9 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
         <div className="cct-partner-head">
           <h3 className="sec-h">
             Tiến độ lên nhà sáng tạo đối tác{' '}
-            <InfoTip text="Tính trong 90 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác." />
+            <InfoTip text={data.partnerProgress.windowDays !== undefined
+              ? `Tính trong ${data.partnerProgress.windowDays} ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.`
+              : 'Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.'} />
           </h3>
           <span className="pill cct-tier">
             <Star aria-hidden /> {data.tier === 'Partner' ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}

@@ -415,7 +415,7 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .mod-desk-rail .st-checks .field:last-child { border-bottom: 0; padding-bottom: 2px; }
 .mod-desk-rail .st-checks .field > .sel,
 .mod-desk-rail .st-checks .field > .inp { margin-top: 0; flex: 0 0 132px; min-width: 120px; }
-.mod-desk-rail .mod-decision-dock { padding: 16px 0 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; margin-top: 4px; }
+.mod-desk-rail .mod-decision-dock { padding: 16px 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; margin-top: 4px; }
 .mod-desk-main .mod-scene-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .mod-desk-main .st-scene { border: 0; background: var(--surface); border-radius: 16px; }
 .mod-desk-main .st-scene.viewed { border: 0; box-shadow: inset 3px 0 0 var(--primary); }
@@ -498,7 +498,8 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .pr-options li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); }
 .pr-options li.ok { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); font-weight: 700; }
 .pr-options .ic { width: 15px; height: 15px; color: var(--primary-strong); flex: none; }
-.pr-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; margin-left: auto; }
+.pr-thumb { flex: none; width: 180px; height: 135px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); margin-left: auto; }
+@media (max-width: 640px) { .pr-thumb { width: 112px; height: 84px; } }
 
 /* Form trong popup (soạn hướng dẫn, nhập nội dung của Creator): xếp dọc, cách đều. */
 .st-guide-form, .st-import { display: flex; flex-direction: column; gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -537,15 +538,8 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-filter-nocount .lib-side-group small { display: none; }
 .st-filter-nocount .lib-side-group:last-child { padding-bottom: 10px; }
 .st-pub-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; font-weight: 700; }
-/* Popup tóm tắt: bìa dọc 3:4 nhỏ, nội dung xếp từ trên xuống. */
-.dlg.st-pub-dlg { gap: 14px; }
-.st-pub-cover { display: block; width: 132px; aspect-ratio: 3 / 4; margin: 0 auto; border-radius: 16px; border: 2px solid var(--line); animation: st-pub-pop .25s ease-out; }
-.st-pub-dlg .st-label-pills { justify-content: center; }
-.st-pub-dlg-actions { justify-content: flex-end; gap: 10px; }
 /* Nút mở Bộ lọc đứng sát nhóm tab nguồn ở bên trái, nút thao tác vẫn ở bên phải. */
 .st-pub-layout .created-bar > .created-pills { margin-right: auto; }
-@keyframes st-pub-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .st-pub-cover { animation: none; } }
 
 /* Nhóm nút lọc ngắn: chữ trong nút không xuống dòng. */
 .st-seg-nowrap button { white-space: nowrap; padding: 6px 12px; }

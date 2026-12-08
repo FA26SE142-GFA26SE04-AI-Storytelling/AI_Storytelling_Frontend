@@ -1,6 +1,6 @@
 import { count, pct } from '@/app/components/stats/statFormat';
 import type { CreatorStoryReadingDto } from '@/app/types/backendContracts';
-import { ageBandLabel, unclassifiedGenre, type ReadingSort, type SortKey } from './readingFilters';
+import { storyReadingAgeLabel, unclassifiedGenre, type ReadingSort, type SortKey } from './readingFilters';
 
 const sortLabels: Record<SortKey, string> = {
   title: 'Truyện',
@@ -72,7 +72,7 @@ export function CreatorReadingTable({
               return (
                 <tr key={story.storyId}>
                   <td data-label="Truyện">{story.title}</td>
-                  <td data-label="Độ tuổi">{ageBandLabel(story.ageBand)}</td>
+                  <td data-label="Độ tuổi">{storyReadingAgeLabel(story)}</td>
                   <td data-label="Thể loại">{story.genre ?? unclassifiedGenre}</td>
                   <td data-label="Xem">{count(story.views)}</td>
                   <td data-label="Đọc xong">{count(story.completedReadings)}</td>

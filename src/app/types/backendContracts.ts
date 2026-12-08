@@ -603,9 +603,35 @@ export interface ContentReportDetailDto {
   'scenes': (ReportedSceneDto)[];
   'vocabulary': (ReportedVocabularyDto)[];
   'quizzes': (ReportedQuizDto)[];
+  'listening'?: (ReportedListeningDto)[];
 }
 
-export type ContentReportReason = 1 | 2 | 3 | 4 | 5 | 6;
+export interface ReportedListeningOptionDto {
+  'text': string;
+  'feedback': string | null;
+  'isMatch': boolean;
+  'correctOrder': number | null;
+  'imageDescription': string | null;
+  'imageUrl': string | null;
+}
+
+/** Tương tác khi nghe trong nội dung bị báo cáo / đang công khai (không có id, giữ đúng thứ tự backend trả). */
+export interface ReportedListeningDto {
+  'type': string;
+  'kind': string | null;
+  'prompt': string | null;
+  'characterName': string | null;
+  'sourceQuote': string | null;
+  'hiddenWord': string | null;
+  'hint': string | null;
+  'explanation': string | null;
+  'matchFeedback': string | null;
+  'noMatchFeedback': string | null;
+  'waitFeedback': string | null;
+  'options': (ReportedListeningOptionDto)[];
+}
+
+export type ContentReportReason =1 | 2 | 3 | 4 | 5 | 6;
 export type ContentReportReasonName = 'SafetyConcern' | 'Inappropriate' | 'WrongAgeBand' | 'Other' | 'Copyright' | 'Cultural';
 export interface ContentReportResultDto {
   'reportId': number;
@@ -2935,6 +2961,7 @@ export interface PublishedStoryContentDto {
   'vocabulary': (ReportedVocabularyDto)[];
   'quizzes': (ReportedQuizDto)[];
   'discussionQuestions': (ReportedDiscussionDto)[];
+  'listening'?: (ReportedListeningDto)[];
 }
 
 export interface RejectRoadmapRequestDto {
@@ -3354,7 +3381,7 @@ export interface UserAccountStatisticsDto {
 export interface CreatorReadingStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'stories': CreatorStoryReadingDto[];
 }
-export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'genre': string | null; 'isPublished': boolean; }
+export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'creatorFundVnd': number; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
@@ -3384,6 +3411,7 @@ export interface CreatorContentStatisticsDto {
 export interface PartnerProgressDto {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterionDto[];
 }

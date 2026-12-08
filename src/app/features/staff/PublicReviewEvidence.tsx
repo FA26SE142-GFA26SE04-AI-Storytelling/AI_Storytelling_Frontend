@@ -166,16 +166,20 @@ export function SourceNote({ source, sourceDeclaration, rightsDeclaration }: { s
   return <span className="pill wait" title={[sourceDeclaration && `Nguồn: ${sourceDeclaration}`, rightsDeclaration && `Cam kết: ${rightsDeclaration}`].filter(Boolean).join('\n') || 'Nhà sáng tạo chưa ghi nguồn'}>Nhà sáng tạo tải lên</span>;
 }
 
+type ListeningOptionView = Pick<B.PublicReviewListeningOptionDto, 'text' | 'isMatch' | 'correctOrder' | 'imageUrl' | 'imageDescription'> & { id?: number; sortOrder?: number };
+/** Đủ cho cả gói duyệt (có id) lẫn nội dung bị báo cáo / đang công khai (ReportedListeningDto, không có id). */
+type ListeningItemView = Pick<B.PublicReviewListeningDto, 'type' | 'characterName' | 'sourceQuote' | 'prompt' | 'hiddenWord' | 'hint' | 'explanation'> & { id?: number; options: ListeningOptionView[] };
+
 /** Danh sách tương tác khi nghe để chấm tiêu chí "Tương tác". */
-export function ListeningList({ items }: { items: B.PublicReviewListeningDto[] }) {
+export function ListeningList({ items }: { items: ListeningItemView[] }) {
   return <div className="st-group"><b className="st-group-title">Tương tác khi nghe ({items.length})</b>
     {items.length === 0 ? <p className="sub">Truyện không có tương tác khi nghe.</p>
-      : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id}>
+      : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id ?? i}>
         <div className="row"><b>{i + 1}. {LISTENING_TYPE_LABELS[it.type] ?? it.type}</b>{it.characterName && <span className="pill draft">{it.characterName}</span>}</div>
         {it.sourceQuote && <blockquote className="pr-quote">{it.sourceQuote}</blockquote>}
         {it.prompt && <p><b>Câu hỏi:</b> {it.prompt}</p>}
         {it.hiddenWord && <p><b>Từ cần điền:</b> {it.hiddenWord}{it.hint ? ` (gợi ý: ${it.hint})` : ''}</p>}
-        {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => a.sortOrder - b.sortOrder).map((o) => <li key={o.id} className={o.isMatch ? 'ok' : ''}>
+        {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).map((o, oi) => <li key={o.id ?? oi} className={o.isMatch ? 'ok' : ''}>
           {o.isMatch && <Check className="ic" aria-hidden />}{o.correctOrder != null && <b>{o.correctOrder}. </b>}{o.text}
           {o.imageUrl && <SafeImage className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
         </li>)}</ul>}

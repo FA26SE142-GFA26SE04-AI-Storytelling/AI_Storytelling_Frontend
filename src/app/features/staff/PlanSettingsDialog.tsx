@@ -12,6 +12,7 @@ import PlanCreatorFundSection from "./plan-settings/PlanCreatorFundSection";
 import PlanFreeSections from "./plan-settings/PlanFreeSections";
 import PlanRegenerationSection, { MAX_REGENERATION_LIMIT } from "./plan-settings/PlanRegenerationSection";
 import PlanValidReadSection, { validReadLimitFields } from "@/app/features/staff/plan-settings/PlanValidReadSection";
+import PlanPartnerCriteriaSection, { partnerCriteriaFields } from "@/app/features/staff/plan-settings/PlanPartnerCriteriaSection";
 import PlanSettingsTabs, {
   PLAN_TABS, planPanelId, planTabId, type PlanTabId, type PlanTabStatus,
 } from "@/app/features/staff/plan-settings/PlanSettingsTabs";
@@ -34,6 +35,10 @@ export interface DraftState {
   partnerMonthlyAiCredits: number | string;
   partnerMonthlySubmitCredits: number | string;
   partnerWritingAssistPerDay: number | string;
+  partnerWindowDays: number | string;
+  partnerMinPublishedStories: number | string;
+  partnerMinCompletionPercent: number | string;
+  partnerMinValidReads: number | string;
   freeMaxChildProfiles: number | string;
   freeWeeklyNewLibraryStories: number | string | null;
   freeCanCopyRoadmapTemplates: boolean;
@@ -50,6 +55,13 @@ export interface DraftState {
   audioRegenerationLimit: number | string;
 }
 
+const DEFAULT_PARTNER_CRITERIA = {
+  partnerWindowDays: 90,
+  partnerMinPublishedStories: 10,
+  partnerMinCompletionPercent: 60,
+  partnerMinValidReads: 600,
+} as const;
+
 const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "readingFundPercent",
   "creativeFundPercent",
@@ -62,6 +74,10 @@ const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "partnerMonthlyAiCredits",
   "partnerMonthlySubmitCredits",
   "partnerWritingAssistPerDay",
+  "partnerWindowDays",
+  "partnerMinPublishedStories",
+  "partnerMinCompletionPercent",
+  "partnerMinValidReads",
   "freeMaxChildProfiles",
   "freeWeeklyNewLibraryStories",
   "freeCanCopyRoadmapTemplates",
@@ -91,6 +107,10 @@ function toDraft(settings: PlanSettings): DraftState {
     partnerMonthlyAiCredits: settings.partnerMonthlyAiCredits,
     partnerMonthlySubmitCredits: settings.partnerMonthlySubmitCredits,
     partnerWritingAssistPerDay: settings.partnerWritingAssistPerDay,
+    partnerWindowDays: settings.partnerWindowDays ?? DEFAULT_PARTNER_CRITERIA.partnerWindowDays,
+    partnerMinPublishedStories: settings.partnerMinPublishedStories ?? DEFAULT_PARTNER_CRITERIA.partnerMinPublishedStories,
+    partnerMinCompletionPercent: settings.partnerMinCompletionPercent ?? DEFAULT_PARTNER_CRITERIA.partnerMinCompletionPercent,
+    partnerMinValidReads: settings.partnerMinValidReads ?? DEFAULT_PARTNER_CRITERIA.partnerMinValidReads,
     freeMaxChildProfiles: settings.freeMaxChildProfiles,
     freeWeeklyNewLibraryStories: settings.freeWeeklyNewLibraryStories,
     freeCanCopyRoadmapTemplates: settings.freeCanCopyRoadmapTemplates,
@@ -113,7 +133,6 @@ export const MAX_MINIMUM_PAYOUT_VND = 1_000_000_000;
 /** Ngày chốt kỳ muộn nhất: tháng nào cũng có ngày 28. */
 export const MAX_CREATOR_PERIOD_CLOSE_DAY = 28;
 export const MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS = 30;
-
 function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
   if (typeof val === "number") {
     return Number.isInteger(val) && val >= min && val <= max;
@@ -146,6 +165,7 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
   imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
+  ...Object.fromEntries(partnerCriteriaFields.map(({ key, min, max }) => [key, [min, max] as const])),
 };
 
 function isFieldValid(draft: DraftState, key: keyof DraftState): boolean {
@@ -180,7 +200,11 @@ function isFieldDirty(draft: DraftState, original: PlanSettings, key: keyof Draf
   }
   const raw = draft[key];
   if (raw === "" || raw === null || raw === undefined) return true;
-  const originalValue = key === "payoutAccountChangeHoldDays" ? original[key] ?? 0 : original[key];
+  const originalValue = key === "payoutAccountChangeHoldDays"
+    ? original[key] ?? 0
+    : key in DEFAULT_PARTNER_CRITERIA
+      ? original[key as keyof typeof DEFAULT_PARTNER_CRITERIA] ?? DEFAULT_PARTNER_CRITERIA[key as keyof typeof DEFAULT_PARTNER_CRITERIA]
+      : original[key];
   return Number(raw) !== originalValue;
 }
 
@@ -278,6 +302,10 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         partnerMonthlyAiCredits: Math.floor(Number(draft.partnerMonthlyAiCredits)),
         partnerMonthlySubmitCredits: Math.floor(Number(draft.partnerMonthlySubmitCredits)),
         partnerWritingAssistPerDay: Math.floor(Number(draft.partnerWritingAssistPerDay)),
+        partnerWindowDays: Math.floor(Number(draft.partnerWindowDays)),
+        partnerMinPublishedStories: Math.floor(Number(draft.partnerMinPublishedStories)),
+        partnerMinCompletionPercent: Math.floor(Number(draft.partnerMinCompletionPercent)),
+        partnerMinValidReads: Math.floor(Number(draft.partnerMinValidReads)),
         freeMaxChildProfiles: Math.floor(Number(draft.freeMaxChildProfiles)),
         freeWeeklyNewLibraryStories:
           draft.freeWeeklyNewLibraryStories === null ? null : Math.floor(Number(draft.freeWeeklyNewLibraryStories)),
@@ -348,6 +376,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
                 <PlanCreatorFundSection draft={draft} onChange={updateField} />
                 <PlanValidReadSection draft={draft} onChange={updateField} />
                 <PlanQuotaSections draft={draft} onChange={updateField} />
+                <PlanPartnerCriteriaSection draft={draft} onChange={updateField} />
               </>}
               {t.id === "general" && <PlanRegenerationSection draft={draft} onChange={updateField} />}
             </div>

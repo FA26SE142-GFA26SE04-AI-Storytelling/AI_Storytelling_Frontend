@@ -97,7 +97,8 @@
 .mod-card-due.is-late { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); }
 .mod-compact-card-toggle { flex: none; align-self: center; }
 .mod-compact-card-toggle .ic { width: 16px; height: 16px; transition: transform .2s ease; }
-.mod-compact-card.expanded .mod-compact-card-toggle .ic { transform: rotate(180deg); }
+.mod-compact-card-toggle:hover .ic { transform: translateX(3px); }
+.mod-detail-back { flex: none; align-self: flex-start; }
 .mod-compact-card-detail {
   padding: 0 20px 18px;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);

@@ -26,7 +26,7 @@ import {
 import { ListeningList, SafetyScanSection, SourceNote, StoryFacts, Warn, criterionEvidence } from './PublicReviewEvidence';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
 import { ReviewPanelHeader } from './ReviewPanelHeader';
-import SavedInputReviewCard from './SavedInputReviewCard';
+import { showToast } from '@/app/lib/toast';
 import SegmentAudio from './SegmentAudio';
 import VersionComparison from './VersionComparison';
 import { useReviewItem } from './useReviewItem';
@@ -163,7 +163,6 @@ export default function PublicStoryReviewPanel({
   const [flagDialog, setFlagDialog] = useState<{ flagId: string; name: string } | null>(null);
   const [flagReason, setFlagReason] = useState('');
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
-  const [savedInputOpen, setSavedInputOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
 
   useEffect(() => {
@@ -178,7 +177,6 @@ export default function PublicStoryReviewPanel({
     setRejectError('');
     setRejectFailed(false);
     setFlagDialog(null);
-    setSavedInputOpen(false);
   }, [id]);
 
   if (!item || item.kind !== 'PublicStoryReview') {
@@ -383,13 +381,14 @@ export default function PublicStoryReviewPanel({
             )}
           </details>}
           <div className="row">
-            {(['previous', 'public'] as const).map(against => (
+            {/* Backend chỉ có "bản trước" khi hồ sơ là bản gửi lại. */}
+            {(d.isResubmission ? ['previous', 'public'] as const : ['public'] as const).map(against => (
               <button
                 key={against}
                 type="button"
                 className="btn btn-s"
                 disabled={locked}
-                onClick={() => void moderationService.compare(id, against).then(r => { if (r.success) setCompare(r.data); })}
+                onClick={() => void moderationService.compare(id, against).then(r => { if (r.success) setCompare(r.data); else showToast(r.message || 'Chưa so sánh được phiên bản. Bạn thử lại nhé.', 'warn'); })}
               >
                 So với {against === 'previous' ? 'bản trước' : 'bản công khai'}
               </button>
@@ -504,11 +503,6 @@ export default function PublicStoryReviewPanel({
           </button>
         </div>
       </div>
-
-      <details className="st-group" onToggle={(e) => setSavedInputOpen(e.currentTarget.open)}>
-        <summary><b>Đánh giá đầu vào AI (Dùng lại ý tưởng)</b></summary>
-        {savedInputOpen && <div style={{ marginTop: 10 }}><SavedInputReviewCard key={d.storyId} storyId={d.storyId} storyTitle={d.story.title} /></div>}
-      </details>
     </>
   );
 
