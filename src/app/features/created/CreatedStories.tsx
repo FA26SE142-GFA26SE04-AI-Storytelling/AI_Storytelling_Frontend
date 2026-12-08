@@ -102,8 +102,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     setAi(mine); setManual(family); setLoading(false);
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
-  // Tab/thiết bị khác chuyển truyện vào/ra thùng rác, khôi phục hoặc xóa ngay: tải ngầm lại cả hai danh sách, không nháy.
-  useRealtimeActivity(["parent_stories"], () => { void load(true); void loadTrash(true); });
+  // Tab/thiết bị khác chuyển truyện vào/ra thùng rác, khôi phục hoặc xóa ngay; hoặc moderator vừa duyệt/từ chối truyện (creator_stories): tải ngầm lại cả hai danh sách, không nháy.
+  useRealtimeActivity(["parent_stories", "creator_stories"], () => { void load(true); void loadTrash(true); });
 
   const all = useMemo(() => {
     const seen = new Set(manual.map((s) => s.id));
