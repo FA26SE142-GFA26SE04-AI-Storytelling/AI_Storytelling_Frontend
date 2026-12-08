@@ -528,6 +528,40 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('Đủ điều kiện');
     });
 
+    it('shows the configured violation removal limit and current count', async () => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          partnerProgress: {
+            ...contentFixture.partnerProgress,
+            criteria: contentFixture.partnerProgress.criteria.map((criterion) =>
+              criterion.key === 'no_violation_removals'
+                ? { ...criterion, current: 1, target: 2, met: true }
+                : criterion,
+            ),
+          },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+
+      expect(allText(tree)).toContain('Bị gỡ vì vi phạm tối đa 2 truyện');
+      expect(allText(tree)).toContain('1/2 truyện');
+    });
+
+    it('keeps the zero violation limit wording and count', async () => {
+      renderContent();
+      await tick();
+      const tree = renderContent();
+
+      expect(allText(tree)).toContain('Không bị gỡ vì vi phạm');
+      expect(allText(tree)).toContain('Không có');
+    });
+
     it('hides "Đủ điều kiện" and calls showToast when isEligible is false / service fails', async () => {
       host.content.mockResolvedValue({
         success: true,
