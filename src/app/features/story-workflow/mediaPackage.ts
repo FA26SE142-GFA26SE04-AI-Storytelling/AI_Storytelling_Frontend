@@ -7,8 +7,12 @@ export function mediaMutationSnapshot(pack: StoryMediaPackage, versionId?: numbe
 }
 /** Hệ thống còn đang tạo media, kể cả khi có lỗi tạm thời (vd. bị giới hạn lượt) đang chờ tự thử lại. */
 export const mediaIsGenerating = (p: MediaProgressDto) => !p.isReady && !p.isAwaitingConfirmation && ['Pending', 'Processing'].includes(p.jobStatus);
-/** Chỉ khi việc tạo media đã dừng vì lỗi mới cần người dùng bấm Thử lại; đang tự thử lại thì không. */
-export const mediaCanRetry = (p: MediaProgressDto) => !!p.errorCode && !mediaIsGenerating(p);
+/** Nhánh vẽ ảnh đã dừng hẳn vì lỗi (hết lượt tự thử lại), kể cả khi cả gói còn đang chạy (vd. giọng đọc). Chế độ creator tự chọn media giữ đường cũ. */
+export const mediaImagesStopped = (p: MediaProgressDto) =>
+  !p.isReady && !p.isAwaitingConfirmation && p.mediaMode !== 'choose' &&
+  p.images?.status === 'Failed' && (p.images.queuedCount ?? 0) === 0 && (p.images.runningCount ?? 0) === 0;
+/** Chỉ khi việc tạo media đã dừng vì lỗi mới cần người dùng bấm Thử lại; đang tự thử lại thì không. Nhánh ảnh đã dừng cũng đủ để thử lại riêng ảnh. */
+export const mediaCanRetry = (p: MediaProgressDto) => (!!p.errorCode && !mediaIsGenerating(p)) || mediaImagesStopped(p);
 /** Tiếp tục hỏi trạng thái khi còn đang tạo, hoặc chưa có kết luận và chưa có lỗi. */
 export const mediaKeepPolling = (p: MediaProgressDto) => !p.isReady && !p.isAwaitingConfirmation && (mediaIsGenerating(p) || !p.errorCode) && !['Failed', 'Cancelled'].includes(p.jobStatus);
 export const mediaNeedsPolling = (p: MediaProgressDto) => !p.isReady && !p.isAwaitingConfirmation && !['Failed','Cancelled'].includes(p.jobStatus);

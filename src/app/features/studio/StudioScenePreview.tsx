@@ -10,7 +10,7 @@ type Scene=StoryMediaPackage['scenes'][number];
 export type SceneMediaActions={busy:boolean;locked:boolean;replacements:NonNullable<StoryMediaPackage['replacements']>;regenerate:(kind:'illustration'|'audio',assetId:number)=>void;keepCurrent:(candidateAssetId:number)=>void};
 
 /** `generating`: hệ thống đang vẽ tranh / tạo giọng đọc; chỗ chưa có tranh hoặc giọng thì con ếch ngồi chờ thay vì báo "chưa có". */
-export default function StudioScenePreview({scene,text,loading,onReload,actions,generating=false}:{scene:Scene|undefined;text:string;loading:boolean;onReload:()=>void;actions?:SceneMediaActions;generating?:boolean}) {
+export default function StudioScenePreview({scene,text,loading,onReload,actions,generating=false,imagesStopped=false}:{scene:Scene|undefined;text:string;loading:boolean;onReload:()=>void;actions?:SceneMediaActions;generating?:boolean;imagesStopped?:boolean}) {
   const [selected,setSelected]=useState(0);
   const [failed,setFailed]=useState<string|null>(null);
   /** Ảnh đã tải xong; chưa khớp ảnh đang chọn thì hiện vòng tải, ảnh ẩn đi để không lộ ảnh cũ. */
@@ -35,7 +35,7 @@ export default function StudioScenePreview({scene,text,loading,onReload,actions,
         // Signed storage URLs support arbitrary authorized storage hosts.
         // eslint-disable-next-line @next/next/no-img-element
         <img key={url} className={`studio-media-image${loadedUrl===url?'':' loading'}`} src={url} ref={el=>{if(el?.complete&&el.naturalWidth>0)setLoadedUrl(url);}} onLoad={()=>setLoadedUrl(url)} alt={`Tranh ${selected+1} của cảnh ${(scene?.sceneIndex??0)+1}`} onError={()=>setFailed(url)}/>
-        : imageStopped ?<div className="studio-media-wait" role="alert"><Frog size={132} mood="think"/><b className="display">Chưa vẽ được tranh này</b><p className="notice err" data-inline-notice>{generating?'Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.':'Bấm "Thử lại" để AI vẽ lại tranh này.'}</p></div>
+        : imageStopped ?<div className="studio-media-wait" role="alert"><Frog size={132} mood="think"/><b className="display">Chưa vẽ được tranh này</b><p className="notice err" data-inline-notice>{generating&&!imagesStopped?'Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.':'Bấm "Thử lại" để AI vẽ lại tranh này.'}</p></div>
         : generating&&!url ? <div className="studio-media-wait" role="status" aria-label="Đang vẽ tranh"><Frog size={132} mood="think"/><b className="display">Đang vẽ tranh…</b></div>
         : <p className="studio-media-placeholder" role="status">{loading?'Đang tải tranh và giọng đọc…':failed===url&&url?'Không mở được ảnh. URL có thể hết hạn hoặc máy chủ lưu trữ đang lỗi.':image?.status==='Ready'?'Ảnh đã được tạo nhưng gói media chưa có URL xem.':'Chưa có ảnh sẵn sàng để hiển thị cho cảnh này.'}</p>}
       {/* Backend chỉ tạo lại mục đã Ready (MEDIA_NOT_IN_CURRENT_VERSION); mục hỏng đi qua nút "Thử lại". */}

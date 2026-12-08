@@ -15,7 +15,7 @@ import type { useMediaProgress } from "./useStoryPipeline";
 import { usePop, useRiseIn } from "@/app/lib/motion";
 import { useMediaPackage } from '@/app/features/story-workflow/useMediaPackage';
 import StudioScenePreview from './StudioScenePreview';
-import { mediaCanRetry, mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
+import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
 import StudioCompletion from './StudioCompletion';
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import MediaIssues from './MediaIssues';
@@ -97,7 +97,7 @@ export default function StudioMedia({ storyId, media }: Props) {
             <div className="board-stack">
               <div className="artwrap">
                 {preview.error&&<p className="notice err" role="alert">{preview.error}</p>}
-                <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}:${currentScene?.illustrations.map(i=>i.url).join('|')}:${currentScene?.audio?.map(a=>a.url).join('|')}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)}/>
+                <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}:${currentScene?.illustrations.map(i=>i.url).join('|')}:${currentScene?.audio?.map(a=>a.url).join('|')}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} imagesStopped={!!m && mediaImagesStopped(m)}/>
               </div>
               {/* Khung Ảnh bìa nằm ngay dưới cảnh, cùng kiểu với màn Creator (rỗng thì ẩn); bấm chọn thì mở rộng tại chỗ. */}
               <div className="center-dock">
