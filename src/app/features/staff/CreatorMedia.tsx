@@ -11,7 +11,7 @@ import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
 import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
-import { mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
+import { audioBranchDisplay, mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 
@@ -127,7 +127,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="prep-list">
             {step(true, "Đã duyệt nội dung", "", Check)}
             {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
-            {step(!!m?.isGenerated, "Giọng đọc", m ? `${m.readyAudio} đoạn` : "…", Volume2)}
+            {step(!!m?.isGenerated, "Giọng đọc", m ? audioBranchDisplay(m).detail : "…", Volume2)}
             {step(!!m?.isConfirmed, m?.isConfirmed ? "Đã xác nhận gói media" : "Chờ xác nhận gói media", "", Check)}
           </div>
           <MediaIssues progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
