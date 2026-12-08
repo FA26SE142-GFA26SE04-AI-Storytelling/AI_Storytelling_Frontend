@@ -3378,6 +3378,7 @@ export interface CreatorContentStatisticsDto {
 export interface PartnerProgressDto {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterionDto[];
 }
