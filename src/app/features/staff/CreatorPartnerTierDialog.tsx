@@ -10,16 +10,21 @@ import { Notice, fmtDay, type Note } from "./ui";
 
 const CRITERIA: Record<string, string> = {
   published_stories: "Truyện đang công khai",
-  completion_rate: "Tỷ lệ đọc hết (90 ngày)",
-  valid_reads: "Lượt đọc hợp lệ (90 ngày)",
-  no_violation_removals: "Truyện bị gỡ vì vi phạm (90 ngày)",
+  completion_rate: "Tỷ lệ đọc hết",
+  valid_reads: "Lượt đọc hợp lệ",
+  no_violation_removals: "Truyện bị gỡ vì vi phạm",
+};
+
+const criterionLabel = (key: string, days?: number) => {
+  const label = CRITERIA[key] ?? key;
+  return days === undefined || key === "published_stories" ? label : `${label} (${days} ngày)`;
 };
 
 const value = (c: PartnerCriterion, v: number) => (c.key === "completion_rate" ? `${Math.round(v * 100)}%` : v.toLocaleString("vi-VN"));
 const month = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { month: "2-digit", year: "numeric" });
 
 /**
- * Cấp Creator đối tác (5g): cấp hiện tại, tiến độ 4 tiêu chí trong 90 ngày, lịch sử xét 12 tháng và thu hồi cấp (lý do bắt buộc).
+ * Cấp Creator đối tác (5g): cấp hiện tại, tiến độ 4 tiêu chí theo cửa sổ cấu hình, lịch sử xét 12 tháng và thu hồi cấp (lý do bắt buộc).
  * Việc xét lên / xuống cấp chạy tự động mỗi tháng.
  */
 export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: number; fullName: string }; onClose: () => void }) {
@@ -60,7 +65,7 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
           <tbody>
             {tier.progress.criteria.map((c) => (
               <tr key={c.key}>
-                <td>{CRITERIA[c.key] ?? c.key}</td>
+                <td>{criterionLabel(c.key, tier.progress.windowDays)}</td>
                 <td>{value(c, c.current)} / {c.key === "no_violation_removals" ? `tối đa ${value(c, c.target)}` : value(c, c.target)}</td>
                 <td>{c.met ? <span className="pill ok"><Check className="ic" />Đạt</span> : <span className="pill wait"><X className="ic" />Chưa đạt</span>}</td>
               </tr>

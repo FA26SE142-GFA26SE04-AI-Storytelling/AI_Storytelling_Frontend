@@ -81,6 +81,14 @@ export interface PlanSettings {
   creatorWritingAssistPerDay: number;
   /** Số lượt trợ lý viết mỗi ngày cho Đối tác */
   partnerWritingAssistPerDay: number;
+  /** Số ngày tính tiêu chí lên nhà sáng tạo đối tác */
+  partnerWindowDays: number;
+  /** Số truyện công khai tối thiểu để lên nhà sáng tạo đối tác */
+  partnerMinPublishedStories: number;
+  /** Tỷ lệ đọc hết tối thiểu để lên nhà sáng tạo đối tác, tính theo phần trăm */
+  partnerMinCompletionPercent: number;
+  /** Lượt đọc hợp lệ tối thiểu để lên nhà sáng tạo đối tác */
+  partnerMinValidReads: number;
   /** Số lần sinh lại dàn ý miễn phí trong một truyện (mặc định 3). */
   outlineRegenerationLimit: number;
   /** Số lần sinh lại nội dung (mặc định 2) — chỉ lưu, chưa có chức năng sinh lại toàn bộ nội dung. */
