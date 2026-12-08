@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   chunkAt,
-  chunkByRatio,
   splitCaptionChunks,
   type CaptionChunk,
 } from '@/app/features/kid/captions';
@@ -103,40 +102,5 @@ describe('chunkAt', () => {
   it('offset chạm hoặc vượt quá cuối khúc cuối trả khúc cuối', () => {
     expect(chunkAt(sampleChunks, 55)).toBe(2);
     expect(chunkAt(sampleChunks, 100)).toBe(2);
-  });
-});
-
-describe('chunkByRatio', () => {
-  const sampleChunks: CaptionChunk[] = [
-    { start: 0, end: 10, text: 'A' },
-    { start: 10, end: 20, text: 'B' },
-    { start: 20, end: 30, text: 'C' },
-    { start: 30, end: 40, text: 'D' },
-  ];
-
-  it('mảng rỗng trả -1', () => {
-    expect(chunkByRatio([], 0.5)).toBe(-1);
-  });
-
-  it('ratio = 0 trả 0', () => {
-    expect(chunkByRatio(sampleChunks, 0)).toBe(0);
-  });
-
-  it('ratio = 0.5 trả đúng vị trí giữa', () => {
-    expect(chunkByRatio(sampleChunks, 0.5)).toBe(2);
-  });
-
-  it('ratio = 1 trả chỉ số cuối cùng (n - 1)', () => {
-    expect(chunkByRatio(sampleChunks, 1)).toBe(3);
-  });
-
-  it('ratio > 1 được kẹp về 1', () => {
-    expect(chunkByRatio(sampleChunks, 1.5)).toBe(3);
-    expect(chunkByRatio(sampleChunks, 99)).toBe(3);
-  });
-
-  it('ratio < 0 hoặc NaN được kẹp/coi như 0', () => {
-    expect(chunkByRatio(sampleChunks, -0.5)).toBe(0);
-    expect(chunkByRatio(sampleChunks, Number.NaN)).toBe(0);
   });
 });

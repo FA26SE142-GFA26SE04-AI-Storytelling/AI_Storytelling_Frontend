@@ -129,12 +129,3 @@ export function chunkAt(chunks: CaptionChunk[], offset: number): number {
 
   return chunks.length - 1;
 }
-
-export function chunkByRatio(chunks: CaptionChunk[], ratio: number): number {
-  const n = chunks.length;
-  if (n === 0) return -1;
-
-  const validRatio = Number.isNaN(ratio) ? 0 : ratio;
-  const clamped = Math.min(1, Math.max(0, validRatio));
-  return Math.min(n - 1, Math.floor(clamped * n));
-}
