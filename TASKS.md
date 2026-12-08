@@ -205,7 +205,7 @@ Backend đợt 1 của Tuấn (10/11, PR #127, hướng dẫn `docs/PARENT_PLANS
 
 ## 4. Moderator
 
-- [x] Hàng đợi kiểm duyệt: lọc trạng thái / loại mục, nhận xử lý, hạn xử lý (quá hạn), phân trang (F-10).
+- [x] Hàng đợi kiểm duyệt: lọc trạng thái / loại mục, nhận xử lý, hạn xử lý (quá hạn), phân trang (F-10). "Xem chi tiết" mở màn chi tiết riêng có nút "Quay lại danh sách" thay vì xổ thẻ trong danh sách (8/12, chung cho mọi hàng đợi).
 - [x] Duyệt truyện công khai của Creator: hồ sơ duyệt, checklist, so sánh phiên bản, gắn nhãn, duyệt / yêu cầu sửa / từ chối, trả về chỉ vì nhãn (F-10).
 - [x] Duyệt vùng xám, báo cáo nội dung, yêu cầu gỡ của Creator (F-10). Report chỉ Moderator xử lý (bỏ escalate lên Admin, 13/11); chi tiết report hiện người yêu cầu rà soát / tác giả Creator khi BE trả; hàng đợi hiện tên Creator ở mục xin gỡ.
 - [x] Rà soát truyện và lộ trình đã công khai.
