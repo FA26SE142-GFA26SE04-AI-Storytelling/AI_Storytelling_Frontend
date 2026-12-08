@@ -315,6 +315,21 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorReadingTab', () => {
+    it('hiện tuổi cụ thể trong cột độ tuổi của bảng', async () => {
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: [{ ...readingFixture.stories[0], targetAge: 7 }, readingFixture.stories[1]],
+        },
+      });
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const ageCells = nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Độ tuổi');
+      expect(allText(ageCells[0])).toBe('7 tuổi');
+    });
+
     it('mặc định ẩn truyện đã gỡ, chọn tất cả thì hiện và tính lại tổng', async () => {
       host.reading.mockResolvedValue({
         success: true,
