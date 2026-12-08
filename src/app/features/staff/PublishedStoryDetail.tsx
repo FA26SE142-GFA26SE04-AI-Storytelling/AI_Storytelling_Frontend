@@ -6,6 +6,7 @@ import { coverFor } from '@/app/lib/storyView';
 import { useRiseIn } from '@/app/lib/motion';
 import LearningMaterials from './LearningMaterials';
 import ReviewPicture from './ReviewPicture';
+import { ListeningList } from './PublicReviewEvidence';
 import { EditorialReviewSplit, ManuscriptCard, ReadingFilterBar, SceneCardShell } from './ModerationInspectionPrimitives';
 
 type Tab = 'all' | 'brief' | 'scenes' | 'learning';
@@ -99,9 +100,12 @@ export default function PublishedStoryDetail({
         ))}
       </div>
 
-      <div className={`st-group${hide('learning')}`}>
-        <b className="st-group-title">Học liệu</b>
-        <LearningMaterials vocabulary={story.vocabulary} quizzes={story.quizzes} />
+      <div className={hide('learning').trim()}>
+        <ListeningList items={story.listening ?? []} />
+        <div className="st-group">
+          <b className="st-group-title">Học liệu</b>
+          <LearningMaterials vocabulary={story.vocabulary} quizzes={story.quizzes} />
+        </div>
       </div>
     </>
   );
@@ -139,7 +143,7 @@ export default function PublishedStoryDetail({
             { id: 'all', label: 'Tất cả nội dung' },
             { id: 'brief', label: 'Thông tin truyện' },
             { id: 'scenes', label: `Cảnh & Media (${scenes.length})` },
-            { id: 'learning', label: 'Học liệu' },
+            { id: 'learning', label: 'Tương tác & Học liệu' },
           ]}
         />
       }
