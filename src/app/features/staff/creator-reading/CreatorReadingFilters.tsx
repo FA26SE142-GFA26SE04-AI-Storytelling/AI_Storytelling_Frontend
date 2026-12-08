@@ -1,5 +1,5 @@
 import type { CreatorStoryReadingDto } from '@/app/types/backendContracts';
-import { ageBandLabel, unclassifiedGenre, type ReadingFilters } from './readingFilters';
+import { ageBandOptionLabel, unclassifiedGenre, type ReadingFilters } from './readingFilters';
 
 export function CreatorReadingFilters({
   stories,
@@ -35,7 +35,7 @@ export function CreatorReadingFilters({
         <select className="inp" value={filters.ageBand}
           onChange={(event) => onChange({ ...filters, ageBand: event.target.value })}>
           <option value="">Tất cả</option>
-          {ages.map((age) => <option key={age} value={age}>{ageBandLabel(age)}</option>)}
+          {ages.map((age) => <option key={age} value={age}>{ageBandOptionLabel(age)}</option>)}
         </select>
       </label>
       <label className="field">

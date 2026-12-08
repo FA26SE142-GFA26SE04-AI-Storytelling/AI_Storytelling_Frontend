@@ -3,6 +3,8 @@ import {
   defaultFilters,
   defaultSort,
   filterStories,
+  storyReadingAgeLabel,
+  ageBandOptionLabel,
   sortStories,
   sumStories,
   type SortKey,
@@ -36,6 +38,21 @@ const damSen: CreatorStoryReadingDto = {
 const stories = [bachDang, damSen];
 
 describe('bộ lọc lượt đọc', () => {
+  it('hiện tuổi cụ thể nếu có, nếu thiếu thì dùng nhãn nhóm tuổi', () => {
+    expect(storyReadingAgeLabel({ ageBand: '6-8', targetAge: 7 })).toBe('7 tuổi');
+    expect(storyReadingAgeLabel({ ageBand: '6-8', targetAge: null })).toBe('6–8 tuổi');
+    expect(storyReadingAgeLabel({ ageBand: '6-8' })).toBe('6–8 tuổi');
+  });
+
+  it('gắn nhãn nhóm cho lựa chọn bộ lọc độ tuổi', () => {
+    expect(ageBandOptionLabel('9-10')).toBe('Nhóm 9–10 tuổi');
+  });
+
+  it('lọc truyện theo ageBand dù truyện có tuổi cụ thể', () => {
+    const story = { ...damSen, targetAge: 7 };
+    expect(filterStories([story], { ...defaultFilters, status: 'all', ageBand: '6-8' })).toEqual([story]);
+  });
+
   it.each(['BẠCH đằng', 'bach dang', ' Bach Dang '])('tìm tên truyện với "%s"', (query) => {
     expect(filterStories(stories, { ...defaultFilters, query })).toEqual([bachDang]);
   });

@@ -3381,7 +3381,7 @@ export interface UserAccountStatisticsDto {
 export interface CreatorReadingStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'stories': CreatorStoryReadingDto[];
 }
-export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'genre': string | null; 'isPublished': boolean; }
+export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'creatorFundVnd': number; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;

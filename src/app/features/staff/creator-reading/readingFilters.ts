@@ -29,6 +29,14 @@ export function ageBandLabel(ageBand: string) {
   return `${ageBand.replace('-', '–')} tuổi`;
 }
 
+export function storyReadingAgeLabel(story: Pick<CreatorStoryReadingDto, 'ageBand' | 'targetAge'>): string {
+  return story.targetAge != null ? `${story.targetAge} tuổi` : ageBandLabel(story.ageBand);
+}
+
+export function ageBandOptionLabel(ageBand: string): string {
+  return `Nhóm ${ageBandLabel(ageBand)}`;
+}
+
 export function filterStories(stories: readonly CreatorStoryReadingDto[], filters: ReadingFilters) {
   const query = normalizeSearch(filters.query.trim());
   return stories.filter((story) =>
