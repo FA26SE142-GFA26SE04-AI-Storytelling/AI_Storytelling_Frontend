@@ -415,7 +415,7 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .mod-desk-rail .st-checks .field:last-child { border-bottom: 0; padding-bottom: 2px; }
 .mod-desk-rail .st-checks .field > .sel,
 .mod-desk-rail .st-checks .field > .inp { margin-top: 0; flex: 0 0 132px; min-width: 120px; }
-.mod-desk-rail .mod-decision-dock { padding: 16px 0 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; margin-top: 4px; }
+.mod-desk-rail .mod-decision-dock { padding: 16px 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; margin-top: 4px; }
 .mod-desk-main .mod-scene-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .mod-desk-main .st-scene { border: 0; background: var(--surface); border-radius: 16px; }
 .mod-desk-main .st-scene.viewed { border: 0; box-shadow: inset 3px 0 0 var(--primary); }
