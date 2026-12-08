@@ -15,7 +15,7 @@ import { submissionOutcomes } from './creator-statistics/creatorStatsMetrics';
 import { metric } from './creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
 
-function criterionLabel(key: string): string {
+function criterionLabel(key: string, target: number): string {
   switch (key) {
     case 'published_stories':
       return 'Truyện đã xuất bản';
@@ -24,7 +24,7 @@ function criterionLabel(key: string): string {
     case 'valid_reads':
       return 'Lượt đọc hợp lệ';
     case 'no_violation_removals':
-      return 'Không bị gỡ vì vi phạm';
+      return target === 0 ? 'Không bị gỡ vì vi phạm' : `Bị gỡ vì vi phạm tối đa ${target} truyện`;
     default:
       return key;
   }
@@ -47,7 +47,7 @@ function criterionValue(c: B.PartnerCriterionDto): string {
     case 'valid_reads':
       return `${count(c.current)}/${count(c.target)}`;
     case 'no_violation_removals':
-      return c.current === 0 ? 'Không có' : `${c.current} truyện`;
+      return c.target === 0 ? (c.current === 0 ? 'Không có' : `${c.current} truyện`) : `${c.current}/${c.target} truyện`;
     default:
       return `${c.current}/${c.target}`;
   }
@@ -145,7 +145,7 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
             const pctValue = criterionPct(c);
             return (
               <div className="cct-row" key={c.key}>
-                <span>{criterionLabel(c.key)}</span>
+                <span>{criterionLabel(c.key, c.target)}</span>
                 <div className="cct-bar">
                   <i style={{ width: `${pctValue}%` }} />
                 </div>

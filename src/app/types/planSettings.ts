@@ -89,6 +89,8 @@ export interface PlanSettings {
   partnerMinCompletionPercent: number;
   /** Lượt đọc hợp lệ tối thiểu để lên nhà sáng tạo đối tác */
   partnerMinValidReads: number;
+  /** Số truyện bị gỡ vì vi phạm tối đa để lên nhà sáng tạo đối tác */
+  partnerMaxViolationRemovals: number;
   /** Số lần sinh lại dàn ý miễn phí trong một truyện (mặc định 3). */
   outlineRegenerationLimit: number;
   /** Số lần sinh lại nội dung (mặc định 2) — chỉ lưu, chưa có chức năng sinh lại toàn bộ nội dung. */

@@ -9,6 +9,7 @@ export const partnerCriteriaFields = [
   { key: "partnerMinPublishedStories", label: "Số truyện công khai tối thiểu", min: 1, max: 1000, suffix: "truyện" },
   { key: "partnerMinCompletionPercent", label: "Tỷ lệ đọc hết tối thiểu", min: 0, max: 100, suffix: "%" },
   { key: "partnerMinValidReads", label: "Lượt đọc hợp lệ tối thiểu", min: 0, max: 1_000_000, suffix: "lượt" },
+  { key: "partnerMaxViolationRemovals", label: "Số truyện bị gỡ vì vi phạm tối đa", min: 0, max: 50, suffix: "truyện" },
 ] as const;
 
 export default function PlanPartnerCriteriaSection({ draft, onChange }: PlanFreeSectionsProps) {
@@ -35,7 +36,7 @@ export default function PlanPartnerCriteriaSection({ draft, onChange }: PlanFree
         ))}
       </div>
       <div className="cp-field">
-        <small>Không có truyện bị gỡ vì vi phạm là tiêu chí bắt buộc. Ngưỡng mới áp dụng từ lần xét cấp tháng sau; nhà sáng tạo đã được xét trong tháng này không bị xét lại.</small>
+        <small>Nhà sáng tạo có số truyện bị gỡ vì vi phạm trong số ngày tính vượt mức tối đa sẽ không lên đối tác; nếu đang là đối tác thì mất hạng ngay khi vượt. Ngưỡng mới áp dụng từ lần xét cấp tháng sau; nhà sáng tạo đã được xét trong tháng này không bị xét lại.</small>
       </div>
     </div>
   );

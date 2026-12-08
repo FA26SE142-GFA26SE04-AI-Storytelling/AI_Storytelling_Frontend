@@ -39,6 +39,7 @@ export interface DraftState {
   partnerMinPublishedStories: number | string;
   partnerMinCompletionPercent: number | string;
   partnerMinValidReads: number | string;
+  partnerMaxViolationRemovals: number | string;
   freeMaxChildProfiles: number | string;
   freeWeeklyNewLibraryStories: number | string | null;
   freeCanCopyRoadmapTemplates: boolean;
@@ -60,6 +61,7 @@ const DEFAULT_PARTNER_CRITERIA = {
   partnerMinPublishedStories: 10,
   partnerMinCompletionPercent: 60,
   partnerMinValidReads: 600,
+  partnerMaxViolationRemovals: 0,
 } as const;
 
 const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
@@ -78,6 +80,7 @@ const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "partnerMinPublishedStories",
   "partnerMinCompletionPercent",
   "partnerMinValidReads",
+  "partnerMaxViolationRemovals",
   "freeMaxChildProfiles",
   "freeWeeklyNewLibraryStories",
   "freeCanCopyRoadmapTemplates",
@@ -111,6 +114,7 @@ function toDraft(settings: PlanSettings): DraftState {
     partnerMinPublishedStories: settings.partnerMinPublishedStories ?? DEFAULT_PARTNER_CRITERIA.partnerMinPublishedStories,
     partnerMinCompletionPercent: settings.partnerMinCompletionPercent ?? DEFAULT_PARTNER_CRITERIA.partnerMinCompletionPercent,
     partnerMinValidReads: settings.partnerMinValidReads ?? DEFAULT_PARTNER_CRITERIA.partnerMinValidReads,
+    partnerMaxViolationRemovals: settings.partnerMaxViolationRemovals ?? DEFAULT_PARTNER_CRITERIA.partnerMaxViolationRemovals,
     freeMaxChildProfiles: settings.freeMaxChildProfiles,
     freeWeeklyNewLibraryStories: settings.freeWeeklyNewLibraryStories,
     freeCanCopyRoadmapTemplates: settings.freeCanCopyRoadmapTemplates,
@@ -306,6 +310,7 @@ export default function PlanSettingsDialog({ open, onClose }: PlanSettingsDialog
         partnerMinPublishedStories: Math.floor(Number(draft.partnerMinPublishedStories)),
         partnerMinCompletionPercent: Math.floor(Number(draft.partnerMinCompletionPercent)),
         partnerMinValidReads: Math.floor(Number(draft.partnerMinValidReads)),
+        partnerMaxViolationRemovals: Math.floor(Number(draft.partnerMaxViolationRemovals)),
         freeMaxChildProfiles: Math.floor(Number(draft.freeMaxChildProfiles)),
         freeWeeklyNewLibraryStories:
           draft.freeWeeklyNewLibraryStories === null ? null : Math.floor(Number(draft.freeWeeklyNewLibraryStories)),
