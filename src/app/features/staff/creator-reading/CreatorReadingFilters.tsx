@@ -25,7 +25,6 @@ export function CreatorReadingFilters({
         <input
           className="inp"
           type="search"
-          placeholder="Tìm truyện…"
           value={filters.query}
           onChange={(event) => onChange({ ...filters, query: event.target.value })}
         />

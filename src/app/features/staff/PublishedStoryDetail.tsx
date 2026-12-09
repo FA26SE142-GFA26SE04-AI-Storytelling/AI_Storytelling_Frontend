@@ -113,7 +113,6 @@ export default function PublishedStoryDetail({
   const right = report ? (
     <div className="st-group mod-decision-dock">
       <b className="st-group-title">Báo cáo nội dung</b>
-      <p className="sub">Thấy nội dung cần xem lại? Tạo mục rà soát để chuyển sang Báo cáo nội dung.</p>
       <div className="row st-wrap">
         <button type="button" className="btn btn-s" disabled={report.busy} onClick={report.onCreate}>
           <Flag className="ic" />Tạo mục rà soát
@@ -127,7 +126,6 @@ export default function PublishedStoryDetail({
     <div className="st-group">
       <b className="st-group-title">Trạng thái</b>
       <div className="st-label-pills"><span className="pill ok">Đang công khai</span></div>
-      {publishedDate && <p className="sub">Ngày công khai: {publishedDate}</p>}
     </div>
   );
 

@@ -96,7 +96,6 @@ export default function PeekReviewRail({ label, badge, children }: {
       </button>
       <div id="mod-peek-drawer" className="st-card mod-desk-rail mod-peek-drawer">
         <div className="mod-peek-tools">
-          <span className="sub">{pinned ? 'Đang ghim mở' : 'Rời chuột khỏi khung để thu gọn'}</span>
           <button
             type="button"
             className="btn btn-g mod-peek-pin"

@@ -142,15 +142,13 @@ export function SafetyScanSection({
           </div>;
         })
       : <>
-          <p className="sub">
-            {status === 'Safe'
-              ? 'AI không gắn cờ vùng xám nào trên phiên bản này.'
-              : status === 'HardBlock'
-                ? 'AI đánh dấu mức chặn; kiểm duyệt viên không nên duyệt công khai khi chưa xử lý vấn đề an toàn.'
-                : 'Phiên bản này chưa có kết quả quét an toàn bằng AI. Hãy rà soát kỹ toàn bộ nội dung trước khi quyết định.'}
-          </p>
+          {status !== 'Safe' && <p className="sub">
+            {status === 'HardBlock'
+              ? 'AI đánh dấu mức chặn; kiểm duyệt viên không nên duyệt công khai khi chưa xử lý vấn đề an toàn.'
+              : 'Phiên bản này chưa có kết quả quét an toàn bằng AI. Hãy rà soát kỹ toàn bộ nội dung trước khi quyết định.'}
+          </p>}
           {advisory.length > 0 && <>
-            <b className="st-scene-label">Lưu ý mức nhẹ do AI ghi nhận (tham khảo, không chặn duyệt)</b>
+            <b className="st-scene-label">Lưu ý nhẹ do AI ghi nhận, không chặn duyệt</b>
             {advisory.map((f) => <div className="st-scene mod-flag-card" key={f.flagId}>
               <ModerationFlagHeader flag={f} />
               <ModerationEvidence flag={f} content={content} />

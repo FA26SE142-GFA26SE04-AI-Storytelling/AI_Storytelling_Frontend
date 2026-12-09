@@ -14,9 +14,9 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'Rejected' | null>(null);
   const current = q.selectedItem;
   const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Approved'
-    ? 'Yêu cầu gỡ truyện đã được chấp thuận (không phải quyết định duyệt đăng). Kết quả này không khẳng định toàn bộ trạng thái công khai hiện tại của truyện.'
+    ? 'Yêu cầu gỡ truyện đã được chấp thuận.'
     : item.status === 'Rejected'
-      ? 'Yêu cầu gỡ đã bị từ chối (không phải từ chối xuất bản và không khẳng định truyện vẫn công khai nếu đã bị gỡ qua báo cáo khác).'
+      ? 'Yêu cầu gỡ đã bị từ chối.'
       : undefined;
 
   const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
@@ -62,7 +62,7 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
   ) : outcomeBanner === 'Rejected' ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
       <span>
-        Đã ghi nhận không chấp thuận yêu cầu gỡ. Lưu ý: kết quả này không khẳng định truyện vẫn công khai nếu có xử lý vi phạm khác.
+        Đã ghi nhận không chấp thuận yêu cầu gỡ.
       </span>
     </div>
   ) : null;

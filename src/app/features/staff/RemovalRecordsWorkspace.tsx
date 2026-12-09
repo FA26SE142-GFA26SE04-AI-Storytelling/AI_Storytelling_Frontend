@@ -95,18 +95,8 @@ function RemovalRecordSourceView({
         onChange={q.setPriority}
       />
       <button type="button" className="btn btn-s" onClick={onOpenReuseView}>
-        Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)
+        Truyện đã gỡ &amp; khóa (tất cả)
       </button>
-    </div>
-  );
-
-  const banner = (
-    <div className="notice mod-banner" role="status" data-inline-notice>
-      <span>
-        Hiển thị 2 danh sách hồ sơ kết thúc độc lập trên hàng đợi ({source.itemType}/{source.status}), không gộp theo{' '}
-        <code>storyId</code> và chưa phản ánh trạng thái công khai hiện tại. API tóm tắt chưa trả về ngày ra quyết định,
-        người ra quyết định hoặc lý do gỡ chi tiết.
-      </span>
     </div>
   );
 
@@ -154,7 +144,6 @@ function RemovalRecordSourceView({
       hasNextPage={q.hasNextPage}
       onPageChange={q.setPageIndex}
       onReload={q.reload}
-      banner={banner}
       detail={detail}
       renderCard={renderCard}
     />

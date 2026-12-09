@@ -53,7 +53,7 @@ export default function RubricEvaluationHistory({
       <section className="rb-sec" aria-label="Kiểm tra định nghĩa">
         <b className="st-group-title">Kiểm tra định nghĩa</b>
         <p className="sub">
-          Lưu bản nháp không tự kiểm tra hay kích hoạt bộ tiêu chí. Hãy kiểm tra định nghĩa ở revision hiện tại ({rubric.revision}) trước khi dùng.
+          Lưu bản nháp không tự kiểm tra hay kích hoạt bộ tiêu chí.
         </p>
         {dirty && (
           <p className="notice warn" role="status" data-inline-notice>
@@ -68,7 +68,7 @@ export default function RubricEvaluationHistory({
         {validation && validation.id === rubric.id && (
           <div className={`notice ${validation.valid ? 'ok' : 'err'}`} role="status" data-inline-notice>
             <span>
-              {validation.valid ? 'Định nghĩa hợp lệ' : 'Định nghĩa chưa hợp lệ'} · Revision {validation.revision} · Schema {validation.schemaVersion} · Hash <code>{validation.contentHash}</code>
+              {validation.valid ? 'Định nghĩa hợp lệ' : 'Định nghĩa chưa hợp lệ'} · Revision {validation.revision}
             </span>
           </div>
         )}
@@ -76,7 +76,7 @@ export default function RubricEvaluationHistory({
 
       <section className="rb-sec" aria-label="Thử đánh giá AI">
         <b className="st-group-title">Thử đánh giá AI</b>
-        <p className="sub">Thao tác này gọi AI thật bằng bộ tiêu chí đang mở và ghi lịch sử đánh giá; không tự chạy khi mở trang.</p>
+        <p className="sub">Gọi AI bằng bộ tiêu chí đang mở và ghi lịch sử đánh giá.</p>
         <div className="row st-fields st-wrap">
           {(['phase', 'ageBand', 'language'] as const).map(key => (
             <div className="field" key={key}>
@@ -87,11 +87,11 @@ export default function RubricEvaluationHistory({
         </div>
         <label className="field">
           Tên truyện thử
-          <input className="inp" disabled={locked} placeholder="Nhập tên truyện cần thử đánh giá" value={trial.title} onChange={e => onTrialChange({ ...trial, title: e.target.value })} />
+          <input className="inp" disabled={locked} value={trial.title} onChange={e => onTrialChange({ ...trial, title: e.target.value })} />
         </label>
         <label className="field">
           Nội dung truyện thử
-          <textarea className="inp" rows={5} disabled={locked} placeholder="Dán nội dung truyện để AI thử đánh giá theo bộ tiêu chí này" value={trial.content} onChange={e => onTrialChange({ ...trial, content: e.target.value })} />
+          <textarea className="inp" rows={5} disabled={locked} value={trial.content} onChange={e => onTrialChange({ ...trial, content: e.target.value })} />
         </label>
         <div>
           <button type="button" className="btn btn-s" disabled={locked || !trial.title.trim() || !trial.content.trim()} onClick={onEvaluate}>
@@ -116,7 +116,7 @@ export default function RubricEvaluationHistory({
 
       <section className="rb-sec" aria-label="Lịch sử thay đổi">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <b className="st-group-title">Lịch sử thay đổi bộ tiêu chí</b>
+          <b className="st-group-title">Lịch sử thay đổi</b>
           <button type="button" className="btn btn-s st-fit" disabled={busy} onClick={() => onLoadAudit(1)}>
             <History className="ic" />{audit ? 'Tải lại lịch sử' : 'Tải lịch sử'}
           </button>

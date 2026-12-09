@@ -160,7 +160,7 @@ export default function RubricWorkspace() {
           {catalog?.items.map(r => (
             <button type="button" className={`st-item${current?.id === r.id ? ' on' : ''}`} key={r.id} disabled={busy} onClick={() => void open(r.id)}>
               <b>{r.name}</b>
-              <small>{r.versionNo} · {STATUS_LABEL[r.status] ?? r.status} · revision {r.revision}</small>
+              <small>{r.versionNo} · {STATUS_LABEL[r.status] ?? r.status}</small>
             </button>
           ))}
           <div className="row">
@@ -184,7 +184,7 @@ export default function RubricWorkspace() {
               </div>
               {current && <span className="rb-hash">Mã nội dung: {current.contentHash}{current.activatedAt ? ` · Kích hoạt: ${fmt(current.activatedAt)}` : ''}</span>}
               {!writable && !locked && <p className="notice" role="status" data-inline-notice>Phiên bản Đang áp dụng / Ngừng áp dụng chỉ cho phép đọc. Muốn chỉnh sửa, đổi Phiên bản và Tên bộ rồi bấm Nhân bản.</p>}
-              {conflictBlocked && <p className="notice err" role="alert" data-inline-notice>Phát hiện xung đột revision (409). Nội dung chưa lưu vẫn được giữ; hãy bấm Tải lại để đồng bộ revision mới nhất.</p>}
+              {conflictBlocked && <p className="notice err" role="alert" data-inline-notice>Phát hiện xung đột revision. Nội dung chưa lưu vẫn được giữ; hãy bấm Tải lại để đồng bộ revision mới nhất.</p>}
               <label className="field">Phiên bản (đặt tên mới khi nhân bản)<input className="inp" disabled={busy || locked} maxLength={50} value={versionNo} onChange={e => setVersionNo(e.target.value)} /></label>
               <label className="field">Tên bộ tiêu chí<input className="inp" disabled={busy || locked} maxLength={200} value={name} onChange={e => setName(e.target.value)} /></label>
               <fieldset disabled={busy || conflictBlocked || !writable} style={{ border: 0, padding: 0 }}>
@@ -227,7 +227,7 @@ export default function RubricWorkspace() {
                 <div className="rb-sec">
                   <b className="st-group-title">Thao tác phiên bản</b>
                   <div className="row st-wrap">
-                    <button type="button" className="btn btn-s" disabled={busy} onClick={() => void open(current.id)}><RefreshCw className="ic" />Tải lại / Đồng bộ</button>
+                    <button type="button" className="btn btn-s" disabled={busy} onClick={() => void open(current.id)}><RefreshCw className="ic" />Tải lại</button>
                     <button type="button" className="btn btn-s" disabled={busy || locked} onClick={() => void act(() => service.clone(current.id, { versionNo, name }), current.id).then(r => { if (r?.success && r.data) select(r.data); })}><Copy className="ic" />Nhân bản</button>
                     {current.status === 'Draft' && (
                       <button type="button" className="btn btn-no" disabled={busy || conflictBlocked || locked} onClick={async () => { if (!(await confirmDialog('Xóa bản nháp tiêu chí? Thao tác này không hoàn tác được.'))) return; void act(() => service.remove(current.id, current.revision), current.id).then(r => { if (r?.success) setRevision(v => v + 1); }); }}>

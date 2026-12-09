@@ -91,7 +91,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'scenes',
       label: 'Cảnh đã xem',
       value: totalScenes === 0 ? 'Văn bản' : `${viewedScenes}/${totalScenes}`,
-      hint: totalScenes === 0 ? 'Bản không chia cảnh' : viewedScenes === totalScenes ? 'Đủ các cảnh' : 'Cần bấm Đã xem',
+      hint: totalScenes === 0 ? 'Bản không chia cảnh' : viewedScenes === totalScenes ? undefined : 'Cần bấm Đã xem',
       tone: totalScenes === 0 || viewedScenes === totalScenes ? 'ok' : 'wait',
       targetId: 'creator-sec-media',
     },
@@ -99,7 +99,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'audio',
       label: 'Âm thanh đã nghe',
       value: audioTotal === 0 ? 'Không có' : `${audioHeard}/${audioTotal}`,
-      hint: audioTotal === 0 ? 'Chưa có tệp audio' : audioHeard >= audioTotal ? 'Đã nghe hết' : 'Nghe đoạn cảnh báo',
+      hint: audioTotal === 0 ? 'Chưa có tệp audio' : audioHeard >= audioTotal ? undefined : 'Nghe đoạn cảnh báo',
       tone: audioTotal === 0 || audioHeard >= audioTotal ? 'ok' : 'wait',
       targetId: 'creator-sec-media',
     },
@@ -115,7 +115,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'checks',
       label: 'Checklist',
       value: `${checkedDone}/${checkKeys.length}`,
-      hint: checkedDone === checkKeys.length ? 'Đã chấm đủ' : `Còn ${checkKeys.length - checkedDone} mục`,
+      hint: checkedDone === checkKeys.length ? undefined : `Còn ${checkKeys.length - checkedDone} mục`,
       tone: checkedDone === checkKeys.length ? 'ok' : 'wait',
       targetId: 'creator-sec-checklist',
     },
@@ -123,7 +123,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'blockers',
       label: 'Chặn duyệt',
       value: d.approveBlockers.length === 0 ? 'Sẵn sàng' : `${d.approveBlockers.length} mục`,
-      hint: d.approveBlockers.length === 0 ? 'Đủ điều kiện duyệt' : 'Xem mục cần gỡ',
+      hint: d.approveBlockers.length === 0 ? undefined : 'Xem mục cần gỡ',
       tone: d.approveBlockers.length === 0 ? 'ok' : 'flag',
       targetId: 'creator-sec-decision',
     },
@@ -421,7 +421,7 @@ export default function PublicStoryReviewPanel({
 
       <div id="creator-sec-checklist" className="st-group mod-anchor-target">
         <b className="st-group-title">
-          Danh sách tiêu chí chấm điểm của kiểm duyệt viên
+          Tiêu chí chấm điểm
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
         {!checklistOpen && checklistFields}
@@ -430,7 +430,7 @@ export default function PublicStoryReviewPanel({
 
       <div id="creator-sec-labels" className="st-group mod-anchor-target">
         <b className="st-group-title">
-          Nhãn nội dung nhà sáng tạo đề xuất
+          Nhãn đề xuất
           {has('no_labels') && <Warn why="Nhà sáng tạo chưa đề xuất nhãn nào" />}
         </b>
         {d.proposedLabels.length > 0 ? (
@@ -439,8 +439,7 @@ export default function PublicStoryReviewPanel({
           </div>
         ) : (
           <div className="st-quote">
-            <small>Chưa có nhãn</small>
-            <p>Chưa duyệt được khi chưa có nhãn. Dùng &ldquo;Yêu cầu sửa&rdquo; (phần Thông tin chung) để nhà sáng tạo bổ sung.</p>
+            <p>Chưa duyệt được khi chưa có nhãn. Dùng &ldquo;Yêu cầu sửa&rdquo; (khối Quyết định) để nhà sáng tạo bổ sung.</p>
           </div>
         )}
       </div>
@@ -475,7 +474,6 @@ export default function PublicStoryReviewPanel({
             rows={3}
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Ghi rõ lý do nếu từ chối hoặc yêu cầu nhà sáng tạo chỉnh sửa…"
           />
         </label>
         <div className="row st-wrap">
@@ -553,7 +551,7 @@ export default function PublicStoryReviewPanel({
       {checklistOpen && (
         <Dialog title="Checklist chấm điểm của kiểm duyệt viên" className="st-dlg" onClose={() => setChecklistOpen(false)}>
           <p className="sub">
-            Chấm từng tiêu chí là Đạt hoặc Không đạt (bấm biểu tượng ⓘ để xem bằng chứng). Đã chấm {checklistKeys.filter(k => d.checklist[k] !== null).length}/{checklistKeys.length} mục.
+            Đã chấm {checklistKeys.filter(k => d.checklist[k] !== null).length}/{checklistKeys.length} mục.
           </p>
           {checklistFields}
           <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>

@@ -19,7 +19,7 @@ export const PLAN_TABS: { id: PlanTabId; label: string; hint: string; keys: (key
   {
     id: "creators",
     label: "Nhà sáng tạo & đối tác",
-    hint: "Quỹ chia thu nhập, cách tính lượt đọc và hạn mức tạo truyện của nhà sáng tạo, đối tác.",
+    hint: "Áp cho tài khoản nhà sáng tạo và đối tác.",
     keys: [
       "readingFundPercent", "creativeFundPercent", "minimumPayoutVnd", "creatorPeriodCloseDay", "payoutAccountChangeHoldDays",
       "minimumReadSeconds", "validReadsPerStoryPerChildPerDay", "validReadsPerChildPerDay", "validReadsPerFamilyPerMonth",

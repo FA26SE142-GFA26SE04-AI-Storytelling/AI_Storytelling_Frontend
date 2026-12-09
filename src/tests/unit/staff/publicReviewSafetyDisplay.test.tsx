@@ -93,7 +93,7 @@ describe('Public review AI safety scan & evidence visibility', () => {
     expect(html).toContain('Đã quét AI: An toàn (Safe)');
     expect(html).toContain('0/100');
     expect(html).toContain('gemini-3.8-flash');
-    expect(html).toContain('AI không gắn cờ vùng xám nào');
+    expect(html).not.toContain('AI không gắn cờ vùng xám nào');
   });
 
   it('shows low-risk Safe advisory findings with evidence quote and highlight without requiring flag resolution', () => {

@@ -63,7 +63,7 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
               label="Thu nhập ước tính"
               metric={metric(earnings.estimatedEarningsVnd, previousEarnings?.estimatedEarningsVnd ?? null)}
               format={money}
-              sub="Ước tính, chốt khi hết tháng"
+              sub="Chốt khi hết tháng"
               previousLabel={earningsPreviousLabel ?? ''}
               showChange={Boolean(earningsPreviousLabel)}
             />
@@ -78,7 +78,6 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
               metric={metric(stories.published, null)}
               previousLabel=""
               showChange={false}
-              sub="Số hiện tại"
             />
           </div>
 
