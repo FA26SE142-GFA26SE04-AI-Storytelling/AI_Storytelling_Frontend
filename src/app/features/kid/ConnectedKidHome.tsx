@@ -206,9 +206,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                         <Cover
                           key={c.confirmationId}
                           id={c.storyId}
-                          title={c.title || "Truyện gia đình #" + c.storyId}
-                          meta="Bố mẹ giao cho bé"
-                          disabled={busy}
+                          title={c.title || "Truyện gia đình #" + c.storyId}                          disabled={busy}
                           onOpen={() => void openManual(c)}
                         />
                       ))}
