@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creatorTodos, earningsPerRead, topStories } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
+import { creatorTodos, earningsPerRead, earningsSubline, topStories } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
 
 const content = {
   ready: 2,
@@ -45,6 +45,40 @@ describe('creatorTodos', () => {
 
 it.each([[10, 0, 0], [6187, 15, 412]])('calculates earnings per valid read', (earnings, reads, expected) => {
   expect(earningsPerRead(earnings, reads)).toBe(expected);
+});
+
+describe('earningsSubline', () => {
+  it('shows both closed and unclosed amounts', () => {
+    expect(earningsSubline({
+      estimatedEarningsVnd: 250000,
+      closedEarningsVnd: 200000,
+      unclosedEstimatedEarningsVnd: 50000,
+      closedThrough: '2026-11-20',
+    }, '2026-11-30')).toBe('Đã chốt 200.000 đ · Ước tính chưa chốt 50.000 đ');
+  });
+
+  it('says fully closed when the closed period reaches period end', () => {
+    expect(earningsSubline({
+      estimatedEarningsVnd: 250000,
+      closedEarningsVnd: 250000,
+      unclosedEstimatedEarningsVnd: 0,
+      closedThrough: '2026-11-30',
+    }, '2026-11-30')).toBe('Đã chốt toàn bộ');
+  });
+
+  it('says the period is unclosed when closedThrough is null', () => {
+    expect(earningsSubline({
+      estimatedEarningsVnd: 250000,
+      closedEarningsVnd: 0,
+      unclosedEstimatedEarningsVnd: 250000,
+      closedThrough: null,
+    }, '2026-11-30')).toBe('Ước tính tới hôm nay, chưa chốt');
+  });
+
+  it('supports responses without the new closed fields', () => {
+    expect(earningsSubline({ estimatedEarningsVnd: 250000 }, '2026-11-30'))
+      .toBe('Ước tính tới hôm nay, chưa chốt');
+  });
 });
 
 it('returns only positive reads, largest first, capped at five stories', () => {

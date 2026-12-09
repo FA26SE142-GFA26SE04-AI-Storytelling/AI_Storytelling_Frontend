@@ -8,7 +8,7 @@ import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { money, shortMoney, count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
-import { earningsPerRead, topEarningStories } from './creator-statistics/creatorStatsMetrics';
+import { earningsPerRead, earningsSubline, topEarningStories } from './creator-statistics/creatorStatsMetrics';
 import { metric } from './creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
 
@@ -37,13 +37,13 @@ export function CreatorIncomeTab({
     ) : <p className="sub">Đang tải…</p>;
   }
 
-  const validReadsSub = data.totalValidReadsAllCreators > 0
-    ? `Chiếm ${pct(data.myValidReads / data.totalValidReadsAllCreators)} tổng lượt của mọi nhà sáng tạo`
-    : undefined;
   const earningsInfo = `Chỉ lượt đọc hết truyện và đọc ít nhất ${data.minimumReadSeconds} giây được tính. `
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
-    + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`;
+    + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`
+    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính nếu chốt ngay hôm nay.`;
+
+  const earningsSub = earningsSubline(data, period.end);
 
   const sortedStories = [...(data.stories ?? [])].sort(
     (a, b) => b.estimatedEarningsVnd - a.estimatedEarningsVnd,
@@ -52,33 +52,26 @@ export function CreatorIncomeTab({
   const incomePerRead = earningsPerRead(data.estimatedEarningsVnd, data.myValidReads);
   const previousIncomePerRead = previous ? earningsPerRead(previous.estimatedEarningsVnd, previous.myValidReads) : null;
   const comparisonProps = { previousLabel: previousLabel ?? '', showChange: Boolean(previousLabel) };
-  const empty = [data.estimatedEarningsVnd, data.myValidReads, data.creatorFundVnd, incomePerRead].every((value) => value === 0);
+  const empty = [data.estimatedEarningsVnd, data.myValidReads, incomePerRead].every((value) => value === 0);
   const rankedStories = topEarningStories(data.stories ?? []);
 
   return (
     <div className="creator-income-tab crs-tab" aria-busy={loading}>
       {empty ? <StatsEmpty /> : (
         <>
-          <div className="crs-kpis">
+          <div className="crs-kpis crs-kpis-3">
             <KpiCard
               hero
-              label="Thu nhập ước tính"
+              label="Thu nhập"
               metric={metric(data.estimatedEarningsVnd, previous?.estimatedEarningsVnd ?? null)}
               format={money}
               info={earningsInfo}
-              sub="Ước tính, chốt khi hết tháng"
+              sub={earningsSub}
               {...comparisonProps}
             />
             <KpiCard
               label="Lượt hợp lệ của bạn"
               metric={metric(data.myValidReads, previous?.myValidReads ?? null)}
-              sub={validReadsSub}
-              {...comparisonProps}
-            />
-            <KpiCard
-              label="Quỹ nhà sáng tạo kỳ"
-              metric={metric(data.creatorFundVnd, previous?.creatorFundVnd ?? null)}
-              format={money}
               {...comparisonProps}
             />
             <KpiCard
@@ -92,7 +85,7 @@ export function CreatorIncomeTab({
           <div className="crs-grid">
             <div className="crs-main">
               <MonthBars
-                title="Thu nhập ước tính 6 tháng gần nhất"
+                title="Thu nhập 6 tháng gần nhất"
                 months={months}
                 values={monthly}
                 format={shortMoney}
@@ -114,7 +107,7 @@ export function CreatorIncomeTab({
             <tr>
               <th>Truyện</th>
               <th>Lượt hợp lệ</th>
-              <th>Thu nhập ước tính</th>
+              <th>Thu nhập</th>
             </tr>
           </thead>
           <tbody>
@@ -122,14 +115,14 @@ export function CreatorIncomeTab({
               <tr key={story.storyId}>
                 <td data-label="Truyện">{story.title}</td>
                 <td data-label="Lượt hợp lệ">{count(story.validReads)}</td>
-                <td data-label="Thu nhập ước tính">{money(story.estimatedEarningsVnd)}</td>
+                <td data-label="Thu nhập">{money(story.estimatedEarningsVnd)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
       )}
-      <p className="sub">Số tiền là ước tính trước thuế; số chính thức được cộng vào số dư ở tab Nhận tiền sau khi chốt kỳ.</p>
+      <p className="sub">Số tiền trước thuế. Phần đã chốt đã được cộng vào số dư ở tab Nhận tiền; phần chưa chốt là ước tính.</p>
     </div>
   );
 }

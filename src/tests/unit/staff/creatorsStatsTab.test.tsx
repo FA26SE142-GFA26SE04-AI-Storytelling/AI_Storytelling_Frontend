@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminStatistics } from '@/app/features/staff/admin-statistics/AdminStatistics';
+import { money } from '@/app/components/stats/statFormat';
 import { presetRange } from '@/app/lib/statPeriods';
 import type { CreatorsStatsQuery, CreatorsStats as CreatorsData } from '@/app/types/adminStatistics';
 import type { AdminCreatorStatisticsRow } from '@/app/types/creatorAdmin';
@@ -81,6 +82,8 @@ type Props = {
   'aria-sort'?: string;
   'aria-pressed'?: boolean;
   popover?: string;
+  title?: string;
+  'data-label'?: string;
 };
 
 function renderTree(node: ReactNode): ReactNode {
@@ -264,12 +267,34 @@ describe('CreatorsStatsTab', () => {
     const table = renderTree(<CreatorStatsTable rows={[creator]} />);
     const nodes = elements(table);
     expect(nodes.filter((node) => node.type === 'th').map(textOf)).toEqual([
-      'Nhà sáng tạo', 'Cấp', 'Truyện tạo trong kỳ', 'Đang công khai', 'Lượt xem', 'Yêu thích', 'Đọc hợp lệ', 'Thu nhập dự kiến',
+      'Nhà sáng tạo', 'Cấp', 'Truyện tạo trong kỳ', 'Đang công khai', 'Lượt xem', 'Yêu thích', 'Đọc hợp lệ', 'Thu nhập',
     ]);
     expect(nodes.some((node) => node.type === 'button')).toBe(false);
     expect(nodes.some((node) => node.props['aria-sort'])).toBe(false);
     expect(nodes.some((node) => node.props.className === 'pill ok' && textOf(node) === 'Đối tác')).toBe(true);
     expect(textOf(table)).toContain('ech · Đang hoạt động');
+  });
+
+  it('hiện thu nhập đã chốt và ước tính chưa chốt trong tooltip khi có số liệu', async () => {
+    const { CreatorStatsTable } = await import('@/app/features/staff/admin-statistics/CreatorStatsTable');
+    const table = renderTree(<CreatorStatsTable rows={[{
+      ...creator, estimatedEarningsVnd: 250000, closedEarningsVnd: 200000,
+      unclosedEstimatedEarningsVnd: 50000,
+    }]} />);
+    const cells = elements(table).filter((node) => node.type === 'td');
+
+    expect(elements(table).filter((node) => node.type === 'th').map(textOf).at(-1)).toBe('Thu nhập');
+    expect(cells.find((node) => node.props['data-label'] === 'Thu nhập')?.props.title)
+      .toBe(`Đã chốt ${money(200000)} · Ước tính chưa chốt ${money(50000)}`);
+    expect(textOf(cells.find((node) => node.props['data-label'] === 'Thu nhập'))).toContain(money(250000));
+  });
+
+  it('không hiện tooltip thu nhập khi thiếu số liệu đã chốt hoặc chưa chốt', async () => {
+    const { CreatorStatsTable } = await import('@/app/features/staff/admin-statistics/CreatorStatsTable');
+    const table = renderTree(<CreatorStatsTable rows={[creator]} />);
+    const earningsCell = elements(table).find((node) => node.type === 'td' && node.props['data-label'] === 'Thu nhập');
+
+    expect(earningsCell?.props.title).toBeUndefined();
   });
 
   it('hiện Trang 1 / 1 và vô hiệu hóa nút Sau khi không có nhà sáng tạo', async () => {
