@@ -282,6 +282,8 @@ describe('PaymentSection for Creator', () => {
     const cardText = allText(card);
     expect(cardText).toContain('+10 lượt tạo truyện AI');
     expect(cardText).toContain('+5 lượt gửi duyệt');
+    expect(cardText).toContain('Chỉ trừ sau khi dùng hết lượt miễn phí của tháng');
+    expect(cardText).not.toContain('Dùng sau khi hết hạn mức tháng');
 
     const buyButton = nodes(
       card,
