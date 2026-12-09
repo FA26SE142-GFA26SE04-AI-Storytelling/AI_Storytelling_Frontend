@@ -42,6 +42,7 @@ export default function StatCard({
   info,
   change,
   tone = "default",
+  plain = false,
 }: {
   icon: LucideIcon;
   label: string;
@@ -50,9 +51,11 @@ export default function StatCard({
   info?: string;
   change?: StatChange;
   tone?: "default" | "gold";
+  /** Không khung viền: dùng khi nhiều số liệu nằm chung một khung. */
+  plain?: boolean;
 }) {
   const valueRef = usePop<HTMLElement>(value);
-  const className = tone === "gold" ? "ce-stat stat-card stat-card-gold" : "ce-stat stat-card";
+  const className = `ce-stat stat-card${tone === "gold" ? " stat-card-gold" : ""}${plain ? " stat-plain" : ""}`;
 
   return (
     <div className={className}>

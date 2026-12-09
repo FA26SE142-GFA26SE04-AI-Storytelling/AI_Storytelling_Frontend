@@ -72,6 +72,29 @@
   color: #fff;
 }
 
+/* Số liệu không khung: icon bên trái, nhãn trên số. */
+.stat-plain,
+.stat-plain.stat-card-gold {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.stat-plain .ce-stat-ic {
+  grid-row: 1 / 3;
+}
+
+.stat-plain.stat-card-gold .stat-value {
+  color: var(--gold-deep);
+}
+
 .stat-change {
   color: var(--muted);
   font-size: var(--fs-sm);
