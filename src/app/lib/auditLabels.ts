@@ -124,6 +124,7 @@ const ACTION: Record<string, string> = {
   AuthoringGuideCatalogPublished: 'Phát hành hướng dẫn sáng tác',
   BusinessReportPublished: 'Phát hành báo cáo',
   TokenQuotaConfigSet: 'Đổi hạn mức sử dụng',
+  PaymentLateTransfer: 'Tiền chuyển sau khi giao dịch hết hạn',
   PaymentPaidViaWebhook: 'Thanh toán thành công',
   PaymentMarkedPaidManually: 'Xác nhận thanh toán thủ công',
   PaymentMismatchAmount: 'Thanh toán sai số tiền',
