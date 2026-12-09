@@ -38,7 +38,8 @@ const SUBMIT_LABELS: Record<Mode, string> = { login: "Đăng nhập", register: 
 /**
  * Link trong email được next.config.ts chuyển về "/" kèm tham số:
  * ?auth=verify&token=...&email=... → xác thực email
- * ?auth=reset&token=...&email=...  → đặt mật khẩu mới
+ * ?auth=reset&token=...&email=...  → đặt mật khẩu mới (email Backend gửi dạng ?auth=reset#email=...&token=...;
+ *                                     không có link thì người dùng dán mã vào ô "Mã đặt lại mật khẩu")
  * ?auth=forgot | signup | signin | creator → mở đúng biểu mẫu
  */
 
@@ -70,8 +71,12 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
   useEffect(() => {
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
+      // Email đặt lại mật khẩu gắn email + mã vào fragment (#email=...&token=...) để không lộ qua log/referrer.
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const hashToken = hash.get("token");
+      if (hashToken) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setMode(readAuthScreenMode(window.location.pathname, params, initialMode));
-      setF((cur) => ({ ...cur, email: params.get("email") ?? cur.email, token: params.get("token") ?? params.get("resetToken") ?? "" }));
+      setF((cur) => ({ ...cur, email: params.get("email") ?? (hashToken ? hash.get("email") : null) ?? cur.email, token: params.get("token") ?? params.get("resetToken") ?? hashToken ?? "" }));
     };
     const onPopState = () => { syncFromUrl(); setMsg(null); };
     syncFromUrl();
@@ -127,12 +132,13 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         else setMsg({ ok: false, text: r.message });
       } else if (mode === "forgot") {
         const r = await forgotPassword({ email: f.email.trim() });
-        setMsg({ ok: r.success, text: r.success ? "Đã gửi hướng dẫn đặt lại mật khẩu qua email." : r.message });
+        if (r.success) { go("reset"); setF((cur) => ({ ...cur, token: "", password: "", confirm: "" })); setMsg({ ok: true, text: `Nếu email đã đăng ký, mã đặt lại mật khẩu sẽ được gửi tới ${f.email.trim()}. Bấm nút trong email hoặc dán mã vào ô dưới đây.` }); }
+        else setMsg({ ok: false, text: r.message });
       } else {
-        if (!f.token) { setMsg({ ok: false, text: "Link đặt lại mật khẩu không hợp lệ. Hãy mở lại link trong email." }); return; }
+        if (!f.token.trim()) { setMsg({ ok: false, text: "Hãy nhập mã đặt lại mật khẩu trong email." }); return; }
         const problem = passwordProblem(f.password) ?? (f.password !== f.confirm ? "Mật khẩu nhập lại chưa khớp." : null);
         if (problem) { setMsg({ ok: false, text: problem }); return; }
-        const r = await resetPassword({ email: f.email.trim(), resetToken: f.token, newPassword: f.password, confirmPassword: f.confirm });
+        const r = await resetPassword({ email: f.email.trim(), resetToken: f.token.trim(), newPassword: f.password, confirmPassword: f.confirm });
         if (r.success) { go("login"); setMsg({ ok: true, text: "Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới." }); }
         else setMsg({ ok: false, text: r.message });
       }
@@ -172,6 +178,9 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         {mode === "login"
           ? <label className="field"><span className="lbl">Email hoặc tên đăng nhập</span><input className="inp" required value={f.identifier} onChange={set("identifier")} autoComplete="username" /></label>
           : <label className={mode === "register" ? "field login-field-wide" : "field"}><span className="lbl">Email</span><input className="inp" type="email" required value={f.email} onChange={set("email")} autoComplete="email" /></label>}
+        {mode === "reset" && (
+          <label className="field"><span className="lbl">Mã đặt lại mật khẩu trong email</span><input className="inp" required value={f.token} onChange={set("token")} autoComplete="one-time-code" spellCheck={false} /></label>
+        )}
         {mode === "creator" && (
           <>
             <label className="field"><span className="lbl">Link hồ sơ năng lực (không bắt buộc)</span><input className="inp" type="url" maxLength={500} value={cr.portfolio} onChange={(e) => setCr({ ...cr, portfolio: e.target.value })} placeholder="https://" /></label>
@@ -241,6 +250,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
             {mode === "verify" && <button type="button" disabled={busy || resendWait > 0} onClick={() => void resend()}>{resendWait > 0 ? `Gửi lại (${resendWait}s)` : "Gửi lại mã"}</button>}
             {mode === "register" && <button type="button" onClick={() => go("creator")}>Đăng ký làm nhà sáng tạo nội dung</button>}
             {mode === "creator" && <button type="button" onClick={() => go("register")}>Đăng ký tài khoản phụ huynh</button>}
+            {mode === "reset" && <button type="button" onClick={() => go("forgot")}>Gửi lại mã</button>}
             <button type="button" onClick={() => go("login")}>Quay lại đăng nhập</button>
           </div>
         )}
