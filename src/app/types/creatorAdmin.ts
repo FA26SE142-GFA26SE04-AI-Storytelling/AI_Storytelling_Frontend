@@ -145,6 +145,8 @@ export interface AdminCreatorStatisticsRow {
   completedReadings: number;
   validReads: number;
   estimatedEarningsVnd: number;
+  closedEarningsVnd?: number;
+  unclosedEstimatedEarningsVnd?: number;
 }
 
 export interface AdminCreatorStatistics {
@@ -162,6 +164,9 @@ export interface AdminCreatorStatistics {
   validReads: number;
   creatorFundVnd: number;
   estimatedEarningsVnd: number;
+  closedEarningsVnd?: number;
+  unclosedEstimatedEarningsVnd?: number;
+  closedThrough?: string | null;
   creators: AdminCreatorStatisticsRow[];
 }
 
