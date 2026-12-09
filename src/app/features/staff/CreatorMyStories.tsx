@@ -501,7 +501,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày (theo giờ UTC) để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
+    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);

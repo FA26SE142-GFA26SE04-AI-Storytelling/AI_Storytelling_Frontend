@@ -174,7 +174,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     : publicationState ? publicationState.hint
     : pendingReview ? 'Khi kiểm duyệt viên chưa nhận xử lý, bạn có thể rút yêu cầu và giữ nguyên truyện cùng media đã xác nhận.'
     : grayWaiting ? 'Truyện đang chờ kiểm duyệt viên xem xét vùng xám nên chưa gửi duyệt được.'
-    : !ready ? 'Truyện chưa sẵn sàng: hoàn tất bước 2 (media tạo xong và bạn đã xác nhận gói) rồi mới gửi duyệt được.'
+    : !ready ? 'Truyện chưa sẵn sàng. Hãy hoàn tất bước Tranh và giọng đọc rồi mới gửi duyệt được.'
     : withdrawn ? 'Có thể gửi lại phiên bản này, không cần tạo lại nội dung, tranh hoặc giọng đọc. Nếu muốn sửa nội dung, hãy tạo phiên bản chỉnh sửa mới.'
     : labelsOnlyReturn ? 'Kiểm duyệt viên trả về chỉ vì nhãn nội dung. Chọn lại nhãn bên dưới rồi gửi lại, không cần sửa truyện hay tạo lại tranh và âm thanh.'
     : status.reviewStatus !== 'None' ? 'Bản này đã từng được gửi duyệt. Muốn gửi lại, hãy tạo phiên bản chỉnh sửa mới.'
@@ -207,7 +207,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   return <section className="pa-card" aria-label="Phát hành"><div className="pa-head"><h3><span className="pa-num">{stepNo}</span>Phát hành truyện</h3></div>
     {note && <p className="notice" role="status">{note}</p>}
     <p style={{ margin: 0, fontWeight: 800, fontSize: "var(--fs-md)" }}>{headline}</p>
-    {status && !publicationState && <p className="sub">Gửi bản hiện tại cho kiểm duyệt viên duyệt công khai. Khi yêu cầu còn chờ nhận, bạn có thể rút và gửi lại cùng phiên bản. Nếu sửa nội dung đã nộp, hãy tạo phiên bản chỉnh sửa mới.</p>}
+    {status && !publicationState && <p className="sub">Khi yêu cầu còn chờ nhận, bạn có thể rút và gửi lại cùng phiên bản. Nếu sửa nội dung đã nộp, hãy tạo phiên bản chỉnh sửa mới.</p>}
 
     {showCheck && !lockedByModeration && !isTrashed && <CreatorSafetyPanel check={status?.safetyCheck} busy={busy} checkable={checkable} onCheck={() => void runCheck()}/>}
 

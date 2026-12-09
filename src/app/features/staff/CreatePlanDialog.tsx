@@ -272,7 +272,7 @@ export default function CreatePlanDialog({
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
           />
-          <span>Đang bán (cho phép đăng ký ngay)</span>
+          <span>Đang bán</span>
         </label>
 
         {/* 8. Nhóm Quyền lợi (chỉ hiện khi là Reading hoặc Creative) */}

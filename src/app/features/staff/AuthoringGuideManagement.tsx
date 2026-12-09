@@ -168,9 +168,6 @@ export default function AuthoringGuideManagement() {
 
   return (
     <Page title="Hướng dẫn sáng tác cho phụ huynh">
-      <p className="sub">
-        Danh mục hướng dẫn sáng tác mẫu do kiểm duyệt viên quản lý — độc lập với công cụ AI gợi ý theo ngữ cảnh từng bản nháp.
-      </p>
       <AccessNotice access={access} />
       {h.note && (
         <p className={`notice ${h.errorKind ? 'err' : ''}`} role={h.errorKind ? 'alert' : 'status'} data-inline-notice>
@@ -180,7 +177,7 @@ export default function AuthoringGuideManagement() {
       )}
       {h.blocked && model && (
         <p className="notice warn" role="status" data-inline-notice>
-          Dữ liệu vừa thay đổi (409) hoặc chưa rõ kết quả lưu. Hãy bấm Đồng bộ trước khi sửa tiếp; nội dung hiện tại được giữ nguyên.
+          Dữ liệu vừa thay đổi hoặc chưa rõ kết quả lưu. Hãy bấm Đồng bộ trước khi sửa tiếp; nội dung hiện tại được giữ nguyên.
         </p>
       )}
 
@@ -232,7 +229,7 @@ export default function AuthoringGuideManagement() {
 
           {tab === 'published' && (
             <section className="st-card" aria-label="Bản đang phát hành">
-              <h3>Đang phát hành (chỉ đọc): {model.published?.version.catalogVersion ?? 'Chưa có'}</h3>
+              <h3>Đang phát hành (chỉ đọc)</h3>
               <p className="sub">{model.locale} · {model.published?.items.length ?? 0} mục hướng dẫn. Đây là nội dung phụ huynh đang thấy; muốn sửa hãy tạo bản nháp.</p>
               <GuideList items={model.published?.items ?? []} editable={false} disabled={disabled} />
             </section>
@@ -242,7 +239,7 @@ export default function AuthoringGuideManagement() {
             <>
               <section className="st-card" aria-label="Bản nháp hướng dẫn">
                 <h3>Bản nháp: {model.draft.version.catalogVersion}</h3>
-                <p className="sub">Mục có nhãn Mới / Đã sửa / Bị xóa là khác so với bản đang dùng. Dùng nút mũi tên để đổi thứ tự hiển thị trong nhóm.</p>
+                <p className="sub">Mục có nhãn Mới / Đã sửa / Bị xóa là khác so với bản đang dùng.</p>
                 <div className="row st-wrap">
                   <button type="button" className="btn btn-s" disabled={writeDisabled} onClick={() => void select(null)}>
                     <Plus className="ic" />Thêm hướng dẫn

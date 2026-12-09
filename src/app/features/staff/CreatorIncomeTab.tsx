@@ -63,7 +63,7 @@ export function CreatorIncomeTab({
               metric={metric(data.estimatedEarningsVnd, previous?.estimatedEarningsVnd ?? null)}
               format={money}
               info={earningsInfo}
-              sub="Ước tính, chốt khi hết tháng"
+              sub="Chốt khi hết tháng"
               {...comparisonProps}
             />
             <KpiCard

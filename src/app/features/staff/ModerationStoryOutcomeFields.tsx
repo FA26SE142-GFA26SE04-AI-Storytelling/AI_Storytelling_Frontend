@@ -326,7 +326,6 @@ export function RejectionReasonFields({
           rows={4}
           maxLength={1000}
           disabled={disabled}
-          placeholder="Ghi rõ căn cứ từ chối (tối đa 1.000 ký tự)."
           value={reason}
           onChange={(e) => onReasonChange(e.target.value)}
         />

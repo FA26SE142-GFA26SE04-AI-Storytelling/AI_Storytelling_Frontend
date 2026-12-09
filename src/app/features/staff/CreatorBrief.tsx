@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { CircleAlert, ShieldAlert, Sparkles } from "lucide-react";
-import InfoTip from "@/app/components/InfoTip";
 import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
@@ -85,7 +84,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
       {contextError && <div className="notice err" role="alert">{contextError}</div>}
       {sourceStoryId != null && (
         <div className="notice" role="status" data-inline-notice style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <span>Đang dùng lại ý tưởng từ truyện #{sourceStoryId}. Bạn có thể chỉnh sửa ý tưởng, bài học, thể loại, nhân vật và bối cảnh trước khi gửi.</span>
+          <span>Đang dùng lại ý tưởng từ truyện #{sourceStoryId}.</span>
         </div>
       )}
       {reuseError && (
@@ -123,7 +122,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           <div className="field">
             <label className="lbl" htmlFor="cbrief-characters">Nhân vật</label>
             <input id="cbrief-characters" autoComplete="off" className="inp" value={values.charactersText} placeholder="Ví dụ: Sóc Bông, Thỏ Trắng…" onChange={(e) => onChange({ charactersText: e.target.value })} />
-            <small className="hint">Nhiều nhân vật thì cách nhau bằng dấu phẩy. Để trống thì AI tự nghĩ.</small>
+            <small className="hint">Nhiều nhân vật thì cách nhau bằng dấu phẩy.</small>
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-setting">Bối cảnh</label>
@@ -157,7 +156,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
             )}
             {levelAboveAge(ageBand, readingLevel) && (
               <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
-                Lưu ý: Mức {readingLevel} tương đương lớp {readingLevel} (dành cho bé 6–8 tuổi đã tự đọc tốt; độ dài gợi ý khoảng {storyLengthFor(ageBand, readingLevel).target.toLocaleString("vi-VN")} từ và lượng học liệu tăng theo chuẩn 9–10 tuổi).
+                Mức {readingLevel} tương đương lớp {readingLevel} (dành cho bé 6–8 tuổi đã tự đọc tốt; độ dài gợi ý khoảng {storyLengthFor(ageBand, readingLevel).target.toLocaleString("vi-VN")} từ và lượng học liệu tăng theo chuẩn 9–10 tuổi).
               </small>
             )}
           </div>
@@ -167,12 +166,12 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
               <button type="button" key={k} aria-pressed={preset === k} className={preset === k ? "on" : ""} onClick={() => onChange({ targetLength: presets[k] })}>{label}<small>{presets[k]}</small></button>
             ))}</div>
             <input type="range" className="range" min={MIN_TARGET_LENGTH} max={max} step={10} value={clampTargetLength(values.targetLength, max)} onChange={(e) => onChange({ targetLength: +e.target.value })} aria-label="Chỉnh độ dài chi tiết" />
-            <small className="hint">Tối đa {max} từ theo cấu hình của máy chủ.</small>
+            <small className="hint">Tối đa {max} từ.</small>
           </div>
 
           {(context?.availableVocabularyLevels.length ?? 0) > 1 && (
             <div className="field">
-              <label className="lbl" htmlFor="cbrief-vocab">Mức từ vựng <InfoTip text={`${TONE_LABEL[vocabTone]}: ${TONE_HINT[vocabTone]}`} /></label>
+              <label className="lbl" htmlFor="cbrief-vocab">Mức từ vựng</label>
               <select id="cbrief-vocab" className="inp" value={values.vocabularyLevel} onChange={(e) => onChange({ vocabularyLevel: e.target.value })}>
                 {context!.availableVocabularyLevels.map((v) => {
                   const t = vocabularyTone(v as VocabularyLevel, defaultVocab);

@@ -167,7 +167,7 @@ export function QueueSummaryCard({
       ? 'Nhận xử lý để mở toàn bộ nội dung, media và bằng chứng kiểm duyệt của hồ sơ này.'
       : item.status === 'Claimed'
         ? 'Hồ sơ này đang do người khác giữ nên bạn chỉ xem được thông tin tóm tắt.'
-        : 'Hồ sơ đã kết thúc/đã có quyết định. API hiện tại chỉ trả thông tin tóm tắt của hàng đợi, chưa có chức năng mở lại nội dung phiên bản đã nộp hoặc lý do quyết định.';
+        : 'Hồ sơ đã có quyết định. Hiện chưa mở lại được nội dung đã nộp hay lý do quyết định.';
 
   return (
     <div className="st-card st-detail">
@@ -400,7 +400,7 @@ export function ModerationQueueFrame({
             </div>
           ) : <>
           <div className="mod-cards-tools">
-            <div><b>{sectionLabel}</b><span className="sub">{loading ? 'Đang tải…' : `${totalCount} hồ sơ · Trang ${pageIndex}/${Math.max(1, totalPages)}`}</span></div>
+            <div><b>{sectionLabel}</b><span className="sub">{loading ? 'Đang tải…' : `${totalCount} hồ sơ`}</span></div>
             {filters}
           </div>
           {sectionHint && <p className="sub mod-section-hint">{sectionHint}</p>}
@@ -471,7 +471,7 @@ export function ModerationQueueFrame({
               <div className="mod-list-info">
                 <b>{sectionLabel}</b>
                 <span className="sub" role="status">
-                  {loading ? 'Đang tải…' : !error ? `${totalCount} hồ sơ · Trang ${pageIndex}/${Math.max(1, totalPages)}` : 'Lỗi tải dữ liệu'}
+                  {loading ? 'Đang tải…' : !error ? `${totalCount} hồ sơ` : 'Lỗi tải dữ liệu'}
                 </span>
                 {hasSelection && (
                   <button

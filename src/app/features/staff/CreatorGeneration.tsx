@@ -216,7 +216,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       <span title={`Mã lỗi: ${flow.failure.code}`}>{generationFailureMessage(flow.failure.code)}</span>
       {canRetry && <button type="button" className="btn btn-s" disabled={flow.busy} onClick={() => void retryFailed()}>{flow.busy ? 'Đang gửi yêu cầu…' : 'Thử lại'}</button>}
     </div>}
-    {flow.stage === 'stopped' && <p className="notice" role="status">Luồng đã dừng theo trạng thái backend; không tự tạo lệnh thử lại.</p>}
+    {flow.stage === 'stopped' && <p className="notice" role="status">Quá trình đã dừng và sẽ không tự thử lại.</p>}
     {moderationLocked && (
       <div className="notice err" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể tiếp tục soạn, tạo media hoặc gửi duyệt lại.</span>
@@ -288,7 +288,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       )}
       {!reviewing && !mediaStage && <div className="pane"><div className="plan-stage"><div className="plan-scroll">
         {flow.id === null && <>
-          {eventId && <p className="sub">Đang sáng tác cho sự kiện #{eventId}. Lượt tài trợ được backend kiểm tra theo đăng ký và thời hạn sự kiện.</p>}
+          {eventId && <p className="sub">Đang sáng tác cho sự kiện #{eventId}.</p>}
           <AiCapacityBanner
             capacity={capacityState.capacity}
             loading={capacityState.loading}

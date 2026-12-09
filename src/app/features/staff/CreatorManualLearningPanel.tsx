@@ -274,11 +274,6 @@ export default function CreatorManualLearningPanel({
         </div>
       </div>
 
-      {!safetyPassed && !confirmed && (
-        <p className="notice warn" role="status" data-inline-notice>
-          Hãy qua bước 2 kiểm tra an toàn đạt mức <b>An toàn</b> trước khi dùng AI tạo học liệu.
-        </p>
-      )}
 
       {busyLabel && (
         <p className="fp-running" role="status">

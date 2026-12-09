@@ -72,7 +72,7 @@ export default function GuidePreviewSection({
       )}
       <fieldset disabled={disabled || dirty} className="gd-prev-fs">
         <div className="gd-prev-block">
-          <h4>1. Xem danh sách như phụ huynh</h4>
+          <h4>Xem danh sách như phụ huynh</h4>
           <div className="gd-prev-filters">
             <label className="field">Mục đích<Select<string> ariaLabel="Lọc mục đích" value={purpose} options={PURPOSE_OPTIONS} onChange={onPurposeChange} /></label>
             <label className="field">Nhóm<Select<string> ariaLabel="Lọc nhóm" value={group} options={GROUP_OPTIONS} onChange={onGroupChange} /></label>
@@ -100,8 +100,7 @@ export default function GuidePreviewSection({
         </div>
 
         <div className="gd-prev-block">
-          <h4>2. Điền thử một mẫu</h4>
-          <p className="sub">Danh sách mẫu bên dưới theo bộ lọc ở phần 1.</p>
+          <h4>Điền thử một mẫu</h4>
           {onSelectGuide && guideOptions.length > 0 && (
             <label className="field">Chọn mẫu<Select<string> ariaLabel="Chọn mẫu để điền thử" value={selectedGuide?.id ?? ''} options={guideOptions} placeholder="Chọn một mẫu điền trong bản nháp" onChange={onSelectGuide} /></label>
           )}
@@ -109,7 +108,7 @@ export default function GuidePreviewSection({
             <>
               <p><b>{selectedGuide.title}</b></p>
               {selectedGuide.placeholderDefinitions.length === 0 ? (
-                <p className="sub">Hướng dẫn này không có biến placeholder cần điền.</p>
+                <p className="sub">Mục này không có biến cần điền.</p>
               ) : (
                 selectedGuide.placeholderDefinitions.map(p => (
                   <label className="field" key={p.key}>
@@ -125,7 +124,7 @@ export default function GuidePreviewSection({
               </div>
             </>
           ) : (
-            <p className="sub">Chọn một mẫu điền ở trên (danh sách theo bộ lọc Mục đích và Nhóm của phần 1) để điền biến thử và xem câu hoàn chỉnh. Câu hỏi gợi ý không có biến nên không cần điền thử.</p>
+            <p className="sub">Chọn một mẫu điền ở trên để điền biến thử và xem câu hoàn chỉnh. Câu hỏi gợi ý không có biến nên không cần điền thử.</p>
           )}
           {previewValid && preview?.render && (
             <div className="st-quote">
