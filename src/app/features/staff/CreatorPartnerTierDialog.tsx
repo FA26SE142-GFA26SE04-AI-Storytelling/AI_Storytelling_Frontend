@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Award, Check, X } from "lucide-react";
+import { Award, Check, RefreshCw, X } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { confirmDialog } from "@/app/lib/confirm";
+import { showToast } from "@/app/lib/toast";
 import { creatorAdminService } from "@/app/services/creatorAdminService";
 import type { CreatorTierOverview, PartnerCriterion } from "@/app/types/creatorAdmin";
 import { Notice, fmtDay, type Note } from "./ui";
@@ -49,6 +50,20 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
     if (r.success && r.data) { setTier(r.data); setReason(""); }
   };
 
+  const reevaluate = async () => {
+    if (!(await confirmDialog("Xét lại cấp tháng này theo tiêu chí hiện tại? Kết quả xét trước của tháng này sẽ được thay thế."))) return;
+    setBusy(true);
+    const r = await creatorAdminService.reevaluatePartnerTier(creator.id);
+    setBusy(false);
+    if (r.success && r.data) {
+      setTier(r.data);
+      setNote(null);
+      showToast("Đã xét lại cấp nhà sáng tạo.");
+    } else {
+      setNote({ ok: false, text: r.message });
+    }
+  };
+
   const partner = tier?.tier === "Partner";
   return (
     <Dialog title={`Cấp đối tác · ${creator.fullName}`} onClose={onClose}>
@@ -73,7 +88,9 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
           </tbody>
         </table>
 
-        <h4 className="sec-h">Lịch sử xét cấp</h4>
+        <div className="row"><h4 className="sec-h">Lịch sử xét cấp</h4>
+          <button className="btn btn-s" disabled={busy} onClick={() => void reevaluate()}><RefreshCw className="ic" />Xét lại ngay</button>
+        </div>
         {tier.evaluations.length === 0 ? <p className="sub">Chưa được xét lần nào.</p> : (
           <table className="st-table">
             <thead><tr><th>Tháng</th><th>Kết quả</th><th>Cấp</th></tr></thead>
