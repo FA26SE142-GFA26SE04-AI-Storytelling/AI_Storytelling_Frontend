@@ -16,7 +16,7 @@ import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
-import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
@@ -93,14 +93,15 @@ const PART_LABELS: Record<string, string> = {
 
 type ParsedFeedback = {
   generalNote: string | null;
+  rejectionReasons: string[];
   parts: Array<{ label: string; note: string }>;
 };
 
 function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
-  if (!raw) return { generalNote: null, parts: [] };
+  if (!raw) return { generalNote: null, rejectionReasons: [], parts: [] };
   try {
     const doc: unknown = JSON.parse(raw);
-    if (!doc || typeof doc !== "object") return { generalNote: null, parts: [] };
+    if (!doc || typeof doc !== "object") return { generalNote: null, rejectionReasons: [], parts: [] };
     const obj = doc as Record<string, unknown>;
     const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
       : typeof obj.reason === "string" ? obj.reason.trim() : "";
@@ -118,9 +119,11 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
         : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
       parts.push({ label, note });
     }
-    return { generalNote: generalRaw || null, parts };
+    const rejectionReasons = Array.isArray(obj.rejectionReasons)
+      ? obj.rejectionReasons.filter((r): r is string => typeof r === "string") : [];
+    return { generalNote: generalRaw || null, rejectionReasons, parts };
   } catch {
-    return { generalNote: null, parts: [] };
+    return { generalNote: null, rejectionReasons: [], parts: [] };
   }
 }
 
@@ -201,6 +204,14 @@ export function CreatorModerationNotice({
           <span>Phần vi phạm:</span>
           {violatedParts.map((part) => (
             <span key={part} className={lockedByModeration ? "pill flag" : "pill wait"}>{violatedPartLabel(part)}</span>
+          ))}
+        </div>
+      )}
+      {feedback.rejectionReasons.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <span>Lý do từ chối:</span>
+          {feedback.rejectionReasons.map((code) => (
+            <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>
           ))}
         </div>
       )}

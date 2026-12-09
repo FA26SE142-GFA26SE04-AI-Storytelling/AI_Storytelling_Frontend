@@ -66,7 +66,7 @@ export function RevenueStatsTab({ data, ...props }: StatsTabProps & {
         <section className="pane admin-stats-section admin-stats-detail admin-stats-fund">
           <h3 className="sec-h">Quỹ nhà sáng tạo</h3>
           <strong className="display">{money(fund.value)}</strong>
-          <p className="sub">Quỹ nhà sáng tạo chia theo tỉ lệ của Gói Đọc và Gói Sáng tạo.</p>
+          <p className="sub">Phần trích từ Gói Đọc và Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.</p>
         </section>
       )}
     </StatsTabResults>

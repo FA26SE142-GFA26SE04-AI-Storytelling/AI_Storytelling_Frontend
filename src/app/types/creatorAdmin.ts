@@ -13,6 +13,7 @@ export interface PartnerCriterion {
 export interface PartnerProgress {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterion[];
 }

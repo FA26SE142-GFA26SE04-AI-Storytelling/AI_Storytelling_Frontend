@@ -192,14 +192,12 @@ const readingFixture: CreatorReadingStatisticsDto = {
 };
 
 const revenueFixture: CreatorRevenueStatisticsDto = {
-  creatorFundVnd: 1000000,
   readingFundRate: 0.3,
   creativeFundRate: 0.1,
   minimumReadSeconds: 30,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
   validReadsPerFamilyPerMonth: 200,
-  totalValidReadsAllCreators: 100,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
   periodStart: '2026-11-01',

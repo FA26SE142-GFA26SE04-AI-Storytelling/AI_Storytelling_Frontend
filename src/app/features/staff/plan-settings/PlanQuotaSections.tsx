@@ -68,7 +68,6 @@ export default function PlanQuotaSections({ draft, onChange }: PlanQuotaSections
             <Handshake className="ic" style={{ color: "var(--gold-deep)" }} />
             <span>Hạn mức đối tác</span>
           </div>
-          <span className="cp-gold-badge">Chưa áp dụng</span>
         </div>
         <div className="ps-grid">
           <PlanNumberField

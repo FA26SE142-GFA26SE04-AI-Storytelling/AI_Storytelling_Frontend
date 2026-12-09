@@ -25,6 +25,8 @@ export const PLAN_TABS: { id: PlanTabId; label: string; hint: string; keys: (key
       "minimumReadSeconds", "validReadsPerStoryPerChildPerDay", "validReadsPerChildPerDay", "validReadsPerFamilyPerMonth",
       "creatorMonthlyAiCredits", "creatorMonthlySubmitCredits", "creatorWritingAssistPerDay",
       "partnerMonthlyAiCredits", "partnerMonthlySubmitCredits", "partnerWritingAssistPerDay",
+      "partnerWindowDays", "partnerMinPublishedStories", "partnerMinCompletionPercent", "partnerMinValidReads",
+      "partnerMaxViolationRemovals",
     ],
   },
   {

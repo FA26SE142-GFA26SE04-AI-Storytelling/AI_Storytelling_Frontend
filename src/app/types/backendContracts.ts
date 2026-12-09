@@ -1855,6 +1855,7 @@ export interface RejectOutlineRequestDto {
 export interface RejectRequestDto {
   'readingMediaOnlyVerified'?: boolean;
   'reason': string;
+  'rejectionReasons'?: string[];
   'violatedParts'?: (ViolatedPart)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
@@ -3381,14 +3382,14 @@ export interface UserAccountStatisticsDto {
 export interface CreatorReadingStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'stories': CreatorStoryReadingDto[];
 }
-export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'genre': string | null; 'isPublished': boolean; }
+export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
-  'periodStart': string; 'periodEnd': string; 'creatorFundVnd': number; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
+  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
   'validReadsPerFamilyPerMonth': number;
-  'totalValidReadsAllCreators': number; 'myValidReads': number; 'estimatedEarningsVnd': number; 'stories': CreatorStoryRevenueDto[];
+  'myValidReads': number; 'estimatedEarningsVnd': number; 'stories': CreatorStoryRevenueDto[];
 }
 
 export interface CreatorContentStatisticsDto {
@@ -3411,6 +3412,7 @@ export interface CreatorContentStatisticsDto {
 export interface PartnerProgressDto {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterionDto[];
 }

@@ -1,25 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Award, Check, X } from "lucide-react";
+import { Award, Check, RefreshCw, X } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { confirmDialog } from "@/app/lib/confirm";
+import { showToast } from "@/app/lib/toast";
 import { creatorAdminService } from "@/app/services/creatorAdminService";
 import type { CreatorTierOverview, PartnerCriterion } from "@/app/types/creatorAdmin";
 import { Notice, fmtDay, type Note } from "./ui";
 
 const CRITERIA: Record<string, string> = {
   published_stories: "Truyện đang công khai",
-  completion_rate: "Tỷ lệ đọc hết (90 ngày)",
-  valid_reads: "Lượt đọc hợp lệ (90 ngày)",
-  no_violation_removals: "Truyện bị gỡ vì vi phạm (90 ngày)",
+  completion_rate: "Tỷ lệ đọc hết",
+  valid_reads: "Lượt đọc hợp lệ",
+  no_violation_removals: "Truyện bị gỡ vì vi phạm",
+};
+
+const criterionLabel = (key: string, days?: number) => {
+  const label = CRITERIA[key] ?? key;
+  return days === undefined || key === "published_stories" ? label : `${label} (${days} ngày)`;
 };
 
 const value = (c: PartnerCriterion, v: number) => (c.key === "completion_rate" ? `${Math.round(v * 100)}%` : v.toLocaleString("vi-VN"));
 const month = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { month: "2-digit", year: "numeric" });
 
 /**
- * Cấp Creator đối tác (5g): cấp hiện tại, tiến độ 4 tiêu chí trong 90 ngày, lịch sử xét 12 tháng và thu hồi cấp (lý do bắt buộc).
+ * Cấp Creator đối tác (5g): cấp hiện tại, tiến độ 4 tiêu chí theo cửa sổ cấu hình, lịch sử xét 12 tháng và thu hồi cấp (lý do bắt buộc).
  * Việc xét lên / xuống cấp chạy tự động mỗi tháng.
  */
 export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: number; fullName: string }; onClose: () => void }) {
@@ -44,6 +50,20 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
     if (r.success && r.data) { setTier(r.data); setReason(""); }
   };
 
+  const reevaluate = async () => {
+    if (!(await confirmDialog("Xét lại cấp tháng này theo tiêu chí hiện tại? Kết quả xét trước của tháng này sẽ được thay thế."))) return;
+    setBusy(true);
+    const r = await creatorAdminService.reevaluatePartnerTier(creator.id);
+    setBusy(false);
+    if (r.success && r.data) {
+      setTier(r.data);
+      setNote(null);
+      showToast("Đã xét lại cấp nhà sáng tạo.");
+    } else {
+      setNote({ ok: false, text: r.message });
+    }
+  };
+
   const partner = tier?.tier === "Partner";
   return (
     <Dialog title={`Cấp đối tác · ${creator.fullName}`} onClose={onClose}>
@@ -60,7 +80,7 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
           <tbody>
             {tier.progress.criteria.map((c) => (
               <tr key={c.key}>
-                <td>{CRITERIA[c.key] ?? c.key}</td>
+                <td>{criterionLabel(c.key, tier.progress.windowDays)}</td>
                 <td>{value(c, c.current)} / {c.key === "no_violation_removals" ? `tối đa ${value(c, c.target)}` : value(c, c.target)}</td>
                 <td>{c.met ? <span className="pill ok"><Check className="ic" />Đạt</span> : <span className="pill wait"><X className="ic" />Chưa đạt</span>}</td>
               </tr>
@@ -68,7 +88,9 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
           </tbody>
         </table>
 
-        <h4 className="sec-h">Lịch sử xét cấp</h4>
+        <div className="row"><h4 className="sec-h">Lịch sử xét cấp</h4>
+          <button className="btn btn-s" disabled={busy} onClick={() => void reevaluate()}><RefreshCw className="ic" />Xét lại ngay</button>
+        </div>
         {tier.evaluations.length === 0 ? <p className="sub">Chưa được xét lần nào.</p> : (
           <table className="st-table">
             <thead><tr><th>Tháng</th><th>Kết quả</th><th>Cấp</th></tr></thead>

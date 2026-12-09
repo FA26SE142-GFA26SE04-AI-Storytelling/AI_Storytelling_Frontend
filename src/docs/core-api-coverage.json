@@ -4554,6 +4554,27 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "POST",
+    "route": "/api/v1/admin/creators/{creatorUserId}/partner-tier/reevaluate",
+    "authorization": "Permission = Permissions.Admin.CreatorTierManage",
+    "controller": "CreatorTierController.cs",
+    "action": "Reevaluate",
+    "controllerLine": 44,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/creators/{}/partner-tier/reevaluate",
+        "service": "creatorAdminService",
+        "operation": "reevaluatePartnerTier",
+        "file": "app/services/creatorAdminService.ts",
+        "line": 19,
+        "callers": [
+          "app/features/staff/CreatorPartnerTierDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "GET",
     "route": "/api/v1/events",
     "authorization": "Authenticated",

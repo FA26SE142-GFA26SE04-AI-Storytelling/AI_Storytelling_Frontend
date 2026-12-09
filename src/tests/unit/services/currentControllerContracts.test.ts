@@ -3,7 +3,7 @@ import { authoringGuideManagementService as guides } from '@/app/services/author
 import { aiStoryCreationService as media } from '@/app/services/aiStoryCreationService';
 import { parentAuthoringService as parent } from '@/app/services/parentAuthoringService';
 import { authService } from '@/app/services/authService';
-import { mediaCanRetry, mediaIsGenerating, mediaKeepPolling, mediaMutationSnapshot, mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
+import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating, mediaKeepPolling, mediaMutationSnapshot, mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
 import { snapshotStage } from '@/app/features/story-workflow/generationSnapshot';
 import { isMediaStage, contentDestination } from '@/app/features/story-workflow/storyGenerationFlow';
 import type { ContentGenerationProgressDto, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
@@ -72,6 +72,15 @@ describe('Current controller contracts', () => {
   it('keeps waiting while media is retrying after a transient error, and offers Retry only once it stopped',() => {
     const retrying = {isReady:false,isAwaitingConfirmation:false,jobStatus:'Pending',errorCode:'GEMINI_RATE_LIMITED'} as MediaProgressDto;
     expect(mediaIsGenerating(retrying)).toBe(true); expect(mediaCanRetry(retrying)).toBe(false); expect(mediaKeepPolling(retrying)).toBe(true);
+    const imagesFailed = { ...retrying, images: { status: 'Failed', requiredCount: 7, readyCount: 6, errorCode: 'ILLUSTRATION_RETRY_EXHAUSTED', nextRetryAt: null, queuedCount: 0, runningCount: 0, failedCount: 1 } } as MediaProgressDto;
+    expect(mediaIsGenerating(imagesFailed)).toBe(true);
+    expect(mediaImagesStopped(imagesFailed)).toBe(true);
+    expect(mediaCanRetry(imagesFailed)).toBe(true);
+    expect(mediaCanRetry({ ...imagesFailed, images: { ...imagesFailed.images!, queuedCount: 1 } })).toBe(false);
+    expect(mediaCanRetry({ ...imagesFailed, images: { ...imagesFailed.images!, runningCount: 1 } })).toBe(false);
+    expect(mediaCanRetry({ ...imagesFailed, isReady: true, errorCode: null })).toBe(false);
+    expect(mediaCanRetry({ ...imagesFailed, isAwaitingConfirmation: true, errorCode: null })).toBe(false);
+    expect(mediaCanRetry({ ...imagesFailed, mediaMode: 'choose' })).toBe(false);
     const failed = {isReady:false,isAwaitingConfirmation:false,jobStatus:'Failed',errorCode:'MEDIA_FAILED'} as MediaProgressDto;
     expect(mediaIsGenerating(failed)).toBe(false); expect(mediaCanRetry(failed)).toBe(true); expect(mediaKeepPolling(failed)).toBe(false);
     const ready = {isReady:true,isAwaitingConfirmation:false,jobStatus:'Completed',errorCode:null} as MediaProgressDto;
