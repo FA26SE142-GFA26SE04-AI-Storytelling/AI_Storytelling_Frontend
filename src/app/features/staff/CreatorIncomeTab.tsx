@@ -37,9 +37,6 @@ export function CreatorIncomeTab({
     ) : <p className="sub">Đang tải…</p>;
   }
 
-  const validReadsSub = data.totalValidReadsAllCreators > 0
-    ? `Chiếm ${pct(data.myValidReads / data.totalValidReadsAllCreators)} tổng lượt của mọi nhà sáng tạo`
-    : undefined;
   const earningsInfo = `Chỉ lượt đọc hết truyện và đọc ít nhất ${data.minimumReadSeconds} giây được tính. `
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
@@ -52,14 +49,14 @@ export function CreatorIncomeTab({
   const incomePerRead = earningsPerRead(data.estimatedEarningsVnd, data.myValidReads);
   const previousIncomePerRead = previous ? earningsPerRead(previous.estimatedEarningsVnd, previous.myValidReads) : null;
   const comparisonProps = { previousLabel: previousLabel ?? '', showChange: Boolean(previousLabel) };
-  const empty = [data.estimatedEarningsVnd, data.myValidReads, data.creatorFundVnd, incomePerRead].every((value) => value === 0);
+  const empty = [data.estimatedEarningsVnd, data.myValidReads, incomePerRead].every((value) => value === 0);
   const rankedStories = topEarningStories(data.stories ?? []);
 
   return (
     <div className="creator-income-tab crs-tab" aria-busy={loading}>
       {empty ? <StatsEmpty /> : (
         <>
-          <div className="crs-kpis">
+          <div className="crs-kpis crs-kpis-3">
             <KpiCard
               hero
               label="Thu nhập ước tính"
@@ -72,13 +69,6 @@ export function CreatorIncomeTab({
             <KpiCard
               label="Lượt hợp lệ của bạn"
               metric={metric(data.myValidReads, previous?.myValidReads ?? null)}
-              sub={validReadsSub}
-              {...comparisonProps}
-            />
-            <KpiCard
-              label="Quỹ nhà sáng tạo kỳ"
-              metric={metric(data.creatorFundVnd, previous?.creatorFundVnd ?? null)}
-              format={money}
               {...comparisonProps}
             />
             <KpiCard

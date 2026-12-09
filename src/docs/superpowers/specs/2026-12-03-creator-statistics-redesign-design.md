@@ -202,6 +202,8 @@ Thêm câu nhỏ dưới phễu: "Lượt hợp lệ là lượt đọc hết tr
 | 3 | Quỹ nhà sáng tạo kỳ | `creatorFundVnd` | |
 | 4 | Thu nhập mỗi lượt hợp lệ | `floor(estimatedEarningsVnd / myValidReads)`, định dạng `money` | Bằng 0 khi `myValidReads = 0`. Hàm thuần `earningsPerRead`. Có so sánh kỳ trước như các thẻ khác. |
 
+> **Cập nhật 09/12/2026:** bỏ thẻ 3 "Quỹ nhà sáng tạo kỳ" và dòng phụ "Chiếm {pct}…" của thẻ 2, vì cả hai cho Creator biết số liệu của toàn nền tảng. Hàng còn 3 thẻ: 1, 2, 4. API cũng không trả `creatorFundVnd`, `totalValidReadsAllCreators` cho Creator nữa. Xem `AI_Storytelling_Backend/docs/superpowers/specs/2026-12-09-hide-creator-fund-from-creators-design.md`.
+
 Ban đầu chỉ số này là "Thu nhập mỗi 1.000 lượt", kiểu RPM của YouTube. Ngày 03/12/2026, khi kiểm trên trình duyệt với `creator_demo` (15 lượt, 6.187 đ), thẻ hiện 412.466 đ, lớn hơn tổng thu nhập, dễ gây hiểu sai. Người dùng đã duyệt đổi sang "mỗi lượt hợp lệ".
 
 **Biểu đồ chính:** `MonthBars` "Thu nhập ước tính 6 tháng gần nhất", như hiện tại.

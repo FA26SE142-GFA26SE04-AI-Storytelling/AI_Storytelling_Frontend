@@ -107,6 +107,7 @@ vi.mock('@/app/lib/toast', () => ({
 import { previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { CreatorReadingTab } from '@/app/features/staff/CreatorReadingTab';
 import { CreatorIncomeTab } from '@/app/features/staff/CreatorIncomeTab';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import CreatorContentTab from '@/app/features/staff/CreatorContentTab';
 
 type Node = { type: unknown; props: Record<string, unknown> };
@@ -207,14 +208,12 @@ const readingFixture: CreatorReadingStatisticsDto = {
 };
 
 const revenueFixture: CreatorRevenueStatisticsDto = {
-  creatorFundVnd: 1000000,
   readingFundRate: 0.3,
   creativeFundRate: 0.1,
   minimumReadSeconds: 30,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
   validReadsPerFamilyPerMonth: 200,
-  totalValidReadsAllCreators: 100,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
   periodStart: '2026-11-01',
@@ -433,7 +432,7 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorIncomeTab', () => {
-    it('(b) displays "250.000 đ", "25", and "Quỹ nhà sáng tạo"', async () => {
+    it('(b) displays "250.000 đ", "25" and hides platform fund', async () => {
       renderIncome();
       await tick();
       const tree = renderIncome();
@@ -441,10 +440,36 @@ describe('Creator Statistics Tabs', () => {
       const text = allText(tree);
       expect(text).toContain('250.000 đ');
       expect(text).toContain('25');
-      expect(text).toContain('Quỹ nhà sáng tạo');
+      expect(text).not.toContain('Quỹ nhà sáng tạo kỳ');
+      expect(text).not.toContain('tổng lượt của mọi nhà sáng tạo');
+      const findKpiGrid = (element: ReactNode): Node | undefined => {
+        if (Array.isArray(element)) return element.map(findKpiGrid).find(Boolean);
+        if (!isValidElement<Record<string, unknown>>(element)) return undefined;
+        if (element.props.className === 'crs-kpis' || element.props.className === 'crs-kpis crs-kpis-3') {
+          return element as Node;
+        }
+        return findKpiGrid(element.props.children as ReactNode);
+      };
+      const kpiGrid = findKpiGrid(tree);
+      const cards = kpiGrid?.props.children as ReactNode[];
+      const labels = cards.map((card) => isValidElement<{ label: string }>(card) ? card.props.label : '');
+      expect(labels).toEqual(['Thu nhập ước tính', 'Lượt hợp lệ của bạn', 'Thu nhập mỗi lượt hợp lệ']);
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
+    });
+
+    it('shows StatsEmpty when creator has no valid reads even if fund > 0', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        message: '',
+        data: { ...revenueFixture, myValidReads: 0, estimatedEarningsVnd: 0, stories: [] },
+      });
+
+      const tree = await loadIncome();
+
+      expect(nodes(tree, (node) => node.type === StatsEmpty)).toHaveLength(1);
+      expect(nodes(tree, (node) => String(node.props?.className).includes('crs-kpis'))).toHaveLength(0);
     });
 
     it('giải thích lượt đọc hợp lệ theo giới hạn API trả về', async () => {
