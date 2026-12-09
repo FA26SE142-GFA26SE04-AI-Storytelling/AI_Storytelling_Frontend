@@ -43,7 +43,7 @@ export function CreatorIncomeTab({
   const earningsInfo = `Chỉ lượt đọc hết truyện và đọc ít nhất ${data.minimumReadSeconds} giây được tính. `
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
-    + `Quỹ nhà sáng tạo chia theo tỉ lệ: Đọc ${pct(data.readingFundRate)}, Sáng tạo ${pct(data.creativeFundRate)}.`;
+    + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`;
 
   const sortedStories = [...(data.stories ?? [])].sort(
     (a, b) => b.estimatedEarningsVnd - a.estimatedEarningsVnd,

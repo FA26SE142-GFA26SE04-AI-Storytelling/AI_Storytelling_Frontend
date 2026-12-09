@@ -279,6 +279,7 @@ const settings: PlanSettings = {
   partnerMinPublishedStories: 10,
   partnerMinCompletionPercent: 60,
   partnerMinValidReads: 600,
+  partnerMaxViolationRemovals: 0,
   freeMaxChildProfiles: 1,
   freeWeeklyNewLibraryStories: 3,
   freeCanCopyRoadmapTemplates: false,

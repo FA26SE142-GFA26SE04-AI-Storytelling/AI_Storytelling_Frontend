@@ -26,6 +26,7 @@ export const PLAN_TABS: { id: PlanTabId; label: string; hint: string; keys: (key
       "creatorMonthlyAiCredits", "creatorMonthlySubmitCredits", "creatorWritingAssistPerDay",
       "partnerMonthlyAiCredits", "partnerMonthlySubmitCredits", "partnerWritingAssistPerDay",
       "partnerWindowDays", "partnerMinPublishedStories", "partnerMinCompletionPercent", "partnerMinValidReads",
+      "partnerMaxViolationRemovals",
     ],
   },
   {

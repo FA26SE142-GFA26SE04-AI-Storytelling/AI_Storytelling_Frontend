@@ -442,4 +442,32 @@ describe('PaymentSection library limit', () => {
       expect(text).not.toContain('Truyện thư viện mới');
     }
   });
+
+  it('labels cycle credits with the current plan name', async () => {
+    const text = allText(await renderQuota({
+      ...baseQuota,
+      plan: {
+        planType: 'Creative',
+        planName: 'Gói Sáng tạo',
+        startAt: benefits.newLibraryStoriesPeriodStart,
+        endAt: benefits.newLibraryStoriesResetsAt,
+      },
+      cycleCredits: 4,
+    }));
+
+    expect(text).toContain('Kèm Gói Sáng tạo: 4');
+    expect(text).not.toContain('Gói tháng: 4');
+  });
+
+  it('labels cycle credits as monthly when there is no current plan', async () => {
+    const text = allText(await renderQuota({ ...baseQuota, cycleCredits: 2 }));
+
+    expect(text).toContain('Kèm gói tháng: 2');
+  });
+
+  it('keeps the add-on credit label', async () => {
+    const text = allText(await renderQuota({ ...baseQuota, addOnCredits: 2 }));
+
+    expect(text).toContain('Gói bổ sung: 2');
+  });
 });
