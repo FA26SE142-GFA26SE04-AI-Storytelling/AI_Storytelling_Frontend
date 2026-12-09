@@ -101,7 +101,7 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
     { ok: true, label: "Thông tin bé", hint: "Biệt danh, tuổi và ảnh đại diện" },
     { ok: checks.learning, label: "Hồ sơ học tập", hint: "Mức đọc, chế độ đọc, chủ đề yêu thích", fix: () => onTab("learning") },
     { ok: checks.policy, label: "Cài đặt an toàn", hint: "Chủ đề được phép và bị chặn", fix: () => onTab("safety") },
-    { ok: checks.consent, label: checks.outdated ? "Đồng ý lại điều khoản" : "Đồng ý của phụ huynh", hint: checks.outdated ? "Điều khoản đã đổi — cần đồng ý lại" : "Đọc và đồng ý điều khoản dữ liệu", fix: () => onTab("safety") },
+    { ok: checks.consent, label: checks.outdated ? "Đồng ý lại điều khoản" : "Đồng ý của phụ huynh", hint: checks.outdated ? "Điều khoản đã đổi, cần đồng ý lại" : "Đọc và đồng ý điều khoản dữ liệu", fix: () => onTab("safety") },
   ] : [];
   const st = childStatus(child.status);
   const bandLabel = AGE_BANDS.find((a) => a.id === ageBand)?.label ?? ageBand;
@@ -149,7 +149,6 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
               <span className="prof-card-ic" aria-hidden><User className="ic" /></span>
               <div>
                 <h3 className="display">Thông tin cơ bản</h3>
-                <p className="sub">Tên gọi, độ tuổi và nhân vật đại diện của bé.</p>
               </div>
             </div>
 
@@ -194,7 +193,6 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
                 <span className="prof-card-ic warn" aria-hidden><ShieldCheck className="ic" /></span>
                 <div>
                   <h3 className="display">Kích hoạt hồ sơ</h3>
-                  <p className="sub">Hoàn tất các bước bên dưới để bé bắt đầu sử dụng.</p>
                 </div>
               </div>
               <div className="prof-card-body">

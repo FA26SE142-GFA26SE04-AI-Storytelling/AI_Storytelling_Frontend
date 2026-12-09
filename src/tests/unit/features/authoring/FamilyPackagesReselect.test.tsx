@@ -173,7 +173,7 @@ describe('PackageReselectForm SSR rendering', () => {
       />,
     );
 
-    expect(html).toContain('Đã giao — chỉ xem');
+    expect(html).toContain('Đã giao, chỉ xem');
     expect(html).toContain('Thu hồi quyền đọc');
     // All 5 component buttons in the PartPicker group should be disabled
     const groupMatch = html.match(/<div class="fp-parts"[^>]*>([\s\S]*?)<\/div>/);

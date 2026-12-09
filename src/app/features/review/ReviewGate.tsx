@@ -160,7 +160,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
                         <AlertTriangle className="ic" aria-hidden />
                         <b>Lưu ý an toàn (tham khảo)</b>
                       </div>
-                      <p className="sub">Một số phần dưới đây được đánh dấu để bạn cân nhắc thêm trước khi duyệt cho bé. Cảnh báo này chỉ để tham khảo và không chặn bạn chỉnh sửa hay duyệt truyện.</p>
+                      <p className="sub">Cảnh báo này chỉ để tham khảo, không chặn chỉnh sửa hay duyệt truyện.</p>
                       <ul className="safety-advisory-list">
                         {story.safetyWarnings!.map((w, idx) => {
                           const location = formatFlagName(w.name, w.kind);

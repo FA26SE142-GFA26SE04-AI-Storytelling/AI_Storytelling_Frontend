@@ -91,7 +91,7 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
         {selecting && <p className="cm-hint cm-todo"><b>Việc cần làm:</b> với từng tranh và đoạn giọng đọc ở mục bên dưới, tải tệp của bạn lên hoặc bấm <b>AI tạo</b>.</p>}
         {current?.isAwaitingConfirmation && <p className="cm-hint cm-todo"><b>Việc cần làm:</b> xem tranh, nghe giọng đọc ở mục bên dưới rồi tích ô và bấm <b>Xác nhận media</b>.</p>}
         {failed && <p className="cm-hint cm-todo">{mediaError(current?.errorCode)}</p>}
-        {!generated && !failed && !selecting && current && <p className="cm-hint"><Loader2 className="ic cm-spin" aria-hidden />Trang tự cập nhật, mỗi tranh mất khoảng vài chục giây.</p>}
+        {!generated && !failed && !selecting && current && <p className="cm-hint"><Loader2 className="ic cm-spin" aria-hidden />Mỗi tranh mất khoảng vài chục giây.</p>}
         {progress.timedOut && <p className="notice warn" role="status">Đã dừng theo dõi tự động. Bấm Tải lại để kiểm tra.</p>}
         <div className="pa-actions">
           <button className="btn btn-s" disabled={busy} onClick={progress.refresh}><RefreshCw className="ic" />Tải lại</button>

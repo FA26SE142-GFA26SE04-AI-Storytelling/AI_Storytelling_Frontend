@@ -30,7 +30,7 @@ const andika = Andika({
 });
 
 export const metadata: Metadata = {
-  title: "Taletale – Nền tảng kể chuyện AI cho trẻ em",
+  title: "Taletale | Nền tảng kể chuyện AI cho trẻ em",
   description: "Tạo, duyệt và giao truyện AI an toàn cho bé, có phụ huynh đồng hành.",
 };
 

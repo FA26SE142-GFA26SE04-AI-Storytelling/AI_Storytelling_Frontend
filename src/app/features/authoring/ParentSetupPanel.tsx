@@ -74,7 +74,7 @@ export default function ParentSetupPanel({ draft, disabled, onSave }: { draft: P
       </div>
       {open && (
         <div className="pa-setup-body">
-          <Choice name="purpose" legend="Truyện này để làm gì?" note="Chọn mục đích để gợi ý câu hỏi phù hợp và để AI viết đúng giọng." value={purpose} options={PURPOSES} onChange={setPurpose} />
+          <Choice name="purpose" legend="Truyện này để làm gì?" value={purpose} options={PURPOSES} onChange={setPurpose} />
           <Choice name="mode" legend="Bé sẽ tiếp nhận truyện thế nào?" value={mode} options={MODES} onChange={setMode} />
           <div className="field">
             <label className="lbl" htmlFor="pa-genre">Thể loại</label>
