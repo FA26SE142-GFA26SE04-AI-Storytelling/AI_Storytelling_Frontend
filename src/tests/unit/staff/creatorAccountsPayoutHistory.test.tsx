@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { money } from "@/app/components/stats/statFormat";
 import { CreatorAccountsTab } from "@/app/features/staff/CreatorAccountsTab";
 import type { CreatorAccount } from "@/app/services/adminCreatorService";
 import type { CreatorPayoutOverview } from "@/app/types/creatorAdmin";
@@ -9,7 +10,11 @@ import type { PagedResult } from "@/app/types/story";
 const mocks = vi.hoisted(() => ({
   creators: vi.fn(),
   payoutOverview: vi.fn(),
+  getCreators: vi.fn(),
+  showToast: vi.fn(),
   payoutAccess: "Allowed",
+  statsAccess: "Hidden",
+  auditAccess: "Hidden",
   state: new Map<number, unknown>(),
   cursor: 0,
   effects: [] as (() => void | (() => void))[],
@@ -33,9 +38,13 @@ vi.mock("@/app/services/creatorAdminService", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/app/services/creatorAdminService")>(),
   creatorAdminService: { payoutOverview: mocks.payoutOverview },
 }));
+vi.mock("@/app/services/adminStatisticsService", () => ({ adminStatisticsService: { getCreators: mocks.getCreators } }));
+vi.mock("@/app/lib/toast", () => ({ showToast: mocks.showToast }));
 vi.mock("@/app/features/staff/staffAccess", () => ({
   useAccess: (code: string) => ({
-    state: code === "creator.payout.manage" ? mocks.payoutAccess : "Hidden",
+    state: code === "creator.payout.manage" ? mocks.payoutAccess
+      : code === "report.business.view" ? mocks.statsAccess
+        : code === "audit.view" ? mocks.auditAccess : "Hidden",
   }),
 }));
 vi.mock("@/app/lib/motion", () => ({ useRiseIn: () => null }));
@@ -71,15 +80,17 @@ function findElements(node: ReactNode, tag: string): ReactElement<ElementProps>[
   });
 }
 
-function payoutButton(tab: ReactNode, account: CreatorAccount) {
+function buttonOf(tab: ReactNode, account: CreatorAccount, label: string) {
   const row = findElements(tab, "tr").find((element) =>
-    findElements(element, "td").some((cell) => cell.props.children === account.fullName),
+    findElements(element, "td").some((cell) => renderToStaticMarkup(<>{cell.props.children}</>).includes(account.fullName)),
   );
   expect(row, account.fullName).toBeDefined();
+  // Nút cuối dòng chỉ có icon; tên nút nằm ở aria-label.
   return findElements(row, "button").find((button) =>
-    Children.toArray(button.props.children).includes("Chi trả"),
+    button.props["aria-label"] === label || Children.toArray(button.props.children).includes(label),
   );
 }
+const payoutButton = (tab: ReactNode, account: CreatorAccount) => buttonOf(tab, account, "Thu nhập");
 
 function renderTab() {
   mocks.cursor = 0;
@@ -90,16 +101,23 @@ function renderTab() {
 async function loadAccounts() {
   renderTab();
   const cleanups = mocks.effects.splice(0).map((effect) => effect());
-  await Promise.resolve();
+  await new Promise<void>((resolve) => setImmediate(resolve));
   cleanups.forEach((cleanup) => cleanup?.());
   return renderTab();
 }
 
-describe("CreatorAccountsTab payout history", () => {
+const statsRow = (creatorUserId: number, tier: string, estimatedEarningsVnd: number) => ({
+  creatorUserId, tier, estimatedEarningsVnd, username: "", fullName: "", status: "Active", storiesCreated: 0,
+  publishedStories: 0, views: 0, favorites: 0, completedReadings: 0, validReads: 0,
+});
+
+describe("CreatorAccountsTab earnings", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.state.clear();
     mocks.payoutAccess = "Allowed";
+    mocks.statsAccess = "Hidden";
+    mocks.auditAccess = "Hidden";
     mocks.creators.mockResolvedValue({
       success: true,
       data: {
@@ -117,7 +135,7 @@ describe("CreatorAccountsTab payout history", () => {
     });
   });
 
-  it("shows Chi trả only for Active and Suspended creators with payout access", async () => {
+  it("shows Thu nhập only for Active and Suspended creators with payout access", async () => {
     const tab = await loadAccounts();
 
     expect(payoutButton(tab, active)).toBeDefined();
@@ -126,7 +144,7 @@ describe("CreatorAccountsTab payout history", () => {
     expect(payoutButton(tab, registered)).toBeUndefined();
   });
 
-  it("opens payout history and requests the selected Active creator's overview", async () => {
+  it("opens the earnings dialog and requests the selected Active creator's overview", async () => {
     const tab = await loadAccounts();
     const button = payoutButton(tab, active);
     expect(button?.props.onClick).toBeTypeOf("function");
@@ -138,16 +156,70 @@ describe("CreatorAccountsTab payout history", () => {
     mocks.effects.splice(0).forEach((effect) => effect());
 
     expect(mocks.payoutOverview).toHaveBeenCalledExactlyOnceWith(active.id);
-    expect(html).toContain(`role="dialog" aria-label="Chi trả · ${active.fullName}"`);
+    expect(html).toContain(`role="dialog" aria-label="Thu nhập · ${active.fullName}"`);
     expect(html).toContain('class="dlg wide"');
   });
 
-  it("hides Chi trả on every row when payout access is Hidden", async () => {
+  it("hides Thu nhập on every row when neither payout nor stats access is allowed", async () => {
     mocks.payoutAccess = "Hidden";
     const tab = await loadAccounts();
 
     for (const account of accounts) {
       expect(payoutButton(tab, account)).toBeUndefined();
     }
+    expect(mocks.getCreators).not.toHaveBeenCalled();
+  });
+
+  it("keeps Thu nhập for stats-only access without asking for payout data", async () => {
+    mocks.payoutAccess = "Hidden";
+    mocks.statsAccess = "Allowed";
+    mocks.getCreators.mockResolvedValue({ success: true, status: 200, data: { creators: { items: [] } } });
+    const tab = await loadAccounts();
+
+    payoutButton(tab, active)?.props.onClick?.();
+    mocks.effects.length = 0;
+    renderToStaticMarkup(renderTab());
+    mocks.effects.splice(0).forEach((effect) => effect());
+
+    expect(payoutButton(tab, active)).toBeDefined();
+    expect(mocks.payoutOverview).not.toHaveBeenCalled();
+  });
+
+  it("adds the monthly earnings column and Partner pill, matching rows by creator id", async () => {
+    mocks.statsAccess = "Allowed";
+    mocks.getCreators.mockResolvedValue({
+      success: true, status: 200,
+      data: { creators: { items: [statsRow(active.id, "Partner", 125_000), statsRow(suspended.id, "Standard", 0)] } },
+    });
+    const html = renderToStaticMarkup(await loadAccounts());
+
+    expect(mocks.getCreators).toHaveBeenCalledOnce();
+    expect(html).toContain("Thu nhập tháng này");
+    expect(html).toContain(money(125_000));
+    expect(html).toContain(money(0));
+    expect(html.match(/Đối tác/g)).toHaveLength(1);
+    // Hai dòng không có số hiện dấu gạch.
+    expect(html.match(/<td data-label="Thu nhập tháng này">—<\/td>/g)).toHaveLength(2);
+  });
+
+  it("hides the earnings column without a toast when the stats API answers 403", async () => {
+    mocks.statsAccess = "Allowed";
+    mocks.getCreators.mockResolvedValue({ success: false, status: 403, message: "Bạn không có quyền.", data: null });
+    const html = renderToStaticMarkup(await loadAccounts());
+
+    expect(html).not.toContain("Thu nhập tháng này");
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it("shows the deactivation info button only for Suspended creators with audit access", async () => {
+    mocks.auditAccess = "Allowed";
+    const tab = await loadAccounts();
+    const infoOf = (account: CreatorAccount) => findElements(
+      findElements(tab, "tr").find((row) => findElements(row, "td").some((cell) => renderToStaticMarkup(<>{cell.props.children}</>).includes(account.fullName))),
+      "button",
+    ).find((button) => (button.props as { "aria-label"?: string })["aria-label"] === "Xem lý do vô hiệu hoá");
+
+    expect(infoOf(suspended)).toBeDefined();
+    expect(infoOf(active)).toBeUndefined();
   });
 });

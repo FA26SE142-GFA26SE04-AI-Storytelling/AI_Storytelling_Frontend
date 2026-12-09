@@ -108,3 +108,8 @@
 .stat-change.down {
   color: var(--danger);
 }
+
+/* Số tiền dài không tách "đ" xuống dòng. */
+.stat-plain .stat-value {
+  white-space: nowrap;
+}
