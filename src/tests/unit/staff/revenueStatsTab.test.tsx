@@ -53,6 +53,7 @@ vi.mock('react', async (importOriginal) => ({
 }));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/features/staff/admin-statistics/OverviewStatsTab', () => ({ OverviewStatsTab: () => null }));
+vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ RevenueFactsBlock: () => null }));
 vi.mock('@/app/services/adminStatisticsService', () => ({
   adminStatisticsService: { getRevenue: host.revenue, getMeta: vi.fn() },
 }));

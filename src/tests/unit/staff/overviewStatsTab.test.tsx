@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { OverviewStatsTab } from '@/app/features/staff/admin-statistics/OverviewStatsTab';
 import type { OverviewStats } from '@/app/types/adminStatistics';
 
+vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ AccountFactsBlock: () => null }));
 const state = vi.hoisted(() => ({ result: {} as Record<string, unknown> }));
 vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) => ({
   ...await original<typeof import('@/app/features/staff/admin-statistics/useAdminStats')>(),

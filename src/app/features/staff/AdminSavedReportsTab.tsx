@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BookMarked, BookOpen, CheckCircle2, Eye, FilePlus2, Send, XCircle } from "lucide-react";
+import { BookMarked, BookOpen, CheckCircle2, Eye, FilePlus2, XCircle } from "lucide-react";
 import Pager from "@/app/components/Pager";
 import PeriodPicker from "@/app/components/stats/PeriodPicker";
 import StatCard from "@/app/components/stats/StatCard";
@@ -45,7 +45,6 @@ function ReportStats({ r }: { r: BusinessReport }) {
 }
 
 export function AdminSavedReportsTab({ period }: { period: Period }) {
-  const [draft, setDraft] = useState<BusinessReport | null>(null);
   const [latest, setLatest] = useState<BusinessReport | null>(null);
   const [reports, setReports] = useState<PagedResult<AdminBusinessReportDto> | null>(null);
   const [pageIndex, setPageIndex] = useState(1);
@@ -71,21 +70,19 @@ export function AdminSavedReportsTab({ period }: { period: Period }) {
     setBusy(false);
     if (r.success && r.data) {
       showToast("Đã tổng hợp báo cáo kỳ này.");
-      setDraft(r.data);
+      setSelectedReportId(r.data.id);
+      await loadReports();
     } else {
       showToast(r.message || "Không tổng hợp được báo cáo.", "err");
     }
   };
 
-  const handlePublish = async () => {
-    if (!draft) return;
+  const handlePublish = async (report: AdminBusinessReportDto) => {
     if (!(await confirmDialog("Công bố báo cáo kỳ này? Báo cáo đã công bố sẽ hiện cho quản trị viên."))) return;
-    setBusy(true);
-    const r = await staffService.publishReport(draft);
-    setBusy(false);
+    const r = await staffService.publishReport(report);
     if (r.success) {
       showToast("Đã công bố báo cáo.");
-      setDraft(null);
+      setSelectedReportId(null);
       await Promise.all([loadLatest(), loadReports()]);
     } else {
       showToast(r.message || "Không công bố được.", "err");
@@ -101,15 +98,6 @@ export function AdminSavedReportsTab({ period }: { period: Period }) {
             <FilePlus2 className="ic" />Tổng hợp
           </button>
         </div>
-        {draft && (
-          <>
-            <p className="sub">Kỳ {fmtDay(draft.periodStart)} – {fmtDay(draft.periodEnd)} · <StatusPill status={draft.status} /></p>
-            <ReportStats r={draft} />
-            <button type="button" className="btn btn-ok" style={{ width: "fit-content" }} disabled={busy} onClick={() => void handlePublish()}>
-              <Send className="ic" />Công bố
-            </button>
-          </>
-        )}
       </div>
 
       <div className="st-card">
@@ -153,7 +141,7 @@ export function AdminSavedReportsTab({ period }: { period: Period }) {
       </div>
 
       {selectedReportId !== null && (
-        <AdminReportDetailDialog reportId={selectedReportId} onClose={() => setSelectedReportId(null)} />
+        <AdminReportDetailDialog reportId={selectedReportId} onClose={() => setSelectedReportId(null)} onPublish={handlePublish} />
       )}
     </>
   );

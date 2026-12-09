@@ -2,6 +2,7 @@ import RankedBars from '@/app/components/stats/RankedBars';
 import { money } from '@/app/components/stats/statFormat';
 import type { RevenueStats, RevenueStatsQuery, StatOption } from '@/app/types/adminStatistics';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
+import { RevenueFactsBlock } from './FinanceFacts';
 import StatsMultiSelect from './StatsMultiSelect';
 import { optionsOf, PLAN_TYPE_LABEL } from './statLabels';
 
@@ -62,6 +63,7 @@ export function RevenueStatsTab({ data, ...props }: StatsTabProps & {
           <RankedBars rows={data.byPlan} title="Theo gói" format={money} />
         </section>
       )}
+      <RevenueFactsBlock range={props.filter.range} />
       {fund && (
         <section className="pane admin-stats-section admin-stats-detail admin-stats-fund">
           <h3 className="sec-h">Quỹ nhà sáng tạo</h3>

@@ -4,6 +4,7 @@ import { useAdminTodo } from '@/app/features/staff/adminTodo';
 import { useAccessLookup, useAccessReady } from '@/app/features/staff/staffAccess';
 import { canOpenPage } from '@/app/features/staff/staffPageAccess';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
+import { AccountFactsBlock } from './FinanceFacts';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
 
@@ -35,6 +36,7 @@ export function OverviewStatsTab(props: StatsTabProps) {
         metrics={metrics}
         side={result.data && <FunnelChart steps={result.data.funnel} title="Hành trình phụ huynh mới" />}
       />
+      <AccountFactsBlock range={props.filter.range} />
       <section className="pane admin-stats-section">
         <h3 className="sec-h">Cần xử lý</h3>
         {props.go && <OverviewAttention go={props.go} />}
