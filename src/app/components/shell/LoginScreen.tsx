@@ -179,7 +179,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
           ? <label className="field"><span className="lbl">Email hoặc tên đăng nhập</span><input className="inp" required value={f.identifier} onChange={set("identifier")} autoComplete="username" /></label>
           : <label className={mode === "register" ? "field login-field-wide" : "field"}><span className="lbl">Email</span><input className="inp" type="email" required value={f.email} onChange={set("email")} autoComplete="email" /></label>}
         {mode === "reset" && (
-          <label className="field"><span className="lbl">Mã đặt lại mật khẩu trong email</span><input className="inp" required value={f.token} onChange={set("token")} autoComplete="one-time-code" spellCheck={false} /></label>
+          <label className="field"><span className="lbl">Mã đặt lại mật khẩu trong email</span><input className="inp" required value={f.token} onChange={set("token")} autoComplete="one-time-code" inputMode="numeric" placeholder="6 chữ số" spellCheck={false} /></label>
         )}
         {mode === "creator" && (
           <>
