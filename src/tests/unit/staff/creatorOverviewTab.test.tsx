@@ -200,6 +200,9 @@ const revenueFixture: CreatorRevenueStatisticsDto = {
   validReadsPerFamilyPerMonth: 200,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
+  closedEarningsVnd: 200000,
+  unclosedEstimatedEarningsVnd: 50000,
+  closedThrough: '2026-11-20',
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
   stories: [
@@ -281,10 +284,13 @@ afterEach(() => {
 it('hiện bốn KPI theo thứ tự và lấy lượt hợp lệ từ reading', async () => {
   const cards = nodes(await loadOverview(), (node) => node.type === KpiCard);
   expect(cards.map(({ props }) => props.label)).toEqual([
-    'Lượt đọc hợp lệ', 'Thu nhập ước tính', 'Tỉ lệ đọc xong', 'Truyện đã xuất bản',
+    'Lượt đọc hợp lệ', 'Thu nhập', 'Tỉ lệ đọc xong', 'Truyện đã xuất bản',
   ]);
   expect(cards[0].props.hero).toBe(true);
   expect(cards[0].props.metric).toMatchObject({ value: 25 });
+  const incomeCard = cards.find(({ props }) => props.label === 'Thu nhập');
+  expect(incomeCard?.props.sub).toBe('Đã chốt 200.000 đ · Ước tính chưa chốt 50.000 đ');
+  expect(incomeCard?.props.sub).not.toBe('Ước tính, chốt khi hết tháng');
 });
 
 it('tải kỳ hiện tại và kỳ trước cho lượt đọc và thu nhập', async () => {

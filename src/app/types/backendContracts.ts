@@ -3388,7 +3388,9 @@ export interface CreatorRevenueStatisticsDto {
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
   'validReadsPerFamilyPerMonth': number;
-  'myValidReads': number; 'estimatedEarningsVnd': number; 'stories': CreatorStoryRevenueDto[];
+  'myValidReads': number; 'estimatedEarningsVnd': number;
+  'closedEarningsVnd'?: number; 'unclosedEstimatedEarningsVnd'?: number; 'closedThrough'?: string | null;
+  'stories': CreatorStoryRevenueDto[];
 }
 
 export interface CreatorContentStatisticsDto {
