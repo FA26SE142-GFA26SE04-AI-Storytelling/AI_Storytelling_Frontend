@@ -46,7 +46,7 @@ export function CreatorStatsTable(props: TableProps) {
           <MetricHeader label="Lượt xem" column="Views" sort={sort} />
           <MetricHeader label="Yêu thích" column="Favorites" sort={sort} />
           <MetricHeader label="Đọc hợp lệ" column="ValidReads" sort={sort} />
-          <MetricHeader label="Thu nhập dự kiến" column="EstimatedEarnings" sort={sort} />
+          <MetricHeader label="Thu nhập" column="EstimatedEarnings" sort={sort} />
         </tr>
       </thead>
       <tbody>
@@ -59,7 +59,12 @@ export function CreatorStatsTable(props: TableProps) {
             <td data-label="Lượt xem">{count(c.views)}</td>
             <td data-label="Yêu thích">{count(c.favorites)}</td>
             <td data-label="Đọc hợp lệ">{count(c.validReads)}</td>
-            <td data-label="Thu nhập dự kiến"><b>{money(c.estimatedEarningsVnd)}</b></td>
+            <td
+              data-label="Thu nhập"
+              title={c.closedEarningsVnd !== undefined && c.unclosedEstimatedEarningsVnd !== undefined
+                ? `Đã chốt ${money(c.closedEarningsVnd)} · Ước tính chưa chốt ${money(c.unclosedEstimatedEarningsVnd)}`
+                : undefined}
+            ><b>{money(c.estimatedEarningsVnd)}</b></td>
           </tr>
         ))}
       </tbody>
