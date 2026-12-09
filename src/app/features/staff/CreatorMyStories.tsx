@@ -16,7 +16,7 @@ import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
-import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
@@ -93,14 +93,15 @@ const PART_LABELS: Record<string, string> = {
 
 type ParsedFeedback = {
   generalNote: string | null;
+  rejectionReasons: string[];
   parts: Array<{ label: string; note: string }>;
 };
 
 function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
-  if (!raw) return { generalNote: null, parts: [] };
+  if (!raw) return { generalNote: null, rejectionReasons: [], parts: [] };
   try {
     const doc: unknown = JSON.parse(raw);
-    if (!doc || typeof doc !== "object") return { generalNote: null, parts: [] };
+    if (!doc || typeof doc !== "object") return { generalNote: null, rejectionReasons: [], parts: [] };
     const obj = doc as Record<string, unknown>;
     const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
       : typeof obj.reason === "string" ? obj.reason.trim() : "";
@@ -118,9 +119,11 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
         : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
       parts.push({ label, note });
     }
-    return { generalNote: generalRaw || null, parts };
+    const rejectionReasons = Array.isArray(obj.rejectionReasons)
+      ? obj.rejectionReasons.filter((r): r is string => typeof r === "string") : [];
+    return { generalNote: generalRaw || null, rejectionReasons, parts };
   } catch {
-    return { generalNote: null, parts: [] };
+    return { generalNote: null, rejectionReasons: [], parts: [] };
   }
 }
 
@@ -201,6 +204,14 @@ export function CreatorModerationNotice({
           <span>Phần vi phạm:</span>
           {violatedParts.map((part) => (
             <span key={part} className={lockedByModeration ? "pill flag" : "pill wait"}>{violatedPartLabel(part)}</span>
+          ))}
+        </div>
+      )}
+      {feedback.rejectionReasons.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <span>Lý do từ chối:</span>
+          {feedback.rejectionReasons.map((code) => (
+            <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>
           ))}
         </div>
       )}
@@ -486,25 +497,6 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea,
     allowedActions: pub?.allowedActions ?? sel.allowedActions,
   });
-  // Chỉ rút được khi yêu cầu duyệt công khai còn Pending (kiểm duyệt viên chưa nhận xử lý).
-  const canWithdraw = !!sel && !!pub && !sel.isTrashed && !lockedByModeration
-    && pub.openItemType === "PublicStoryReview" && pub.openItemStatus === "Pending" && !!pub.openItemId;
-  const [withdrawing, setWithdrawing] = useState(false);
-  const withdrawReview = async () => {
-    if (withdrawing || !pub?.openItemId) return;
-    if (!(await confirmDialog("Rút yêu cầu duyệt? Nội dung, tranh và giọng đọc đã xác nhận được giữ nguyên. Bạn có thể gửi lại cùng phiên bản khi sẵn sàng."))) return;
-    setWithdrawing(true);
-    const r = await creatorPublicationService.withdraw(pub.openItemId);
-    setWithdrawing(false);
-    if (!r.success) {
-      showToast(r.message || "Không rút được yêu cầu.", "err");
-      setPubTick((n) => n + 1);
-      return;
-    }
-    showToast("Đã rút yêu cầu duyệt.", "ok");
-    setPubTick((n) => n + 1);
-    void load(undefined, true);
-  };
   const canMoveToTrash = !!sel && !sel.trashedAt && !sel.isTrashed && ((pub ? pub.allowedActions?.canMoveToTrash : sel.canMoveToTrash) === true);
 
   const moveToTrash = async (s: CreatorDraft) => {
@@ -653,7 +645,6 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canReuse && <button className="btn btn-s btn-c" disabled={reusing} onClick={() => void reuseIdea(sel)}><Sparkles className="ic" />{reusing ? "Đang tải ý tưởng…" : "Dùng lại ý tưởng"}</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
-              {canWithdraw && <button className="btn btn-s btn-c" disabled={withdrawing} onClick={() => void withdrawReview()}><Undo2 className="ic" />{withdrawing ? "Đang rút…" : "Rút yêu cầu duyệt"}</button>}
               {lockedByModeration ? (
                 <button className="btn btn-p btn-c" onClick={() => setRemovalReasonOpen(true)}><ShieldAlert className="ic" />Xem lý do gỡ</button>
               ) : canCreateRev ? (
