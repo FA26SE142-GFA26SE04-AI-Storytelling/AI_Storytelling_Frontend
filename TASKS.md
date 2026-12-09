@@ -41,7 +41,7 @@ Ký hiệu:
 | F-10 | Gửi truyện công khai và kiểm duyệt | Phụ huynh, Creator, Moderator | Minh | Đã làm |
 | F-11 | Cấu hình kiểm duyệt: tiêu chí, thẻ ước, hướng dẫn sáng tác | Moderator | Duy | Đã làm |
 | F-12 | Lộ trình đọc và thư viện lộ trình mẫu | Phụ huynh, Moderator, Bé | Duy | Đã làm |
-| F-13 | Phiên đọc: TTS, tương tác khi nghe, luyện đọc to | Bé | Duy | Đã làm |
+| F-13 | Phiên đọc: TTS, tương tác khi nghe, luyện đọc to (09/12: lật qua lại cảnh đã làm tương tác không hỏi lại, chỉ hỏi lại khi bé bấm nghe lại; mobile đồng bộ) | Bé | Duy | Đã làm |
 | F-14 | Quiz, EXP, huy hiệu, cây tri thức, sổ tay | Bé | Duy | Đã làm |
 | F-15 | Thống kê doanh thu | Admin | Tuấn | Đã làm |
 | F-16 | Báo cáo tài khoản người dùng | Admin | Tuấn | Đã làm |

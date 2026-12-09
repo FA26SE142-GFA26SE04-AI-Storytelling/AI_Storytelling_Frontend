@@ -307,7 +307,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   const goScene=(target:ReadingScene,picture:number,play:boolean)=>{
     // Giọng kể của cảnh cũ bị gỡ khi đổi cảnh, không kịp báo đã dừng; cảnh mới phát thì tự báo lại.
     narrating.current=false;
-    void r.replay(target);   // cảnh có tương tác đã xong: vào lại là mở vòng làm mới
+    // Lật qua lại cảnh đã làm tương tác thì không hỏi lại; chỉ khi bé bấm nghe lại (onListen) mới mở vòng làm mới.
     setAutoScene(play?target.sceneIndex:null);
     setPic({scene:target.sceneIndex,i:picture});
     void r.save(target.sceneIndex+1);
