@@ -2,71 +2,61 @@
 import { confirmDialog } from "@/app/lib/confirm";
 
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Coins, Pencil, Plus, RefreshCw, Search, Settings, SlidersHorizontal, Wrench } from "lucide-react";
+import { BadgeCheck, Eye, Pencil, Plus, RefreshCw, Settings, SlidersHorizontal, Wrench } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import IconButton from "@/app/components/IconButton";
 import Pager from "@/app/components/Pager";
 import Select from "@/app/components/Select";
 import { adminPaymentService as pay } from "@/app/services/paymentService";
-import type { AdminPaymentTransactionDto, AdminSubscriptionPlanDto, CreditAdjustmentDto, MyQuotaDto, PagedResult, PaymentStatus, PlanType, ReconciliationExceptionDto, UpdateSubscriptionPlanRequestDto } from "@/app/types/backendContracts";
-import { Notice, Page, fmt, fmtDay, useAction } from "./ui";
+import type { AdminPlan } from "@/app/types/adminPlan";
+import type { AdminPaymentTransactionDto, CreditAdjustmentDto, MyQuotaDto, PagedResult, ParentAccountDto, PaymentStatus, PlanType, ReconciliationExceptionDto } from "@/app/types/backendContracts";
+import { Notice, Page, fmt, useAction } from "./ui";
 import CreatePlanDialog from "./CreatePlanDialog";
+import ParentPicker, { parentLabel } from "./ParentPicker";
+import PlanBenefitChips from "./PlanBenefitChips";
 import PlanSettingsDialog from "./PlanSettingsDialog";
+import QuotaAdjustDialog from "./QuotaAdjustDialog";
+import QuotaSummary from "./QuotaSummary";
+import TransactionDetailDialog from "./TransactionDetailDialog";
+import { PayPill } from "./payStatus";
+import { AUDIENCE_LABEL, EMPTY_PLAN_FORM, planDraft, toPlanForm, type PlanForm } from "./planBenefits";
 
+export { PayPill };
 const money = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 const PLAN_TYPE: Record<PlanType, string> = { Reading: "Gói Đọc", Creative: "Gói Sáng tạo", AddOn: "Gói bổ sung", Legacy: "Gói cũ", CreatorPack: "Gói nhà sáng tạo" };
-const PAY_STATUS: Record<PaymentStatus, [string, string]> = {
-  Pending: ["wait", "Chờ thanh toán"], Paid: ["ok", "Đã thanh toán"], Expired: ["draft", "Hết hạn"], MismatchAmount: ["flag", "Sai số tiền"],
-};
-export const PayPill = ({ status }: { status: PaymentStatus }) => { const [tone, label] = PAY_STATUS[status] ?? ["draft", status]; return <span className={`pill ${tone}`}>{label}</span>; };
 export const Payer = ({ t }: { t: AdminPaymentTransactionDto }) => <span className="pay-payer"><b>{t.payerName || `Tài khoản #${t.payerUserId}`}</b><small>{t.payerEmail}</small></span>;
-
-/** Gói và lượt của một tài khoản: dùng chung cho trang lượt và popup điều chỉnh. */
-function QuotaSummary({ q }: { q: MyQuotaDto }) {
-  return (
-    <div className="st-grid">
-      <div className="st-kpi"><small>Gói hiện tại</small><b>{q.plan ? `${q.plan.planName}` : "Miễn phí"}</b>{q.plan && <small>Đến {fmtDay(q.plan.endAt)}</small>}</div>
-      <div className="st-kpi"><small>Tổng lượt còn lại</small><b>{q.totalRemaining}</b></div>
-      <div className="st-kpi"><small>Gói tháng · Gói bổ sung</small><b>{q.cycleCredits} · {q.addOnCredits}</b></div>
-      <div className="st-kpi"><small>Dùng thử · Lượt khác</small><b>{q.trialCredits} · {q.otherCredits}</b></div>
-    </div>
-  );
-}
 
 /** Luồng 2 UC-L2-08: xem lượt của một tài khoản phụ huynh, cấp / trừ lượt kèm lý do, lịch sử điều chỉnh. */
 export function AdminQuota() {
-  const [idText, setIdText] = useState("");
-  const [userId, setUserId] = useState<number | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [parent, setParent] = useState<ParentAccountDto | null>(null);
+  const userId = parent?.id ?? null;
   const [quota, setQuota] = useState<MyQuotaDto | null>(null);
   const [history, setHistory] = useState<PagedResult<CreditAdjustmentDto> | null>(null);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ amount: 1, reason: "" });
   const load = useCallback(async () => {
     const [h, q] = await Promise.all([pay.adjustments(userId, page), userId ? pay.userQuota(userId) : Promise.resolve(null)]);
     setHistory(h.success ? h.data : null);
     setQuota(q?.success ? q.data : null);
     return q && !q.success ? q.message : null;
   }, [userId, page]);
-  const { note, setNote, busy, run } = useAction(load);
+  const { note, setNote } = useAction(load);
   useEffect(() => { void load().then((err) => { if (err) setNote({ ok: false, text: err }); }); }, [load, setNote]);
-  const lookup = () => { const id = Number(idText); if (Number.isSafeInteger(id) && id > 0) { setUserId(id); setPage(1); } else setNote({ ok: false, text: "Hãy nhập mã tài khoản là số dương." }); };
-  const valid = form.amount !== 0 && Number.isInteger(form.amount) && form.reason.trim().length > 0 && form.reason.length <= 500;
   return (
     <Page title="Lượt tạo truyện">
       <Notice note={note} />
       <div className="st-card">
         <div className="st-filters">
-          <input className="inp" style={{ width: 220 }} inputMode="numeric" placeholder="Mã tài khoản phụ huynh" aria-label="Mã tài khoản phụ huynh" value={idText} onChange={(e) => setIdText(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => { if (e.key === "Enter") lookup(); }} />
-          <button className="btn btn-s" disabled={!idText} onClick={lookup}><Search className="ic" />Xem</button>
-          {userId && <button className="btn btn-g" onClick={() => { setUserId(null); setIdText(""); setPage(1); }}>Mọi tài khoản</button>}
+          <ParentPicker text={searchText} onText={setSearchText} onPick={(p) => { setParent(p); setSearchText(parentLabel(p)); setPage(1); }} />
+          {parent && <button className="btn btn-g" onClick={() => { setParent(null); setSearchText(""); setPage(1); }}>Mọi tài khoản</button>}
           <span className="grow" />
-          {userId && quota && <button className="btn btn-p" onClick={() => { setForm({ amount: 1, reason: "" }); setOpen(true); }}><SlidersHorizontal className="ic" />Điều chỉnh lượt</button>}
+          {parent && quota && <button className="btn btn-p" onClick={() => setOpen(true)}><SlidersHorizontal className="ic" />Điều chỉnh lượt</button>}
         </div>
-        {userId && quota && <><h3>Tài khoản #{userId}</h3><QuotaSummary q={quota} /></>}
+        {parent && quota && <><h3>{parentLabel(parent)}</h3><QuotaSummary q={quota} /></>}
       </div>
       <div className="st-card st-scroll">
-        <h3>Lịch sử điều chỉnh{userId ? ` của tài khoản #${userId}` : ""}</h3>
+        <h3>Lịch sử điều chỉnh{parent ? ` của ${parentLabel(parent)}` : ""}</h3>
         <table className="st-table stack-table">
           <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Số lượt</th><th>Lý do</th><th>Người điều chỉnh</th></tr></thead>
           <tbody>
@@ -80,25 +70,11 @@ export function AdminQuota() {
         </table>
         {history && <Pager page={history.pageIndex} totalPages={history.totalPages} hasPrev={history.hasPreviousPage} hasNext={history.hasNextPage} onPage={setPage} />}
       </div>
-      {open && userId && <Dialog title={`Điều chỉnh lượt · tài khoản #${userId}`} onClose={() => setOpen(false)}>
-        <div className="st-form">
-          <div className="seg" role="radiogroup" aria-label="Cấp hay trừ lượt" style={{ maxWidth: 260 }}>
-            <button type="button" role="radio" aria-checked={form.amount > 0} className={form.amount > 0 ? "on" : ""} onClick={() => setForm({ ...form, amount: Math.abs(form.amount) || 1 })}>Cấp thêm</button>
-            <button type="button" role="radio" aria-checked={form.amount < 0} className={form.amount < 0 ? "on" : ""} onClick={() => setForm({ ...form, amount: -Math.abs(form.amount || 1) })}>Trừ bớt</button>
-          </div>
-          <label className="field"><span className="lbl">Số lượt</span><input className="inp" type="number" min={1} value={Math.abs(form.amount)} onChange={(e) => { const n = Math.max(0, Math.floor(+e.target.value || 0)); setForm({ ...form, amount: form.amount < 0 ? -n : n }); }} /></label>
-          <label className="field"><span className="lbl">Lý do</span><textarea className="inp" rows={3} maxLength={500} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="Ví dụ: bù lượt do lỗi tạo truyện" /></label>
-          <div className="row"><button className="btn btn-g" onClick={() => setOpen(false)}>Huỷ</button><span className="grow" />
-            <button className="btn btn-p" disabled={busy || !valid} onClick={async () => {
-              if (form.amount < 0 && !(await confirmDialog(`Trừ ${-form.amount} lượt của tài khoản #${userId}?`))) return;
-              const ok = await run(() => pay.adjust({ userId, amount: form.amount, reason: form.reason.trim() }), form.amount > 0 ? `Đã cấp ${form.amount} lượt.` : `Đã trừ ${-form.amount} lượt.`);
-              if (ok) setOpen(false);
-            }}><Coins className="ic" />Lưu</button></div>
-        </div>
-      </Dialog>}
+      {open && parent && <QuotaAdjustDialog userId={parent.id} name={parentLabel(parent)} onClose={() => setOpen(false)} onDone={load} />}
     </Page>
   );
 }
+
 
 const STATUS_FILTER: { value: PaymentStatus | ""; label: string }[] = [
   { value: "", label: "Mọi trạng thái" }, { value: "Pending", label: "Chờ thanh toán" }, { value: "MismatchAmount", label: "Sai số tiền" },
@@ -125,6 +101,7 @@ function TransactionsTab() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [list, setList] = useState<PagedResult<AdminPaymentTransactionDto> | null>(null);
+  const [detail, setDetail] = useState<AdminPaymentTransactionDto | null>(null);
   // Gõ xong 400 ms mới tìm, tránh gọi API mỗi phím.
   useEffect(() => { const id = setTimeout(() => { setSearch(searchText); setPage(1); }, 400); return () => clearTimeout(id); }, [searchText]);
   const load = useCallback(async () => { const r = await pay.transactions({ pageIndex: page, status, search }); setList(r.success ? r.data : null); return r.success ? null : r.message; }, [page, status, search]);
@@ -151,13 +128,16 @@ function TransactionsTab() {
             <tr key={t.id}><td data-label="Mã giao dịch"><code>{t.transactionCode}</code></td><td data-label="Người mua"><Payer t={t} /></td>
               <td data-label="Gói">{t.planName}{planEffect(t).note && <small className="pay-paid">{planEffect(t).note}</small>}</td><td data-label="Số tiền">{money(t.amount)}</td>
               <td data-label="Trạng thái"><PayPill status={t.status} />{t.paidAt && <small className="pay-paid">{fmt(t.paidAt)}</small>}</td><td data-label="Tạo lúc">{fmt(t.createdAt)}</td>
-              <td data-label="">{t.status !== "Paid" && <button className="btn btn-s" disabled={busy} onClick={() => void markPaid(t)}><BadgeCheck className="ic" />Xác nhận đã trả</button>}</td></tr>
+              <td data-label=""><span className="row" style={{ gap: 6 }}>
+                <IconButton icon={Eye} label="Chi tiết" onClick={() => setDetail(t)} />
+                {t.status !== "Paid" && <button className="btn btn-s" disabled={busy} onClick={() => void markPaid(t)}><BadgeCheck className="ic" />Xác nhận đã trả</button>}</span></td></tr>
           ))}
           {list && list.items.length === 0 && <tr><td colSpan={7} className="sub">Không có giao dịch phù hợp.</td></tr>}
         </tbody>
       </table>
       {list && <Pager page={list.pageIndex} totalPages={list.totalPages} hasPrev={list.hasPreviousPage} hasNext={list.hasNextPage} onPage={setPage} />}
     </div>
+    {detail && <TransactionDetailDialog t={detail} onClose={() => setDetail(null)} />}
   </>;
 }
 
@@ -214,44 +194,38 @@ export function AdminPayments() {
     </Page>
   );
 }
+/** Ô nhập số lần kèm hộp "Không giới hạn" (null ở Backend). Gọi như hàm thường để giữ JSX nằm trong AdminPlans. */
+const limitField = (label: string, text: string, unlimited: boolean, onText: (v: string) => void, onUnlimited: (v: boolean) => void, note?: string) => (
+  <div className="field">
+    <label className="field">
+      <span className="lbl">{label}</span>
+      <input className="inp" type="number" min={0} step={1} required={!unlimited} disabled={unlimited} value={unlimited ? "" : text} onChange={(e) => onText(e.target.value)} />
+    </label>
+    <label className="row" style={{ gap: 8 }}>
+      <input type="checkbox" checked={unlimited} onChange={(e) => onUnlimited(e.target.checked)} />
+      Không giới hạn
+    </label>
+    {note && <small>{note}</small>}
+  </div>
+);
 
-type PlanForm = Omit<UpdateSubscriptionPlanRequestDto, "benefits"> & {
-  libraryLimitText: string;
-  libraryUnlimited: boolean;
-};
-
-/** Luồng 5 mục 5a: sửa tên, giá, lượt AI và bật / tắt bán gói. Đổi giá chỉ áp cho giao dịch tạo sau đó. */
+/** Luồng 5 mục 5a: xem quyền lợi, sửa tên, giá, lượt AI, quyền lợi và bật / tắt bán gói. Đổi giá chỉ áp cho giao dịch tạo sau đó. */
 export function AdminPlans() {
-  const [plans, setPlans] = useState<AdminSubscriptionPlanDto[] | null>(null);
-  const [edit, setEdit] = useState<AdminSubscriptionPlanDto | null>(null);
+  const [plans, setPlans] = useState<AdminPlan[] | null>(null);
+  const [edit, setEdit] = useState<AdminPlan | null>(null);
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [form, setForm] = useState<PlanForm>({ name: "", priceVnd: 0, aiCredits: 0, isActive: true, libraryLimitText: "", libraryUnlimited: false });
+  const [form, setForm] = useState<PlanForm>(EMPTY_PLAN_FORM);
   const load = useCallback(async () => { const r = await pay.plans(); setPlans(r.data ?? []); return r.success ? null : r.message; }, []);
   const { note, setNote, busy, run } = useAction(load);
   useEffect(() => { void load().then((err) => { if (err) setNote({ ok: false, text: err }); }); }, [load, setNote]);
-  const open = (p: AdminSubscriptionPlanDto) => {
-    const limit = p.benefits?.weeklyNewLibraryStories;
-    setEdit(p);
-    setForm({
-      name: p.name, priceVnd: p.priceVnd, aiCredits: p.aiCredits, isActive: p.isActive,
-      libraryLimitText: limit == null ? "" : String(limit),
-      libraryUnlimited: limit === null,
-    });
-  };
-  const benefits = edit?.planType === "Reading" || edit?.planType === "Creative" ? edit.benefits : undefined;
-  const { libraryLimitText, libraryUnlimited, ...details } = form;
-  const libraryLimit = libraryUnlimited ? null : Number(libraryLimitText);
-  const libraryValid = !benefits || libraryLimit === null
-    || (libraryLimitText.trim() !== "" && Number.isSafeInteger(libraryLimit) && libraryLimit >= 0);
-  const libraryChanged = !!benefits && (!libraryValid || libraryLimit !== benefits.weeklyNewLibraryStories);
-  const changed = !!edit && (form.name !== edit.name || form.priceVnd !== edit.priceVnd || form.aiCredits !== edit.aiCredits || form.isActive !== edit.isActive || libraryChanged);
-  const valid = form.name.trim().length > 0 && form.name.length <= 150 && form.priceVnd > 0 && form.aiCredits >= 0 && libraryValid;
+  const open = (p: AdminPlan) => { setEdit(p); setForm(toPlanForm(p)); };
+  const draft = edit ? planDraft(edit, form) : null;
+  const benefits = draft?.benefits;
+  const int = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0));
   const save = async () => {
-    if (!edit || busy || !valid || !changed) return;
-    const request: UpdateSubscriptionPlanRequestDto = { ...details, name: details.name.trim() };
-    if (benefits && libraryChanged) request.benefits = { ...benefits, weeklyNewLibraryStories: libraryLimit };
-    const ok = await run(() => pay.updatePlan(edit.id, request), `Đã lưu ${request.name}.`);
+    if (!edit || !draft || busy || !draft.valid || !draft.changed) return;
+    const ok = await run(() => pay.updatePlan(edit.id, draft.request), `Đã lưu ${draft.request.name}.`);
     if (ok) setEdit(null);
   };
   return (
@@ -265,11 +239,13 @@ export function AdminPlans() {
       <Notice note={note} />
       <div className="st-card st-scroll">
         <table className="st-table stack-table">
-          <thead><tr><th>Tên gói</th><th>Loại</th><th>Giá</th><th>Lượt AI</th><th>Trạng thái</th><th /></tr></thead>
+          <thead><tr><th>Tên gói</th><th>Đối tượng</th><th>Loại</th><th>Giá</th><th>Lượt AI</th><th>Quyền lợi</th><th>Trạng thái</th><th /></tr></thead>
           <tbody>
             {plans?.map((p) => (
-              <tr key={p.id}><td data-label="Tên gói"><b>{p.name}</b></td><td data-label="Loại">{PLAN_TYPE[p.planType] ?? p.planType}</td>
+              <tr key={p.id}><td data-label="Tên gói"><b>{p.name}</b></td><td data-label="Đối tượng">{(p.audience && AUDIENCE_LABEL[p.audience]) || "—"}</td>
+                <td data-label="Loại">{PLAN_TYPE[p.planType] ?? p.planType}</td>
                 <td data-label="Giá">{money(p.priceVnd)}{p.planType === "Reading" || p.planType === "Creative" ? " / tháng" : ""}</td><td data-label="Lượt AI">{p.aiCredits}</td>
+                <td data-label="Quyền lợi"><PlanBenefitChips plan={p} /></td>
                 <td data-label="Trạng thái"><span className={`pill ${p.isActive ? "ok" : "draft"}`}>{p.isActive ? "Đang bán" : "Ngừng bán"}</span></td>
                 <td data-label=""><IconButton icon={Pencil} label={`Sửa ${p.name}`} onClick={() => open(p)} /></td></tr>
             ))}
@@ -282,32 +258,21 @@ export function AdminPlans() {
         <div className="st-form">
           <label className="field"><span className="lbl">Tên gói</span><input className="inp" maxLength={150} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="field"><span className="lbl">Giá (đồng)</span><input className="inp" type="number" min={1} step={1000} value={form.priceVnd} onChange={(e) => setForm({ ...form, priceVnd: Math.floor(+e.target.value || 0) })} /></label>
-          <label className="field"><span className="lbl">{edit.planType === "Creative" ? "Lượt AI mỗi chu kỳ" : "Lượt AI"}</span><input className="inp" type="number" min={0} value={form.aiCredits} onChange={(e) => setForm({ ...form, aiCredits: Math.max(0, Math.floor(+e.target.value || 0)) })} /></label>
-          {benefits && <div className="field">
-            <label className="field">
-              <span className="lbl">Lượt đọc thư viện mỗi chu kỳ</span>
-              <input
-                className="inp"
-                type="number"
-                min={0}
-                step={1}
-                required={!libraryUnlimited}
-                disabled={libraryUnlimited}
-                value={libraryUnlimited ? "" : libraryLimitText}
-                onChange={(e) => setForm({ ...form, libraryLimitText: e.target.value })}
-              />
-            </label>
-            <label className="row" style={{ gap: 8 }}>
-              <input type="checkbox" checked={libraryUnlimited} onChange={(e) => setForm({ ...form, libraryUnlimited: e.target.checked })} />
-              Không giới hạn
-            </label>
-            <small>Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.</small>
-          </div>}
+          <label className="field"><span className="lbl">{edit.planType === "Creative" ? "Lượt AI mỗi chu kỳ" : "Lượt AI"}</span><input className="inp" type="number" min={0} value={form.aiCredits} onChange={(e) => setForm({ ...form, aiCredits: int(e.target.value) })} /></label>
+          {draft?.submitEditable && <label className="field"><span className="lbl">Lượt gửi duyệt</span><input className="inp" type="number" min={0} value={form.submitCredits} onChange={(e) => setForm({ ...form, submitCredits: int(e.target.value) })} /></label>}
+          {benefits && <>
+            {limitField("Lượt đọc thư viện mỗi chu kỳ", form.libraryLimitText, form.libraryUnlimited, (v) => setForm({ ...form, libraryLimitText: v }), (v) => setForm({ ...form, libraryUnlimited: v }),
+              "Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.")}
+            <label className="field"><span className="lbl">Số hồ sơ bé tối đa</span><input className="inp" type="number" min={1} step={1} value={form.maxChildProfiles} onChange={(e) => setForm({ ...form, maxChildProfiles: int(e.target.value, 1) })} /></label>
+            <label className="field"><span className="lbl">Trợ lý viết mỗi ngày</span><input className="inp" type="number" min={0} step={1} value={form.writingAssist} onChange={(e) => setForm({ ...form, writingAssist: int(e.target.value) })} /></label>
+            {limitField("Đọc to mỗi tháng", form.readAloudText, form.readAloudUnlimited, (v) => setForm({ ...form, readAloudText: v }), (v) => setForm({ ...form, readAloudUnlimited: v }))}
+            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.canCopy} onChange={(e) => setForm({ ...form, canCopy: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Cho sao chép lộ trình mẫu</label>
+          </>}
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy"} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}
           <p className="notice">Thay đổi chỉ áp cho giao dịch tạo sau khi lưu; giao dịch đang chờ giữ giá cũ.</p>
           <div className="row"><button className="btn btn-g" onClick={() => setEdit(null)}>Huỷ</button><span className="grow" />
-            {changed && <button className="btn btn-p" disabled={busy || !valid} onClick={save}>Lưu</button>}</div>
+            {draft?.changed && <button className="btn btn-p" disabled={busy || !draft.valid} onClick={save}>Lưu</button>}</div>
         </div>
       </Dialog>}
     </Page>

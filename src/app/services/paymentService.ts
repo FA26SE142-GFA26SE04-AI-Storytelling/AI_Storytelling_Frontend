@@ -1,4 +1,5 @@
 import type * as B from '@/app/types/backendContracts';
+import type { AdminPlan, UpdatePlanRequest } from '@/app/types/adminPlan';
 import type { CreateSubscriptionPlanRequest, PlanSettings, UpdatePlanSettingsRequest } from '@/app/types/planSettings';
 import { apiRequest, apiQuery } from './apiClient';
 
@@ -24,8 +25,8 @@ export const adminPaymentService = {
   reconciliation: (status: 'Open' | 'Resolved', pageIndex: number) =>
     apiRequest<B.PagedResult<B.ReconciliationExceptionDto>>(`/Payment/admin/reconciliation${apiQuery({ status, pageIndex, pageSize: 20 })}`, 'Không tải được giao dịch chờ áp gói.'),
   resolve: (id: number) => apiRequest<B.ReconciliationExceptionDto>(`/Payment/admin/reconciliation/${id}/resolve`, 'Chưa áp lại được gói.', { method: 'POST' }),
-  plans: () => apiRequest<B.AdminSubscriptionPlanDto[]>('/Payment/admin/plans', 'Không tải được danh sách gói.'),
-  updatePlan: (id: number, body: B.UpdateSubscriptionPlanRequestDto) => apiRequest<B.AdminSubscriptionPlanDto>(`/Payment/admin/plans/${id}`, 'Không lưu được gói.', { method: 'PUT', body }),
+  plans: () => apiRequest<AdminPlan[]>('/Payment/admin/plans', 'Không tải được danh sách gói.'),
+  updatePlan: (id: number, body: UpdatePlanRequest) => apiRequest<AdminPlan>(`/Payment/admin/plans/${id}`, 'Không lưu được gói.', { method: 'PUT', body }),
   createPlan: (body: CreateSubscriptionPlanRequest) => apiRequest<B.AdminSubscriptionPlanDto>('/Payment/admin/plans', 'Không tạo được gói.', { method: 'POST', body }),
   settings: (signal?: AbortSignal) => apiRequest<PlanSettings>('/Payment/admin/settings', 'Không tải được cài đặt gói.', { signal }),
   updateSettings: (body: UpdatePlanSettingsRequest) => apiRequest<PlanSettings>('/Payment/admin/settings', 'Không lưu được cài đặt gói.', { method: 'PUT', body }),
