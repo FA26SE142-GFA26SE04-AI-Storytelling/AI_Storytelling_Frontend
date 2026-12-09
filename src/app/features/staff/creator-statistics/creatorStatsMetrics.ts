@@ -1,5 +1,11 @@
 import type { StatBreakdownRow, StatFunnelStep } from '@/app/types/adminStatistics';
-import type { CreatorContentStatisticsDto, CreatorStoryReadingDto, CreatorStoryRevenueDto } from '@/app/types/backendContracts';
+import { money } from '@/app/components/stats/statFormat';
+import type {
+  CreatorContentStatisticsDto,
+  CreatorRevenueStatisticsDto,
+  CreatorStoryReadingDto,
+  CreatorStoryRevenueDto,
+} from '@/app/types/backendContracts';
 
 type Todo = { text: string; action?: 'my-stories' | 'account-plan' | 'content' };
 
@@ -31,6 +37,18 @@ export function creatorTodos({
 
 export function earningsPerRead(earnings: number, reads: number): number {
   return reads === 0 ? 0 : Math.floor(earnings / reads);
+}
+
+export function earningsSubline(
+  data: Pick<CreatorRevenueStatisticsDto,
+    'estimatedEarningsVnd' | 'closedEarningsVnd' | 'unclosedEstimatedEarningsVnd' | 'closedThrough'>,
+  periodEnd: string,
+): string {
+  const closedEarnings = data.closedEarningsVnd ?? 0;
+  const unclosedEarnings = data.unclosedEstimatedEarningsVnd ?? data.estimatedEarningsVnd;
+  if (!data.closedThrough) return 'Ước tính tới hôm nay, chưa chốt';
+  if (unclosedEarnings === 0 && data.closedThrough >= periodEnd) return 'Đã chốt toàn bộ';
+  return `Đã chốt ${money(closedEarnings)} · Ước tính chưa chốt ${money(unclosedEarnings)}`;
 }
 
 export function topStories(

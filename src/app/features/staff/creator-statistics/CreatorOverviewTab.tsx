@@ -10,7 +10,7 @@ import type { CreatorPageProps } from '@/app/features/staff/CreatorStories';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import { CreatorTodoList } from './CreatorTodoList';
-import { topStories } from './creatorStatsMetrics';
+import { earningsSubline, topStories } from './creatorStatsMetrics';
 import { metric } from './creatorStatsPeriods';
 import { useCreatorPeriodStats } from './useCreatorPeriodStats';
 
@@ -60,10 +60,10 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
               {...comparisonProps}
             />
             <KpiCard
-              label="Thu nhập ước tính"
+              label="Thu nhập"
               metric={metric(earnings.estimatedEarningsVnd, previousEarnings?.estimatedEarningsVnd ?? null)}
               format={money}
-              sub="Chốt khi hết tháng"
+              sub={earningsSubline(earnings, period.end)}
               previousLabel={earningsPreviousLabel ?? ''}
               showChange={Boolean(earningsPreviousLabel)}
             />
