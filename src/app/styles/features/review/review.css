@@ -151,3 +151,14 @@
 @media (prefers-reduced-motion: reduce) { .li-types { animation: none; } }
 
 @media (max-width: 1100px) { .diff { grid-template-columns: 1fr; } .diff-arrow { transform: rotate(90deg); justify-self: center; } }
+
+/* Kiểm tra nội dung trước khi duyệt */
+.vc-list { list-style: none; margin: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line-2); border-radius: 12px; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.vc { display: flex; align-items: flex-start; gap: 9px; font-size: var(--fs-sm); }
+.vc .ic { flex: none; width: 17px; height: 17px; margin-top: 1px; }
+.vc.ok .ic { color: var(--ok-ink); }
+.vc.warn .ic { color: var(--warn-ink); }
+.vc.err .ic { color: var(--danger); }
+.vc-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vc-why { color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
+.vc.err .vc-why { color: var(--danger); }
