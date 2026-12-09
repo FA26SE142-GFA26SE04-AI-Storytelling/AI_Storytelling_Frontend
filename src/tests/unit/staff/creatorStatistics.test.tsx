@@ -216,6 +216,9 @@ const revenueFixture: CreatorRevenueStatisticsDto = {
   validReadsPerFamilyPerMonth: 200,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
+  closedEarningsVnd: 200000,
+  unclosedEstimatedEarningsVnd: 50000,
+  closedThrough: '2026-11-20',
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
   stories: [
@@ -432,6 +435,37 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorIncomeTab', () => {
+    it('hero shows closed and unclosed parts', async () => {
+      renderIncome();
+      await tick();
+      const tree = renderIncome();
+
+      expect(allText(tree)).toContain('Đã chốt 200.000 đ · Ước tính chưa chốt 50.000 đ');
+    });
+
+    it('hero says fully closed when nothing is unclosed', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          closedEarningsVnd: 250000,
+          unclosedEstimatedEarningsVnd: 0,
+          closedThrough: testPeriod.end,
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Đã chốt toàn bộ');
+    });
+
+    it('hero falls back when backend has no closed fields', async () => {
+      const { closedEarningsVnd: _closed, unclosedEstimatedEarningsVnd: _unclosed, closedThrough: _through, ...legacyRevenue } = revenueFixture;
+      host.revenue.mockResolvedValue({ success: true, data: legacyRevenue });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Ước tính tới hôm nay, chưa chốt');
+    });
+
     it('(b) displays "250.000 đ", "25" and hides platform fund', async () => {
       renderIncome();
       await tick();
@@ -453,7 +487,9 @@ describe('Creator Statistics Tabs', () => {
       const kpiGrid = findKpiGrid(tree);
       const cards = kpiGrid?.props.children as ReactNode[];
       const labels = cards.map((card) => isValidElement<{ label: string }>(card) ? card.props.label : '');
-      expect(labels).toEqual(['Thu nhập ước tính', 'Lượt hợp lệ của bạn', 'Thu nhập mỗi lượt hợp lệ']);
+      expect(labels).toEqual(['Thu nhập', 'Lượt hợp lệ của bạn', 'Thu nhập mỗi lượt hợp lệ']);
+      expect(nodes(tree, (node) => node.type === 'th').map(allText)).toContain('Thu nhập');
+      expect(nodes(tree, (node) => node.type === 'th').map(allText)).not.toContain('Thu nhập ước tính');
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
