@@ -23,6 +23,10 @@
   grid-column: span 3;
 }
 
+.crs-kpis-3 > .kpi-card {
+  grid-column: span 4;
+}
+
 .crs-main,
 .crs-aside {
   min-width: 0;
@@ -149,6 +153,10 @@
 @media (width < 768px) {
   .crs-kpis > .kpi-card {
     grid-column: span 6;
+  }
+
+  .crs-kpis-3 > .kpi-card--hero {
+    grid-column: span 12;
   }
 }
 
