@@ -26,6 +26,36 @@ export const ARCHIVE_REASON_OPTIONS: ReadonlyArray<{ value: Extract<ArchivedReas
   { value: 'Inappropriate', label: 'Nội dung không phù hợp' },
 ];
 
+/** Lý do Moderator chọn khi Từ chối & khóa truyện (mã trùng với backend `StoryRejectionReasons`). */
+export const REJECTION_REASON_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'idea_deviation', label: 'Lệch lạc về ý tưởng' },
+  { value: 'education_message', label: 'Sai lệch thông điệp giáo dục' },
+  { value: 'severe_violence', label: 'Bạo lực nghiêm trọng' },
+  { value: 'sexual_content', label: 'Nội dung tình dục không phù hợp' },
+  { value: 'dangerous_behavior', label: 'Kích động hành vi nguy hiểm' },
+  { value: 'self_harm', label: 'Cổ súy tự làm hại bản thân' },
+  { value: 'discrimination_hate', label: 'Phân biệt đối xử và thù ghét' },
+  { value: 'bullying_abuse', label: 'Cổ súy bắt nạt và xâm hại' },
+  { value: 'psychological_impact', label: 'Nội dung gây ảnh hưởng tâm lý' },
+  { value: 'misinformation', label: 'Thông tin sai lệch nghiêm trọng' },
+  { value: 'social_vices', label: 'Cổ súy tệ nạn xã hội' },
+  { value: 'privacy_child_exploitation', label: 'Xâm phạm quyền riêng tư và lợi dụng trẻ em' },
+];
+
+const REJECTION_REASON_LABEL_MAP = new Map<string, string>(REJECTION_REASON_OPTIONS.map((opt) => [opt.value, opt.label]));
+
+export function rejectionReasonLabel(code: string): string {
+  return REJECTION_REASON_LABEL_MAP.get(code) ?? code;
+}
+
+export function validateRejection(input: { reasons: string[]; reason: string }): string | null {
+  if (input.reasons.length === 0) return 'Vui lòng chọn ít nhất một lý do từ chối.';
+  const trimmed = input.reason.trim();
+  if (!trimmed) return 'Vui lòng nhập lý do quyết định.';
+  if (trimmed.length > 1000) return 'Lý do quyết định tối đa 1.000 ký tự.';
+  return null;
+}
+
 const PART_LABEL_MAP = new Map<string, string>(VIOLATED_PART_OPTIONS.map((opt) => [opt.value, opt.label]));
 
 export function violatedPartLabel(part: string): string {
@@ -226,6 +256,81 @@ export default function ModerationStoryOutcomeFields({
           />
         </label>
       )}
+      {readingMediaOnlyVerification && (
+        <div className="notice warn" data-inline-notice>
+          <p>Truyện Chỉ đọc/nghe được kiểm duyệt theo nội dung, tranh và giọng đọc. Từ vựng, câu hỏi đọc hiểu và tương tác khi nghe là học liệu tùy chế độ.</p>
+          <label className="row">
+            <input type="checkbox" checked={readingMediaOnlyVerification.verified} disabled={disabled}
+              onChange={event => readingMediaOnlyVerification.onChange(event.target.checked)} />
+            Tôi xác nhận lý do xử lý liên quan đến phần đã chọn và không dựa vào việc thiếu học liệu.
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface RejectionReasonFieldsProps {
+  reasons: string[];
+  onReasonsChange: (reasons: string[]) => void;
+  reason: string;
+  onReasonChange: (reason: string) => void;
+  disabled?: boolean;
+  readingMediaOnlyVerification?: { verified: boolean; onChange: (verified: boolean) => void };
+}
+
+/** Form Từ chối & khóa truyện: chọn lý do từ chối (khác với phần cần sửa của Yêu cầu sửa) và ghi chú. */
+export function RejectionReasonFields({
+  reasons,
+  onReasonsChange,
+  reason,
+  onReasonChange,
+  disabled = false,
+  readingMediaOnlyVerification,
+}: RejectionReasonFieldsProps) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="field" role="group" aria-label="Lý do từ chối">
+        <span className="lbl">
+          Lý do từ chối (chọn ít nhất 1)
+          {reasons.length === 0 && <Warn why="Bắt buộc chọn ít nhất một lý do từ chối" />}
+        </span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {REJECTION_REASON_OPTIONS.map((opt) => {
+            const checked = reasons.includes(opt.value);
+            return (
+              <label
+                key={opt.value}
+                className={`pill ${checked ? 'flag' : 'draft'}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: disabled ? 'not-allowed' : 'pointer', padding: '6px 10px' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={disabled}
+                  onChange={() => onReasonsChange(checked ? reasons.filter((r) => r !== opt.value) : [...reasons, opt.value])}
+                />
+                <span>{opt.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+      <label className="field">
+        <span className="lbl">
+          Lý do từ chối &amp; khóa <span className="st-review-meta">({reason.length}/1000)</span>
+          {!reason.trim() && <Warn why="Bắt buộc nhập lý do trước khi gửi" />}
+        </span>
+        <textarea
+          className="inp"
+          rows={4}
+          maxLength={1000}
+          disabled={disabled}
+          placeholder="Ghi rõ căn cứ từ chối (tối đa 1.000 ký tự)."
+          value={reason}
+          onChange={(e) => onReasonChange(e.target.value)}
+        />
+      </label>
       {readingMediaOnlyVerification && (
         <div className="notice warn" data-inline-notice>
           <p>Truyện Chỉ đọc/nghe được kiểm duyệt theo nội dung, tranh và giọng đọc. Từ vựng, câu hỏi đọc hiểu và tương tác khi nghe là học liệu tùy chế độ.</p>

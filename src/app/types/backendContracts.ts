@@ -1855,6 +1855,7 @@ export interface RejectOutlineRequestDto {
 export interface RejectRequestDto {
   'readingMediaOnlyVerified'?: boolean;
   'reason': string;
+  'rejectionReasons'?: string[];
   'violatedParts'?: (ViolatedPart)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
