@@ -38,7 +38,7 @@ export default function EventConfigurationSummary({ detail }: { detail: EventDet
   return (
     <section className="ev-card ev-configuration-summary">
       <div className="ev-card-head">
-        <h3 className="display">Tóm tắt cấu hình hoạt động và giải thưởng</h3>
+        <h3 className="display">Tóm tắt cấu hình hoạt động</h3>
       </div>
       {start !== null && end !== null && (
         <p className="ev-configuration-period">
