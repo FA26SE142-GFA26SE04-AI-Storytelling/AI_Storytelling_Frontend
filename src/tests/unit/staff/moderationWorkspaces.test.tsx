@@ -157,7 +157,7 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
     );
     expect(html).toContain('Bạn đang giữ');
     expect(html).toContain('Người khác đang giữ (Mod B)');
-    expect(html).toContain('12 hồ sơ · Trang 1/2');
+    expect(html).toContain('12 hồ sơ');
   });
 
   it('selects post-claim card only if present in the first Claimed page without scanning pages', () => {
@@ -222,7 +222,7 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
       <QueueSummaryCard item={terminalCommunity} me={5} busy={false} />,
     );
     expect(summaryHtml).toContain('Đã duyệt chia sẻ');
-    expect(summaryHtml).toContain('API hiện tại chỉ trả thông tin tóm tắt của hàng đợi');
+    expect(summaryHtml).toContain('Hiện chưa mở lại được nội dung đã nộp');
     expect(summaryHtml).not.toContain('Nhận xử lý');
     expect(summaryHtml).not.toContain('555');
   });

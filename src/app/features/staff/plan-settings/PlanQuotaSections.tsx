@@ -1,7 +1,7 @@
 "use client";
 
-import { Coins, Handshake, Sparkles } from "lucide-react";
-import { MAX_CREATOR_PERIOD_CLOSE_DAY, MAX_MINIMUM_PAYOUT_VND, type DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import { Handshake, Sparkles } from "lucide-react";
+import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
 import PlanNumberField from "./PlanNumberField";
 
 export interface PlanQuotaSectionsProps {
@@ -9,77 +9,10 @@ export interface PlanQuotaSectionsProps {
   onChange: <K extends keyof DraftState>(key: K, value: DraftState[K]) => void;
 }
 
+/** Hạn mức tạo truyện của nhà sáng tạo và đối tác. Quỹ chia thu nhập nằm ở PlanCreatorFundSection. */
 export default function PlanQuotaSections({ draft, onChange }: PlanQuotaSectionsProps) {
   return (
     <>
-      {/* 1. Quỹ Creator */}
-      <div className="cp-section">
-        <div className="cp-section-header">
-          <div className="cp-section-title">
-            <Coins className="ic" style={{ color: "var(--gold-deep)" }} />
-            <span>Quỹ nhà sáng tạo</span>
-          </div>
-        </div>
-        <div className="ps-grid">
-          <PlanNumberField
-            label="Quỹ trên Gói Đọc (%) * (0–100)"
-            min={0}
-            max={100}
-            suffix="%"
-            value={draft.readingFundPercent}
-            onChange={(raw) =>
-              onChange(
-                "readingFundPercent",
-                raw === "" ? "" : Math.floor(Number(raw))
-              )
-            }
-            required
-          />
-          <PlanNumberField
-            label="Quỹ trên Gói Sáng tạo (%) * (0–100)"
-            min={0}
-            max={100}
-            suffix="%"
-            value={draft.creativeFundPercent}
-            onChange={(raw) =>
-              onChange(
-                "creativeFundPercent",
-                raw === "" ? "" : Math.floor(Number(raw))
-              )
-            }
-            required
-          />
-          <PlanNumberField
-            label="Mức chi tối thiểu cho nhà sáng tạo (đ) * (0 = không giới hạn)"
-            min={0}
-            max={MAX_MINIMUM_PAYOUT_VND}
-            step={1000}
-            suffix="đ"
-            value={draft.minimumPayoutVnd}
-            onChange={(raw) =>
-              onChange(
-                "minimumPayoutVnd",
-                raw === "" ? "" : Math.floor(Number(raw))
-              )
-            }
-            required
-          />
-          <PlanNumberField
-            label="Ngày chốt kỳ thu nhập hằng tháng * (1–28)"
-            min={1}
-            max={MAX_CREATOR_PERIOD_CLOSE_DAY}
-            value={draft.creatorPeriodCloseDay}
-            onChange={(raw) =>
-              onChange(
-                "creatorPeriodCloseDay",
-                raw === "" ? "" : Math.floor(Number(raw))
-              )
-            }
-            required
-          />
-        </div>
-      </div>
-
       {/* 2. Hạn mức Creator */}
       <div className="cp-section">
         <div className="cp-section-header">
@@ -135,7 +68,6 @@ export default function PlanQuotaSections({ draft, onChange }: PlanQuotaSections
             <Handshake className="ic" style={{ color: "var(--gold-deep)" }} />
             <span>Hạn mức đối tác</span>
           </div>
-          <span className="cp-gold-badge">Chưa áp dụng</span>
         </div>
         <div className="ps-grid">
           <PlanNumberField

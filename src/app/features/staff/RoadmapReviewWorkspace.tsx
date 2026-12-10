@@ -14,10 +14,8 @@ export default function RoadmapReviewWorkspace() {
   const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Pending'
     ? item.createdByUserId === q.user?.id
       ? 'Bạn không thể tự nhận duyệt lộ trình do mình tạo.'
-      : 'Chọn “Nhận để duyệt” để mở hồ sơ. Nút “Duyệt” ở phần Quyết định sẽ được bật khi đạt đủ 4 tiêu chí và không còn lỗi chặn.'
-    : ['Approved', 'Rejected', 'ChangesRequested', 'Withdrawn', 'Closed'].includes(item.status)
-      ? 'Kết quả hàng đợi chỉ hiển thị tóm tắt hồ sơ kiểm duyệt; không thay bằng dữ liệu lộ trình đang chỉnh sửa hiện tại.'
-      : undefined;
+      : 'Chọn “Nhận để duyệt” để mở hồ sơ.'
+    : undefined;
 
   const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <RoadmapReviewPanel

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as B from '@/app/types/backendContracts';
 import type { ReadingStart } from '@/app/types/childReading';
 import { roadmapService } from '@/app/services/roadmapService';
@@ -13,7 +13,7 @@ import { KidRestOverlay, KidTimeBanner } from './KidTimeLayer';
 import { isBlocking } from '@/app/lib/readingTime';
 import PondBackdrop from '@/app/components/brand/PondBackdrop';
 import Frog from '@/app/components/brand/Frog';
-import FamilyMediaPreview from '@/app/features/authoring/FamilyMediaPreview';
+import type { ReadingContent, ReadingScene } from '@/app/types/childReading';
 import ChildReadingLibrary, { type LibraryPane } from './ChildReadingLibrary';
 import KidHud, { useKidRewards } from './KidHud';
 import KidLobby from './KidLobby';
@@ -35,7 +35,36 @@ export function manualReadingTarget(c: B.ParentFamilyConfirmationDto): ReadingSt
   return c.parentStoryPackageId != null ? { familyConfirmationId: c.confirmationId } : { storyId: c.storyId };
 }
 
-export default function ConnectedKidHome({ childId, onExit, openStoryId }: { childId: number; onExit: () => void; openStoryId?: number | null }) {
+/**
+ * Truyện gia đình giao theo cách cũ (không có phiên đọc ở máy chủ): ghép lời truyện, tranh và giọng đọc đã được phụ huynh xác nhận
+ * thành nội dung cho trang đọc thường của bé. Tranh/giọng chỉ lấy khi gói media đã xác nhận và đúng phiên bản.
+ */
+function toReadingContent(pack: B.ParentPreparationDto): ReadingContent {
+  const m = pack.media;
+  const mediaOk = !!m && m.isConfirmed && m.isReady && m.storyVersionId === pack.storyVersionId && m.packageRevision === pack.mediaPackageRevision;
+  const media = mediaOk ? m!.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex) : [];
+  const parts = pack.segments.slice().sort((a, b) => a.order - b.order);
+  // Có tranh/giọng đã duyệt thì mỗi cảnh media là một trang (đúng số trang, đúng tranh và giọng); chưa có thì mỗi đoạn là một trang chỉ có chữ.
+  const rows: { sm?: (typeof media)[number]; text: string }[] = media.length
+    ? media.map((sm, i) => ({ sm, text: sm.text ?? parts[i]?.text ?? '' }))
+    : parts.map(part => ({ text: part.text }));
+  const scenes: ReadingScene[] = rows.map(({ sm, text }, i) => {
+    const pics = (sm?.illustrations ?? []).filter(p => p.url && p.status === 'Ready').sort((a, b) => a.beatOrder - b.beatOrder);
+    const audio = (sm?.audio ?? []).filter(a => a.url && a.status === 'Ready').sort((a, b) => a.segmentOrder - b.segmentOrder);
+    return {
+      sceneId: sm?.sceneId ?? i + 1, sceneIndex: i, text,
+      illustrationUrl: pics[0]?.url ?? null,
+      illustrations: pics.map(p => ({ beatOrder: p.beatOrder, startOffset: p.startOffset, endOffset: p.endOffset, url: p.url })),
+      segments: audio.length
+        ? audio.map(a => ({ segmentId: a.segmentId, segmentOrder: a.segmentOrder, text: a.text, audioUrl: a.url, wordTimingsJson: a.wordTimings }))
+        : [{ segmentId: (sm?.sceneId ?? i + 1) * 1000, segmentOrder: 0, text, audioUrl: null, wordTimingsJson: null }],
+      interaction: null, attemptedInSession: false,
+    };
+  });
+  return { sessionId: -1, storyId: pack.storyId, title: pack.title, lesson: null, listenOnly: false, scenes, vocabulary: [] };
+}
+
+export default function ConnectedKidHome({ childId, onExit, openStoryId, openFamilyStoryId }: { childId: number; onExit: () => void; openStoryId?: number | null; openFamilyStoryId?: number | null }) {
   const playRef = usePointerPlay<HTMLDivElement>();
   const ended = useKidSession();
   // Giờ đọc / nghỉ mắt / giới hạn màn hình và thói quen đọc của bé, hỏi lại backend mỗi phút.
@@ -44,9 +73,8 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
   const endedRef = usePop<HTMLElement>(ended, 0.9);
   const [roadmap, setRoadmap] = useState<B.MyRoadmapDto | null>(null);
   const [library, setLibrary] = useState<B.ParentFamilyConfirmationDto[]>([]);
-  const [pack, setPack] = useState<B.ParentPreparationDto | null>(null);
   /** Truyện bé vừa bấm trong "Hành trình của em" hoặc "Truyện gia đình"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
-  const [startStory, setStartStory] = useState<ReadingStart | null>(() => (openStoryId ? { storyId: openStoryId } : null));
+  const [startStory, setStartStory] = useState<(ReadingStart & { local?: ReadingContent }) | null>(() => (openStoryId ? { storyId: openStoryId } : null));
   const pendingConfirmation = useRef<B.ParentFamilyConfirmationDto | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [nickname, setNickname] = useState('');
@@ -65,14 +93,12 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
   useEffect(() => { if (wasReading.current && !reading) { setReadsDone(n => n + 1); refreshStatus(); } wasReading.current = reading; }, [reading, refreshStatus]);
   const [disabledFeatures, setDisabledFeatures] = useState<ReadonlySet<string>>(() => disabledSet(null));
   const [featuresReady, setFeaturesReady] = useState(false);
+  const bumpRewards = useCallback(() => setReadsDone(n => n + 1), []);
   const rewards = useKidRewards(childId, revision + readsDone, !disabledFeatures.has(KID_FEATURE.rewards));
-  // Mở truyện gia đình từ sảnh: nội dung hiện bên dưới sảnh nên cuộn tới cho bé thấy.
-  const packRef = useRef<HTMLElement>(null);
-  useEffect(() => { if (pack) packRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [pack]);
 
   useEffect(() => {
     const controller = new AbortController(); const run = Symbol(); scope.current = run;
-    setRoadmap(null); setLibrary([]); setPack(null); setErrors([]); setBusy(false); setFeaturesReady(false);
+    setRoadmap(null); setLibrary([]); setErrors([]); setBusy(false); setFeaturesReady(false);
     const session = childAccessService.readSession();
     if (!session || session.childProfileId !== childId) { setErrors(['Phiên của bé không khớp hồ sơ. Hãy vào lại.']); return; }
     const token = session.accessToken;
@@ -88,20 +114,32 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
 
   const openStaticManual = async (confirmation: B.ParentFamilyConfirmationDto) => {
     if (busy) return;
-    setBusy(true); setPack(null); const run = scope.current;
+    setBusy(true); const run = scope.current;
     const token = childAccessService.readSession()?.accessToken ?? '';
     const r = await childManualService.package(token, confirmation.confirmationId);
     if (scope.current !== run) return;
     setBusy(false);
-    if (r.success && r.data && r.data.isReady && r.data.childProfileId === childId && r.data.storyVersionId === confirmation.storyVersionId) setPack(r.data);
+    if (r.success && r.data && r.data.isReady && r.data.childProfileId === childId && r.data.storyVersionId === confirmation.storyVersionId) {
+      // Giao theo gói: đọc bằng trang đọc thường của bé (tranh, giọng đọc, quiz, từ vựng, lưu vị trí). Cách giao cũ chỉ có trang xem đơn giản.
+      if (r.data.parentStoryPackageId) setStartStory({ storyId: confirmation.storyId, familyConfirmationId: confirmation.confirmationId });
+      else setStartStory({ storyId: confirmation.storyId, local: toReadingContent(r.data) });
+    }
     else setErrors(v => [...v, r.message || 'Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.']);
   };
 
   const openManual = (confirmation: B.ParentFamilyConfirmationDto) => {
-    setPack(null);
     pendingConfirmation.current = confirmation;
     setStartStory(manualReadingTarget(confirmation));
   };
+  // "Cho bé đọc ngay" từ truyện tự viết: thư viện gia đình tải xong thì mở thẳng truyện đó (một lần).
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || openFamilyStoryId == null || busy) return;
+    const match = library.find((c) => c.storyId === openFamilyStoryId);
+    if (!match) return;
+    autoOpened.current = true;
+    void openManual(match);
+  });
 
   return (
     <KidFeaturesProvider disabled={disabledFeatures} ready={featuresReady}>
@@ -125,7 +163,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
             <section ref={endedRef} className="ksection kid-ended" role="status">
               <Frog mood="idle" size={150} />
               <h2 className="display">Phiên đọc đã kết thúc</h2>
-              <p>Em nhờ bố mẹ mở lại nhé.</p>
+              <p>Bé nhờ bố mẹ mở lại nhé.</p>
               <button className="btn btn-p" onClick={onExit}><Home className="ic" aria-hidden />Về với bố mẹ</button>
             </section>
           ) : (
@@ -152,6 +190,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
                 onReadingChange={setReading}
                 onTimeBlocked={refreshStatus}
                 onExit={onExit}
+                onRewardsChange={bumpRewards}
                 lobby={
                   <KidLobby
                     roadmap={roadmap}
@@ -165,7 +204,6 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
                     onJourney={() => setPane('journey')}
                     childId={childId}
                     onNotebook={() => setPane('notebook')}
-                    onWishes={() => setPane('wishes')}
                     onOpenFamily={(c) => void openManual(c)}
                   />
                 }
@@ -180,14 +218,12 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
                 }
                 libraryExtra={
                   library.length > 0 ? (
-                    <KidShelf title="Truyện gia đình dành cho em" icon={Home} tone="gold" hasMore={false}>
+                    <KidShelf title="Truyện gia đình dành cho bé" icon={Home} tone="gold" hasMore={false}>
                       {library.map(c => (
                         <Cover
                           key={c.confirmationId}
                           id={c.storyId}
-                          title={"Truyện gia đình #" + c.storyId}
-                          meta="Bố mẹ giao cho em"
-                          disabled={busy}
+                          title={c.title || "Truyện gia đình #" + c.storyId}                          disabled={busy}
                           onOpen={() => void openManual(c)}
                         />
                       ))}
@@ -198,17 +234,6 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
               {!reading && (
                 <>
                   {errors.map((e, i) => <p className="notice err" role="alert" key={i}>{e}</p>)}
-                  {pack ? (
-                    <article ref={packRef} className="ksection">
-                      <button className="btn btn-s" onClick={() => { setPack(null); setPane('library'); }}>Về thư viện</button>
-                      <h2 className="display">{pack.title}</h2>
-                      {pack.segments.slice().sort((a, b) => a.order - b.order).map((s, i) => (
-                        <p key={i} style={{ whiteSpace: 'pre-wrap', fontSize: "var(--fs-xl)", lineHeight: 1.8 }}>{s.text}</p>
-                      ))}
-                      <FamilyMediaPreview preparation={pack} />
-                      <p className="sub">Để lưu vị trí và hoàn thành đọc, em mở truyện trong mục Đọc và nghe truyện.</p>
-                    </article>
-                  ) : null}
                 </>
               )}
             </>

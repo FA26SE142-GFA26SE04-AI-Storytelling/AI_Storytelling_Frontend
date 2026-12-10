@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Award, Check, Droplets, Flame, Lock, Sprout } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Award, Check, Flame, Lock, Sprout } from 'lucide-react';
 import { childRewardsService } from '@/app/services/childReadingService';
 import type { ChildRewards } from '@/app/types/childReading';
 import KnowledgeTreeArt, { TREE_STAGE_CODES, treeStageIndex } from '@/app/components/brand/KnowledgeTreeArt';
@@ -10,11 +10,11 @@ import { showToast } from '@/app/lib/toast';
 import '@/app/styles/features/kid/kid-lobby.css';
 import '@/app/styles/features/kid/kid-panes.css';
 
-/** Tổng EXP, chuỗi ngày đọc và huy hiệu của bé. */
-export default function KidRewards({ token }: { token: string }) {
+/** Tổng EXP, chuỗi ngày đọc và huy hiệu của bé. Mở ra mà còn EXP chưa tưới thì cây tự được tưới (không còn nút Tưới cây). */
+export default function KidRewards({ token, onWatered }: { token: string; /** Báo trang cha tải lại chip giọt nước trên HUD. */ onWatered?: () => void }) {
   const [data, setData] = useState<ChildRewards | null>(null);
   const [failed, setFailed] = useState(false);
-  const [watering, setWatering] = useState(false);
+  const poured = useRef(false);
   /** EXP vừa tưới: hiện "+N EXP" bay lên rồi mất, thanh EXP của cây chạy dài ra. */
   const [gain, setGain] = useState<{ amount: number; key: number } | null>(null);
   useEffect(() => {
@@ -27,18 +27,23 @@ export default function KidRewards({ token }: { token: string }) {
     return () => controller.abort();
   }, [token]);
 
-  const water = async () => {
-    if (watering) return;
-    setWatering(true);
-    const r = await childRewardsService.water(token);
-    setWatering(false);
-    if (!r.success || !r.data) { showToast(r.message, 'err'); return; }
-    const result = r.data;
-    setData(d => d ? { ...d, knowledgeTree: result.tree } : d);
-    setGain(g => ({ amount: result.expPoured, key: (g?.key ?? 0) + 1 }));
-    window.setTimeout(() => setGain(null), 1600);
-    if (result.newTreePlanted) showToast('Cây đã ra hoa! Em vừa trồng một hạt giống mới.', 'ok');
-  };
+  // Chờ khung hiện xong để bé kịp thấy thanh EXP cũ rồi mới chạy dài ra.
+  useEffect(() => {
+    if (!data || poured.current || data.knowledgeTree.expToWater <= 0) return;
+    const t = window.setTimeout(() => {
+      poured.current = true;
+      void childRewardsService.water(token).then(r => {
+        if (!r.success || !r.data) { showToast(r.message, 'err'); return; }
+        const result = r.data;
+        setData(d => d ? { ...d, knowledgeTree: result.tree } : d);
+        setGain(g => ({ amount: result.expPoured, key: (g?.key ?? 0) + 1 }));
+        window.setTimeout(() => setGain(null), 1600);
+        onWatered?.();
+        if (result.newTreePlanted) showToast('Cây đã ra hoa! Bé vừa trồng một hạt giống mới.', 'ok');
+      });
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [data, token, onWatered]);
 
   const stageIdx = data ? treeStageIndex(data.knowledgeTree.stage) : 0;
   const artRef = usePop<HTMLDivElement>(stageIdx, 0.8);
@@ -60,12 +65,9 @@ export default function KidRewards({ token }: { token: string }) {
           {tree.nextStageAt != null && <div className={`kid-exp-bar${gain ? ' filling' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={tree.nextStageAt} aria-valuenow={tree.currentTreeExp} aria-label={`Cây ${tree.currentTreeExp}/${tree.nextStageAt} EXP để lớn lên`}><span style={{ width: `${Math.max(4, Math.min(100, (tree.currentTreeExp / tree.nextStageAt) * 100))}%` }} /></div>}
           <ol className="kid-tree-steps" aria-label="Các giai đoạn của cây">{TREE_STAGE_CODES.map((c, n) => <li key={c} className={n < stageIdx ? 'done' : n === stageIdx ? 'now' : ''}>{n < stageIdx ? <Check aria-hidden="true" /> : <Sprout aria-hidden="true" />}</li>)}</ol>
         </div>
-        <button type="button" className="kid-btn3d is-sky is-wide" disabled={watering || tree.expToWater <= 0} onClick={() => void water()}>
-          <Droplets aria-hidden="true" />Tưới cây{tree.expToWater > 0 && ` (+${tree.expToWater})`}
-        </button>
       </section>
       <section className="kl-panel kid-badge-panel" aria-labelledby="kid-badge-h">
-        <h2 id="kid-badge-h" className="kl-head display"><Award aria-hidden="true" />Huy hiệu của em<span className="kid-badge-count">{earned.length}/{data.badges.length}</span></h2>
+        <h2 id="kid-badge-h" className="kl-head display"><Award aria-hidden="true" />Huy hiệu của bé<span className="kid-badge-count">{earned.length}/{data.badges.length}</span></h2>
         <div className="kid-badge-grid">{data.badges.map((b, i) => <article key={b.code} className={`kid-badge-card ${b.earned ? 'is-earned' : 'is-locked'}`} style={b.earned ? { animationDelay: `${Math.min(i, 12) * 0.06}s` } : undefined} title={b.earned && b.earnedAt ? `Đã nhận ngày ${new Date(b.earnedAt).toLocaleDateString('vi-VN')}` : 'Chưa nhận'}>
           <span className="kid-badge-icon">{b.earned ? <Award aria-hidden="true" /> : <Lock aria-hidden="true" />}</span>
           <b className="display">{b.name}</b>

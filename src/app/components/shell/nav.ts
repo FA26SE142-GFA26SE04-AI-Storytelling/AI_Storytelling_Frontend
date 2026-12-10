@@ -1,4 +1,4 @@
-import { Activity, BookOpen, FolderOpen, ChartColumn, CreditCard, GraduationCap, PencilLine, Trophy, UserRound, Users, WandSparkles, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, FolderOpen, ChartColumn, CreditCard, GraduationCap, PencilLine, UserRound, Users, WandSparkles, type LucideIcon } from "lucide-react";
 
 export type WorkspaceId = "children" | "studio" | "authoring" | "created" | "library" | "roadmap" | "events" | "report" | "account" | "account-payment" | "account-activity";
 
@@ -27,7 +27,7 @@ export const WORKSPACES: WorkspaceEntry[] = [
   { id: "authoring", label: "Tự viết truyện", under: "studio", menuLabel: "Tự viết", icon: PencilLine, hint: "Bạn tự viết truyện (có thể tải tệp lên), tự kiểm tra rồi giao cho bé", needs: "parent.story.author" },
   { id: "created", label: "Truyện của tôi", icon: FolderOpen, hint: "Mọi truyện bạn đã tạo, kể cả bản nháp đang soạn dở", needs: "parent.story.author" },
   { id: "roadmap", label: "Học tập của bé", short: "Học tập", icon: GraduationCap, needs: "child.profile.manage" },
-  { id: "events", label: "Sự kiện", short: "Sự kiện", icon: Trophy, hint: "Tham gia sự kiện đọc truyện và nhận quà cho gia đình" },
+  // Sự kiện tạm ẩn với phụ huynh: bỏ khỏi danh sách nên menu không có và /app/events về trang mặc định.
   // Mở từ menu avatar: nhóm của bé (ít dùng hằng ngày), rồi nhóm tài khoản.
   { id: "children", label: "Hồ sơ bé", icon: Users, inMenu: "kids", needs: "child.profile.manage" },
   { id: "report", label: "Báo cáo", icon: ChartColumn, inMenu: "kids" },
@@ -44,5 +44,6 @@ export type WorkspaceProps = {
   go: (id: WorkspaceId, target?: { storyId: number | null }) => void;
   resumeStoryId?: number | null;
   /** Vào chế độ của bé; có storyId thì mở thẳng truyện đó ("Cho bé đọc truyện này"). */
-  onKid?: (childId: number, storyId?: number | null, onReturn?: () => void) => void;
+  /** familyStoryId: truyện tự viết đã giao cho bé, mở thẳng truyện đó trong chế độ của bé. */
+  onKid?: (childId: number, storyId?: number | null, onReturn?: () => void, familyStoryId?: number | null) => void;
 };

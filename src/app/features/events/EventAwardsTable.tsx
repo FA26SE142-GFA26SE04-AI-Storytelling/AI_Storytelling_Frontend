@@ -118,7 +118,7 @@ function EditAwardAssignmentDialog({
     <Dialog title="Chỉnh người nhận giải" onClose={onClose}>
       <div className="ev-award-edit-form">
         <p className="sub" style={{ margin: 0 }}>
-          <strong>{award.rankOrTier}</strong> · Suất #{award.slotIndex} — {award.rewardName}
+          <strong>{award.rankOrTier}</strong> · Suất #{award.slotIndex} · {award.rewardName}
         </p>
 
         {!result && <p role="status">Đang tải danh sách ứng viên đủ điều kiện…</p>}
@@ -329,7 +329,7 @@ export function RevokeAwardDialog({
     <Dialog title="Thu hồi suất giải thưởng" onClose={onClose}>
       <div className="ev-award-edit-form">
         <p className="sub" style={{ margin: 0 }}>
-          <strong>{award.rankOrTier}</strong> · Suất #{award.slotIndex} — {award.rewardName}
+          <strong>{award.rankOrTier}</strong> · Suất #{award.slotIndex} · {award.rewardName}
           {award.winnerName ? ` (hiện tại: ${award.winnerName})` : ""}
         </p>
 

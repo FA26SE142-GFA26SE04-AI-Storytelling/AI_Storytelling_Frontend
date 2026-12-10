@@ -1,30 +1,21 @@
 'use client';
 
 import '@/app/styles/features/staff/CreatorContentTab.css';
-import { useEffect, useState } from 'react';
-import {
-  FilePen,
-  PackageCheck,
-  Hourglass,
-  BookOpenCheck,
-  CircleCheck,
-  PencilLine,
-  CircleX,
-  Undo2,
-  WandSparkles,
-  Send,
-  Star,
-  Circle,
-} from 'lucide-react';
-import StatCard from '@/app/components/stats/StatCard';
+import { CircleCheck, Star, Circle } from 'lucide-react';
+import KpiCard, { changeState } from '@/app/components/stats/KpiCard';
+import RankedBars from '@/app/components/stats/RankedBars';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import InfoTip from '@/app/components/InfoTip';
 import { count, pct } from '@/app/components/stats/statFormat';
 import type { Period } from '@/app/lib/monthPeriods';
-import { showToast } from '@/app/lib/toast';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import type * as B from '@/app/types/backendContracts';
+import type { CreatorPageProps } from './CreatorStories';
+import { submissionOutcomes } from './creator-statistics/creatorStatsMetrics';
+import { metric } from './creator-statistics/creatorStatsPeriods';
+import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
 
-function criterionLabel(key: string): string {
+function criterionLabel(key: string, target: number): string {
   switch (key) {
     case 'published_stories':
       return 'Truyện đã xuất bản';
@@ -33,7 +24,7 @@ function criterionLabel(key: string): string {
     case 'valid_reads':
       return 'Lượt đọc hợp lệ';
     case 'no_violation_removals':
-      return 'Không bị gỡ vì vi phạm';
+      return target === 0 ? 'Không bị gỡ vì vi phạm' : `Bị gỡ vì vi phạm tối đa ${target} truyện`;
     default:
       return key;
   }
@@ -56,94 +47,94 @@ function criterionValue(c: B.PartnerCriterionDto): string {
     case 'valid_reads':
       return `${count(c.current)}/${count(c.target)}`;
     case 'no_violation_removals':
-      return c.current === 0 ? 'Không có' : `${c.current} truyện`;
+      return c.target === 0 ? (c.current === 0 ? 'Không có' : `${c.current} truyện`) : `${c.current}/${c.target} truyện`;
     default:
       return `${c.current}/${c.target}`;
   }
 }
 
-export default function CreatorContentTab({ period }: { period: Period }) {
-  const [data, setData] = useState<B.CreatorContentStatisticsDto | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    const ctrl = new AbortController();
-    setData(null);
-
-    creatorStatisticsService
-      .content(period.start, period.end, ctrl.signal)
-      .then((r) => {
-        if (!alive || ctrl.signal.aborted) return;
-        if (r.success && r.data) {
-          setData(r.data);
-        } else {
-          showToast(r.message, 'err');
-        }
-      })
-      .catch((err) => {
-        if (!alive || ctrl.signal.aborted) return;
-        showToast(err instanceof Error ? err.message : 'Không tải được thống kê nội dung.', 'err');
-      });
-
-    return () => {
-      alive = false;
-      ctrl.abort();
-    };
-  }, [period.start, period.end]);
+export default function CreatorContentTab({ period, go }: { period: Period; go?: CreatorPageProps['go'] }) {
+  const { data, previous, previousLabel, loading, error, retry } = useCreatorPeriodStats(creatorStatisticsService.content, period);
 
   if (!data) {
-    return <p className="sub">Đang tải…</p>;
+    return error ? (
+      <div className="st-card crs-error">
+        <p role="alert">{error}</p>
+        <button type="button" className="btn btn-g" onClick={retry}>Thử lại</button>
+      </div>
+    ) : <p className="sub">Đang tải…</p>;
   }
 
+  const outcomes = submissionOutcomes(data);
+  const total = outcomes.reduce((sum, { value }) => sum + value, 0);
+  const previousTotal = previous ? submissionOutcomes(previous).reduce((sum, { value }) => sum + value, 0) : null;
+  const change = changeState(metric(total, previousTotal));
+  const direction = change.kind === 'up' ? '▲' : change.kind === 'down' ? '▼' : '';
+  const color = change.kind === 'up' ? ' is-good' : change.kind === 'down' ? ' is-bad' : '';
+  const statuses = [
+    { label: 'Đã xuất bản', value: data.published },
+    { label: 'Chờ duyệt', value: data.pendingReview },
+    { label: 'Sẵn sàng', value: data.ready },
+    { label: 'Nháp', value: data.draft },
+  ];
+  const empty = total === 0 && statuses.every(({ value }) => value === 0);
+
   return (
-    <div className="cct-tab">
+    <div className="cct-tab crs-tab" aria-busy={loading}>
       <h3 className="sec-h">
         Truyện của tôi <InfoTip text="Số hiện tại, không tính theo kỳ" />
       </h3>
-      <div className="ce-stats cct-four">
-        <StatCard icon={FilePen} label="Nháp" value={count(data.draft)} />
-        <StatCard icon={PackageCheck} label="Sẵn sàng" value={count(data.ready)} />
-        <StatCard icon={Hourglass} label="Chờ duyệt" value={count(data.pendingReview)} />
-        <StatCard
-          icon={BookOpenCheck}
-          label="Đã xuất bản"
-          value={count(data.published)}
-          tone="gold"
-        />
-      </div>
+      {empty ? <StatsEmpty /> : (
+        <div className="crs-kpis">
+          {statuses.map(({ label, value }, index) => (
+            <KpiCard key={label} label={label} metric={metric(value, null)} previousLabel="" showChange={false} hero={index === 0} />
+          ))}
+        </div>
+      )}
 
-      <h3 className="sec-h">Gửi duyệt trong kỳ</h3>
-      <div className="ce-stats cct-four">
-        <StatCard icon={CircleCheck} label="Được duyệt" value={count(data.submissionsApproved)} />
-        <StatCard
-          icon={PencilLine}
-          label="Yêu cầu sửa"
-          value={count(data.submissionsChangesRequested)}
-        />
-        <StatCard icon={CircleX} label="Từ chối" value={count(data.submissionsRejected)} />
-        <StatCard icon={Undo2} label="Đã rút" value={count(data.submissionsWithdrawn)} />
+      <div className="crs-grid">
+        {!empty && (
+          <section className="st-card crs-main">
+            <header className="crs-chart-heading">
+              <h3 className="sec-h">Kết quả gửi duyệt trong kỳ</h3>
+              <strong>{count(total)} lần</strong>
+            </header>
+            <RankedBars rows={outcomes} format={count} sort={false} />
+            <p className="crs-note">
+              Tổng {count(total)} lần
+              {previousLabel && (
+                <>
+                  {', '}
+                  <span className={`kpi-card-change kpi-card-change--${change.kind}${color}`}>
+                    {direction && <span>{direction}</span>}{change.text}
+                  </span>
+                  {' '}so với {previousLabel}
+                </>
+              )}
+            </p>
+          </section>
+        )}
+        <section className="st-card crs-aside">
+          <h3 className="sec-h">
+            Lượt còn lại <InfoTip text="Số hiện tại, không tính theo kỳ" />
+          </h3>
+          <dl className="crs-credits">
+            <div><dt>Lượt tạo truyện AI</dt><dd>{count(data.remainingAiCredits)}</dd></div>
+            <div><dt>Lượt gửi duyệt</dt><dd>{count(data.remainingSubmitCredits)}</dd></div>
+          </dl>
+          {go && <button type="button" className="btn btn-g" onClick={() => go('account-plan')}>Xem gói và lượt</button>}
+        </section>
       </div>
-
-      <h3 className="sec-h">
-        Lượt còn lại <InfoTip text="Số hiện tại, không tính theo kỳ" />
-      </h3>
-      <div className="ce-stats">
-        <StatCard
-          icon={WandSparkles}
-          label="Lượt tạo truyện AI"
-          value={count(data.remainingAiCredits)}
-        />
-        <StatCard icon={Send} label="Lượt gửi duyệt" value={count(data.remainingSubmitCredits)} />
-      </div>
-
       <div className="st-card cct-partner">
         <div className="cct-partner-head">
           <h3 className="sec-h">
             Tiến độ lên nhà sáng tạo đối tác{' '}
-            <InfoTip text="Tính trong 90 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác." />
+            <InfoTip text={data.partnerProgress.windowDays !== undefined
+              ? `Tính trong ${data.partnerProgress.windowDays} ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.`
+              : 'Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.'} />
           </h3>
           <span className="pill cct-tier">
-            <Star aria-hidden /> {data.tier}
+            <Star aria-hidden /> {data.tier === 'Partner' ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}
           </span>
           {data.partnerProgress.isEligible && (
             <span className="pill cct-eligible">Đủ điều kiện</span>
@@ -154,7 +145,7 @@ export default function CreatorContentTab({ period }: { period: Period }) {
             const pctValue = criterionPct(c);
             return (
               <div className="cct-row" key={c.key}>
-                <span>{criterionLabel(c.key)}</span>
+                <span>{criterionLabel(c.key, c.target)}</span>
                 <div className="cct-bar">
                   <i style={{ width: `${pctValue}%` }} />
                 </div>

@@ -13,6 +13,7 @@ export interface PartnerCriterion {
 export interface PartnerProgress {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterion[];
 }
@@ -45,6 +46,7 @@ export interface CreatorPayoutAccount {
   accountNumber: string;
   accountHolderName: string;
   updatedAt: string;
+  holdUntil?: string | null;
 }
 
 export interface CreatorPayout {
@@ -84,6 +86,7 @@ export interface CreatorPayoutOverview {
   hasPayoutAccount: boolean;
   reminder: string | null;
   payoutAccount: CreatorPayoutAccount | null;
+  accountChangeHoldDays?: number;
   payouts: CreatorPayout[];
   earnings: CreatorPeriodEarningEntry[];
 }
@@ -108,6 +111,7 @@ export interface CreatorPayoutDue {
   bankName: string;
   accountNumber: string;
   accountHolderName: string;
+  holdUntil?: string | null;
 }
 
 export interface PayoutAccountInput {
@@ -121,6 +125,9 @@ export interface MarkPaidInput {
   bankTransactionCode: string;
   /** yyyy-MM-dd, ngày Việt Nam. */
   transferredOn: string;
+  expectedBankName: string;
+  expectedAccountNumber: string;
+  expectedAccountHolderName: string;
 }
 
 // ---------- Thống kê Creator cho Admin (5e) ----------
@@ -138,6 +145,8 @@ export interface AdminCreatorStatisticsRow {
   completedReadings: number;
   validReads: number;
   estimatedEarningsVnd: number;
+  closedEarningsVnd?: number;
+  unclosedEstimatedEarningsVnd?: number;
 }
 
 export interface AdminCreatorStatistics {
@@ -155,6 +164,9 @@ export interface AdminCreatorStatistics {
   validReads: number;
   creatorFundVnd: number;
   estimatedEarningsVnd: number;
+  closedEarningsVnd?: number;
+  unclosedEstimatedEarningsVnd?: number;
+  closedThrough?: string | null;
   creators: AdminCreatorStatisticsRow[];
 }
 

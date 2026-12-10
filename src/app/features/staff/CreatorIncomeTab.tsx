@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Wallet, BadgeCheck, Gift } from 'lucide-react';
-import StatCard from '@/app/components/stats/StatCard';
+import KpiCard from '@/app/components/stats/KpiCard';
+import RankedBars from '@/app/components/stats/RankedBars';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import MonthBars from '@/app/components/stats/MonthBars';
 import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { money, shortMoney, count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
-import { showToast } from '@/app/lib/toast';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
-import type { CreatorRevenueStatisticsDto } from '@/app/types/backendContracts';
+import { earningsPerRead, earningsSubline, topEarningStories } from './creator-statistics/creatorStatsMetrics';
+import { metric } from './creator-statistics/creatorStatsPeriods';
+import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
 
 export function CreatorIncomeTab({
   period,
@@ -18,7 +19,7 @@ export function CreatorIncomeTab({
   period: Period;
   months: MonthPeriod[];
 }) {
-  const [data, setData] = useState<CreatorRevenueStatisticsDto | null>(null);
+  const { data, previous, previousLabel, loading, error, retry } = useCreatorPeriodStats(creatorStatisticsService.revenue, period);
 
   const monthly = useMonthlyStats(
     months,
@@ -27,81 +28,75 @@ export function CreatorIncomeTab({
     [],
   );
 
-  useEffect(() => {
-    let alive = true;
-    const ctrl = new AbortController();
-    setData(null);
-
-    creatorStatisticsService
-      .revenue(period.start, period.end, ctrl.signal)
-      .then((r) => {
-        if (!alive || ctrl.signal.aborted) return;
-        if (r.success && r.data) {
-          setData(r.data);
-        } else {
-          showToast(r.message, 'err');
-        }
-      })
-      .catch((err) => {
-        if (!alive || ctrl.signal.aborted) return;
-        showToast(err instanceof Error ? err.message : 'Không tải được thống kê thu nhập.', 'err');
-      });
-
-    return () => {
-      alive = false;
-      ctrl.abort();
-    };
-  }, [period.start, period.end]);
-
   if (!data) {
-    return <p className="sub">Đang tải…</p>;
+    return error ? (
+      <div className="st-card crs-error">
+        <p role="alert">{error}</p>
+        <button type="button" className="btn btn-g" onClick={retry}>Thử lại</button>
+      </div>
+    ) : <p className="sub">Đang tải…</p>;
   }
-
-  const validReadsSub = `Trên tổng ${count(data.totalValidReadsAllCreators)} lượt của tất cả nhà sáng tạo${
-    data.totalValidReadsAllCreators > 0
-      ? ` (${pct(data.myValidReads / data.totalValidReadsAllCreators)})`
-      : ''
-  }`;
 
   const earningsInfo = `Chỉ lượt đọc hết truyện và đọc ít nhất ${data.minimumReadSeconds} giây được tính. `
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
-    + `Quỹ nhà sáng tạo chia theo tỉ lệ: Đọc ${pct(data.readingFundRate)}, Sáng tạo ${pct(data.creativeFundRate)}.`;
+    + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`
+    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính nếu chốt ngay hôm nay.`;
+
+  const earningsSub = earningsSubline(data, period.end);
 
   const sortedStories = [...(data.stories ?? [])].sort(
     (a, b) => b.estimatedEarningsVnd - a.estimatedEarningsVnd,
   );
 
+  const incomePerRead = earningsPerRead(data.estimatedEarningsVnd, data.myValidReads);
+  const previousIncomePerRead = previous ? earningsPerRead(previous.estimatedEarningsVnd, previous.myValidReads) : null;
+  const comparisonProps = { previousLabel: previousLabel ?? '', showChange: Boolean(previousLabel) };
+  const empty = [data.estimatedEarningsVnd, data.myValidReads, incomePerRead].every((value) => value === 0);
+  const rankedStories = topEarningStories(data.stories ?? []);
+
   return (
-    <div className="creator-income-tab">
-      <div className="ce-stats">
-        <StatCard
-          icon={Wallet}
-          label="Thu nhập ước tính"
-          value={money(data.estimatedEarningsVnd)}
-          tone="gold"
-          info={earningsInfo}
-        />
-        <StatCard
-          icon={BadgeCheck}
-          label="Lượt hợp lệ của bạn"
-          value={count(data.myValidReads)}
-          sub={validReadsSub}
-        />
-        <StatCard
-          icon={Gift}
-          label="Quỹ nhà sáng tạo kỳ"
-          value={money(data.creatorFundVnd)}
-        />
-      </div>
+    <div className="creator-income-tab crs-tab" aria-busy={loading}>
+      {empty ? <StatsEmpty /> : (
+        <>
+          <div className="crs-kpis crs-kpis-3">
+            <KpiCard
+              hero
+              label="Thu nhập"
+              metric={metric(data.estimatedEarningsVnd, previous?.estimatedEarningsVnd ?? null)}
+              format={money}
+              info={earningsInfo}
+              sub={earningsSub}
+              {...comparisonProps}
+            />
+            <KpiCard
+              label="Lượt hợp lệ của bạn"
+              metric={metric(data.myValidReads, previous?.myValidReads ?? null)}
+              {...comparisonProps}
+            />
+            <KpiCard
+              label="Thu nhập mỗi lượt hợp lệ"
+              metric={metric(incomePerRead, previousIncomePerRead)}
+              format={money}
+              {...comparisonProps}
+            />
+          </div>
 
-      <MonthBars
-        title="Thu nhập ước tính 6 tháng gần nhất"
-        months={months}
-        values={monthly}
-        format={shortMoney}
-      />
-
+          <div className="crs-grid">
+            <div className="crs-main">
+              <MonthBars
+                title="Thu nhập 6 tháng gần nhất"
+                months={months}
+                values={monthly}
+                format={shortMoney}
+              />
+            </div>
+            <div className="st-card crs-aside">
+              <RankedBars title="Thu nhập theo truyện" rows={rankedStories} format={money} max={5} />
+            </div>
+          </div>
+        </>
+      )}
       <h3 className="sec-h">Theo từng truyện</h3>
       {sortedStories.length === 0 ? (
         <p className="empty-line">Chưa có truyện nào phát sinh thu nhập trong kỳ này.</p>
@@ -112,7 +107,7 @@ export function CreatorIncomeTab({
             <tr>
               <th>Truyện</th>
               <th>Lượt hợp lệ</th>
-              <th>Thu nhập ước tính</th>
+              <th>Thu nhập</th>
             </tr>
           </thead>
           <tbody>
@@ -120,13 +115,14 @@ export function CreatorIncomeTab({
               <tr key={story.storyId}>
                 <td data-label="Truyện">{story.title}</td>
                 <td data-label="Lượt hợp lệ">{count(story.validReads)}</td>
-                <td data-label="Thu nhập ước tính">{money(story.estimatedEarningsVnd)}</td>
+                <td data-label="Thu nhập">{money(story.estimatedEarningsVnd)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
       )}
+      <p className="sub">Số tiền trước thuế. Phần đã chốt đã được cộng vào số dư ở tab Nhận tiền; phần chưa chốt là ước tính.</p>
     </div>
   );
 }

@@ -6,10 +6,12 @@ import "@/app/styles/features/studio/workflow.css";
 import { useEffect, useRef, useState } from "react";
 import { FilePlus2 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
-import Select from "@/app/components/Select";
 import { creatorService, newOperationId } from "@/app/services/creatorService";
 import type { CreateDraftInput, ManualOutputMode } from "@/app/types/creator";
-import { GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { GENRES, OUTPUT_MODE, genreGroupsFor } from "@/app/lib/storyRules";
+import { GenrePicker } from "@/app/features/studio/BriefForm";
+import { childProfileService } from "@/app/services/childProfileService";
+import type { ContentCategory } from "@/app/types/childProfile";
 import { READING_LEVELS, levelAboveAge } from "@/app/lib/guardian";
 import { readCreatorIdeaReuse, writeCreatorIdeaReuse } from "@/app/features/story-workflow/storyStudioSession";
 import { isIdeaReuseDeniedResponse, startIdeaReuseFlow } from "./creatorIdeaReuse";
@@ -19,7 +21,6 @@ import { useAuth } from "@/app/context/AuthContext";
 import CreatorEditor from "./CreatorEditor";
 
 const AGE_VALUES = [6, 7, 8, 9, 10] as const;
-const GENRE_OPTIONS = GENRES.map((g) => ({ value: g, label: g }));
 const OUTPUT_MODES: ManualOutputMode[] = ["learning", "reading_media_only"];
 const defaultLevelFor = (age: number) => Math.min(5, Math.max(1, age - 5));
 const ageBandFor = (age: number): CreateDraftInput["ageBand"] => (age <= 8 ? "6-8" : "9-10");
@@ -73,6 +74,14 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
   const [reuseRevoked, setReuseRevoked] = useState(false);
   // Tạo truyện mất mạng thì thử lại đúng thao tác cũ (cùng operationId) để không tạo trùng.
   const createOp = useRef<{ op: string; input: CreateDraftInput } | null>(null);
+  // Creator không bị giới hạn theo hồ sơ bé: tải toàn bộ danh mục đang hoạt động, chia nhóm, có lọc và tìm kiếm.
+  const [cats, setCats] = useState<ContentCategory[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => { if (alive) setCats(list); });
+    return () => { alive = false; };
+  }, []);
+  const genreGroups = cats.length > 0 ? genreGroupsFor(cats, [], []) : [];
 
   useEffect(() => {
     if (target != null) return;
@@ -162,7 +171,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
                 {AGE_VALUES.map((age) => <option key={age} value={age}>{age} tuổi</option>)}
               </select>
             </label>
-            <div className="field"><span className="lbl">Thể loại</span><Select<string> ariaLabel="Thể loại" value={form.genre} options={GENRE_OPTIONS} onChange={(v) => set({ genre: v })} /></div>
+            <div className="field"><label className="lbl" htmlFor="cm-genre">Thể loại</label><GenrePicker id="cm-genre" value={form.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(v) => set({ genre: v })} /></div>
           </div>
           <label className="field">
             <span className="lbl">Mức đọc</span>
@@ -171,7 +180,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
             </select>
             {levelAboveAge(form.ageBand, form.readingLevel) && (
               <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
-                Lưu ý: Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
+                Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
               </small>
             )}
           </label>

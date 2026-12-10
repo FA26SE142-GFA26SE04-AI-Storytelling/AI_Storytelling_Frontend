@@ -8,6 +8,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
+import { purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
@@ -15,7 +16,7 @@ import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
-import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
@@ -92,14 +93,15 @@ const PART_LABELS: Record<string, string> = {
 
 type ParsedFeedback = {
   generalNote: string | null;
+  rejectionReasons: string[];
   parts: Array<{ label: string; note: string }>;
 };
 
 function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
-  if (!raw) return { generalNote: null, parts: [] };
+  if (!raw) return { generalNote: null, rejectionReasons: [], parts: [] };
   try {
     const doc: unknown = JSON.parse(raw);
-    if (!doc || typeof doc !== "object") return { generalNote: null, parts: [] };
+    if (!doc || typeof doc !== "object") return { generalNote: null, rejectionReasons: [], parts: [] };
     const obj = doc as Record<string, unknown>;
     const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
       : typeof obj.reason === "string" ? obj.reason.trim() : "";
@@ -117,9 +119,11 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
         : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
       parts.push({ label, note });
     }
-    return { generalNote: generalRaw || null, parts };
+    const rejectionReasons = Array.isArray(obj.rejectionReasons)
+      ? obj.rejectionReasons.filter((r): r is string => typeof r === "string") : [];
+    return { generalNote: generalRaw || null, rejectionReasons, parts };
   } catch {
-    return { generalNote: null, parts: [] };
+    return { generalNote: null, rejectionReasons: [], parts: [] };
   }
 }
 
@@ -200,6 +204,14 @@ export function CreatorModerationNotice({
           <span>Phần vi phạm:</span>
           {violatedParts.map((part) => (
             <span key={part} className={lockedByModeration ? "pill flag" : "pill wait"}>{violatedPartLabel(part)}</span>
+          ))}
+        </div>
+      )}
+      {feedback.rejectionReasons.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <span>Lý do từ chối:</span>
+          {feedback.rejectionReasons.map((code) => (
+            <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>
           ))}
         </div>
       )}
@@ -489,7 +501,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày (theo giờ UTC) để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
+    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);
@@ -522,6 +534,18 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
     void load(undefined, true);
     void loadTrash(undefined, true);
+  };
+
+  // Xóa ngay khỏi thùng rác (không khôi phục được).
+  const purgeFromTrash = async (item: CreatorTrashedStoryDto) => {
+    if (restoringId !== null) return;
+    setRestoringId(item.storyId);
+    const done = await purgeStory("creator", item.storyId, item.title);
+    setRestoringId(null);
+    if (done) {
+      setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
+      void loadTrash(undefined, true);
+    }
   };
 
   if (sel && reading) return <CreatorPreview story={{ ...sel, hasSavedInput: pub?.allowedActions?.hasSavedInput ?? sel.hasSavedInput, canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea, allowedActions: pub?.allowedActions ?? sel.allowedActions }} onReuseIdea={canReuse ? () => void reuseIdea(sel) : undefined} onClose={() => setReading(false)} />;
@@ -566,6 +590,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               busyId={restoringId}
               onReload={() => void loadTrash()}
               onRestore={(item) => void restoreFromTrash(item)}
+              onPurge={(item) => void purgeFromTrash(item)}
             />
           ) : (
             <>

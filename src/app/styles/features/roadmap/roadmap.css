@@ -19,15 +19,15 @@
 .rm-side { padding: 18px 14px; gap: 14px; overflow-y: auto; }
 .rm-side-h { margin: 0 4px; font-size: var(--fs-xl); }
 .rm-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.rm-kidcard { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 14px; border-radius: 20px; border: 2px solid var(--line-2); background: color-mix(in srgb, var(--surface) 80%, transparent); text-align: left; color: var(--text); transition: border-color .15s, transform .15s, box-shadow .15s; }
-.rm-kidcard:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--primary-strong) 70%, transparent); }
+.rm-kidcard { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 14px; border-radius: 20px; border: 2px solid transparent; background: color-mix(in srgb, var(--surface-2) 75%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow) 10%, transparent), 0 10px 24px -16px color-mix(in srgb, var(--shadow) 35%, transparent); text-align: left; color: var(--text); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.rm-kidcard:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--primary-strong) 70%, transparent); }
 .rm-kidcard.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .rm-kidcard .av { width: 40px; height: 40px; font-size: var(--fs-xl); flex: none; }
 .rm-kidcard .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .rm-kidcard b { font-size: var(--fs-md); font-weight: 800; }
 .rm-kidcard-sub { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rm-kidcard-n { font-size: var(--fs-md); font-weight: 800; color: var(--primary-strong); }
-.rm-mini { display: block; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.rm-mini { display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
 .rm-mini i, .rm-progress-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-strong)); transition: width .5s cubic-bezier(.2, .8, .3, 1); }
 
 /* Danh sách truyện theo thứ tự (popup lộ trình mẫu và popup lộ trình của bé) */
@@ -37,7 +37,7 @@
 .rm-tpl-foot, .rm-kd-foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 .rm-kd-foot .btn-no { margin-right: auto; }
 .rm-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: min(52vh, 520px); overflow-y: auto; }
-.rm-step { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 2px solid var(--line-2); border-radius: 18px; background: color-mix(in srgb, var(--surface) 85%, transparent); animation: rm-step-in .3s cubic-bezier(.2, .8, .3, 1) both; }
+.rm-step { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 72%, transparent); animation: rm-step-in .3s cubic-bezier(.2, .8, .3, 1) both; }
 .rm-step:nth-child(2) { animation-delay: .03s; } .rm-step:nth-child(3) { animation-delay: .06s; } .rm-step:nth-child(4) { animation-delay: .09s; } .rm-step:nth-child(n+5) { animation-delay: .12s; }
 .rm-step .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rm-step b { font-size: var(--fs-md); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -47,17 +47,23 @@
 .rm-step-cover { width: 44px; height: 58px; flex: none; border-radius: 10px; box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--shadow) 70%, transparent); }
 .rm-step.done { opacity: .8; }
 .rm-step.done .rm-step-n { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary, #fff); }
-.rm-step.now { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.rm-step.now { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .rm-step.now .rm-step-n { background: var(--gold); border-color: var(--gold-deep, var(--gold)); color: var(--warn-ink); animation: rm-now 1.8s ease-in-out infinite; }
-.rm-step.off { opacity: .6; border-style: dashed; }
+.rm-step.off { opacity: .6; }
+/* Trong hộp thoại nền là panel nên dòng cần nền surface mới tách được. */
+.dlg .rm-step { background: var(--surface); }
 .rm-step .pill .ic { width: 13px; height: 13px; }
 @keyframes rm-step-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rm-now { 50% { transform: scale(1.12); } }
 
 .rm-progress { display: flex; align-items: center; gap: 14px; }
 .rm-progress b { font-size: var(--fs-md); white-space: nowrap; }
-.rm-progress-bar { flex: 1; height: 12px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
-.rm-empty { margin: 0; padding: 18px; border: 2px dashed var(--line-2); border-radius: 18px; text-align: center; font-size: var(--fs-md); color: var(--muted); }
+/* Rãnh dùng --line để thanh 0% vẫn thấy được trên nền thẻ surface-2. */
+.rm-progress-bar { flex: 1; height: 12px; border-radius: 99px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.meter-thin { gap: 10px; }
+.meter-thin .rm-progress-bar { height: 6px; }
+.meter-thin b { font-size: var(--fs-sm); }
+.rm-empty { margin: 0; padding: 18px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 72%, transparent); text-align: center; font-size: var(--fs-md); color: var(--muted); }
 .rm-off { display: flex; flex-direction: column; gap: 8px; }
 .rm-off > .btn { width: fit-content; }
 .rm-off > .btn .ic { transition: transform .2s; }
@@ -125,3 +131,5 @@
 .atr-warns .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 @keyframes lr-pop-in { from { transform: scale(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .atr-res, .atr-res-ic.ok { animation: none; } }
+
+[data-theme="dark"] .rm-kidcard:not(.on) { background: color-mix(in srgb, var(--surface-2) 80%, transparent); }

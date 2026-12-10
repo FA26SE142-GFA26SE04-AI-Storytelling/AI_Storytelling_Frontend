@@ -13,7 +13,7 @@ export interface RoadmapItem {
   title: string;
   position: number;
   status: RoadmapStatus;
-  source: 'parent' | 'template' | 'wish';
+  source: 'parent' | 'template';
   sourceTemplateId: number | null;
   note: string | null;
   dueDays: number | null;
@@ -78,4 +78,4 @@ export interface AppNotification {
   createdAt: string;
 }
 
-export type ChildRef = { id: number; nickname: string; status: string; ageBand: string; maxStoryLength: number };
+export type ChildRef = { id: number; nickname: string; status: string; ageBand: string; age?: number | null; maxStoryLength: number };

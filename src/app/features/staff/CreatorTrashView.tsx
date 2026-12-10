@@ -18,6 +18,7 @@ export default function CreatorTrashView({
   busyId,
   onReload,
   onRestore,
+  onPurge,
   nowMs,
   parent = false,
 }: {
@@ -27,6 +28,8 @@ export default function CreatorTrashView({
   busyId: number | null;
   onReload: () => void;
   onRestore: (item: CreatorTrashedStoryDto) => void;
+  /** Xóa ngay khỏi thùng rác (không khôi phục được); không truyền thì ẩn nút. */
+  onPurge?: (item: CreatorTrashedStoryDto) => void;
   nowMs?: number;
   parent?: boolean;
 }) {
@@ -41,7 +44,7 @@ export default function CreatorTrashView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="notice" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>
-          Bạn có thể khôi phục truyện trong <b>15 ngày (theo giờ UTC)</b> kể từ lúc chuyển vào thùng rác. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
+          Bạn có thể khôi phục truyện trong <b>15 ngày</b> kể từ lúc chuyển vào thùng rác. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
         </span>
         <button type="button" className="btn btn-g" disabled={loading} onClick={onReload}>
           <RefreshCw className="ic" />Tải lại thùng rác
@@ -114,6 +117,11 @@ export default function CreatorTrashView({
                     <RotateCcw className="ic" />
                     {busyId === item.storyId ? 'Đang khôi phục…' : 'Khôi phục'}
                   </button>
+                  {onPurge && (
+                    <button type="button" className="btn btn-no" disabled={busyId !== null} onClick={() => onPurge(item)}>
+                      <Trash2 className="ic" />Xóa ngay
+                    </button>
+                  )}
                 </div>
               </div>
             );

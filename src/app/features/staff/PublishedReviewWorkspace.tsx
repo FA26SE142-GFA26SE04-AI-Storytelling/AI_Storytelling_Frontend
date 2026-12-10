@@ -5,7 +5,7 @@ import { moderationService as service } from '@/app/services/moderationService';
 import { useAuth } from '@/app/context/AuthContext';
 import Frog from '@/app/components/brand/Frog';
 import Select from '@/app/components/Select';
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Eye, Flag, PenLine, RefreshCw, Send, Shapes, Tag, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, User, CalendarDays, ChevronLeft, ChevronRight, Eye, PenLine, RefreshCw, Send, Shapes, Tag, Users } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import { showToast } from '@/app/lib/toast';
@@ -17,10 +17,9 @@ import { FilterDrawerButton, FilterSidebarShell } from '@/app/features/library/L
 import '@/app/styles/features/library/library.css';
 import '@/app/styles/features/created/created.css';
 import { Page } from './ui';
-import StoryWishCards from './StoryWishCards';
 import { useAccess } from './staffAccess';
-import LearningMaterials from './LearningMaterials';
-import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
+import { ZoomLightbox } from './ReviewPicture';
+import PublishedStoryDetail from './PublishedStoryDetail';
 
 const REASONS: { value: B.ContentReportReasonName; label: string }[] = [
   ['SafetyConcern', 'Không an toàn'],
@@ -220,7 +219,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
   const inDetail = !!story || !!roadmap;
   const isModerator = user?.role === 'Moderator';
   const canReport = useAccess('moderation.published.review').state !== 'Hidden';
-  const canSeeWishCards = useAccess('wishcard.manage').state !== 'Hidden';
   const SOURCES = isModerator
     ? ([{ id: 'PublicLibrary', label: 'Truyện nhà sáng tạo đang công khai' }] as const)
     : ([
@@ -270,109 +268,36 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
               <ArrowLeft className="ic" />Về thư viện
             </button>
           </div>
-          <div className="st-card">
-            {roadmap && (
-              <section>
-                <div className="st-group">
-                  <h3>{roadmap.name}</h3>
-                  <p>{roadmap.description}</p>
-                </div>
-                <div className="st-group">
-                  <b className="st-group-title">Truyện trong lộ trình</b>
-                  <div className="row">
-                    {roadmap.stories.map(s => (
-                      <button type="button" className="btn btn-s" disabled={busy} key={s.storyId} onClick={() => void openStory(s.storyId)}>
-                        {s.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-            {story && (
-              <section>
-                <div className="st-group">
-                  <h3>{story.story.title ?? `Truyện #${story.story.storyId}`}</h3>
-                  <div className="st-facts">
-                    <div><small>Nguồn</small><b>Truyện nhà sáng tạo</b></div>
-                    <div><small>Độ tuổi</small><b>{AGE_LABEL[story.story.ageBand] ?? story.story.ageBand}</b></div>
-                    <div><small>Mức đọc</small><b>{story.story.readingLevel ?? '—'}</b></div>
-                    <div><small>Thể loại</small><b>{story.story.genre ?? '—'}</b></div>
-                    {story.version?.versionNo != null && <div><small>Phiên bản</small><b>V{story.version.versionNo}</b></div>}
-                    {publishedDate && <div><small>Ngày công khai</small><b>{publishedDate}</b></div>}
-                  </div>
-                  {story.story.labels.length > 0 && (
-                    <div className="st-label-pills">
-                      {story.story.labels.map(l => <span key={l.code} className="pill ok">{l.displayName}</span>)}
-                    </div>
-                  )}
-                  {story.story.description && <div className="st-quote"><small>Mô tả</small><p>{story.story.description}</p></div>}
-                  {story.version?.lesson && <div className="st-quote"><small>Bài học</small><p>{story.version.lesson}</p></div>}
-                </div>
-
-                <div className="st-group">
-                  <b className="st-group-title">Nội dung &amp; media</b>
-                  {story.scenes.length > 0 ? (
-                    story.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex).map(sc => (
-                      <section className="st-scene" key={sc.sceneIndex}>
-                        <b>Cảnh {sc.sceneIndex + 1}</b>
-                        <p className="st-scene-text">{sc.text}</p>
-                        {sc.imageUrls.length > 0 && (
-                          <div className="st-scene-part st-scene-pics">
-                            <b className="st-scene-label">Tranh minh hoạ</b>
-                            <div className="st-pics">
-                              {sc.imageUrls.map((url, idx) => (
-                                <ReviewPicture key={idx} url={url} alt={`Cảnh ${sc.sceneIndex + 1}`} onZoom={(u, alt) => setZoom({ url: u, alt })} />
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {sc.audioUrls.length > 0 && (
-                          <div className="st-scene-part st-scene-audio">
-                            <b className="st-scene-label">Âm thanh</b>
-                            {sc.audioUrls.map((url, idx) => (
-                              <div key={idx} className="st-seg">
-                                <audio controls preload="none" src={url} />
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </section>
-                    ))
-                  ) : (
-                    <p style={{ whiteSpace: 'pre-wrap' }}>{story.version?.content || 'Chưa có nội dung.'}</p>
-                  )}
-                </div>
-
-                <div className="st-group">
-                  <details open>
-                    <summary>Học liệu</summary>
-                    <LearningMaterials vocabulary={story.vocabulary} quizzes={story.quizzes} />
-                  </details>
-                </div>
-
-                {canSeeWishCards && (
-                  <StoryWishCards key={story.story.storyId} storyId={story.story.storyId} versionId={story.version?.versionId} />
-                )}
-
-                {canReport && isModerator && (
+          {roadmap && (
+            <div className="st-card">
+                <section>
                   <div className="st-group">
-                    <b className="st-group-title">Báo cáo nội dung</b>
+                    <h3>{roadmap.name}</h3>
+                    <p>{roadmap.description}</p>
+                  </div>
+                  <div className="st-group">
+                    <b className="st-group-title">Truyện trong lộ trình</b>
                     <div className="row">
-                      <button type="button" className="btn btn-s" disabled={busy} onClick={() => setReportOpen(true)}>
-                        <Flag className="ic" />Tạo mục rà soát
-                      </button>
-                      {createdReportId != null && go && (
-                        <button type="button" className="btn btn-g" onClick={() => go('content-reports')}>
-                          Mở Báo cáo nội dung
+                      {roadmap.stories.map(s => (
+                        <button type="button" className="btn btn-s" disabled={busy} key={s.storyId} onClick={() => void openStory(s.storyId)}>
+                          {s.title}
                         </button>
-                      )}
+                      ))}
                     </div>
                   </div>
-                )}
-              </section>
-            )}
-          </div>
+                </section>
+            </div>
+          )}
+          {story && (
+            <PublishedStoryDetail
+              story={story}
+              coverUrl={selectedItem?.source === 'PublicLibrary' ? selectedItem.coverImageUrl : null}
+              publishedDate={publishedDate}
+              ageLabel={AGE_LABEL[story.story.ageBand] ?? story.story.ageBand}
+              onZoom={(url, alt) => setZoom({ url, alt })}
+              report={canReport && isModerator ? { busy, createdReportId, onCreate: () => setReportOpen(true), onOpenReports: go ? () => go('content-reports') : undefined } : undefined}
+            />
+          )}
 
           {reportOpen && (
             <Dialog title="Tạo mục rà soát" onClose={() => setReportOpen(false)}>
@@ -382,11 +307,11 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
               </div>
               <label className="field">
                 <span className="lbl">Ghi chú rà soát</span>
-                <textarea className="inp" rows={4} placeholder="Mô tả vấn đề bạn thấy ở nội dung này (không bắt buộc)" maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="inp" rows={4} placeholder="Không bắt buộc" maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} />
               </label>
               <label className="field">
                 <span className="lbl">Nguồn đính kèm</span>
-                <input className="inp" type="url" placeholder="Đường dẫn minh chứng, bắt đầu bằng https:// (không bắt buộc)" maxLength={500} value={attachmentUrl} onChange={e => setAttachmentUrl(e.target.value)} />
+                <input className="inp" type="url" placeholder="https:// (không bắt buộc)" maxLength={500} value={attachmentUrl} onChange={e => setAttachmentUrl(e.target.value)} />
               </label>
               <div className="row">
                 <button type="button" className="btn btn-g" disabled={busy} onClick={() => setReportOpen(false)}>Huỷ</button>
@@ -484,27 +409,36 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
         const cover = summary.source === 'PublicLibrary' ? summary.coverImageUrl : null;
         const by = authorOf(summary);
         return (
-          <Dialog title={summary.title} className="st-pub-dlg" onClose={() => setSummary(null)}>
-            <span className="st-pub-cover" style={{ background: coverFor(cover) }} role="img" aria-label={`Bìa ${summary.title}`} />
-            <div className="st-label-pills">
-              <span className="pill ok">Đang công khai</span>
-              {summary.needsUpdate && <span className="pill wait">Cần cập nhật</span>}
-            </div>
-            <div className="st-facts">
-              <div><small>Độ tuổi</small><b>{AGE_LABEL[summary.ageBand] ?? summary.ageBand}</b></div>
-              {pub && <div><small>Ngày công khai</small><b>{pub}</b></div>}
-              {by && <div><small>Tác giả</small><b>{by}</b></div>}
-              {summary.storyCount != null && <div><small>Số truyện</small><b>{summary.storyCount}</b></div>}
-            </div>
-            {summary.labels.length > 0 && (
-              <div className="st-label-pills">
-                {summary.labels.map(l => <span key={l.displayName} className="pill draft">{l.displayName}</span>)}
+          // Cùng khung popup chi tiết của Thư viện phụ huynh / Creator (LibraryDetailShell), dữ liệu lấy từ hàng rà soát.
+          <Dialog title={summary.title} onClose={() => setSummary(null)} wide className="lib-detail">
+            <div className="lib-detail-layout">
+              <div className="lib-detail-aside">
+                <div className="lib-detail-cover" style={{ background: coverFor(cover) }} role="img" aria-label={`Bìa ${summary.title}`} />
+                <div className="lib-detail-aside-meta">
+                  <span className="pill ok lib-detail-status">Đang công khai</span>
+                  {summary.needsUpdate && <span className="pill wait lib-detail-status">Cần cập nhật</span>}
+                </div>
               </div>
-            )}
-            <div className="row st-pub-dlg-actions">
-              <button type="button" className="btn btn-p" disabled={busy} onClick={() => void open(summary)}>
-                <Eye className="ic" />Bắt đầu rà soát
-              </button>
+              <div className="lib-detail-main">
+                <div className="lib-detail-tags" aria-label="Thông tin truyện">
+                  <span className="lib-tag"><Users className="ic" aria-hidden="true" />{AGE_LABEL[summary.ageBand] ?? summary.ageBand}</span>
+                  {summary.labels.map(l => <span key={l.displayName} className="lib-tag"><Tag className="ic" aria-hidden="true" />{l.displayName}</span>)}
+                  {summary.storyCount != null && <span className="lib-tag lib-num"><BookOpen className="ic" aria-hidden="true" />{summary.storyCount} truyện</span>}
+                </div>
+                {by && (
+                  <p className="lib-detail-author"><User className="ic" aria-hidden="true" /><span>Người tạo:</span><b>{by}</b></p>
+                )}
+                {pub && (
+                  <p className="lib-detail-author"><CalendarDays className="ic" aria-hidden="true" /><span>Ngày xuất bản:</span><b>{pub}</b></p>
+                )}
+                <div className="lib-detail-actions">
+                  <div className="lib-detail-primary">
+                    <button type="button" className="btn btn-p btn-c" disabled={busy} onClick={() => void open(summary)}>
+                      <Eye className="ic" aria-hidden="true" />Bắt đầu rà soát
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </Dialog>
         );

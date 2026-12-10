@@ -10,7 +10,6 @@ export function useParentAuthoring(childId?: number | null) {
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState<B.ParentDraftDto | null>(null);
   const [version, setVersion] = useState<B.CreatorVersionDto | null>(null);
-  const [versions, setVersions] = useState<B.CreatorVersionDto[]>([]);
   const [workflow, setWorkflow] = useState<B.ParentOperationDto[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -26,14 +25,15 @@ export function useParentAuthoring(childId?: number | null) {
     void api.mine(page, 20, controller.signal).then(r => { if (scope.current === run) { setList(r.data); if (!r.success) setNote(r.message); } });
     return () => { scope.current = Symbol(); controller.abort(); };
   }, [childId, user?.id, page, reload]);
-  const load = useCallback(async (id: number, replaceEditor = false) => {
+  /** `anyChild`: mở cả truyện của bé khác (chuyển giữa các truyện dở của cùng phụ huynh); màn soạn lấy bé theo chính truyện đó. */
+  const load = useCallback(async (id: number, replaceEditor = false, anyChild = false) => {
     const run = Symbol(); scope.current = run;
     const d = await api.get(id); if (scope.current !== run) return;
     if (!d.success || !d.data) { setNote(d.message); return; }
     // Bản nháp giao nhiều bé (gói riêng từng bé) không gắn với một bé nào: mở được từ trang của bất kỳ bé nào.
-    if (childId != null && d.data.childProfileId != null && d.data.childProfileId !== childId) { setNote('Bản này thuộc hồ sơ bé khác. Hãy chọn đúng bé trước khi chỉnh sửa.'); return; }
+    if (!anyChild && childId != null && d.data.childProfileId != null && d.data.childProfileId !== childId) { setNote('Bản này thuộc hồ sơ bé khác. Hãy chọn đúng bé trước khi chỉnh sửa.'); return; }
     const [history, ops] = await Promise.all([api.versions(id), api.workflow(id)]); if (scope.current !== run) return;
-    setDraft(d.data); setVersions(history.data ?? []); setWorkflow(ops.data ?? []);
+    setDraft(d.data); setWorkflow(ops.data ?? []);
     if (replaceEditor) setVersion(history.data?.find(v => v.versionId === d.data!.story.selectedVersionId) ?? null);
     if (!history.success || !ops.success) setNote(history.message || ops.message);
   }, [childId]);
@@ -78,5 +78,5 @@ export function useParentAuthoring(childId?: number | null) {
       const id = data && typeof data === 'object' && 'story' in data ? data.story.storyId : draft?.story.storyId;
       if (id) { if (!draft) createdDraftId.current = id; await load(id,true); }
     } };
-  return { list, page, setPage, draft, version, versions, workflow, busy, note, setNote, uncertain, create, retryCreate, save, write, execute, load, retry, command, refreshList: () => setReload(v => v + 1) };
+  return { list, page, setPage, draft, version, workflow, busy, note, setNote, uncertain, create, retryCreate, save, write, execute, load, retry, command, refreshList: () => setReload(v => v + 1) };
 }

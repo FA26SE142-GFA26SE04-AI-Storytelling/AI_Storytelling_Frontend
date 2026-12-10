@@ -14,7 +14,6 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     rubrics: ['rubric.manage'],
     'authoring-guides': ['guide.manage'],
     templates: ['template.roadmap.view'],
-    'wish-cards': ['wishcard.manage'],
     staff: ['staff.account.manage'],
     permissions: ['permission.manage'],
     creators: [['creator.account.manage', 'creator.application.review', 'creator.payout.manage']],
@@ -38,13 +37,11 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     rubrics: ['rubric.manage'],
     'authoring-guides': ['guide.manage'],
     templates: ['template.roadmap.view'],
-    'wish-cards': ['wishcard.manage'],
     catalog: ['category.manage'],
     stats: [QUEUE, 'moderation.statistics.view'],
   },
   ContentCreator: {
-    // Browsing published events only requires an authenticated session; actions are checked by the API.
-    events: [],
+    // Sự kiện tạm ẩn với Creator (xem NAV trong StaffApp); bật lại thì thêm `events: []`.
     library: ['creator.studio'],
     'create-ai': ['creator.studio'],
     'create-manual': ['creator.studio'],

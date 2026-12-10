@@ -51,7 +51,7 @@ describe('trang phụ huynh theo quyền', () => {
   const ids = (granted: string[]) => visibleWorkspaces((c) => granted.includes(c)).map((w) => w.id);
 
   it('ẩn trang cần quyền, giữ thư viện, báo cáo và tài khoản', () => {
-    expect(ids([])).toEqual(['library', 'events', 'report', 'account', 'account-payment', 'account-activity']);
+    expect(ids([])).toEqual(['library', 'report', 'account', 'account-payment', 'account-activity']);
   });
 
   it('mỗi quyền chỉ mở đúng các trang của nó', () => {

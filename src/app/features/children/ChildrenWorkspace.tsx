@@ -10,6 +10,7 @@ import Frog from "@/app/components/brand/Frog";
 import { avatarOf, childStatus } from "@/app/lib/guardian";
 import { ageLabel } from "@/app/lib/storyView";
 import { useRiseIn } from "@/app/lib/motion";
+import { queryId, useUrlQuery } from "@/app/lib/urlQuery";
 import CreateChildWizard from "./CreateChildWizard";
 import { clearChildIntent, markChildCreate, readChildDraft, wantsChildCreate } from "./childrenIntent";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
@@ -65,7 +66,10 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
   // Mở từ nút "+ Thêm bé" ở màn khác, hoặc tải lại trang khi đang ở form tạo hồ sơ, thì vào thẳng form.
   const [mode, setMode] = useState<"view" | "create">(() => (wantsChildCreate() || !kids.length ? "create" : "view"));
   useEffect(() => { if (mode === "create") markChildCreate(); else clearChildIntent(); }, [mode]);
-  const [pickedTab, setTab] = useState<Tab>("profile");
+  // Bé và tab đang xem nằm trên URL (?childId=…&tab=…): tải lại hoặc mở từ thông báo vẫn về đúng chỗ.
+  const [query, setQuery] = useUrlQuery();
+  const pickedTab = (query.get("tab") ?? "profile") as Tab;
+  const setTab = (t: Tab) => setQuery({ tab: t === "profile" ? null : t });
   // API chính sách an toàn của bé dùng quyền tạo truyện.
   const canSafety = useAccessLookup()("parent.story.author").state !== "Hidden";
   const tabs = TABS.filter((t) => canSafety || t.id !== "safety");
@@ -74,7 +78,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
   const meId = user?.id ?? -1;
   // Bé chọn ở đây chỉ để xem và sửa trong trang Hồ sơ bé, không đổi bé của các trang khác.
   const sortedKids = kids;
-  const [selId, setSelId] = useState<number | null>(null);
+  const selId = queryId(query, "childId");
   const child = kids.find((k) => k.id === selId) ?? sortedKids[0] ?? null;
   const [archived, setArchived] = useState<ArchivedChild[]>([]);
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
@@ -95,8 +99,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
     // Rời form tạo trước khi tải lại danh sách: hồ sơ mới làm đủ số của gói thì không chớp màn "đã đủ hồ sơ".
     setMode("view");
     await reloadChildren();
-    setSelId(id);
-    setTab(nextTab);
+    setQuery({ childId: id, tab: nextTab === "profile" ? null : nextTab });
   };
 
   // Mỗi bé chỉ còn một người quản lý (chủ hồ sơ), nên chủ hồ sơ làm được mọi việc.
@@ -124,7 +127,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
             const st = childStatus(k.status);
             const slot = slots?.profiles.find((p) => p.childProfileId === k.id);
             return (
-              <button key={k.id} className={`kid-item${mode === "view" && child?.id === k.id ? " on" : ""}`} onClick={() => { setSelId(k.id); setMode("view"); }}>
+              <button key={k.id} className={`kid-item${mode === "view" && child?.id === k.id ? " on" : ""}`} onClick={() => { setQuery({ childId: k.id, tab: null }); setMode("view"); }}>
                 <span className="av" aria-hidden>{avatarOf(k.avatarId).emoji}</span>
                 <span className="grow kid-item-text">
                   <b title={k.nickname}>{k.nickname}</b>

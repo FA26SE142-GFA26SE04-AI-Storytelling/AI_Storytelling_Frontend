@@ -101,7 +101,6 @@ export default function MonthAreaChart({
     : '';
 
   const activePoint = points[activeIdx] ?? points[0];
-  const activeMonth = months[activeIdx];
   const activeValText = activePoint && typeof activePoint.val === 'number'
     ? format(activePoint.val)
     : activePoint?.val === null ? '—' : '…';

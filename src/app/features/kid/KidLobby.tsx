@@ -3,7 +3,7 @@
 import type * as B from "@/app/types/backendContracts";
 import type { ChildRewards } from "@/app/types/childReading";
 import { useRiseIn } from "@/app/lib/motion";
-import { Award, Map as MapIcon, NotebookPen, Sparkles } from "lucide-react";
+import { Award, Map as MapIcon, NotebookPen } from "lucide-react";
 import KidLobbyStage, { StageButton, StageCards } from "./KidLobbyStage";
 import KidLobbySide from "./KidLobbySide";
 import KidLobbyStories from "./KidLobbyStories";
@@ -22,12 +22,11 @@ export interface KidLobbyProps {
   onRewards: () => void;
   onJourney: () => void;
   onNotebook: () => void;
-  onWishes: () => void;
   onOpenFamily: (confirmation: B.ParentFamilyConfirmationDto) => void;
 }
 
 /**
- * Sảnh chính của bé kiểu "sân khấu linh vật": truyện em đọc được (trái),
+ * Sảnh chính của bé kiểu "sân khấu linh vật": truyện bé đọc được (trái),
  * sân khấu bạn ếch với các nút đi tới mọi khu (giữa), truyện gia đình + từ vựng (phải).
  */
 export default function KidLobby(props: KidLobbyProps) {
@@ -35,7 +34,6 @@ export default function KidLobby(props: KidLobbyProps) {
   const ref = useRiseIn<HTMLDivElement>(".kl-panel, .kls-btn", [], { delay: 70 });
   const { busy, rewards } = props;
   const notebookOn = useKidFeature(KID_FEATURE.notebook);
-  const wishesOn = useKidFeature(KID_FEATURE.wishes);
   const rewardsOn = useKidFeature(KID_FEATURE.rewards);
   const earned = rewards ? rewards.badges.filter((b) => b.earned).length : 0;
 
@@ -72,8 +70,7 @@ export default function KidLobby(props: KidLobbyProps) {
         <div className="kl-edge-card"><StageCards side="r" roadmap={props.roadmap} rewards={rewards} busy={busy} onRead={props.onRead} onRewards={props.onRewards} /></div>
         {/* Cột nút sát mép phải màn hình */}
         <nav className="kl-rail kl-rail-r" aria-label="Lối tắt bên phải">
-          <StageButton icon={Sparkles} label="Điều ước" variant="is-pink" frog="wave" off={!wishesOn} onClick={props.onWishes} />
-          <StageButton icon={Award} label="Huy hiệu" variant="is-gold" frog="tongue" off={!rewardsOn} badge={earned} badgeLabel={`em có ${earned} huy hiệu`} onClick={props.onRewards} />
+          <StageButton icon={Award} label="Huy hiệu" variant="is-gold" frog="tongue" off={!rewardsOn} badge={earned} badgeLabel={`bé có ${earned} huy hiệu`} onClick={props.onRewards} />
         </nav>
       </div>
     </div>

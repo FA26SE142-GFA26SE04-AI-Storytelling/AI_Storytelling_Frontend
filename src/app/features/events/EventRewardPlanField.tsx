@@ -31,7 +31,7 @@ export default function EventRewardPlanField({ catalog, name, onChange }: {
   const plan = findEventRewardPlan(catalog, name);
   return (
     <label className="ev-field">
-      <span className="sub">Gói Creator trong hệ thống</span>
+      <span className="sub">Gói Creator</span>
       <select className="inp" value={plan?.name ?? ""} disabled={!catalog || !catalog.plans.length}
         onChange={(e) => onChange(e.target.value)}>
         <option value="">{catalog ? "Chọn gói Creator" : "Đang tải danh mục gói…"}</option>

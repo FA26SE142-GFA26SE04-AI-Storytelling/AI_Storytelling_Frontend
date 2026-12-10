@@ -4,6 +4,7 @@ import type * as B from '@/app/types/backendContracts';
 import LearningMaterials from './LearningMaterials';
 import { ManuscriptCard, SceneCardShell, countWords } from './ModerationInspectionPrimitives';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
+import { ListeningList } from './PublicReviewEvidence';
 
 const SCOPE_LABELS: Record<string, string> = {
   Parent: 'Truyện gia đình (ẩn danh)',
@@ -94,6 +95,8 @@ export default function ReportedContentSection({ detail: d }: { detail: B.Conten
       ) : (
         <p className="sub">Phiên bản bị báo cáo chưa có nội dung cảnh hoặc văn bản.</p>
       )}
+
+      <ListeningList items={d.listening ?? []} />
 
       <details open={d.vocabulary.length > 0 || d.quizzes.length > 0}>
         <summary>Học liệu đi kèm</summary>

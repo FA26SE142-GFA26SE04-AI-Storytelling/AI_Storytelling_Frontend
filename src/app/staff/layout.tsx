@@ -31,13 +31,16 @@ function StaffSectionInner({ section }: { section: string }) {
     }
   }, [isLoading, user, router]);
 
-  const onNavigate = useCallback((nextSection: string, storyId: number | null, eventTarget?: EventResultDestination) => {
+  const onNavigate = useCallback((nextSection: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
     if (nextSection === "events" && eventTarget) {
       router.push(eventResultHref("/staff/events", eventTarget), { scroll: false });
       return;
     }
-    const q = storyId ? `?storyId=${storyId}` : "";
-    router.push(`/staff/${nextSection}${q}`, { scroll: false });
+    // query: lựa chọn trong trang (tab, mục đang mở) mà trang tự đọc từ URL.
+    const params = new URLSearchParams(Object.entries(query ?? {}).map(([k, v]) => [k, String(v)]));
+    if (storyId) params.set("storyId", String(storyId));
+    const q = params.toString();
+    router.push(`/staff/${nextSection}${q ? `?${q}` : ""}`, { scroll: false });
   }, [router]);
 
   if (isLoading || !user) return <div className="splash">Đang kiểm tra phiên đăng nhập…</div>;

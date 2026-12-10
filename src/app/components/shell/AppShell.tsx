@@ -58,8 +58,10 @@ export default function AppShell({ ws, onWs, onSelectNotification, onKid, childr
       {/* Ba cột: logo | điều hướng | các nút. Hai cột bên rộng bằng nhau nên thanh điều hướng nằm đúng giữa trang. */}
       <header className="top hdr-center">
         <div className="hdr-l">
-          <div className="logo" aria-label="Taletale"><Frog variant="face" size={46} /></div>
-          <b className="display" style={{ fontSize: "var(--fs-lg)", fontWeight: 800 }}>Taletale</b>
+          <button type="button" className="brand-home" onClick={() => onWs("library")} aria-label="Taletale, về Thư viện truyện" title="Về Thư viện truyện">
+            <span className="logo" aria-hidden><Frog variant="face" size={46} /></span>
+            <b className="display">Taletale</b>
+          </button>
         </div>
 
         <nav ref={navRef} className="topnav" aria-label="Không gian làm việc">

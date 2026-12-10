@@ -14,13 +14,13 @@ const JOB: Record<string, string> = {
   Cancelled: 'Đã huỷ', WaitingForModeration: 'Đang chờ kiểm duyệt viên xem vùng xám',
 };
 
-/** Lý do lỗi media theo mã backend; mã lạ hiện nguyên để báo quản trị viên. */
+/** Lý do lỗi media theo mã backend. Không hiện mã lỗi cho người dùng. */
 function mediaError(code: string | null | undefined): string {
   if (!code) return 'Tạo media bị lỗi. Bấm Tạo lại media để thử lại.';
-  if (/_HTTP_(401|403)$/.test(code)) return `Máy chủ AI từ chối xác thực (${code}). Hãy báo quản trị viên kiểm tra khoá Google, rồi bấm Tạo lại media.`;
-  if (/_HTTP_429$/.test(code)) return `Máy chủ AI đang quá tải (${code}). Chờ vài phút rồi bấm Tạo lại media.`;
-  if (/_HTTP_5\d\d$/.test(code)) return `Máy chủ AI gặp sự cố (${code}). Bấm Tạo lại media để thử lại.`;
-  return `Tạo media bị lỗi (${code}). Bấm Tạo lại media để thử lại.`;
+  if (/_HTTP_(401|403)$/.test(code)) return `Máy chủ AI từ chối xác thực. Hãy báo quản trị viên kiểm tra khoá Google, rồi bấm Tạo lại media.`;
+  if (/_HTTP_429$/.test(code)) return `Máy chủ AI đang quá tải. Chờ vài phút rồi bấm Tạo lại media.`;
+  if (/_HTTP_5\d\d$/.test(code)) return `Máy chủ AI gặp sự cố. Bấm Tạo lại media để thử lại.`;
+  return 'Tạo media bị lỗi. Bấm Tạo lại media để thử lại.';
 }
 
 /** Một dòng trong checklist tiến độ: icon, tên, số đã xong / tổng, thanh tiến độ. */
@@ -92,14 +92,15 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
         {selecting && <p className="cm-hint cm-todo"><b>Việc cần làm:</b> với từng tranh và đoạn giọng đọc ở mục bên dưới, tải tệp của bạn lên hoặc bấm <b>AI tạo</b>.</p>}
         {current?.isAwaitingConfirmation && <p className="cm-hint cm-todo"><b>Việc cần làm:</b> xem tranh, nghe giọng đọc ở mục bên dưới rồi tích ô và bấm <b>Xác nhận media</b>.</p>}
         {failed && <p className="cm-hint cm-todo">{mediaError(current?.errorCode)}</p>}
-        {!generated && !failed && !selecting && current && <p className="cm-hint"><Loader2 className="ic cm-spin" aria-hidden />Trang tự cập nhật, mỗi tranh mất khoảng vài chục giây.</p>}
+        {!generated && !failed && !selecting && current && <p className="cm-hint"><Loader2 className="ic cm-spin" aria-hidden />Mỗi tranh mất khoảng vài chục giây.</p>}
         {progress.timedOut && <p className="notice warn" role="status">Đã dừng theo dõi tự động. Bấm Tải lại để kiểm tra.</p>}
         <div className="pa-actions">
           <button className="btn btn-s" disabled={busy} onClick={progress.refresh}><RefreshCw className="ic" />Tải lại</button>
           {failed && <button className="btn btn-s" disabled={busy || disabled} onClick={() => void retry()}><RotateCcw className="ic" />Tạo lại media</button>}
         </div>
       </div>
-      {(generated || selecting) && <MediaAssets key={`${current?.packageRevision}`} autoOpen={!!current?.isAwaitingConfirmation || selecting} selectable={selectable} storyId={storyId} versionId={versionId} disabled={disabled || busy} onChanged={() => { progress.refresh(); onChanged?.(); }} />}
+      {/* Đang tạo thì vẫn hiện từng cảnh (lời truyện, tranh, giọng đọc) khi mỗi phần xong; chỉ khoá nút chỉnh sửa cho tới khi tạo xong. */}
+      {current && <MediaAssets key={`${current.packageRevision}:${imgDone}:${audioDone}:${generated}`} autoOpen={!!current.isAwaitingConfirmation || selecting || !generated && !failed} selectable={selectable} storyId={storyId} versionId={versionId} disabled={disabled || busy || !generated && !selecting} onChanged={() => { progress.refresh(); onChanged?.(); }} />}
     </>}
   </section>;
 }

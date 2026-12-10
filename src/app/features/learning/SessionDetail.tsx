@@ -30,7 +30,7 @@ export interface SessionDetailProps {
   onBack: () => void;
 }
 
-/** Trang chi tiết một lần đọc (thay cho danh sách ở tab Kết quả đọc). */
+/** Trang chi tiết một lần đọc, mở từ trang chi tiết truyện (StoryDetail). */
 export default function SessionDetail({
   item,
   childId,
@@ -74,7 +74,7 @@ export default function SessionDetail({
       <div className="lr-card-h">
         <button type="button" className="btn btn-g" onClick={onBack}>
           <ArrowLeft className="ic" aria-hidden />
-          Kết quả đọc
+          Các lần đọc
         </button>
         <h3 className="display">{pageTitle}</h3>
       </div>

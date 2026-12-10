@@ -46,7 +46,7 @@ export function EventResultPopupCard({
 
   let dialogTitle = "Thông báo sự kiện";
   let frogMood: "idle" | "happy" | "think" = "happy";
-  if (popup.kind === "ended") dialogTitle = `Sự kiện ${eventTitle} đã khép lại!`;
+  if (popup.kind === "ended") dialogTitle = `Sự kiện ${eventTitle} đã kết thúc`;
   else if (popup.kind === "award") dialogTitle = "Chúc mừng bạn đã đạt giải!";
   else if (popup.kind === "noAward") {
     dialogTitle = "Kết quả sự kiện đã được công bố";
@@ -66,7 +66,7 @@ export function EventResultPopupCard({
           <div className="ev-popup-lead">
             <strong>{eventTitle}</strong>
             {popup.kind === "ended" && (
-              <p className="sub">Cảm ơn bạn đã đồng hành cùng sự kiện. Kết quả sẽ được công bố sớm — bạn sẽ nhận thông báo ngay khi có.</p>
+              <p className="sub">Kết quả sẽ được công bố. Bạn sẽ nhận thông báo khi có.</p>
             )}
             {popup.kind === "award" && popup.award && (
               <p className="sub">
@@ -80,9 +80,6 @@ export function EventResultPopupCard({
               <p className="sub">
                 Suất giải {strField(popup.payload, "rankOrTier") || ""} {strField(popup.payload, "rewardName") ? `(${strField(popup.payload, "rewardName")})` : ""} đã bị thu hồi.
               </p>
-            )}
-            {popup.kind === "appealAccepted" && (
-              <p className="sub">Khiếu nại của bạn đã được chấp nhận bởi Ban tổ chức.</p>
             )}
           </div>
         </div>
@@ -104,7 +101,7 @@ export function EventResultPopupCard({
                 {recap.votes > 0 && <li>Phiếu bình chọn đã gửi: <strong>{recap.votes}</strong></li>}
                 {recap.tasksTotal > 0 && <li>Nhiệm vụ hoàn thành: <strong>{recap.tasksCompleted}/{recap.tasksTotal}</strong></li>}
                 {recap.storiesRead === 0 && recap.submissions === 0 && recap.votes === 0 && recap.tasksTotal === 0 && (
-                  <li>Cảm ơn bạn đã đăng ký tham gia sự kiện!</li>
+                  <li>Bạn đã đăng ký tham gia sự kiện.</li>
                 )}
               </ul>
             </div>

@@ -125,7 +125,6 @@ export default function RemovalRecordsReuseView({ onBackToQueue }: { onBackToQue
               <div className="st-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div className="row st-wrap" style={{ justifyContent: 'space-between' }}>
                   <b>{current.title || `Truyện #${current.storyId}`}</b>
-                  <span className="pill flag">Đã gỡ &amp; khóa</span>
                 </div>
                 <div className="st-facts">
                   {current.authorName && <div><small>Tác giả</small><b>{current.authorName}</b></div>}

@@ -177,7 +177,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
           ...keptPolicyFields(null),
           // Trần tự suy ra: theo mức đọc (chưa tự chỉnh) thì phủ độ dài mặc định lớn nhất, tự chỉnh thì 110% số đã chọn.
           maxStoryLength: customLen !== undefined ? storyLengthUpperBound(maxLen) : LEVEL_MODE_STORY_CAP, storyLengthTarget: customLen !== undefined ? maxLen : null, requiredApprovalMode: "AlwaysManual", parentalGateEnabled: gate, consentRecorded: true,
-          storyWishesEnabled: true, allowInteractiveStories: true, applyAgePreset: false, categories: rulesToRequest(cats, rules),
+          allowInteractiveStories: true, applyAgePreset: false, categories: rulesToRequest(cats, rules),
         });
         if (!sp.success) { setErr(sp.message || "Không lưu được cài đặt an toàn."); return; }
         const act = await childProfileService.activateChildProfile(id);
@@ -202,7 +202,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
             <div className="wiz-pane wiz-card">
               <label className="field"><span className="lbl">Biệt danh của bé</span>
                 <input className="inp" autoFocus maxLength={150} value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Ví dụ: Bé Na" />
-                <small className="sub">Tên gọi ở nhà. Tránh dùng họ tên đầy đủ của bé.</small></label>
+                <small className="sub">Tránh dùng họ tên đầy đủ của bé.</small></label>
               <div className="field">
                 <span className="lbl">Tuổi của bé</span>
                 <div className="seg wiz-seg" role="radiogroup" aria-label="Tuổi của bé">
@@ -214,7 +214,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
                   const band = AGE_BANDS.find((a) => a.id === ageBand);
                   return age !== null && band
                     ? <small className="sub">Nhóm {band.label}: {band.hint.toLowerCase()}. Truyện, mức đọc và chủ đề chặn sẵn theo nhóm này.</small>
-                    : <small className="sub">Chọn tuổi hiện tại của bé.</small>;
+                    : null;
                 })()}
               </div>
               <BirthMonthYearField month={birthMonth} year={birthYear} onChange={(m, y) => { setBirthMonth(m); setBirthYear(y); }} />
@@ -292,7 +292,6 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
               <span className="th-suggest-ic" aria-hidden><Lightbulb className="ic" /></span>
               <div className="grow">
                 <b>Gợi ý theo độ tuổi của {nickname.trim() || "bé"}</b>
-                <p className="sub">Điều chỉnh nếu muốn, hoặc bấm “Bỏ qua, cài sau” để cài trong tab Thời gian &amp; thói quen của bé bất cứ lúc nào.</p>
               </div>
             </div>
             {timeLoadErr ? (

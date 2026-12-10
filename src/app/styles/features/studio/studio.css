@@ -91,7 +91,10 @@
 .beat .dot { width: 28px; height: 28px; border-radius: 50% 50% 50% 8px; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-xs); background: var(--surface-2); border: 1px solid var(--line-2); color: var(--primary); z-index: 1; }
 .beat .dot svg { width: 14px; height: 14px; }
 .beat.end .dot { background: color-mix(in srgb, var(--lotus) 30%, var(--surface)); color: var(--lotus-deep); }
-.beat .lbl small { font-weight: 600; color: var(--faint); margin-left: 6px; }
+.beat .lbl { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+/* Ô dàn ý tự giãn theo nội dung để đọc hết, không cuộn trong khung nhỏ.
+   shortcut: field-sizing chưa có ở Firefox cũ (vẫn hiện 3 dòng + cuộn), cần thì thêm autosize bằng JS. */
+.beat textarea.inp { field-sizing: content; min-height: 4.5em; resize: none; line-height: 1.6; padding: 10px 12px; }
 
 
 /* ===== Thanh tiến trình luôn hiện ở đầu Studio (StudioSteps) ===== */
@@ -223,6 +226,14 @@
 /* Nút gửi nằm cố định ở cuối form, không bám theo khi cuộn. */
 .brief-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 0 2px; border-top: 1px solid var(--line-2); margin-top: 6px; }
 .brief-submit > .notice { flex-basis: 100%; }
+/* Cảnh báo ý tưởng: thay chỗ nút gửi chính, nên viền rõ và nút cùng cỡ với .brief-go. */
+.input-warn { padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 14px; animation: block-in .32s cubic-bezier(.2, .8, .3, 1) both; }
+.input-warn-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.input-warn-body p, .input-warn-body ul { margin: 0; line-height: 1.5; }
+.input-warn-body ul { padding-left: 18px; }
+.input-warn-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.input-warn-actions .btn { padding: 9px 18px; font-size: var(--fs-md); }
+@media (prefers-reduced-motion: reduce) { .input-warn { animation: none; } }
 .brief-go { flex: none; padding: 11px 22px; font-size: var(--fs-md); }
 /* Bị khoá: xám rõ ràng thay vì xanh nhạt mờ (trông như lỗi hiển thị). */
 .brief-go:disabled { opacity: 1; background: var(--surface-2); color: var(--muted); box-shadow: none; cursor: not-allowed; }

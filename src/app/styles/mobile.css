@@ -134,7 +134,8 @@
 @media (max-width: 720px) {
   .hdr-l, .hdr-r { flex: none; min-width: 0; }
   .hdr-l { gap: 4px; }
-  .hdr-l > b.display { display: none; }
+  .brand-home > b.display { display: none; }
+  .brand-home { padding-right: 4px; }
   .hdr-r { gap: 4px; }
 }
 

@@ -12,7 +12,7 @@ import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
 import StorytellingMediaReview from "@/app/features/studio/StorytellingMediaReview";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
-import { mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
+import { audioBranchDisplay, mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 
@@ -72,7 +72,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   );
   const statusText = m
     ? m.isReady ? ""
-      : m.isAwaitingConfirmation ? locked ? "Phiên bản hiện tại chưa có quyền xác nhận gói media." : "Xem tranh, nghe giọng đọc rồi tick ô xác nhận và bấm nút bên dưới."
+      : m.isAwaitingConfirmation ? locked ? "Phiên bản hiện tại chưa có quyền xác nhận gói media." : ""
       : mediaCanRetry(m) ? ""
       : "Đang tạo, bạn có thể rời màn hình này."
     : media.error ?? "Đang kiểm tra…";
@@ -94,7 +94,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             <div className="empty" role="status" aria-busy={preview.loading}>
               <Frog size={96} mood="think" />
               <b className="display">{sceneList.length > 0 ? `Cảnh ${index + 1}` : preview.loading ? "Đang tải tranh và giọng đọc…" : "Chưa có cảnh nào trong gói media"}</b>
-              <span>{preview.error ?? (preview.loading ? "Vài giây là xong." : "Gói media chưa có ảnh hoặc giọng đọc để hiển thị.")}</span>
+              {(preview.error || !preview.loading) && <span>{preview.error ?? "Gói media chưa có ảnh hoặc giọng đọc để hiển thị."}</span>}
               {!preview.loading && <button className="btn btn-s" onClick={reload}><RefreshCw className="ic" />Tải lại</button>}
             </div>
           )}
@@ -129,7 +129,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="prep-list">
             {step(true, "Đã duyệt nội dung", "", Check)}
             {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
-            {step(!!m?.isGenerated, "Giọng đọc", m ? `${m.readyAudio} đoạn` : "…", Volume2)}
+            {step(!!m?.isGenerated, "Giọng đọc", m ? audioBranchDisplay(m).detail : "…", Volume2)}
             {step(!!m?.isConfirmed, m?.isConfirmed ? "Đã xác nhận gói media" : "Chờ xác nhận gói media", "", Check)}
           </div>
           <MediaIssues progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {

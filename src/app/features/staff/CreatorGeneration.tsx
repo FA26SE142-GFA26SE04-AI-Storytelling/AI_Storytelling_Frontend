@@ -6,6 +6,7 @@ import { ShieldAlert, Sparkles } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
 import { creatorInputService } from '@/app/services/creatorPublicationService';
 import { creatorService } from '@/app/services/creatorService';
+import { storyTrashService } from '@/app/services/storyTrashService';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
 import { useCreatorGeneration } from '@/app/features/story-workflow/useCreatorGeneration';
@@ -43,7 +44,7 @@ type Seed = { topic: string; lesson: string; genre: string; charactersText: stri
 
 /**
  * Vỏ ngoài: "bỏ truyện / quay lại sửa ý tưởng" dựng lại toàn bộ luồng bằng key mới, nên mọi trạng thái cũ (dàn ý, tiến trình) sạch hẳn.
- * Content Creator không có API huỷ truyện, nên đây chỉ là làm mới form; bản nháp vẫn nằm trong Thư viện.
+ * "Bỏ truyện" xoá hẳn truyện rồi làm mới form; "Quay lại sửa ý tưởng" chỉ làm mới form, bản nháp vẫn nằm trong Thư viện.
  */
 export default function CreatorGeneration({ initialId = null, eventId = null, reuseFrom = null, onBack, onOpenMyStories, onBuyCredits, onReuseIdea }: { initialId?: number | null; eventId?: number | null; reuseFrom?: number | null; onBack: () => void; onOpenMyStories?: () => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void }) {
   const [run, setRun] = useState(0);
@@ -85,7 +86,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const [reuseError, setReuseError] = useState<string | null>(null);
   const [targetLength, setTargetLength] = useState(500);
   const [vocabularyLevel, setVocabularyLevel] = useState('basic');
-  const [outputMode, setOutputMode] = useState(seed?.outputMode ?? 'reading_media_only');
+  const [outputMode, setOutputMode] = useState(seed?.outputMode ?? 'learning');
   const [generationMode, setGenerationMode] = useState<GenerationMode>(seed?.generationMode ?? 'standard');
   const [quizQuestionCount, setQuizQuestionCount] = useState(seed?.quizQuestionCount ?? 3);
   const [contextError, setContextError] = useState('');
@@ -215,7 +216,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       <span title={`Mã lỗi: ${flow.failure.code}`}>{generationFailureMessage(flow.failure.code)}</span>
       {canRetry && <button type="button" className="btn btn-s" disabled={flow.busy} onClick={() => void retryFailed()}>{flow.busy ? 'Đang gửi yêu cầu…' : 'Thử lại'}</button>}
     </div>}
-    {flow.stage === 'stopped' && <p className="notice" role="status">Luồng đã dừng theo trạng thái backend; không tự tạo lệnh thử lại.</p>}
+    {flow.stage === 'stopped' && <p className="notice" role="status">Quá trình đã dừng và sẽ không tự thử lại.</p>}
     {moderationLocked && (
       <div className="notice err" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể tiếp tục soạn, tạo media hoặc gửi duyệt lại.</span>
@@ -247,12 +248,24 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       </div>
     )}
   </>;
-  // Cụm nút điều khiển giống phụ huynh (quay lại / bỏ / duyệt, chỉ có biểu tượng). Creator không có API huỷ truyện,
-  // nên "bỏ" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
+  // Cụm nút điều khiển giống phụ huynh (quay lại / bỏ / duyệt, chỉ có biểu tượng).
+  // "Bỏ truyện" xoá hẳn truyện chưa hoàn chỉnh (không khôi phục được) để trả lại chỗ trong giới hạn 2 truyện cùng lúc;
+  // "Quay lại ý tưởng" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
   const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId };
   const controls = <StudioControls stage={stage} valuesKnown={submitted !== null} localOnly failed={failed !== null}
     onEditIdea={() => onReset(currentSeed)}
-    onRestart={async (keepIdea) => { onReset(keepIdea ? currentSeed : null); return null; }}
+    onRestart={async (keepIdea) => {
+      if (!keepIdea && flow.id !== null) {
+        // Backend chỉ xoá vĩnh viễn truyện đã ở thùng rác, nên chuyển rồi xoá ngay: bản nháp chưa hoàn chỉnh không đọng lại thùng rác.
+        const r = await creatorService.moveToTrash(flow.id);
+        if (!r.ok) return r.message || 'Không bỏ được truyện. Vui lòng thử lại.';
+        // Xoá vĩnh viễn lỗi thì truyện vẫn nằm trong Thùng rác (đã trả chỗ và lượt AI), nên vẫn cho về form trống.
+        await storyTrashService.purge('creator', flow.id);
+        notifyCreatorQuotaChanged();
+      }
+      onReset(keepIdea ? currentSeed : null);
+      return null;
+    }}
     onLeave={(keepIdea) => onReset(keepIdea ? currentSeed : null)}
     onStartNew={() => onReset(null)}
     approve={approve ? { ...approve, disabled: approve.disabled || effectiveLocked } : null} />;
@@ -275,7 +288,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       )}
       {!reviewing && !mediaStage && <div className="pane"><div className="plan-stage"><div className="plan-scroll">
         {flow.id === null && <>
-          {eventId && <p className="sub">Đang sáng tác cho sự kiện #{eventId}. Lượt tài trợ được backend kiểm tra theo đăng ký và thời hạn sự kiện.</p>}
+          {eventId && <p className="sub">Đang sáng tác cho sự kiện #{eventId}.</p>}
           <AiCapacityBanner
             capacity={capacityState.capacity}
             loading={capacityState.loading}

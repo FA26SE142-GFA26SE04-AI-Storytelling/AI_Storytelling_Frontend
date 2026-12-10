@@ -89,9 +89,7 @@ export default function LandingStoryShelf() {
       }}>
       <div className="ld-shelf-heading">
         <div>
-          <span className="ld-eyebrow">MỖI CÂU CHUYỆN, MỘT ĐIỀU CON HỌC</span>
           <h2 id="ld-stories-title" className="display">Thế giới câu chuyện</h2>
-          <p className="ld-carousel-intro">Đi qua từng trang sách, khám phá những bài học gần gũi cùng con.</p>
         </div>
       </div>
       <div className="ld-carousel-stage" style={{ height: stageHeight }}
@@ -122,12 +120,8 @@ export default function LandingStoryShelf() {
                   </button>
                   <div className="ld-carousel-copy">
                     <h3 className="display">{story.title}</h3>
-                    <dl className="ld-story-facts">
-                      <div><dt>Độ tuổi</dt><dd>{story.age}</dd></div>
-                      <div><dt>Thể loại</dt><dd>{story.genre}</dd></div>
-                    </dl>
                     <div className="ld-story-lesson"><GraduationCap size={20} aria-hidden /><div><span>Điều con học được</span><strong>{story.lesson}</strong></div></div>
-                    <div className="ld-story-summary"><span className="ld-content-label">Nội dung câu chuyện</span><p className="ld-story-description">{story.description}</p></div>
+                    <div className="ld-story-summary"><p className="ld-story-description">{story.description}</p></div>
                     <StorySampleAudio key={`${story.title}-${offset === 0}`} title={story.title} text={story.description} active={offset === 0}
                       onPlaybackChange={offset === 0 ? setSamplePlaying : undefined} />
                   </div>

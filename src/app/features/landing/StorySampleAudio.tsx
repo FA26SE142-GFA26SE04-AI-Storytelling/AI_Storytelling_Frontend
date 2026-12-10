@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Square, Volume2 } from "lucide-react";
+import { Play, Square } from "lucide-react";
 
 /** Preview narration for mock stories only; does not represent generated backend audio. */
 export default function StorySampleAudio({ title, text, active, onPlaybackChange }: {
@@ -49,12 +49,11 @@ export default function StorySampleAudio({ title, text, active, onPlaybackChange
 
   return (
     <div className="ld-sample-audio">
-      <span className="ld-audio-label"><Volume2 size={15} aria-hidden /> Giọng đọc</span>
       <button type="button" className="ld-text-action" onClick={toggle} disabled={!active} tabIndex={active ? 0 : -1} aria-label={`${playing ? "Dừng nghe" : "Nghe thử"}: ${title}`}>
         {playing ? <Square size={16} aria-hidden /> : <Play size={16} aria-hidden />}
         {playing ? "Dừng nghe" : "Nghe thử"}
       </button>
-      <small>{active ? "Giọng đọc mẫu từ thiết bị" : "Chuyển đến thẻ này để nghe thử"}</small>
+      {!active && <small>Chuyển đến thẻ này để nghe thử</small>}
       {message && <p role="status">{message}</p>}
     </div>
   );

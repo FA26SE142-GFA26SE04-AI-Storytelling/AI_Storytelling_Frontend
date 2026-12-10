@@ -466,7 +466,7 @@ export default function EventModeratorPanel({
           {detail.tracks.map((tr) => (
             <div key={tr.id} className="ev-card">
               <div className="ev-card-head">
-                <h3 className="display">{tr.trackType === "Creator" ? "Creator Track" : "Parent Track"}</h3>
+                <h3 className="display">{tr.trackType === "Creator" ? "Nhánh Sáng tác" : "Nhánh Gia đình"}</h3>
                 <span className="pill">Hạn nhận giải: {tr.claimWindowHours}h</span>
               </div>
               <dl className="ev-track-facts">
@@ -535,7 +535,7 @@ export default function EventModeratorPanel({
               aria-label="Submission ID"
               className="inp"
               style={{ width: 140 }}
-              placeholder="Submission ID"
+              placeholder="Mã bài dự thi"
               value={evalSubId}
               onChange={(e) => setEvalSubId(e.target.value.replace(/\D/g, ""))}
             />
@@ -818,8 +818,7 @@ export default function EventModeratorPanel({
           {isActivityBased && !readAct ? (
             <div className="ev-card">
               <h3 className="display">Thể lệ chung của sự kiện</h3>
-              <textarea className="inp" rows={3} value={rulesText} onChange={(e) => setRulesText(e.target.value)}
-                placeholder="Nhập thể lệ chung của sự kiện..." />
+              <textarea className="inp" rows={3} value={rulesText} onChange={(e) => setRulesText(e.target.value)} />
               <div className="row" style={{ marginTop: 8 }}>
                 <button type="button" className="btn btn-p" disabled={busy || !rulesText.trim()}
                   onClick={() => void runAction(
@@ -863,7 +862,7 @@ export default function EventModeratorPanel({
                       requiredPoints,
                       tasks,
                     }),
-                  "Đã lưu phiên bản thể lệ và bộ nhiệm vụ động.",
+                  "Đã lưu thể lệ và nhiệm vụ.",
                 )
               }
             />
@@ -941,15 +940,12 @@ export default function EventModeratorPanel({
                     <summary className="sub" style={{ cursor: "pointer" }}>Xem chi tiết</summary>
                     <div className="sub" style={{ display: "grid", gap: 4, marginTop: 6 }}>
                       <span>Số sao: {v.stars}/5</span>
-                      <span>Nhận xét: {v.comment || "Không có nhận xét"}</span>
                       <span>
                         Bằng chứng đọc: {v.readingCompletedAt
                           ? `bé đọc xong lúc ${formatVnDateTime(v.readingCompletedAt)}`
                           : v.voterTrackType === "Creator" ? "không yêu cầu với nhà sáng tạo" : "chưa có"}
                       </span>
-                      <span>Gửi lúc: {formatVnDateTime(v.createdAt)}</span>
                       {v.updatedAt && <span>Sửa lần cuối: {formatVnDateTime(v.updatedAt)}</span>}
-                      <span>Trạng thái: {v.isDisqualified ? "Đã loại" : "Hợp lệ"}</span>
                     </div>
                   </details>
                   {v.isDisqualified ? (
@@ -988,7 +984,7 @@ export default function EventModeratorPanel({
       {detail.awards.length > 0 && (
         <div className="ev-card">
           <div className="ev-card-head">
-            <h3 className="display">Cơ cấu &amp; Trạng thái giải thưởng</h3>
+            <h3 className="display">Giải thưởng</h3>
             {(isAdmin || detail.canOperateEvent === true) && detail.awards.some((award) => award.status === "AwaitingClaim") && (
               <button type="button" className="btn btn-s" disabled={busy}
                 onClick={() => void runAction(async () => {

@@ -1,5 +1,14 @@
+import Meter from "@/app/components/Meter";
 import type { ParentReadingFeedbackItem } from "@/app/types/childReading";
 import { EMOTION_FACE, FEELING_FACE } from "./learningData";
+import { storyCompletion } from "./SessionRings";
+
+/** Thanh % hoàn thành của truyện (xem storyCompletion). */
+export function completionMeter(items: ParentReadingFeedbackItem[]) {
+  const p = storyCompletion(items);
+  if (p == null) return null;
+  return <Meter value={p} max={100} thin text={p >= 100 ? "⭐ 100%" : `${p}%`} label={`Hoàn thành truyện ${p}%`} />;
+}
 
 /** Nhãn điểm câu đố: "Không có câu đố", "Chưa làm" hoặc phần trăm tốt nhất. */
 export function quizPill(i: ParentReadingFeedbackItem) {

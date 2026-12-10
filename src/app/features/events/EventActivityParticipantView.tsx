@@ -235,7 +235,7 @@ export default function EventActivityParticipantView({
     <>
       <div className="ev-card">
         <div className="ev-card-head">
-          <h3 className="display">Hoạt động bạn đủ điều kiện tham gia ({states.length})</h3>
+          <h3 className="display">Hoạt động có thể tham gia ({states.length})</h3>
         </div>
         {states.length === 0 ? (
           <p className="sub">Sự kiện chưa có hoạt động phù hợp với vai trò tài khoản của bạn.</p>
@@ -269,7 +269,7 @@ export default function EventActivityParticipantView({
                   )}
                   {st.activityType === "Voting" ? (
                     !st.isRegistered && (
-                      <span className="sub">Không cần đăng ký · Mở khi đến giờ bình chọn</span>
+                      <span className="sub">Không cần đăng ký</span>
                     )
                   ) : (
                     !st.isRegistered && st.canRegister && (

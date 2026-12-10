@@ -54,7 +54,7 @@ function buildRoadmapMetrics(
       id: 'checks',
       label: 'Checklist',
       value: `${checkDone}/${d.checklist.length}`,
-      hint: checkDone === d.checklist.length ? 'Đủ tiêu chí' : `Còn ${d.checklist.length - checkDone} mục`,
+      hint: checkDone === d.checklist.length ? undefined : `Còn ${d.checklist.length - checkDone} mục`,
       tone: checkDone === d.checklist.length ? 'ok' : 'wait',
       targetId: 'rt-sec-checklist',
     },
@@ -62,7 +62,7 @@ function buildRoadmapMetrics(
       id: 'stories',
       label: 'Truyện thành phần',
       value: `${eligibleStories}/${d.stories.length}`,
-      hint: eligibleStories === d.stories.length ? 'Đủ điều kiện' : 'Có truyện không đạt',
+      hint: eligibleStories === d.stories.length ? undefined : 'Có truyện không đạt',
       tone: eligibleStories === d.stories.length ? 'ok' : 'flag',
       targetId: 'rt-sec-stories',
     },
@@ -70,7 +70,7 @@ function buildRoadmapMetrics(
       id: 'blockers',
       label: 'Chặn duyệt',
       value: d.blockers.length === 0 ? 'Sẵn sàng' : `${d.blockers.length} mục`,
-      hint: d.blockers.length === 0 ? 'Có thể duyệt' : 'Xem mục chặn duyệt',
+      hint: d.blockers.length === 0 ? undefined : 'Xem mục chặn duyệt',
       tone: d.blockers.length === 0 ? 'ok' : 'flag',
       targetId: 'rt-sec-decision',
     },
@@ -154,7 +154,7 @@ export default function RoadmapReviewPanel({
                 {r.targetAge != null && <div><small>Tuổi mục tiêu</small><b>{r.targetAge} tuổi</b></div>}
                 {r.domain && <div><small>Lĩnh vực kỹ năng</small><b>{r.domain.name}</b></div>}
                 {!!r.skills?.length && <div><small>Kỹ năng mục tiêu</small><b>{r.skills.map(s => s.name).join(', ')}</b></div>}
-                <div><small>Chủ đề chính</small><b>{r.mainCategory?.displayName ?? 'Chưa gắn'}</b></div>
+                <div><small>Chủ đề</small><b>{r.categories.map(c => c.displayName).join(', ') || 'Chưa gắn'}</b></div>
                 <div><small>Khoảng mức đọc</small><b>Mức {r.readingLevelMin} – {r.readingLevelMax}</b></div>
                 <div><small>Số ngày mỗi truyện</small><b>{r.defaultDaysPerStory} ngày</b></div>
                 <div><small>Người tạo</small><b>{r.createdByName?.trim() || `Tài khoản #${r.createdByUserId}`}</b></div>
@@ -230,7 +230,7 @@ export default function RoadmapReviewPanel({
               <b className="st-group-title">Quyết định</b>
               {claimBlocked && (
                 <div className="notice err" role="alert" data-inline-notice>
-                  <span>Phiên giữ hoặc trạng thái hồ sơ vừa thay đổi (403/409). Các nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ.</span>
+                  <span>Phiên giữ hoặc trạng thái hồ sơ vừa thay đổi. Các nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ.</span>
                 </div>
               )}
               {d.blockers.length > 0 && (
@@ -248,7 +248,7 @@ export default function RoadmapReviewPanel({
                   maxLength={1000}
                   rows={3}
                   readOnly={claimBlocked}
-                  placeholder="Nhập lý do từ chối hoặc ghi chú phản hồi cho người soạn (tối đa 1000 ký tự)."
+                  placeholder="Tối đa 1000 ký tự"
                   value={reason}
                   onChange={e => setReason(e.target.value)}
                 />

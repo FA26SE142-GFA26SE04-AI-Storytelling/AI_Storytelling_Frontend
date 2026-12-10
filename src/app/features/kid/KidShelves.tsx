@@ -10,11 +10,12 @@ import { childReadingService } from "@/app/services/childReadingService";
 import type { ChildStory } from "@/app/types/childReading";
 import KidSearchAction from "./KidSearchAction";
 import KidShelf from "./KidShelf";
+import KidStoryPopup from "./KidStoryPopup";
 import "@/app/styles/features/kid/kid-lobby.css";
 
 interface KidShelvesProps {
   token: string; busy: boolean; unlockTitle?: string; refreshKey: number;
-  onOpen: (storyId: number) => void;
+  onOpen: (storyId: number, page?: number) => void;
   onLockChange?: (lock: { locked: boolean; unlockStoryId: number | null }) => void;
 }
 
@@ -37,6 +38,7 @@ export default function KidShelves({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<ChildStory[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState<ChildStory | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => { searchAbortRef.current?.abort(); }, []);
@@ -85,6 +87,8 @@ export default function KidShelves({
     };
   }, [token, refreshKey]);
 
+  useEffect(() => { setPicked(null); }, [token, refreshKey]);
+
   const handleMore = async (source: "mine" | "library" | "reading") => {
     const current = { mine, library, reading }[source];
     const setter = { mine: setMine, library: setLibrary, reading: setReading }[source];
@@ -130,6 +134,11 @@ export default function KidShelves({
     lock?.locked, reading.items.length, mine.items.length, library.items.length, refreshKey,
   ]);
 
+  // Truyện đã ở kệ "Đọc dở" thì không hiện lại ở các kệ dưới.
+  const readingIds = new Set(reading.items.map((s) => s.storyId));
+  const mineShown = mine.items.filter((s) => !readingIds.has(s.storyId));
+  const libraryShown = library.items.filter((s) => !readingIds.has(s.storyId));
+
   const loading = mine.loading || library.loading;
   const empty = !loading && mine.items.length === 0 && library.items.length === 0;
   const waiting = loading && mine.items.length === 0 && library.items.length === 0;
@@ -143,9 +152,9 @@ export default function KidShelves({
   ) : undefined;
 
   const renderBookItem = (s: ChildStory, resume = false) => (
-    <button key={s.storyId} className="bk" disabled={busy} aria-label={(resume ? "Đọc tiếp truyện " : "Đọc truyện ") + s.title} onClick={() => onOpen(s.storyId)}>
+    <button key={s.storyId} className="bk" disabled={busy} aria-label={"Xem truyện " + s.title} onClick={() => setPicked(s)}>
       <span className="bk-cover" style={{ background: coverFor(s.coverImageUrl) }}>
-        {resume
+        {(s.inProgress ?? resume)
           ? <span className="pill gold-pill bk-badge"><Bookmark className="ic" aria-hidden="true" />Đọc tiếp</span>
           : <span className="pill ok bk-badge"><BookOpen className="ic" aria-hidden="true" />Đọc được</span>}
         {!s.coverImageUrl && <span className="bk-name display">{s.title}</span>}
@@ -159,15 +168,13 @@ export default function KidShelves({
     <div ref={shelvesRef}>
       {waiting && <div className="kid-shelves-loading" role="status" aria-label="Đang tải truyện"><span className="kid-skeleton" /><span className="kid-skeleton" /></div>}
       {lock?.locked ? (
-        <KidShelf title="Truyện em có thể đọc" icon={BookOpen} tone="gold">
+        <KidShelf title="Truyện bé có thể đọc" icon={BookOpen} tone="gold">
           <button className="bk" disabled={busy} aria-label={"Đọc lại truyện " + (unlockTitle ?? "đang mở")} onClick={() => { if (lock.unlockStoryId) onOpen(lock.unlockStoryId); }}>
             <span className="bk-cover" style={{ background: coverFor() }}>
               <span className="pill ok bk-badge"><BookOpen className="ic" aria-hidden="true" />Đọc được</span>
               <span className="bk-name display">{unlockTitle ?? "Truyện đang mở"}</span>
             </span>
-            <span className="bk-title">{unlockTitle ?? "Truyện đang mở"}</span>
-            <span className="bk-meta">Em đọc lại truyện này nhé</span>
-          </button>
+            <span className="bk-title">{unlockTitle ?? "Truyện đang mở"}</span>          </button>
         </KidShelf>
       ) : (
         <>
@@ -176,37 +183,38 @@ export default function KidShelves({
               {searching ? (
                 <p role="status">Đang tìm truyện…</p>
               ) : searchResults.length === 0 ? (
-                <p>Chưa có truyện phù hợp. Em thử từ khác nhé.</p>
+                <p>Chưa có truyện phù hợp. Bé thử từ khác nhé.</p>
               ) : searchResults.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
 
           {reading.items.length > 0 && (
-            <KidShelf title="Đọc dở" icon={Bookmark} tone="gold" hasMore={reading.totalCount > reading.items.length} loadingMore={reading.loadingMore} onMore={() => void handleMore("reading")}>
+            <KidShelf title="Đọc dở" icon={Bookmark} tone="gold" action={mineShown.length === 0 && libraryShown.length === 0 ? searchAction : undefined} hasMore={reading.totalCount > reading.items.length} loadingMore={reading.loadingMore} onMore={() => void handleMore("reading")}>
               {reading.items.map((s) => renderBookItem(s, true))}
             </KidShelf>
           )}
 
-          {mine.items.length > 0 && (
-            <KidShelf title="Truyện của em" icon={Heart} tone="rose" action={searchAction} hasMore={mine.totalCount > mine.items.length} loadingMore={mine.loadingMore} onMore={() => void handleMore("mine")}>
-              {mine.items.map((s) => renderBookItem(s))}
+          {mineShown.length > 0 && (
+            <KidShelf title="Truyện của bé" icon={Heart} tone="rose" action={searchAction} hasMore={mine.totalCount > mine.items.length} loadingMore={mine.loadingMore} onMore={() => void handleMore("mine")}>
+              {mineShown.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
 
-          {library.items.length > 0 && (
-            <KidShelf title="Thư viện" icon={Library} tone="sky" action={mine.items.length === 0 ? searchAction : undefined} hasMore={library.totalCount > library.items.length} loadingMore={library.loadingMore} onMore={() => void handleMore("library")}>
-              {library.items.map((s) => renderBookItem(s))}
+          {libraryShown.length > 0 && (
+            <KidShelf title="Thư viện" icon={Library} tone="sky" action={mineShown.length === 0 ? searchAction : undefined} hasMore={library.totalCount > library.items.length} loadingMore={library.loadingMore} onMore={() => void handleMore("library")}>
+              {libraryShown.map((s) => renderBookItem(s))}
             </KidShelf>
           )}
 
           {empty && (
             <div className="kl-panel kid-shelves-empty" role="status">
               <Frog mood="think" size={96} />
-              <p className="display">Bố mẹ chưa chọn truyện cho em</p>
+              <p className="display">Bố mẹ chưa chọn truyện cho bé</p>
             </div>
           )}
         </>
       )}
+      {picked && <KidStoryPopup story={picked} busy={busy} onClose={() => setPicked(null)} onRead={(page) => { const id = picked.storyId; setPicked(null); onOpen(id, page); }} />}
     </div>
   );
 }

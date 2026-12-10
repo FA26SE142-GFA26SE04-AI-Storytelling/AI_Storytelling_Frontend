@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parentReadingFeedbackService, parentStorySummaryService } from "@/app/services/childReadingService";
-import { parentWishService } from "@/app/services/storyWishService";
 import type { PagedParentSummaries, PagedReadingFeedback, ParentReadingOverview, ReadingFeedbackFilter, StoryEmotionCode } from "@/app/types/childReading";
 import type { ApiResponse } from "@/app/types/auth";
 import { showToast } from "@/app/lib/toast";
-import type { ParentWishDto } from "@/app/types/storyWish";
 import type { RoadmapItem } from "@/app/types/progress";
 import { groupStages } from "@/app/services/roadmapAdapters";
 
@@ -135,24 +133,4 @@ export function useStorySummaries(childId: number, page: number, pageSize: numbe
     return () => controller.abort();
   }, [childId, page, pageSize, enabled, tick]);
   return { data, error, reload: useCallback(() => setTick((t) => t + 1), []) };
-}
-
-/** data: điều ước đang chờ bố mẹ xử lý; making: điều ước bố mẹ đã chọn "Tạo truyện mới" và truyện đang được tạo. */
-export function usePendingWishes(childId: number, enabled = true): Paged<ParentWishDto[]> & { making: ParentWishDto[] } {
-  const [data, setData] = useState<ParentWishDto[] | null>(null);
-  const [making, setMaking] = useState<ParentWishDto[]>([]);
-  const [error, setError] = useState("");
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    void parentWishService.list(childId, controller.signal).then((r) => {
-      if (controller.signal.aborted) return;
-      setData(r.success ? (r.data ?? []).filter((w) => w.status === "Pending") : null);
-      setMaking(r.success ? (r.data ?? []).filter((w) => w.status === "Accepted" && w.generatedStoryId != null) : []);
-      setError(r.success ? "" : r.message);
-    });
-    return () => controller.abort();
-  }, [childId, enabled, tick]);
-  return { data, making, error, reload: useCallback(() => setTick((t) => t + 1), []) };
 }

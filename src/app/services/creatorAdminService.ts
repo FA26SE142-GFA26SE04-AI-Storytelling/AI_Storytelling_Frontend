@@ -15,6 +15,8 @@ export const creatorAdminService = {
     apiRequest<CreatorTierOverview>(`/admin/creators/${id}/partner-tier`, 'Không tải được cấp Creator đối tác.'),
   revokePartner: (id: number, reason: string) =>
     apiRequest<CreatorTierOverview>(`/admin/creators/${id}/partner-tier/revoke`, 'Không thu hồi được cấp đối tác.', { method: 'POST', body: { reason } }),
+  reevaluatePartnerTier: (id: number) =>
+    apiRequest<CreatorTierOverview>(`/admin/creators/${id}/partner-tier/reevaluate`, 'Không xét lại được cấp đối tác.', { method: 'POST' }),
 
   // ---------- Chi trả ----------
   payoutsDue: () => apiRequest<CreatorPayoutDue[]>('/admin/creator-payouts/due', 'Không tải được danh sách chi.'),

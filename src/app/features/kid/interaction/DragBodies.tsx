@@ -85,7 +85,7 @@ function EventOrderingBody({ kit }: BodyProps) {
     setDone(true); kit.finish();
   };
   return <>
-    <OrderBoard kit={kit} cards={cards} slots={slots} onSlots={setSlots} locked={done || kit.busy} state={ok ? 'ok' : null} numbered pics={cards.some(c => c.imageUrl)} />
+    <OrderBoard kit={kit} cards={cards} slots={slots} onSlots={setSlots} locked={done || kit.busy} state={ok ? 'ok' : null} flow pics={cards.some(c => c.imageUrl)} />
     {!done && <div className="kid-actions">
       {replays.map(i => <button key={i} type="button" className="kid-btn3d is-sky" onClick={() => kit.replay(i)}><Volume2 aria-hidden="true" />Nghe lại cảnh {i + 1}</button>)}
       <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Xếp lại" title="Xếp lại" disabled={kit.busy || slots.every(v => v == null)} onClick={() => setSlots(empty())}><RotateCcw aria-hidden="true" /></button>

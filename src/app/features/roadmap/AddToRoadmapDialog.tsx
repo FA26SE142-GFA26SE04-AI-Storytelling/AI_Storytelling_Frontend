@@ -23,7 +23,7 @@ export function useChildRefs(): ChildRef[] {
     let alive = true;
     void Promise.all(children.map(async (c) => {
       const p = await childProfileService.getSafetyPolicy(c.id);
-      return { id: c.id, nickname: c.nickname, status: c.status, ageBand: c.ageBand, maxStoryLength: p.data?.maxStoryLength ?? 2000 };
+      return { id: c.id, nickname: c.nickname, status: c.status, ageBand: c.ageBand, age: c.age, maxStoryLength: p.data?.maxStoryLength ?? 2000 };
     })).then((r) => { if (alive) setRefs(r); });
     return () => { alive = false; };
   }, [children]);
@@ -211,6 +211,7 @@ export default function AddToRoadmapDialog({ story, template, childId, single, t
           <span className="grow">
             <b className="display">{template ? template.title : story?.title}</b>
             {template && <span className="pill draft">{template.stories.length} truyện</span>}
+            {story && <span className="pill draft">Truyện dành cho {ageLabel(story.ageBand)}</span>}
           </span>
         </div>
 
@@ -224,7 +225,7 @@ export default function AddToRoadmapDialog({ story, template, childId, single, t
                 return (
                   <button key={r.id} type="button" disabled={off} title={off ? "Hồ sơ của bé không hoạt động nên chưa thêm được" : undefined}
                     className={`chip${picked.includes(r.id) ? " on" : ""}`} onClick={() => setPicked(picked.includes(r.id) ? picked.filter((x) => x !== r.id) : [...picked, r.id])}>
-                    {off && <Lock className="ic" aria-hidden />}{r.nickname} · {ageLabel(r.ageBand)}
+                    {off && <Lock className="ic" aria-hidden />}{r.nickname} · {r.age ? `${r.age} tuổi` : ageLabel(r.ageBand)}{story && ageLabel(r.ageBand) !== ageLabel(story.ageBand) ? " · khác tuổi truyện" : ""}
                   </button>
                 );
               })}

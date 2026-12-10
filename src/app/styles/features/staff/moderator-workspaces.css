@@ -73,16 +73,32 @@
 .mod-shell-cards { overflow: hidden; }
 .mod-cards-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .mod-cards-tools > div:first-child { display: flex; align-items: baseline; gap: 10px; }
-.mod-cards-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 2px 4px 16px; }
-.mod-compact-card { width: 100%; flex: none; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.mod-cards-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 16px; }
+.mod-compact-card { width: 100%; flex: none; border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: 16px; background: var(--panel); overflow: hidden; box-shadow: 0 2px 8px -6px var(--shadow); }
+.mod-compact-card--late, .mod-compact-card--stop { border-left-color: var(--danger); }
+.mod-compact-card--wait { border-left-color: var(--gold-deep); }
+.mod-compact-card--held { border-left-color: var(--primary); }
+.mod-compact-card--done { border-left-color: var(--ok-ink); }
+.mod-compact-card.expanded { border-color: var(--line-2); }
 .mod-compact-card-main { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
-.mod-compact-card-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; }
-.mod-compact-card-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.mod-compact-card-copy > b { color: var(--text); font-size: var(--fs-lg); line-height: 1.2; }
-.mod-compact-card-copy > .sub { overflow-wrap: anywhere; }
-.mod-compact-card-toggle { flex: none; }
+.mod-compact-card-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; }
+.mod-compact-card-icon .ic { width: 22px; height: 22px; }
+.mod-compact-card-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.mod-compact-card-kicker { color: var(--muted); font-size: var(--fs-xs); font-weight: 800; }
+.mod-compact-card-title { max-width: 100%; color: var(--text); font-size: var(--fs-lg); line-height: 1.25; overflow-wrap: anywhere; }
+.mod-compact-card-author { max-width: 100%; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.mod-compact-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.mod-card-status, .mod-card-due, .mod-card-resubmission { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: var(--fs-xs); font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.mod-card-status .ic, .mod-card-due .ic { width: 14px; height: 14px; flex: none; }
+.mod-card-status--wait { color: var(--warn-ink); border-color: color-mix(in srgb, var(--gold-deep) 40%, var(--line)); background: color-mix(in srgb, var(--gold) 14%, var(--panel)); }
+.mod-card-status--held { color: var(--link); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: color-mix(in srgb, var(--primary) 10%, var(--panel)); }
+.mod-card-status--done { color: var(--ok-ink); border-color: color-mix(in srgb, var(--mint) 45%, var(--line)); background: color-mix(in srgb, var(--mint) 10%, var(--panel)); }
+.mod-card-status--stop { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: color-mix(in srgb, var(--danger) 7%, var(--panel)); }
+.mod-card-due.is-late { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); }
+.mod-compact-card-toggle { flex: none; align-self: center; }
 .mod-compact-card-toggle .ic { width: 16px; height: 16px; transition: transform .2s ease; }
-.mod-compact-card.expanded .mod-compact-card-toggle .ic { transform: rotate(180deg); }
+.mod-compact-card-toggle:hover .ic { transform: translateX(3px); }
+.mod-detail-back { flex: none; align-self: flex-start; }
 .mod-compact-card-detail {
   padding: 0 20px 18px;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
@@ -114,9 +130,11 @@
   .mod-cards-scroll { overflow: auto; }
 }
 @media (max-width: 600px) {
-  .mod-compact-card-main { gap: 10px; padding: 12px; flex-wrap: wrap; }
+  .mod-compact-card-main { gap: 10px; padding: 14px; flex-wrap: wrap; align-items: flex-start; }
   .mod-compact-card-icon { width: 40px; height: 40px; }
-  .mod-compact-card-toggle { margin-left: 50px; }
+  .mod-compact-card-icon .ic { width: 18px; height: 18px; }
+  .mod-compact-card-copy { flex-basis: calc(100% - 50px); }
+  .mod-compact-card-toggle { margin-left: 50px; align-self: auto; }
   .mod-compact-card-detail { padding: 0 10px 10px; }
 }
 

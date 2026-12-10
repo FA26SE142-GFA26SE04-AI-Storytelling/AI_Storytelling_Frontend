@@ -20,6 +20,11 @@ describe('StudioScenePreview per-item media state', () => {
     expect(html).not.toContain('Đang vẽ tranh');
     expect(html).toContain('Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.');
   });
+  it('tells the user to press Thử lại once the image branch has stopped, even while audio is still generating', () => {
+    const html = renderToStaticMarkup(<StudioScenePreview scene={scene('Failed')} text="" loading={false} onReload={() => {}} actions={actions} generating imagesStopped/>);
+    expect(html).toContain('Bấm &quot;Thử lại&quot; để AI vẽ lại tranh này.');
+    expect(html).not.toContain('Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.');
+  });
   it('still shows the drawing state for illustrations that are only waiting', () => {
     const html = render(scene('Processing'), true);
     expect(html).toContain('Đang vẽ tranh');

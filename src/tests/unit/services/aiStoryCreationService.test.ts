@@ -94,6 +94,28 @@ describe('AI workflow API contracts', () => {
   });
 });
 
+describe('input warnings before creating a story', () => {
+  it.each([
+    ['empty list', []],
+    ['one warning', [{ code: 'NO_QUOTED_DIALOGUE', message: 'Ý tưởng chưa có lời thoại.' }]],
+  ] as const)('posts the idea to input-warnings and accepts %s as a valid payload', async (_name, data) => {
+    const spy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(new Response(JSON.stringify({ success: true, message: 'OK', data })));
+    const body = { topic: 'Mít chia bánh', characterMode: 'specified', characters: ['Mít'], outputMode: 'learning' } as const;
+    const result = await aiStoryCreationService.getInputWarnings(body);
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(data);
+    expect(spy.mock.calls[0][0]).toContain('/ai-story-input/input-warnings');
+    expect(spy.mock.calls[0][1]?.method).toBe('POST');
+    expect(JSON.parse(String(spy.mock.calls[0][1]?.body))).toEqual(body);
+  });
+
+  it('builds the warnings body from the comma separated characters field', async () => {
+    const { warningsBody } = await import('@/app/features/story-workflow/useInputWarningsGate');
+    expect(warningsBody('  Ý tưởng ', 'Mít, Tin ,', 'learning')).toEqual({ topic: 'Ý tưởng', characterMode: 'specified', characters: ['Mít', 'Tin'], outputMode: 'learning' });
+    expect(warningsBody('x', ' ', 'learning')).toEqual({ topic: 'x', characterMode: 'ai_suggested', characters: [], outputMode: 'learning' });
+  });
+});
+
 describe('aiStoryCreationService Phase 1', () => {
   it('sends the backend DTO without legacy keys', async () => {
     const fetchSpy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(

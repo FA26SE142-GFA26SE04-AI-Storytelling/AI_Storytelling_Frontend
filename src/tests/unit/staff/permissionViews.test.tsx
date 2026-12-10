@@ -63,7 +63,7 @@ describe('RolePermissionEditor', () => {
   it('lists only the permissions the role can toggle', () => {
     expect(html).toContain('Soạn lộ trình mẫu');
     expect(html).not.toContain('Quản lý hồ sơ trẻ');
-    expect(html).toContain('1 quyền khác không dành cho role này');
+    expect(html).not.toContain('quyền khác không dành cho role này');
   });
 
   it('flags the permission that differs from the default and offers a reset', () => {

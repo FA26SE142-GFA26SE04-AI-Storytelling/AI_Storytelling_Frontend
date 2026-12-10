@@ -156,7 +156,7 @@ export default function ChangeRequestDialog({
                   portal
                   disabled={locked}
                   ariaLabel="Chọn nội dung cần sửa"
-                  placeholder="Chọn nội dung cần sửa…"
+                  placeholder="Chọn…"
                   value={state.targetId}
                   options={targetOptions.map(o => ({ value: o.value, label: o.label }))}
                   onChange={(v) => dispatch({ type: 'setTargetId', targetId: v })}

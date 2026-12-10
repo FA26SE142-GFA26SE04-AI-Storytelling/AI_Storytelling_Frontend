@@ -32,6 +32,61 @@ interface MediaState {
   failed: boolean;
 }
 
+/** Tải media cần token theo token tự chọn (bé hoặc phụ huynh) và trả Blob URL; lỗi thì null. */
+async function fetchBlobUrl(url: string): Promise<string | null> {
+  const isChild = new URL(url, 'http://x').pathname.includes('/api/v1/child/');
+  // Route bé BẮT BUỘC truyền chuỗi (kể cả rỗng) để không rơi vào nhánh làm mới token phụ huynh.
+  const tokenToUse = isChild ? childAccessService.readSession()?.accessToken ?? '' : undefined;
+  const absolute = new URL(url, new URL(API_BASE_URL).origin).toString();
+  const res = await authService.authenticatedFetch(absolute, { cache: 'no-store' }, tokenToUse);
+  if (!res.ok) return null;
+  return URL.createObjectURL(await res.blob());
+}
+
+/**
+ * Bộ nhớ chung cho media cần token (không truyền token riêng): tải sẵn trang sau rồi trang sau dùng lại, không tải lần hai.
+ * `refs` = số component đang hiện; chỉ thu hồi Blob URL của mục không ai dùng khi vượt giới hạn.
+ */
+const shared = new Map<string, { p: Promise<string | null>; refs: number }>();
+const SHARED_LIMIT = 24;
+
+function sharedEntry(url: string) {
+  let entry = shared.get(url);
+  if (!entry) {
+    const p = fetchBlobUrl(url).catch(() => null);
+    const made = { p, refs: 0 };
+    // Lỗi thì bỏ khỏi bộ nhớ để lần hiện sau thử tải lại.
+    void p.then((blob) => { if (!blob && shared.get(url) === made) shared.delete(url); });
+    shared.set(url, made);
+    entry = made;
+  }
+  return entry;
+}
+
+function trimShared() {
+  for (const [url, entry] of shared) {
+    if (shared.size <= SHARED_LIMIT) break;
+    if (entry.refs > 0) continue;
+    shared.delete(url);
+    void entry.p.then((blob) => { if (blob) URL.revokeObjectURL(blob); });
+  }
+}
+
+/**
+ * Tải sẵn media (tranh, giọng đọc) để khi hiện không phải chờ: URL cần token vào bộ nhớ chung, URL thường nhờ cache trình duyệt.
+ * Trả phần tử đang tải (URL thường) để nơi gọi giữ lại, tránh trình duyệt huỷ tải giữa chừng.
+ */
+export function prefetchMedia(
+  url: string | null | undefined,
+  kind: 'image' | 'audio' = 'image',
+): HTMLImageElement | HTMLAudioElement | null {
+  if (!url) return null;
+  if (isAuthedMediaUrl(url)) { sharedEntry(url); trimShared(); return null; }
+  if (kind === 'image') { const im = new Image(); im.src = url; return im; }
+  const au = new Audio(); au.preload = 'auto'; au.src = url;
+  return au;
+}
+
 /**
  * Hook tải media cần xác thực và trả về Blob URL tạm thời.
  *
@@ -60,28 +115,29 @@ export function useAuthedMediaUrl(
     // Nếu url rỗng hoặc không phải route proxy thì không làm gì cả
     if (!url || !isAuthedMediaUrl(url)) return;
 
+    // Không truyền token riêng: dùng bộ nhớ chung (có thể đã được tải sẵn), Blob URL do bộ nhớ chung giữ và thu hồi.
+    if (token === undefined) {
+      const entry = sharedEntry(url);
+      entry.refs++;
+      let live = true;
+      void entry.p.then((blob) => {
+        if (live) setState(blob ? { key, blobUrl: blob, failed: false } : { key, blobUrl: null, failed: true });
+      });
+      return () => {
+        live = false;
+        entry.refs--;
+        trimShared();
+        setState({ key: '', blobUrl: null, failed: false });
+      };
+    }
+
     const c = new AbortController();
     let made: string | null = null;
 
     (async () => {
       try {
-        // Xác định đây là route của bé hay phụ huynh
-        const { pathname } = new URL(url, 'http://x');
-        const isChild = pathname.includes('/api/v1/child/');
-
-        // Chọn token phù hợp:
-        // - Nếu caller truyền token → dùng token đó (cả hai loại route)
-        // - Route bé, không truyền → lấy từ phiên bé đang lưu (hoặc '' nếu chưa có)
-        // - Route phụ huynh, không truyền → undefined để authenticatedFetch dùng token phụ huynh đã lưu
-        let tokenToUse: string | undefined;
-        if (token !== undefined) {
-          tokenToUse = token;
-        } else if (isChild) {
-          // BẮT BUỘC truyền chuỗi (kể cả rỗng) để không rơi vào nhánh làm mới token phụ huynh
-          tokenToUse = childAccessService.readSession()?.accessToken ?? '';
-        } else {
-          tokenToUse = undefined;
-        }
+        // Caller truyền token riêng → dùng token đó (không dùng bộ nhớ chung)
+        const tokenToUse = token;
 
         // Chuyển url thành URL tuyệt đối so với origin của API
         const absolute = new URL(url, new URL(API_BASE_URL).origin).toString();

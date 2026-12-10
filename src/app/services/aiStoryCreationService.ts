@@ -129,6 +129,7 @@ export const aiStoryCreationService = {
   getAiCapacity: (signal?: AbortSignal) => apiRequest<AiGenerationCapacityDto>('/ai-generation/capacity', 'Không tải được trạng thái giới hạn tạo truyện.', { signal }),
   autoPublishCheck: (id: number) => apiRequest<D.ApproveResponseDto | null>(`/stories/${id}/review/auto-publish-check`, 'Không kiểm tra được điều kiện duyệt tự động.', {method:'POST'}),
   getCreationContext: (id: number, signal?: AbortSignal) => request<D.AIStoryInputContextDto>(`/ai-story-input/children/${id}/context`, 'GET', undefined, signal),
+  getInputWarnings: (input: D.AIStoryInputWarningsRequestDto, signal?: AbortSignal) => request<D.AIStoryInputWarningDto[]>('/ai-story-input/input-warnings', 'POST', input, signal),
   submitInput: (input: D.SubmitAIStoryInputRequestDto, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>('/ai-story-input/requests', 'POST', input, signal),
   getInputProgress: (id: number, requestId: number, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>(`/ai-story-input/stories/${id}/requests/${requestId}`, 'GET', undefined, signal),
   retryInput: (id: number, requestId: number, input: D.RetryAIStoryInputRequestDto, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>(`/ai-story-input/stories/${id}/requests/${requestId}/retry`, 'POST', input, signal),

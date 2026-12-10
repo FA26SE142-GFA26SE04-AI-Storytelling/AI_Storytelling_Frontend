@@ -54,7 +54,7 @@ export default function KidSearchAction({
         type="search"
         className="inp"
         aria-label="Tìm truyện"
-        placeholder="Em muốn đọc truyện gì?"
+        placeholder="Bé muốn đọc truyện gì?"
         autoFocus
         value={value}
         onChange={(e) => setValue(e.target.value)}

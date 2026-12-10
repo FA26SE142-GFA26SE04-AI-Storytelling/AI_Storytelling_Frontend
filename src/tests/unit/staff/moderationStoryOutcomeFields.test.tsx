@@ -109,7 +109,7 @@ describe('Wave 1 ModerationStoryOutcomeFields & RemovalReasonDialog', () => {
         ]}
       />,
     );
-    expect(timelineHtml).toContain('Truyện từng được duyệt công khai ở phiên bản trước');
+    expect(timelineHtml).not.toContain('Truyện từng được duyệt công khai ở phiên bản trước');
     expect(timelineHtml).toContain('Phê duyệt công khai phiên bản V1');
     expect(timelineHtml).toContain('Báo cáo nội dung: Gỡ &amp; khóa truyện');
     expect(timelineHtml).toContain('Tranh minh họa');

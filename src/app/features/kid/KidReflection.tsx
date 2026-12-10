@@ -30,7 +30,7 @@ const EMOTIONS: { code: StoryEmotionCode; label: string; face: string }[] = [
 /** Trang bắt đầu theo những gì bé đã chọn trước đó trong phiên (mức thích không có trong GET reflection: đã qua bước sau thì bỏ qua). */
 const resume = (d: ChildStoryReflection): number => d.noteText || d.hasNoteRecording ? 4 : d.favoriteSceneId != null ? 3 : d.emotions.length ? 2 : 0;
 
-/** Sau khi đọc: một thẻ "Cảm nhận của em" đi từng bước (mức thích → cảm xúc → cảnh thích nhất → lời gửi bố mẹ). */
+/** Sau khi đọc: một thẻ "Cảm nhận của bé" đi từng bước (mức thích → cảm xúc → cảnh thích nhất → lời gửi bố mẹ). */
 export default function KidReflection({ token, sessionId, scenes, step, onNext, onGoto, onResume }: { token: string; sessionId: number; scenes: ReadingScene[]; step: 0 | 1 | 2 | 3; onNext: () => void; onGoto: (page: number) => void; onResume: (page: number) => void }) {
   const rec = useRecorder(SUMMARY_MAX_BYTES);
   const [data, setData] = useState<ChildStoryReflection | null>(null);
@@ -114,9 +114,9 @@ export default function KidReflection({ token, sessionId, scenes, step, onNext, 
     else if (result === 403) { setData(d => d ? { ...d, canRecord: false } : d); rec.reset(); }
   };
 
-  return <section className="kid-reflection" aria-label="Cảm nhận của em" aria-busy={!loaded}>
+  return <section className="kid-reflection" aria-label="Cảm nhận của bé" aria-busy={!loaded}>
     <div className="kid-reflection-step" ref={swap}>
-      {step === 0 && <div className="kid-feelings" role="group" aria-label="Chọn mức em thích truyện">
+      {step === 0 && <div className="kid-feelings" role="group" aria-label="Chọn mức bé thích truyện">
         {FEELINGS.map(f => <button key={f.id} type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label={f.label} title={f.label} aria-pressed={feeling === f.id} disabled={!loaded || busy} onClick={() => void like(f.id)}>
           <span aria-hidden="true">{f.face}</span>
         </button>)}
@@ -132,10 +132,10 @@ export default function KidReflection({ token, sessionId, scenes, step, onNext, 
         </div>
       </>}
       {step === 2 && <>
-        <KidSceneGrid tiles={tiles} picked={picked?.key ?? null} disabled={busy} label="Chọn tranh em thích nhất" onPick={pickScene} />
+        <KidSceneGrid tiles={tiles} picked={picked?.key ?? null} disabled={busy} label="Chọn tranh bé thích nhất" onPick={pickScene} />
       </>}
       {step === 3 && (!picked ? <>
-        <p className="kid-ask-hint">Em chọn tranh em thích nhất trước nhé</p>
+        <p className="kid-ask-hint">Bé chọn tranh bé thích nhất trước nhé</p>
         <div className="kid-actions">
           <button type="button" className="kid-btn3d is-sky" onClick={() => onGoto(2)}>Chọn tranh</button>
         </div>
@@ -146,11 +146,11 @@ export default function KidReflection({ token, sessionId, scenes, step, onNext, 
             ? <button type="button" className="kid-btn3d is-gold" onClick={rec.stop}><Square aria-hidden="true" />Dừng ({clock(rec.seconds)})</button>
             : <button type="button" className="kid-btn3d is-sky" disabled={rec.state === 'converting' || busy} onClick={() => void rec.start()}><Mic aria-hidden="true" />{rec.state === 'converting' ? 'Đang chuẩn bị…' : rec.state === 'ready' ? 'Ghi lại' : 'Bấm để kể'}</button>}
           {rec.state === 'ready' && rec.url && <>
-            <audio controls src={rec.url} aria-label="Nghe lại lời em vừa kể" />
+            <audio controls src={rec.url} aria-label="Nghe lại lời bé vừa kể" />
             <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Bỏ bản ghi" title="Bỏ bản ghi" onClick={rec.reset}><RotateCcw aria-hidden="true" /></button>
           </>}
         </div>}
-        <textarea className="inp kid-reflection-text" aria-label="Điều em thích ở tranh này" placeholder="Em viết vài chữ nhé…" rows={2} maxLength={REFLECTION_NOTE_MAX_CHARS} value={text} onChange={e => setText(e.target.value)} />
+        <textarea className="inp kid-reflection-text" aria-label="Điều bé thích ở tranh này" placeholder="Bé viết vài chữ nhé…" rows={2} maxLength={REFLECTION_NOTE_MAX_CHARS} value={text} onChange={e => setText(e.target.value)} />
         {noteSent && !noteChanged && <Sent text={data?.hasNoteRecording ? 'Đã gửi lời kể cho bố mẹ' : 'Đã gửi cho bố mẹ'} />}
         {(!noteSent || noteChanged) && <div className="kid-actions">
           <button type="button" className="kid-btn3d is-gold" disabled={busy || recording || (!text.trim() && !(canRecord && rec.blob))} onClick={() => void sendNote()}><Send aria-hidden="true" />{noteSent ? 'Gửi lại' : 'Gửi bố mẹ'}</button>

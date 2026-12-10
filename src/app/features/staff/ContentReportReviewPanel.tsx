@@ -173,7 +173,6 @@ export default function ContentReportReviewPanel({
             {d.attachmentUrl?.trim() && (
               safeAttachment ? (
                 <div className="st-quote">
-                  <small>Liên kết minh chứng đính kèm</small>
                   <div className="row st-wrap">
                     <a className="btn btn-s" href={safeAttachment} target="_blank" rel="noopener noreferrer">
                       <ExternalLink className="ic" />Mở minh chứng đính kèm
@@ -194,7 +193,7 @@ export default function ContentReportReviewPanel({
             <b className="st-group-title">Quyết định</b>
             {claimBlocked && (
               <div className="notice err" role="alert" data-inline-notice>
-                <span>Phiên giữ hoặc trạng thái hồ sơ đã thay đổi (403/409). Nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ.</span>
+                <span>Phiên giữ hoặc trạng thái hồ sơ đã thay đổi. Nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ.</span>
               </div>
             )}
             <ModerationStoryOutcomeFields

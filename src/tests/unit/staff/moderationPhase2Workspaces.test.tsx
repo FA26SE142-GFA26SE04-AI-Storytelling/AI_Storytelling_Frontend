@@ -132,9 +132,8 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(html).toContain('Yêu cầu gỡ đã chấp thuận');
     expect(html).toContain('aria-label="Lọc theo nguồn hồ sơ"');
     expect(html).not.toContain('Truyện chia sẻ đã gỡ');
-    expect(html).toContain('không gộp theo');
-    expect(html).toContain('chưa trả về ngày ra quyết định');
-    expect(html).toContain('Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)');
+    expect(html).not.toContain('không gộp theo');
+    expect(html).toContain('Truyện đã gỡ &amp; khóa (tất cả)');
 
     const recordA: QueueItem = { ...grayZoneClaimedOther, id: 801, itemType: 'PublicStoryRemoval', status: 'Approved', storyId: 900 };
     const recordB: QueueItem = { ...grayZoneClaimedOther, id: 802, itemType: 'ContentReport', status: 'Archived', storyId: 900 };

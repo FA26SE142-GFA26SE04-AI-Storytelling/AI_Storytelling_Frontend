@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Brain, ClipboardList, Lightbulb } from "lucide-react";
+import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { roadmapService } from "@/app/services/roadmapService";
 import { roadmapTemplate } from "@/app/services/roadmapAdapters";
 import { confirmDialog } from "@/app/lib/confirm";
@@ -11,6 +13,7 @@ import TemplateDialog from "@/app/features/roadmap/TemplateDialog";
 import AddToRoadmapDialog from "@/app/features/roadmap/AddToRoadmapDialog";
 import { PHASE_LABELS } from "@/app/features/roadmap/roadmapData";
 import Dialog from "@/app/components/Dialog";
+import Meter from "@/app/components/Meter";
 
 const statusName: Record<string, string> = { NotStarted: "Chưa bắt đầu", InProgress: "Đang học", Completed: "Hoàn thành", Cancelled: "Đã hủy" };
 const storyStatus: Record<string, string> = { Waiting: "Chưa tới", Open: "Đang đọc", Completed: "Đã đọc", Skipped: "Bỏ qua", Removed: "Đã gỡ" };
@@ -31,9 +34,19 @@ export default function RoadmapInsights({ childId, active, onChanged }: { childI
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
+  // Tải lại ngầm (realtime): giữ nguyên số liệu đang hiện, không nhấp nháy "Đang tải…".
+  const silentRef = useRef(false);
+  useRealtimeActivity(["child_roadmap"], (event) => {
+    if (event?.entityId && event.entityId !== childId) return;
+    silentRef.current = true;
+    setRevision(v => v + 1);
+  }, { debounceMs: 800 });
+
   useEffect(() => {
     const controller = new AbortController();
-    setEnrollments(null); setSkills(null); setRecommendations(null); setError(""); setLoaded(false);
+    const silent = silentRef.current;
+    silentRef.current = false;
+    if (!silent) { setEnrollments(null); setSkills(null); setRecommendations(null); setError(""); setLoaded(false); }
     void Promise.all([
       roadmapService.enrollments(childId, controller.signal),
       roadmapService.skills(childId, controller.signal),
@@ -75,19 +88,27 @@ export default function RoadmapInsights({ childId, active, onChanged }: { childI
 
   return <>
     <section className="lr-card rm-insights" aria-label="Kỹ năng của bé">
-      <h3 className="display">Kỹ năng của bé</h3>
+      <h3 className="display"><Brain className="ic lr-h-ic" aria-hidden />Kỹ năng của bé</h3>
       {error && <p className="notice err" role="alert">{error}</p>}
       {!loaded ? <p className="sub">Đang tải kỹ năng…</p> : !skills ? <p className="sub">Chưa tải được hồ sơ kỹ năng.</p> : <>
         {skills.message && <p className="sub">{skills.message}</p>}
-        {skills.skills.length === 0 ? <p className="sub">Chưa có dữ liệu kỹ năng.</p> : <div className="rm-insight-grid">{skills.skills.map(s => <div className="rm-insight-tile" key={s.code}><b>{s.name}</b><span className="pill draft">{s.labelText || s.label}</span><small>{s.scoringMode === "C" ? voiceText(s.voice) : s.scoringMode === "D" ? `${s.participatedCount} lượt tham gia` : `${s.validTurns} lượt · ${s.storyCount} truyện${s.score != null ? ` · ${percent(s.score)}` : ""}`}</small>{s.note && <small>{s.note}</small>}</div>)}</div>}
+        {skills.skills.length === 0 ? (!skills.message && <p className="sub">Chưa có dữ liệu kỹ năng.</p>) : <div className="rm-insight-grid">{skills.skills.map(s => {
+          const isNumeric = s.scoringMode !== "C" && s.scoringMode !== "D";
+          if (s.scoringMode === "D") return <div className="rm-insight-tile" key={s.code}><b>{s.name}</b><span className="rm-insight-big" aria-label={`${s.participatedCount} lượt tham gia`}>{s.participatedCount}<small>lượt tham gia</small></span><span className="pill draft rm-insight-tag">{s.labelText || s.label}</span>{s.note && <small>{s.note}</small>}</div>;
+          if (s.scoringMode === "C") {
+            const v = s.voice, hasVoice = !!v && v.totalWords > 0;
+            return <div className="rm-insight-tile" key={s.code}><b>{s.name}</b><span className="rm-insight-big" aria-label={`${hasVoice ? v.recordings : 0} lần đọc`}>{hasVoice ? v.recordings : 0}<small>lần đọc</small></span><span className="pill draft rm-insight-tag">{s.labelText || s.label}</span><small>{hasVoice ? `${v.goodWords}/${v.totalWords} từ rõ` : "Chưa có bản ghi giọng đọc"}</small>{s.note && <small>{s.note}</small>}</div>;
+          }
+          return <div className="rm-insight-tile" key={s.code}><b>{s.name}</b><span className="pill draft">{s.labelText || s.label}</span>{isNumeric && s.score != null && <Meter value={Math.round(s.score)} max={100} thin text={`${Math.round(s.score)}%`} label={`Điểm ${s.name}`} />}<small>{s.scoringMode === "C" ? voiceText(s.voice) : s.scoringMode === "D" ? `${s.participatedCount} lượt tham gia` : `${s.validTurns} lượt · ${s.storyCount} truyện${s.score == null ? " · Chưa đủ dữ liệu" : ""}`}</small>{s.note && <small>{s.note}</small>}</div>;
+        })}</div>}
       </>}
     </section>
     <section className="lr-card rm-insights" aria-label="Các lộ trình đã đăng ký">
-      <h3 className="display">Các lộ trình đã đăng ký</h3>
-      {!loaded ? <p className="sub">Đang tải lộ trình…</p> : !enrollments?.length ? <p className="sub">Bé chưa tham gia lộ trình mẫu nào.</p> : <div className="rm-insight-grid">{enrollments.map(e => <button type="button" className="rm-insight-tile rm-insight-button" key={e.id} disabled={busy} onClick={() => void openEnrollment(e.id)}><b>{e.roadmapName}</b><span>{statusName[e.status] ?? e.status} · {e.completedCount}/{e.totalCount} truyện</span>{e.outcomeGoal && <small>{e.outcomeGoal}</small>}</button>)}</div>}
+      <h3 className="display"><ClipboardList className="ic lr-h-ic" aria-hidden />Các lộ trình đã đăng ký</h3>
+      {!loaded ? <p className="sub">Đang tải lộ trình…</p> : !enrollments?.length ? <p className="sub">Bé chưa tham gia lộ trình mẫu nào.</p> : <div className="rm-insight-grid">{enrollments.map(e => <button type="button" className="rm-insight-tile rm-insight-button" key={e.id} disabled={busy} onClick={() => void openEnrollment(e.id)}><b>{e.roadmapName}</b><span>{statusName[e.status] ?? e.status}</span><Meter value={e.completedCount} max={e.totalCount} thin text={`${e.completedCount}/${e.totalCount} truyện`} label="Tiến độ lộ trình" />{e.outcomeGoal && <small>{e.outcomeGoal}</small>}</button>)}</div>}
     </section>
     <section className="lr-card rm-insights" aria-label="Gợi ý lộ trình">
-      <h3 className="display">Gợi ý lộ trình cho bé</h3>
+      <h3 className="display"><Lightbulb className="ic lr-h-ic" aria-hidden />Gợi ý lộ trình cho bé</h3>
       {!loaded ? <p className="sub">Đang tải gợi ý…</p> : !recommendations ? <p className="sub">Chưa tải được gợi ý.</p> : <>
         {recMessage && <p className="sub">{recMessage}</p>}
         {recommendations.mode === "Targeted" && recommendations.weakSkills.length > 0 && <p className="sub">Kỹ năng nên ưu tiên: {recommendations.weakSkills.map(s => s.name).join(", ")}</p>}

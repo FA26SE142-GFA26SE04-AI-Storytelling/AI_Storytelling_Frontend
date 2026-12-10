@@ -2,22 +2,22 @@
 
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Caption, type VocabRange } from './ChildReaderCaption';
-import { splitCaptionChunks, chunkAt, chunkByRatio, type CaptionChunk } from './captions';
+import { splitCaptionChunks, chunkAt, type CaptionChunk } from './captions';
 
 interface Props {
   text: string;
   part: { start: number; end: number };
   reading: { start: number; end: number } | null;
-  progress: number | null;
+  /** Vị trí ký tự giọng kể đang đọc trong cảnh; null khi không phát. */
+  at: number | null;
   playing: boolean;
-  hasTimings: boolean;
   vocab: VocabRange[];
   renderVocab: (id: number, children: ReactNode, key: number) => ReactNode;
   onNextPage: () => void;
 }
 
 export default function KidCaptionStage({
-  text, part, reading, progress, playing, hasTimings, vocab, renderVocab, onNextPage,
+  text, part, reading, at, playing, vocab, renderVocab, onNextPage,
 }: Props) {
   // Tách đoạn chữ của tranh thành các khúc, chuyển về toạ độ cả cảnh
   const chunks = useMemo<CaptionChunk[]>(() => {
@@ -27,11 +27,8 @@ export default function KidCaptionStage({
 
   const [manual, setManual] = useState(0);
 
-  // Xác định khúc đang hiện theo giọng kể hoặc thủ công
-  const rawActive =
-    playing && reading && hasTimings ? chunkAt(chunks, reading.start)
-    : playing && !hasTimings && progress !== null ? chunkByRatio(chunks, progress)
-    : manual;
+  // Đang phát: khúc chứa chữ giọng kể đang đọc (cùng vị trí với chữ tô sáng); không phát: bé tự bấm chuyển khúc.
+  const rawActive = playing && at !== null ? chunkAt(chunks, at) : manual;
   const active = Math.max(0, Math.min(rawActive, Math.max(0, chunks.length - 1)));
 
   // Giữ manual đồng bộ với active khi đang phát

@@ -74,7 +74,6 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
   const [lenCustom, setLenCustom] = useState(false);
   const [level, setLevel] = useState(1);
   const [gate, setGate] = useState(true);
-  const [wishes, setWishes] = useState(true);
   const [interactive, setInteractive] = useState(true);
   const [features, setFeatures] = useState<ChildFeatureFlags>(() => readChildFeatures(null));
   const [consent, setConsent] = useState(false);
@@ -113,7 +112,6 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
       setLenCustom(eff.custom);
       setLen(eff.value);
       setGate(pol.parentalGateEnabled);
-      setWishes(pol.storyWishesEnabled ?? true);
       setInteractive(pol.allowInteractiveStories ?? true);
       setFeatures(readChildFeatures(pol));
       // Điều khoản đổi phiên bản thì Owner phải đồng ý lại.
@@ -129,7 +127,6 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
       setLenCustom(false);
       setLen(storyLengthFor(ageBand, lvl).target);
       setGate(true);
-      setWishes(true);
       setInteractive(true);
       setFeatures(readChildFeatures(null));
       setSafetyTh(null);
@@ -165,7 +162,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
     return () => { alive = false; };
   }, [childId, childAge, apply]);
 
-  const settingsKey = JSON.stringify([mode, len, lenCustom, gate, wishes, interactive, features, safetyTh, readTh, voice, rules, consent, aiIntentChange, story, resetChildPrefs]);
+  const settingsKey = JSON.stringify([mode, len, lenCustom, gate, interactive, features, safetyTh, readTh, voice, rules, consent, aiIntentChange, story, resetChildPrefs]);
   useEffect(() => {
     if (loading || !canEdit || saving) return;
     if (baseline.current === null) { baseline.current = settingsKey; return; }
@@ -215,7 +212,6 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
         aiIntentConsentAccepted: voice && aiIntentChange,
         aiIntentConsentVersion: voice && aiIntentChange ? AI_INTENT_CONSENT_VERSION : undefined,
       }),
-      storyWishesEnabled: wishes,
       allowInteractiveStories: interactive,
       ...features,
       ...storytellingRequest(story, resetChildPrefs),
@@ -362,7 +358,6 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
             <section id="s-feature">
               <h2 className="display">Tính năng cho bé</h2>
               <div className="safety-feature-grid">
-                <Toggle on={wishes} disabled={!canEdit} onChange={setWishes} label="Bé ước một câu chuyện" hint="Bé chọn thẻ hình để gửi điều ước, bạn xem và quyết định" />
                 <Toggle on={interactive} disabled={!canEdit} onChange={setInteractive} label="Tương tác khi nghe truyện" hint="Trong lúc nghe, bé đoán tranh, điền chữ, sắp xếp sự kiện… để hiểu truyện hơn" />
                 <Toggle on={voice} disabled={!canEdit} onChange={(v) => { if (v && isOwner && !policy?.voiceConsentAt && !voiceAccepted) { setVoiceTick(false); setAskVoice(true); } else setVoice(v); }}
                   label="Cho bé trả lời bằng giọng nói" hint="Giọng bé đọc to, kể lại, gửi lời được lưu để bạn nghe lại" />

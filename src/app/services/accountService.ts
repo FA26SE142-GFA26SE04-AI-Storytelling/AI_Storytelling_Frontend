@@ -29,6 +29,17 @@ export const accountService = {
     return apiRequest('/Auth/me', 'Không lưu được thông tin.', { method: 'PUT', body: { fullName: data.fullName.trim(), avatarUrl: data.avatarUrl?.trim() || null } });
   },
 
+  /** Ảnh đại diện tải từ máy (JPG, PNG, WebP, tối đa 2 MB); trả hồ sơ mới kèm link ảnh. */
+  uploadAvatar(file: File): Promise<ApiResponse<UserProfile>> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return apiRequest('/Auth/me/avatar', 'Không tải được ảnh đại diện.', { method: 'POST', form });
+  },
+
+  removeAvatar(): Promise<ApiResponse<UserProfile>> {
+    return apiRequest('/Auth/me/avatar', 'Không gỡ được ảnh đại diện.', { method: 'DELETE' });
+  },
+
   /** Bước 1.1b — gửi OTP tới email mới; email chỉ đổi sau khi xác nhận OTP. */
   requestEmailChange(currentPassword: string, newEmail: string): Promise<ApiResponse<null>> {
     return apiRequest('/Auth/change-email', 'Không gửi được mã xác thực tới email mới.', { method: 'POST', body: { currentPassword, newEmail: newEmail.trim() } });

@@ -1,0 +1,442 @@
+/* Thế giới "Sân khấu rối nước" (.kid-stage[data-world="stage"]): mỗi lượt là một tiết mục trên thủy đình, ếch dẫn trò, bé nói hoặc diễn lời thoại.
+   Phần chung của mọi thế giới (huy hiệu, bong bóng lời ếch, lớp thưởng) nằm ở kid-worlds.css. */
+
+/* ===== 1. Khung: gỗ sơn son, mái thủy đình, dải mặt nước ===== */
+
+.kid-stage[data-world="stage"] {
+  --st-px: clamp(12px, 2.6vw, 26px);
+  --st-wood: color-mix(in srgb, var(--gold) 55%, var(--lotus-deep));
+  --st-curtain: color-mix(in srgb, var(--lotus-deep) 62%, var(--gold-deep));
+  padding-top: 32px;
+  padding-inline: var(--st-px);
+  border-color: var(--gold-deep);
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--gold-deep) 14%, color-mix(in srgb, var(--lotus-deep) 12%, var(--paper))) 90%, transparent);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--gold) 45%, transparent),
+    0 10px 30px color-mix(in srgb, var(--shadow) 28%, transparent);
+}
+:root[data-theme="dark"] .kid-stage[data-world="stage"] {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--gold-deep) 16%, color-mix(in srgb, var(--lotus-deep) 14%, var(--paper))) 90%, transparent);
+}
+
+/* Mái ngói cong, hai đầu hất lên: dải ngói bị khoét một vòng elip ở giữa mép trên */
+.kid-stage[data-world="stage"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 22px;
+  border-bottom: 3px solid var(--gold-deep);
+  background:
+    radial-gradient(circle at 50% 100%, transparent 0 5px, color-mix(in srgb, var(--gold) 60%, transparent) 5.5px 6.5px, transparent 7px) 0 0 / 14px 12px,
+    var(--st-curtain);
+  mask-image: radial-gradient(ellipse 58% 120% at 50% 0, transparent 0 62%, var(--text) 63%);
+  -webkit-mask-image: radial-gradient(ellipse 58% 120% at 50% 0, transparent 0 62%, var(--text) 63%);
+  pointer-events: none;
+}
+
+/* Dải nước gợn sóng ở đáy, như sân khấu nước */
+.kid-stage[data-world="stage"] .kid-stage-foot {
+  position: relative;
+  margin: 4px calc(-1 * var(--st-px)) -16px;
+  padding: 12px var(--st-px) 10px;
+  border-top: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sky) 26%, transparent), color-mix(in srgb, var(--mint) 22%, transparent));
+}
+.kid-stage[data-world="stage"] .kid-stage-foot::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: color-mix(in srgb, var(--sky) 40%, transparent);
+  mask-image: radial-gradient(circle 8px at 50% 100%, transparent 97%, var(--text) 100%);
+  -webkit-mask-image: radial-gradient(circle 8px at 50% 100%, transparent 97%, var(--text) 100%);
+  mask-size: 20px 100%;
+  -webkit-mask-size: 20px 100%;
+  pointer-events: none;
+}
+
+/* ===== 2. Phông sau rèm tre (.kid-stage-card) ===== */
+
+.kid-stage[data-world="stage"] .kid-stage-card {
+  position: relative;
+  padding-top: 26px;
+  border-color: var(--gold-deep);
+  background-color: color-mix(in srgb, var(--paper) 90%, transparent);
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, transparent) 0 3px, transparent 3px 11px);
+}
+/* Thanh treo và tua rèm hình vỏ sò ở mép trên */
+.kid-stage[data-world="stage"] .kid-stage-card::before,
+.kid-stage[data-world="stage"] .kid-answer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 14px;
+  background:
+    linear-gradient(var(--gold-deep), var(--gold-deep)) 0 0 / 100% 3px no-repeat,
+    radial-gradient(circle at 50% 0, var(--st-curtain) 0 6px, transparent 6.5px) 0 0 / 16px 12px repeat-x;
+  pointer-events: none;
+}
+
+/* ===== 3. RolePlay: bảng tên gỗ và giấy kịch bản ===== */
+
+.kid-stage[data-world="stage"] .kid-roleplay-who {
+  padding: 2px 20px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 85%, var(--paper));
+  color: var(--on-gold);
+  box-shadow: 0 3px 0 var(--gold-deep);
+}
+.kid-stage[data-world="stage"] .kid-roleplay-line {
+  width: 100%;
+  padding: 10px 18px;
+  border: 3px solid var(--line-2);
+  border-left: 8px solid var(--gold-deep);
+  border-radius: 6px 16px 16px 6px;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+/* ===== 4. AlternateReading: con rối trên sào, dòng thoại như kịch bản ===== */
+
+.kid-stage[data-world="stage"] .kid-role {
+  min-width: 110px;
+  padding: 4px 10px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.kid-stage[data-world="stage"] .kid-role svg {
+  box-sizing: content-box;
+  width: 34px;
+  height: 34px;
+  padding: 12px;
+  border: 3px solid var(--gold-deep);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 35%, var(--paper));
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-role::after {
+  content: "";
+  width: 8px;
+  height: 26px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--gold-deep), var(--st-wood));
+}
+.kid-stage[data-world="stage"] .kid-line {
+  border-width: 3px 3px 3px 8px;
+  border-left-color: var(--gold-deep);
+  border-radius: 6px 16px 16px 6px;
+}
+/* Dòng của bé được chiếu đèn sân khấu */
+.kid-stage[data-world="stage"] .kid-line[data-me] {
+  border-width: 3px 8px 3px 3px;
+  border-left-color: var(--line-2);
+  border-right-color: var(--gold-deep);
+  border-radius: 16px 6px 6px 16px;
+  background:
+    radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--gold) 50%, transparent), transparent 72%),
+    color-mix(in srgb, var(--paper) 94%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-line[data-me][data-current] {
+  background:
+    radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--gold) 70%, transparent), transparent 80%),
+    color-mix(in srgb, var(--paper) 94%, transparent);
+}
+
+/* ===== 5. Nút thu âm: micro sân khấu có vòng đèn ===== */
+
+.kid-stage[data-world="stage"] .kid-read-aloud-btn {
+  outline: 4px dotted color-mix(in srgb, var(--gold-deep) 60%, transparent);
+  outline-offset: 3px;
+}
+.kid-stage[data-world="stage"] .kid-read-aloud-btn--recording {
+  outline-color: var(--gold);
+}
+
+/* ===== 6. CharacterLetter: khung vòm sân khấu, ô chữ bằng khối gỗ ===== */
+
+.kid-stage[data-world="stage"] .kid-stage-pic.is-letter {
+  border-color: var(--gold-deep);
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--gold) 28%, transparent), transparent 70%), color-mix(in srgb, var(--paper) 88%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-letter-hero {
+  padding: 6px;
+  border: 4px solid var(--gold-deep);
+  border-radius: 140px 140px 18px 18px;
+  background: color-mix(in srgb, var(--gold) 14%, var(--paper));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-name-unit:not(.is-blank) {
+  border-color: var(--gold-deep);
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold-deep) 12%, transparent) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, var(--paper)), var(--st-wood));
+  color: var(--on-gold);
+  box-shadow: 0 4px 0 var(--gold-deep);
+}
+
+/* ===== 7. WhatIf: trang kịch bản và thẻ "cảnh diễn" ===== */
+
+.kid-stage[data-world="stage"] .kid-passage-text {
+  padding: 10px 16px;
+  border: 3px solid var(--line-2);
+  border-left: 8px solid var(--gold-deep);
+  border-radius: 6px 16px 16px 6px;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-answer {
+  position: relative;
+  padding-top: 24px;
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+.kid-stage[data-world="stage"] .kid-answer::before {
+  left: 12px;
+  right: 12px;
+  height: 12px;
+  background:
+    linear-gradient(var(--gold-deep), var(--gold-deep)) 0 0 / 100% 3px no-repeat,
+    radial-gradient(circle at 50% 0, var(--st-curtain) 0 5px, transparent 5.5px) 0 0 / 14px 10px repeat-x;
+}
+.kid-stage[data-world="stage"] .kid-answer[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--gold) 24%, var(--paper));
+}
+.kid-stage[data-world="stage"] .kid-answer[data-state="ok"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, var(--paper));
+}
+
+/* ===== 8. StoryEditor: giấy kịch bản đánh số dòng, vé xem hát ===== */
+
+.kid-stage[data-world="stage"] .kid-editor { counter-reset: kid-line; }
+.kid-stage[data-world="stage"] .kid-edit-row { counter-increment: kid-line; }
+.kid-stage[data-world="stage"] .kid-edit-row .kid-sentence {
+  position: relative;
+  padding-left: 56px;
+}
+.kid-stage[data-world="stage"] .kid-edit-row .kid-sentence::before {
+  content: counter(kid-line);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: var(--gold-deep);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  pointer-events: none;
+}
+.kid-stage[data-world="stage"] .kid-edit-row .kid-sentence::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 40px;
+  width: 2px;
+  background: color-mix(in srgb, var(--rose) 60%, transparent);
+  pointer-events: none;
+}
+/* Vé có khía tròn hai bên và đường răng cưa */
+.kid-stage[data-world="stage"] .kid-keep {
+  min-width: 92px;
+  padding: 0 14px 0 34px;
+  border-radius: 10px;
+  background:
+    linear-gradient(to bottom, var(--gold-deep) 0 4px, transparent 4px 8px) 24px 0 / 2px 100% repeat-y,
+    color-mix(in srgb, var(--gold) 38%, var(--paper));
+  mask-image: radial-gradient(circle 7px at 0 50%, transparent 97%, var(--text) 100%), radial-gradient(circle 7px at 100% 50%, transparent 97%, var(--text) 100%);
+  -webkit-mask-image: radial-gradient(circle 7px at 0 50%, transparent 97%, var(--text) 100%), radial-gradient(circle 7px at 100% 50%, transparent 97%, var(--text) 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+.kid-stage[data-world="stage"] .kid-keep[data-over] {
+  background:
+    linear-gradient(to bottom, var(--line-2) 0 4px, transparent 4px 8px) 24px 0 / 2px 100% repeat-y,
+    var(--paper);
+}
+
+/* ===== 9. Phần thưởng: trống hội và cánh sen nở (dùng lớp .kid-pond-reward) ===== */
+
+.kid-stage[data-world="stage"] .kid-drum {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border: 5px solid var(--gold-deep);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--rose) 0 28%, var(--lotus) 29% 100%);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--shadow) 30%, transparent);
+  opacity: 0;
+}
+.kid-stage[data-world="stage"] .kid-drum::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 4px dotted var(--gold);
+  border-radius: 50%;
+}
+.kid-stage[data-world="stage"] .kid-bloom {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 26px;
+  height: 46px;
+  margin: -23px 0 0 -13px;
+  border: 3px solid var(--lotus-deep);
+  border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%;
+  background: linear-gradient(180deg, var(--lotus-light), var(--lotus));
+  opacity: 0;
+}
+
+/* ===== 10. Màn hình nhỏ <= 600px: mái, nước và rèm mỏng lại ===== */
+
+@media (max-width: 600px) {
+  .kid-stage[data-world="stage"] {
+    padding-top: 24px;
+  }
+  .kid-stage[data-world="stage"]::before {
+    height: 14px;
+    background-size: 12px 10px, auto;
+  }
+  .kid-stage[data-world="stage"] .kid-stage-foot {
+    margin-top: 2px;
+    margin-bottom: -16px;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  .kid-stage[data-world="stage"] .kid-stage-foot::before {
+    top: -4px;
+    height: 8px;
+  }
+  .kid-stage[data-world="stage"] .kid-stage-card {
+    padding-top: 22px;
+  }
+  .kid-stage[data-world="stage"] .kid-answer {
+    padding-top: 20px;
+  }
+  .kid-stage[data-world="stage"] .kid-role {
+    min-width: 88px;
+  }
+  .kid-stage[data-world="stage"] .kid-role svg {
+    width: 28px;
+    height: 28px;
+    padding: 10px;
+  }
+  .kid-stage[data-world="stage"] .kid-role::after {
+    height: 18px;
+  }
+  .kid-stage[data-world="stage"] .kid-letter-hero {
+    border-radius: 100px 100px 14px 14px;
+  }
+  .kid-stage[data-world="stage"] .kid-name-unit {
+    min-width: 44px;
+    height: 52px;
+  }
+  /* Câu kịch bản gọn lại để 5 câu + nút vừa màn 390 không phải cuộn */
+  .kid-stage[data-world="stage"] .kid-editor {
+    gap: 6px;
+  }
+  .kid-stage[data-world="stage"] .kid-edit-row .kid-sentence {
+    padding: 6px 10px 6px 48px;
+    font-size: var(--fs-md);
+    line-height: 1.35;
+  }
+  .kid-stage[data-world="stage"] .kid-edit-row .kid-sentence::before {
+    width: 34px;
+  }
+  .kid-stage[data-world="stage"] .kid-edit-row .kid-sentence::after {
+    left: 34px;
+  }
+  .kid-stage[data-world="stage"] .kid-drum {
+    width: 68px;
+    height: 68px;
+    margin: -34px 0 0 -34px;
+  }
+}
+
+/* ===== 11. Chuyển động (chỉ khi không giảm chuyển động) ===== */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes stage-drum {
+    0% {
+      transform: scale(.4);
+      opacity: 0;
+    }
+    18%, 52% {
+      transform: scale(1.18);
+      opacity: 1;
+    }
+    35%, 70% {
+      transform: scale(.96);
+      opacity: 1;
+    }
+    85% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @keyframes stage-bloom {
+    0% {
+      transform: rotate(calc(var(--i) * 60deg)) translateY(-30px) scale(.2);
+      opacity: 0;
+    }
+    40% {
+      transform: rotate(calc(var(--i) * 60deg)) translateY(-84px) scale(1);
+      opacity: 1;
+    }
+    85% {
+      transform: rotate(calc(var(--i) * 60deg + 14deg)) translateY(-92px) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: rotate(calc(var(--i) * 60deg + 20deg)) translateY(-100px) scale(.9);
+      opacity: 0;
+    }
+  }
+  @keyframes stage-mic-glow {
+    0%, 100% {
+      outline-color: var(--gold);
+      outline-offset: 3px;
+    }
+    50% {
+      outline-color: color-mix(in srgb, var(--gold) 25%, transparent);
+      outline-offset: 8px;
+    }
+  }
+  @keyframes stage-water {
+    to {
+      mask-position: 20px 0;
+      -webkit-mask-position: 20px 0;
+    }
+  }
+
+  .kid-stage[data-world="stage"] .kid-drum {
+    animation: stage-drum 1.7s ease-out both;
+  }
+  .kid-stage[data-world="stage"] .kid-bloom {
+    animation: stage-bloom 1.7s ease-out both;
+    animation-delay: calc(var(--i) * .06s);
+  }
+  .kid-stage[data-world="stage"] .kid-read-aloud-btn--recording {
+    animation: stage-mic-glow 1.6s ease-in-out infinite;
+  }
+  .kid-stage[data-world="stage"] .kid-stage-foot::before {
+    animation: stage-water 2.4s linear infinite;
+  }
+}

@@ -52,6 +52,18 @@ export interface AIStoryInputContextDto {
   'settingModes': (string)[];
 }
 
+export interface AIStoryInputWarningDto {
+  'code': string;
+  'message': string;
+}
+
+export interface AIStoryInputWarningsRequestDto {
+  'topic'?: string | null;
+  'characterMode'?: 'specified' | 'ai_suggested' | null;
+  'characters'?: (string)[] | null;
+  'outputMode'?: string | null;
+}
+
 export interface AIStoryInputProgressDto {
   'storyId': number;
   'outputMode': string;
@@ -286,6 +298,26 @@ export interface AssistanceReference {
   'taskId': number;
   'stepId': number;
   'usage': string;
+}
+
+export interface OutlineLine { key: string; label: string; value: string }
+export interface OutlineSection { supportGroup: string; title: string; lines: OutlineLine[] }
+export interface OutlineInput { templateId: string | null; catalogVersion: string | null; sections: OutlineSection[] }
+export interface CreateOutlineExpansionRequest {
+  operationId: string; revisionToken: string; baseVersionId: number | null;
+  outline: OutlineInput; sectionKey: string; editorSnapshot: EditorSnapshot;
+  cursorIndex: number; goal: string | null; constraints: AssistanceConstraints | null;
+  targetChildProfileId: number | null;
+}
+export interface OutlineExpansionCommand { operationId: string; expectedTaskRevision: number }
+export interface OutlineExpansionAiResult {
+  resultType: string; text: string; coveredLineKeys: string[]; warnings: string[];
+  assumptions: string[]; provider: string; model: string; promptVersion: string;
+}
+export interface OutlineExpansionDto {
+  expansionId: number; sectionKey: string; status: 'Open' | 'Running' | 'Ready' | 'Failed' | 'Closed';
+  taskRevision: number; isRunning: boolean; result: OutlineExpansionAiResult | null;
+  errorCode: string | null; pollUrl: string | null;
 }
 
 export interface AssistanceStepDto {
@@ -571,9 +603,35 @@ export interface ContentReportDetailDto {
   'scenes': (ReportedSceneDto)[];
   'vocabulary': (ReportedVocabularyDto)[];
   'quizzes': (ReportedQuizDto)[];
+  'listening'?: (ReportedListeningDto)[];
 }
 
-export type ContentReportReason = 1 | 2 | 3 | 4 | 5 | 6;
+export interface ReportedListeningOptionDto {
+  'text': string;
+  'feedback': string | null;
+  'isMatch': boolean;
+  'correctOrder': number | null;
+  'imageDescription': string | null;
+  'imageUrl': string | null;
+}
+
+/** Tương tác khi nghe trong nội dung bị báo cáo / đang công khai (không có id, giữ đúng thứ tự backend trả). */
+export interface ReportedListeningDto {
+  'type': string;
+  'kind': string | null;
+  'prompt': string | null;
+  'characterName': string | null;
+  'sourceQuote': string | null;
+  'hiddenWord': string | null;
+  'hint': string | null;
+  'explanation': string | null;
+  'matchFeedback': string | null;
+  'noMatchFeedback': string | null;
+  'waitFeedback': string | null;
+  'options': (ReportedListeningOptionDto)[];
+}
+
+export type ContentReportReason =1 | 2 | 3 | 4 | 5 | 6;
 export type ContentReportReasonName = 'SafetyConcern' | 'Inappropriate' | 'WrongAgeBand' | 'Other' | 'Copyright' | 'Cultural';
 export interface ContentReportResultDto {
   'reportId': number;
@@ -752,6 +810,8 @@ export interface CreatorDraftDto {
   'hasSavedInput'?: boolean;
   'canReuseIdea'?: boolean;
   'canMoveToTrash'?: boolean;
+  /** Số bé đang có quyền đọc qua gói đã giao (truyện phụ huynh tự soạn). */
+  'deliveredChildCount'?: number;
   'isTrashed'?: boolean;
   'trashedAt'?: string | null;
   'restoreDeadlineAt'?: string | null;
@@ -914,6 +974,42 @@ export interface GuidePage {
   'pageSize': number;
   'totalCount': number;
   'items': (AuthoringGuide)[];
+}
+
+export interface StoryOutlineField {
+  key: string;
+  label: string;
+  supportGroup: string;
+  isRequired: boolean;
+  maxLength: number;
+  suggestions: string[];
+  example: string;
+}
+
+export interface StoryOutlineTemplate {
+  id: string;
+  title: string;
+  description: string;
+  purpose: string;
+  minAge: number;
+  maxAge: number;
+  instruction: string;
+  fields: StoryOutlineField[];
+  sections: { title: string; templateText: string }[];
+  exampleValues: Record<string, string>;
+}
+
+export interface StoryOutlineTemplatePage {
+  locale: string;
+  purpose: string | null;
+  age: number;
+  items: StoryOutlineTemplate[];
+}
+
+export interface RenderStoryOutlineResult {
+  templateId: string;
+  text: string;
+  isPlainText: boolean;
 }
 
 export interface IllustrationBeatMediaItem {
@@ -1260,6 +1356,8 @@ export interface ParentDraftDto {
   'readOnlyReason': string | null;
   'canUseAiAssistance': boolean;
   'aiUnavailableReason': string | null;
+  /** Mã danh mục bé đang bị chặn (truyện chưa gắn bé thì rỗng); dùng để ẩn thể loại khỏi ô chọn. */
+  'blockedCategoryCodes'?: (string)[] | null;
 }
 
 export interface ParentFamilyConfirmRequest {
@@ -1270,6 +1368,7 @@ export interface ParentFamilyConfirmRequest {
 }
 
 export interface ParentFamilyConfirmationDto {
+  title?: string | null;
   'confirmationId': number;
   'storyId': number;
   'storyVersionId': number;
@@ -1297,6 +1396,8 @@ export interface ParentOperationDto {
 
 export interface ParentPreparationDto {
   mediaPackageRevision?: number | null;
+  /** Có khi truyện giao theo gói: bé đọc bằng trang đọc thường. */
+  parentStoryPackageId?: number | null;
   media?: import('@/app/types/aiStory').StoryMediaPackage | null;
   'preparationId': number;
   'storyId': number;
@@ -1334,6 +1435,8 @@ export interface ParentSetupRequest {
   'purpose': string | null;
   'language': string | null;
   'experienceMode': string | null;
+  /** Tên thể loại; null giữ nguyên, chuỗi rỗng bỏ thể loại. */
+  'genre'?: string | null;
 }
 
 export interface PartialEditRequestDto {
@@ -1644,6 +1747,8 @@ export interface PublicReviewStoryDto {
   'description': string | null;
   'genre': string | null;
   'ageBand': string;
+  /** Tuổi cụ thể 6–10 đã ghim khi tạo truyện; null thì hiện theo ageBand. */
+  'age'?: number | null;
   'readingLevel': number | null;
   'vocabularyLevel': string | null;
   'language': string;
@@ -1751,6 +1856,7 @@ export interface RejectOutlineRequestDto {
 export interface RejectRequestDto {
   'readingMediaOnlyVerified'?: boolean;
   'reason': string;
+  'rejectionReasons'?: string[];
   'violatedParts'?: (ViolatedPart)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
@@ -1921,7 +2027,6 @@ export interface SafetyPolicyDto {
   'consentedByUserId': number | null;
   'safetyScoreThreshold': number | null;
   'readabilityScoreThreshold': number | null;
-  'storyWishesEnabled': boolean;
   'allowInteractiveStories': boolean;
   'childCreationEnabled': boolean;
   'childCreationMode': string;
@@ -2014,7 +2119,6 @@ export interface SetSafetyPolicyRequestDto {
   'consentRecorded': boolean;
   'safetyScoreThreshold': number | null;
   'readabilityScoreThreshold': number | null;
-  'storyWishesEnabled': boolean;
   'allowInteractiveStories': boolean;
   'childCreationEnabled': boolean;
   'childCreationMode': ChildCreationModeName;
@@ -2849,7 +2953,7 @@ export interface PublishedRoadmapDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': ReportedLabelDto | null;
+  'categories': ReportedLabelDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -2874,6 +2978,7 @@ export interface PublishedStoryContentDto {
   'vocabulary': (ReportedVocabularyDto)[];
   'quizzes': (ReportedQuizDto)[];
   'discussionQuestions': (ReportedDiscussionDto)[];
+  'listening'?: (ReportedListeningDto)[];
 }
 
 export interface RejectRoadmapRequestDto {
@@ -2955,7 +3060,7 @@ export interface RoadmapDetailDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3001,7 +3106,7 @@ export interface RoadmapLibraryDetailDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3021,7 +3126,7 @@ export interface RoadmapLibraryItemDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3061,7 +3166,7 @@ export interface RoadmapListItemDto {
   'id': number;
   'name': string;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'targetAge'?: number | null;
   'domain'?: RoadmapDomainDto | null;
   'skills'?: RoadmapSkillDto[];
@@ -3103,7 +3208,7 @@ export interface RoadmapReviewInfoDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategory': RoadmapCategoryDto | null;
+  'categories': RoadmapCategoryDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3234,7 +3339,7 @@ export interface SaveRoadmapRequestDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
-  'mainCategoryId': number;
+  'categoryIds': number[];
   'readingLevelMin': number;
   'readingLevelMax': number;
   'defaultDaysPerStory': number;
@@ -3293,14 +3398,16 @@ export interface UserAccountStatisticsDto {
 export interface CreatorReadingStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'stories': CreatorStoryReadingDto[];
 }
-export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'genre': string | null; 'isPublished': boolean; }
+export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
-  'periodStart': string; 'periodEnd': string; 'creatorFundVnd': number; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
+  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
   'validReadsPerFamilyPerMonth': number;
-  'totalValidReadsAllCreators': number; 'myValidReads': number; 'estimatedEarningsVnd': number; 'stories': CreatorStoryRevenueDto[];
+  'myValidReads': number; 'estimatedEarningsVnd': number;
+  'closedEarningsVnd'?: number; 'unclosedEstimatedEarningsVnd'?: number; 'closedThrough'?: string | null;
+  'stories': CreatorStoryRevenueDto[];
 }
 
 export interface CreatorContentStatisticsDto {
@@ -3323,6 +3430,7 @@ export interface CreatorContentStatisticsDto {
 export interface PartnerProgressDto {
   windowStart: string;
   windowEnd: string;
+  windowDays?: number;
   isEligible: boolean;
   criteria: PartnerCriterionDto[];
 }

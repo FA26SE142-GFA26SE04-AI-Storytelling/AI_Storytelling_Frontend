@@ -22,7 +22,7 @@ type ConversationHold = { source: string; part: number; onInterrupted?: () => vo
  * onPlayingChange: báo giọng kể đang phát hay đã dừng, để màn đọc biết có cần đọc tiếp sau tương tác không.
  * onWord: chữ đang được kể [start, end) trong chữ của cảnh, để tô sáng; null khi không phát hoặc đoạn không có mốc thời gian từng chữ.
  * onNoHighlight: đoạn vừa phát không có mốc thời gian từng chữ trong DB nên không tô sáng.
- * onProgress: tỉ lệ thời gian đã phát của đoạn hiện tại (currentTime/duration), báo khi đang phát để chế độ phụ đề chọn khúc.
+ * onProgress: vị trí ký tự đang kể trong chữ của cảnh (theo mốc từng chữ nếu có, không thì ước theo nhịp đọc), báo khi đang phát để chế độ phụ đề chọn khúc.
  */
 type PlayedRange = { start: number; end: number };
 
@@ -72,7 +72,7 @@ function playedFullSegment(audio: HTMLAudioElement) {
   return hasPlayedFullSegmentRanges(playedRanges(audio), audio.duration);
 }
 
-export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,paused,onSegmentChange,range,autoStart,onPartEnd,onPlayingChange,onWord,onNoHighlight,onProgress,controlsRef,playbackRate=1}:{scene:ReadingScene;disabled:boolean;onListen:()=>Promise<boolean>;onEvent:(type:ReadingEvent,payload?:string)=>Promise<void>;onSceneEnd?:()=>void;paused:boolean;onSegmentChange?:(part:number)=>void;range:{start:number;end:number};autoStart?:boolean;onPartEnd?:()=>void;onPlayingChange?:(playing:boolean)=>void;onWord?:(word:{start:number;end:number}|null)=>void;onNoHighlight?:()=>void;onProgress?:(ratio:number)=>void;controlsRef?:Ref<NarratorControls>;playbackRate?:number}) {
+export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,paused,onSegmentChange,range,autoStart,onPartEnd,onPlayingChange,onWord,onNoHighlight,onProgress,onTextProgress,controlsRef,playbackRate=1}:{scene:ReadingScene;disabled:boolean;onListen:()=>Promise<boolean>;onEvent:(type:ReadingEvent,payload?:string)=>Promise<void>;onSceneEnd?:()=>void;paused:boolean;onSegmentChange?:(part:number)=>void;range:{start:number;end:number};autoStart?:boolean;onPartEnd?:()=>void;onPlayingChange?:(playing:boolean)=>void;onWord?:(word:{start:number;end:number}|null)=>void;onNoHighlight?:()=>void;onProgress?:(ratio:number)=>void;onTextProgress?:(offset:number)=>void;controlsRef?:Ref<NarratorControls>;playbackRate?:number}) {
   const segments=scene.segments.slice().sort((a,b)=>a.segmentOrder-b.segmentOrder);
   const clampedRate=Math.min(1.2,Math.max(0.8,playbackRate));
   const [part,setPart]=useState(0),[playing,setPlaying]=useState(false),[busy,setBusy]=useState(false);
@@ -153,8 +153,8 @@ export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,
   };
   // Tô sáng chữ đang kể: lúc phát thì đọc vị trí theo từng khung hình (mượt hơn timeupdate ~4 lần/giây),
   // chỉ báo lên khi sang chữ khác để màn đọc không vẽ lại liên tục.
-  const live=useRef({current,timings,part,starts,text:scene.text,onWord,onProgress});
-  useEffect(()=>{live.current={current,timings,part,starts,text:scene.text,onWord,onProgress};});
+  const live=useRef({current,timings,part,starts,text:scene.text,onWord,onProgress,onTextProgress});
+  useEffect(()=>{live.current={current,timings,part,starts,text:scene.text,onWord,onProgress,onTextProgress};});
   const lastWord=useRef<number|null>(null);
   const emitWord=(w:{start:number;end:number}|null)=>{
     const key=w?w.start:null;
@@ -169,7 +169,10 @@ export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,
       const a=audio.current,l=live.current;
       // Chỉ tô sáng theo mốc thời gian thật trong DB; không có thì không ước lượng.
       if(a&&l.current)emitWord(!l.timings.length?null:wordAt(l.text,(l.starts[l.part]??0)+charInSegment(l.current.text,l.timings,a.currentTime,a.duration)));
-      if(a&&a.duration>0)l.onProgress?.(a.currentTime/a.duration);
+      if(a&&l.current&&a.duration>0){
+        l.onTextProgress?.((l.starts[l.part]??0)+charInSegment(l.current.text,l.timings,a.currentTime,a.duration));
+        l.onProgress?.(a.currentTime/a.duration);
+      }
       id=requestAnimationFrame(loop);
     };
     id=requestAnimationFrame(loop);

@@ -1,7 +1,8 @@
 "use client";
 
-import { BookOpen, BookOpenCheck, ChevronRight, Mic, Route, Sparkles } from "lucide-react";
+import { BookOpen, BookOpenCheck, ChevronRight, Mic, Route } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
+import Meter from "@/app/components/Meter";
 import { fmtDate } from "@/app/lib/guardian";
 import type { ChildProfile } from "@/app/types/childProfile";
 import type { RoadmapItem } from "@/app/types/progress";
@@ -12,11 +13,10 @@ import { feelingPill, quizPill } from "./resultPills";
 import type { LearningTabId } from "./LearningWorkspace";
 
 /** Tab "Tổng quan": bé đang đọc gì, đã đọc bao nhiêu, kết quả gần đây và việc bố mẹ cần xem. */
-export default function OverviewTab({ child, items, counts, wishCount, onTab }: {
+export default function OverviewTab({ child, items, counts, onTab }: {
   child: ChildProfile;
   items: RoadmapItem[] | undefined;
   counts?: { completed: number; total: number };
-  wishCount: number | null;
   onTab: (t: LearningTabId) => void;
 }) {
   const { open, opens, queued, total, doneCount } = splitRoadmap(items, counts);
@@ -25,18 +25,16 @@ export default function OverviewTab({ child, items, counts, wishCount, onTab }: 
   const summaries = useStorySummaries(child.id, 1, 1, canFeedback);
   const next = queued.slice(0, 3);
   const cover = useStoryCovers([...(open ? [open] : []), ...next].map((i) => i.storyId));
-  const percent = total ? Math.round((doneCount / total) * 100) : 0;
 
   const tiles: { id: LearningTabId; icon: typeof Route; label: string; value: string; alert?: boolean }[] = [
     { id: "roadmap", icon: Route, label: "Lộ trình", value: items === undefined ? "…" : `${doneCount}/${total}` },
     { id: "results", icon: BookOpenCheck, label: "Đã đọc xong", value: feedback.data ? String(feedback.data.totalCount) : "…" },
     { id: "results", icon: Mic, label: "Bé kể lại", value: summaries.data ? String(summaries.data.totalCount) : "…" },
-    { id: "wishes", icon: Sparkles, label: "Điều ước chờ", value: wishCount === null ? "…" : String(wishCount), alert: !!wishCount },
   ];
 
   return (
     <>
-      <div className="lr-tiles">
+      <div className="lr-tiles lr-summary">
         {tiles.filter((t) => canFeedback || t.id === "roadmap").map((t) => (
           <button key={t.label} className={`lr-tile${t.alert ? " alert" : ""}`} onClick={() => onTab(t.id)}>
             <t.icon className="ic" aria-hidden />
@@ -48,7 +46,7 @@ export default function OverviewTab({ child, items, counts, wishCount, onTab }: 
 
       <section className="lr-card lr-card-now">
         <div className="lr-card-h">
-          <h3 className="display">Đang đọc</h3>
+          <h3 className="display"><BookOpen className="ic lr-h-ic" aria-hidden />Đang đọc</h3>
           <button className="btn btn-g" onClick={() => onTab("roadmap")}>Xem lộ trình<ChevronRight className="ic" /></button>
         </div>
         {items === undefined ? <p className="sub">Đang tải…</p> : !open ? (
@@ -67,10 +65,7 @@ export default function OverviewTab({ child, items, counts, wishCount, onTab }: 
                 <span className="pill wait"><BookOpen className="ic" aria-hidden />Đang đọc</span>
                 {open.dueAt && <span className={`pill ${Date.parse(open.dueAt) < Date.now() ? "flag" : "draft"}`}>Hạn {fmtDate(open.dueAt)}</span>}
               </div>
-              <div className="rm-progress">
-                <div className="rm-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount} aria-label="Tiến độ lộ trình"><i style={{ width: `${percent}%` }} /></div>
-                <b>{doneCount}/{total}</b>
-              </div>
+              <Meter value={doneCount} max={total} label="Tiến độ lộ trình" />
               {next.length > 0 && (
                 <div className="lr-next" aria-label="Truyện tiếp theo">
                   {next.map((n) => (
@@ -88,7 +83,7 @@ export default function OverviewTab({ child, items, counts, wishCount, onTab }: 
 
       {canFeedback && <section className="lr-card">
         <div className="lr-card-h">
-          <h3 className="display">Mới đọc xong</h3>
+          <h3 className="display"><BookOpenCheck className="ic lr-h-ic" aria-hidden />Mới đọc xong</h3>
           {!!feedback.data?.items.length && <button className="btn btn-g" onClick={() => onTab("results")}>Xem tất cả<ChevronRight className="ic" /></button>}
         </div>
         {!feedback.data ? <p className="sub">{feedback.error || "Đang tải…"}</p>

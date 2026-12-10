@@ -5,6 +5,7 @@ import PasswordInput from "@/app/components/PasswordInput";
 import "@/app/styles/components/shell/login.css";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ScanQrCode } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import { useAuth } from "@/app/context/AuthContext";
@@ -37,7 +38,8 @@ const SUBMIT_LABELS: Record<Mode, string> = { login: "Đăng nhập", register: 
 /**
  * Link trong email được next.config.ts chuyển về "/" kèm tham số:
  * ?auth=verify&token=...&email=... → xác thực email
- * ?auth=reset&token=...&email=...  → đặt mật khẩu mới
+ * ?auth=reset&token=...&email=...  → đặt mật khẩu mới (email Backend gửi dạng ?auth=reset#email=...&token=...;
+ *                                     không có link thì người dùng dán mã vào ô "Mã đặt lại mật khẩu")
  * ?auth=forgot | signup | signin | creator → mở đúng biểu mẫu
  */
 
@@ -56,14 +58,25 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Đơn Creator bị từ chối vẫn giữ tài khoản: đăng ký lại báo trùng, cần đăng nhập để nộp lại đơn.
   const [creatorExists, setCreatorExists] = useState(false);
+  // Khớp thời gian chờ gửi lại 60s của Backend, tránh bấm liên tục chạm giới hạn chung của các thao tác đăng nhập.
+  const [resendWait, setResendWait] = useState(0);
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const t = window.setTimeout(() => setResendWait((s) => s - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendWait]);
   const [f, setF] = useState({ identifier: "", password: "", username: "", email: "", fullName: "", confirm: "", token: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
+      // Email đặt lại mật khẩu gắn email + mã vào fragment (#email=...&token=...) để không lộ qua log/referrer.
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const hashToken = hash.get("token");
+      if (hashToken) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setMode(readAuthScreenMode(window.location.pathname, params, initialMode));
-      setF((cur) => ({ ...cur, email: params.get("email") ?? cur.email, token: params.get("token") ?? params.get("resetToken") ?? "" }));
+      setF((cur) => ({ ...cur, email: params.get("email") ?? (hashToken ? hash.get("email") : null) ?? cur.email, token: params.get("token") ?? params.get("resetToken") ?? hashToken ?? "" }));
     };
     const onPopState = () => { syncFromUrl(); setMsg(null); };
     syncFromUrl();
@@ -119,12 +132,13 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         else setMsg({ ok: false, text: r.message });
       } else if (mode === "forgot") {
         const r = await forgotPassword({ email: f.email.trim() });
-        setMsg({ ok: r.success, text: r.success ? "Đã gửi hướng dẫn đặt lại mật khẩu qua email." : r.message });
+        if (r.success) { go("reset"); setF((cur) => ({ ...cur, token: "", password: "", confirm: "" })); setMsg({ ok: true, text: `Nếu email đã đăng ký, mã đặt lại mật khẩu sẽ được gửi tới ${f.email.trim()}. Bấm nút trong email hoặc dán mã vào ô dưới đây.` }); }
+        else setMsg({ ok: false, text: r.message });
       } else {
-        if (!f.token) { setMsg({ ok: false, text: "Link đặt lại mật khẩu không hợp lệ. Hãy mở lại link trong email." }); return; }
+        if (!f.token.trim()) { setMsg({ ok: false, text: "Hãy nhập mã đặt lại mật khẩu trong email." }); return; }
         const problem = passwordProblem(f.password) ?? (f.password !== f.confirm ? "Mật khẩu nhập lại chưa khớp." : null);
         if (problem) { setMsg({ ok: false, text: problem }); return; }
-        const r = await resetPassword({ email: f.email.trim(), resetToken: f.token, newPassword: f.password, confirmPassword: f.confirm });
+        const r = await resetPassword({ email: f.email.trim(), resetToken: f.token.trim(), newPassword: f.password, confirmPassword: f.confirm });
         if (r.success) { go("login"); setMsg({ ok: true, text: "Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới." }); }
         else setMsg({ ok: false, text: r.message });
       }
@@ -138,7 +152,8 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
     setBusy(true);
     const r = await accountService.resendVerificationEmail(f.email.trim());
     setBusy(false);
-    setMsg({ ok: r.success, text: r.success ? "Đã gửi lại mã xác thực. Hãy kiểm tra hộp thư." : r.message });
+    if (r.success) setResendWait(60);
+    setMsg({ ok: r.success, text: r.success ? "Nếu email đã đăng ký và chưa xác thực, mã mới sẽ được gửi trong ít phút." : r.message });
   };
 
   const needsPassword = mode !== "forgot" && mode !== "verify";
@@ -163,6 +178,9 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         {mode === "login"
           ? <label className="field"><span className="lbl">Email hoặc tên đăng nhập</span><input className="inp" required value={f.identifier} onChange={set("identifier")} autoComplete="username" /></label>
           : <label className={mode === "register" ? "field login-field-wide" : "field"}><span className="lbl">Email</span><input className="inp" type="email" required value={f.email} onChange={set("email")} autoComplete="email" /></label>}
+        {mode === "reset" && (
+          <label className="field"><span className="lbl">Mã đặt lại mật khẩu trong email</span><input className="inp" required value={f.token} onChange={set("token")} autoComplete="one-time-code" inputMode="numeric" placeholder="6 chữ số" spellCheck={false} /></label>
+        )}
         {mode === "creator" && (
           <>
             <label className="field"><span className="lbl">Link hồ sơ năng lực (không bắt buộc)</span><input className="inp" type="url" maxLength={500} value={cr.portfolio} onChange={(e) => setCr({ ...cr, portfolio: e.target.value })} placeholder="https://" /></label>
@@ -173,7 +191,12 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
           <>
             <label className="field"><span className="lbl">{mode === "reset" || mode === "activate" ? "Mật khẩu mới" : "Mật khẩu"}</span>
               <PasswordInput className="inp" required value={f.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
-            {mode === "login" && <button type="button" className="login-forgot" onClick={() => go("forgot")}>Quên mật khẩu?</button>}
+            {mode === "login" && (
+              <div className="login-pw-row">
+                {onKidCode && <button type="button" className="login-qr" onClick={() => setScan(true)}><ScanQrCode size={16} aria-hidden />Bé quét mã QR</button>}
+                <button type="button" className="login-forgot" onClick={() => go("forgot")}>Quên mật khẩu?</button>
+              </div>
+            )}
           </>
         )}
         {needsConfirm && (
@@ -209,32 +232,29 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         {backendOnline === false && <div className="notice err" role="status">{backendStatusMessage}</div>}
 
         <button className="btn btn-p btn-c" style={{ padding: 10 }} disabled={busy}>{busy ? "Đang xử lý…" : SUBMIT_LABELS[mode]}</button>
-        {(mode === "register" || mode === "creator") && (
-          <p className="login-alt"><Link href="/chinh-sach" target="_blank" rel="noopener">Chính sách và bản quyền (mở tab mới)</Link></p>
-        )}
 
         {mode === "login" ? (
           <>
             <p className="login-alt">Chưa có tài khoản? <button type="button" onClick={() => go("register")}>Tạo tài khoản</button></p>
             <p className="login-alt small">Đã đăng ký nhưng chưa nhận mã? <button type="button" onClick={() => go("verify")}>Xác thực email</button></p>
-            {onKidCode && <p className="login-alt">Bé vào đọc truyện? <button type="button" onClick={() => setScan(true)}>Quét mã QR của bé</button></p>}
             {/* Lối vào của đội ngũ: tách riêng, nhỏ hơn, để phụ huynh không bị rối. */}
             <div className="login-staff">
               <span>Dành cho đội ngũ nội dung</span>
               <div>
                 <button type="button" onClick={() => go("creator")}>Đăng ký làm nhà sáng tạo nội dung</button>
-                <button type="button" onClick={() => go("activate")}>Kích hoạt tài khoản vận hành</button>
               </div>
             </div>
           </>
         ) : (
           <div className="login-links">
-            {mode === "verify" && <button type="button" disabled={busy} onClick={() => void resend()}>Gửi lại mã</button>}
+            {mode === "verify" && <button type="button" disabled={busy || resendWait > 0} onClick={() => void resend()}>{resendWait > 0 ? `Gửi lại (${resendWait}s)` : "Gửi lại mã"}</button>}
             {mode === "register" && <button type="button" onClick={() => go("creator")}>Đăng ký làm nhà sáng tạo nội dung</button>}
             {mode === "creator" && <button type="button" onClick={() => go("register")}>Đăng ký tài khoản phụ huynh</button>}
+            {mode === "reset" && <button type="button" onClick={() => go("forgot")}>Gửi lại mã</button>}
             <button type="button" onClick={() => go("login")}>Quay lại đăng nhập</button>
           </div>
         )}
+        {isRegistration && <Link className="login-policy" href="/policy" target="_blank" rel="noopener">Chính sách</Link>}
       </form>
       {scan && onKidCode && <KidQrScanner onCode={(code) => { setScan(false); onKidCode(code); }} onClose={() => setScan(false)} />}
     </div>

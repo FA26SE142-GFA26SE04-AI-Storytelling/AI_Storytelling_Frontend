@@ -17,10 +17,8 @@ import ChildrenWorkspace from "@/app/features/children/ChildrenWorkspace";
 import AccountWorkspace from "@/app/features/account/AccountWorkspace";
 import LearningWorkspace from "@/app/features/learning/LearningWorkspace";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
-import EventResultPopupHost from "@/app/features/events/EventResultPopup";
-import { eventResultHref } from "@/app/features/events/eventNavigation";
 import { transitionWorkspace } from "@/app/lib/motion";
-import { notificationStoryId, notificationTarget } from "@/app/lib/notifications";
+import { notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
 import "@/app/styles/mobile.css";
 
@@ -51,9 +49,9 @@ export default function ParentShell({
 }) {
   const router = useRouter();
   const { children: kids, childrenLoading } = useWorkspaceData();
-  const [kid, setKid] = useState<{ id: number; storyId: number | null; resume?: boolean; onReturn?: () => void } | null>(null);
-  const openKid = useCallback((id: number, targetStoryId: number | null = null, onReturn?: () => void) =>
-    setKid({ id, storyId: targetStoryId, onReturn }), []);
+  const [kid, setKid] = useState<{ id: number; storyId: number | null; familyStoryId?: number | null; resume?: boolean; onReturn?: () => void } | null>(null);
+  const openKid = useCallback((id: number, targetStoryId: number | null = null, onReturn?: () => void, familyStoryId: number | null = null) =>
+    setKid({ id, storyId: targetStoryId, familyStoryId, onReturn }), []);
 
   useLayoutEffect(() => {
     const s = childAccessService.readSession();
@@ -93,6 +91,11 @@ export default function ParentShell({
           onSelectNotification={(n) => {
             const wsTarget = notificationTarget(n);
             if (!wsTarget) return false;
+            // Sự kiện đang ẩn với phụ huynh: thông báo sự kiện không mở trang nào.
+            if (wsTarget === "events") return false;
+            // Thông báo của một bé mở đúng bé (và đúng tab) ở Hồ sơ bé / Học tập.
+            const query = notificationQuery(n);
+            if (query) { transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`)); return true; }
             const targetStoryId = wsTarget === "created" ? notificationStoryId(n) : null;
             go(wsTarget, targetStoryId ? { storyId: targetStoryId } : undefined);
             return true;
@@ -113,14 +116,7 @@ export default function ParentShell({
         </AppShell>
       </div>
       {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}
-      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} resume={kid?.resume} onExit={closeKid} />}
-      {!kidOpen && (
-        <EventResultPopupHost
-          onNavigateToEvent={(eventId, claimAwardId) => {
-            router.push(eventResultHref("/app/events", { eventId, claimAwardId }), { scroll: false });
-          }}
-        />
-      )}
+      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} resume={kid?.resume} onExit={closeKid} />}
     </>
   );
 }

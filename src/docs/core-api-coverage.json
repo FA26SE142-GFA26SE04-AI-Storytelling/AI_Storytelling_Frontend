@@ -22,18 +22,39 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/ai-story-input/input-warnings",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "AIStoryInputController.cs",
+    "action": "GetInputWarnings",
+    "controllerLine": 33,
+    "evidence": [
+      {
+        "key": "POST /api/v1/ai-story-input/input-warnings",
+        "service": "aiStoryCreationService",
+        "operation": "getInputWarnings",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 132,
+        "callers": [
+          "app/features/studio/BriefForm.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/ai-story-input/requests",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "Submit",
-    "controllerLine": 33,
+    "controllerLine": 38,
     "evidence": [
       {
         "key": "POST /api/v1/ai-story-input/requests",
         "service": "aiStoryCreationService",
         "operation": "submitInput",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 132,
+        "line": 133,
         "callers": [
           "app/features/story-workflow/useAIStoryInputFlow.ts"
         ]
@@ -47,14 +68,14 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "GetProgress",
-    "controllerLine": 43,
+    "controllerLine": 48,
     "evidence": [
       {
         "key": "GET /api/v1/ai-story-input/stories/{}/requests/{}",
         "service": "aiStoryCreationService",
         "operation": "getInputProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 133,
+        "line": 134,
         "callers": [
           "app/features/story-workflow/resumeStory.ts",
           "app/features/story-workflow/useAIStoryInputFlow.ts"
@@ -69,14 +90,14 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "AIStoryInputController.cs",
     "action": "Retry",
-    "controllerLine": 53,
+    "controllerLine": 58,
     "evidence": [
       {
         "key": "POST /api/v1/ai-story-input/stories/{}/requests/{}/retry",
         "service": "aiStoryCreationService",
         "operation": "retryInput",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 134,
+        "line": 135,
         "callers": [
           "app/features/story-workflow/useAIStoryInputFlow.ts"
         ]
@@ -97,9 +118,10 @@
         "service": "creatorAdminService",
         "operation": "auditLogs",
         "file": "app/services/creatorAdminService.ts",
-        "line": 38,
+        "line": 40,
         "callers": [
           "app/features/staff/AdminAuditLog.tsx",
+          "app/features/staff/CreatorDeactivationDialog.tsx",
           "app/features/staff/PermissionHistory.tsx"
         ]
       }
@@ -119,7 +141,7 @@
         "service": "creatorAdminService",
         "operation": "auditFilters",
         "file": "app/services/creatorAdminService.ts",
-        "line": 40,
+        "line": 42,
         "callers": [
           "app/features/staff/AdminAuditLog.tsx"
         ]
@@ -140,7 +162,7 @@
         "service": "creatorAdminService",
         "operation": "auditLog",
         "file": "app/services/creatorAdminService.ts",
-        "line": 39,
+        "line": 41,
         "callers": []
       }
     ],
@@ -350,7 +372,8 @@
         "file": "app/services/adminStatisticsService.ts",
         "line": 32,
         "callers": [
-          "app/features/staff/admin-statistics/CreatorsStatsTab.tsx"
+          "app/features/staff/admin-statistics/CreatorsStatsTab.tsx",
+          "app/features/staff/creatorMonthEarnings.ts"
         ]
       }
     ],
@@ -383,7 +406,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Register",
-    "controllerLine": 41,
+    "controllerLine": 42,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/register",
@@ -404,7 +427,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RegisterCreator",
-    "controllerLine": 54,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/register-creator",
@@ -425,7 +448,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Login",
-    "controllerLine": 68,
+    "controllerLine": 69,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/login",
@@ -446,7 +469,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ActivateStaffAccount",
-    "controllerLine": 82,
+    "controllerLine": 83,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/staff-activation",
@@ -467,7 +490,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "VerifyEmail",
-    "controllerLine": 97,
+    "controllerLine": 98,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/verify-email",
@@ -496,7 +519,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ResendVerificationEmail",
-    "controllerLine": 111,
+    "controllerLine": 112,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/resend-verification-email",
@@ -517,7 +540,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ForgotPassword",
-    "controllerLine": 127,
+    "controllerLine": 128,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/forgot-password",
@@ -538,7 +561,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ResetPassword",
-    "controllerLine": 141,
+    "controllerLine": 142,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/reset-password",
@@ -559,7 +582,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ChangePassword",
-    "controllerLine": 155,
+    "controllerLine": 156,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-password",
@@ -590,7 +613,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RefreshToken",
-    "controllerLine": 169,
+    "controllerLine": 170,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/refresh-token",
@@ -612,7 +635,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetProfile",
-    "controllerLine": 182,
+    "controllerLine": 183,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me",
@@ -633,7 +656,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetMyAccess",
-    "controllerLine": 195,
+    "controllerLine": 196,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/access",
@@ -654,7 +677,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "UpdateProfile",
-    "controllerLine": 205,
+    "controllerLine": 206,
     "evidence": [
       {
         "key": "PUT /api/v1/Auth/me",
@@ -671,18 +694,60 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/Auth/me/avatar",
+    "authorization": "AllowAnonymous",
+    "controller": "AuthController.cs",
+    "action": "UploadAvatar",
+    "controllerLine": 217,
+    "evidence": [
+      {
+        "key": "POST /api/v1/Auth/me/avatar",
+        "service": "accountService",
+        "operation": "uploadAvatar",
+        "file": "app/services/accountService.ts",
+        "line": 36,
+        "callers": [
+          "app/features/account/ProfileSection.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/Auth/me/avatar",
+    "authorization": "AllowAnonymous",
+    "controller": "AuthController.cs",
+    "action": "RemoveAvatar",
+    "controllerLine": 237,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/Auth/me/avatar",
+        "service": "accountService",
+        "operation": "removeAvatar",
+        "file": "app/services/accountService.ts",
+        "line": 40,
+        "callers": [
+          "app/features/account/ProfileSection.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/Auth/change-email",
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RequestEmailChange",
-    "controllerLine": 216,
+    "controllerLine": 246,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-email",
         "service": "accountService",
         "operation": "requestEmailChange",
         "file": "app/services/accountService.ts",
-        "line": 34,
+        "line": 45,
         "callers": [
           "app/features/account/ProfileSection.tsx"
         ]
@@ -696,14 +761,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ConfirmEmailChange",
-    "controllerLine": 228,
+    "controllerLine": 258,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/change-email/confirm",
         "service": "accountService",
         "operation": "confirmEmailChange",
         "file": "app/services/accountService.ts",
-        "line": 38,
+        "line": 49,
         "callers": [
           "app/features/account/ProfileSection.tsx"
         ]
@@ -717,14 +782,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetDeleteAccountPreview",
-    "controllerLine": 240,
+    "controllerLine": 270,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/delete-preview",
         "service": "accountService",
         "operation": "getDeleteAccountPreview",
         "file": "app/services/accountService.ts",
-        "line": 42,
+        "line": 53,
         "callers": [
           "app/features/account/DeleteAccountSection.tsx"
         ]
@@ -738,14 +803,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "DeleteAccount",
-    "controllerLine": 251,
+    "controllerLine": 281,
     "evidence": [
       {
         "key": "DELETE /api/v1/Auth/me",
         "service": "accountService",
         "operation": "deleteAccount",
         "file": "app/services/accountService.ts",
-        "line": 46,
+        "line": 57,
         "callers": [
           "app/features/account/DeleteAccountSection.tsx"
         ]
@@ -759,7 +824,7 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "Logout",
-    "controllerLine": 264,
+    "controllerLine": 294,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/logout",
@@ -781,14 +846,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "LogoutAllDevices",
-    "controllerLine": 278,
+    "controllerLine": 308,
     "evidence": [
       {
         "key": "POST /api/v1/Auth/logout-all-devices",
         "service": "accountService",
         "operation": "logoutAllDevices",
         "file": "app/services/accountService.ts",
-        "line": 58,
+        "line": 69,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -802,14 +867,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "ListSessions",
-    "controllerLine": 289,
+    "controllerLine": 319,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/sessions",
         "service": "accountService",
         "operation": "listSessions",
         "file": "app/services/accountService.ts",
-        "line": 50,
+        "line": 61,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -823,14 +888,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "RevokeSession",
-    "controllerLine": 302,
+    "controllerLine": 332,
     "evidence": [
       {
         "key": "DELETE /api/v1/Auth/sessions/{}",
         "service": "accountService",
         "operation": "revokeSession",
         "file": "app/services/accountService.ts",
-        "line": 54,
+        "line": 65,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -844,14 +909,14 @@
     "authorization": "AllowAnonymous",
     "controller": "AuthController.cs",
     "action": "GetMyAuditLog",
-    "controllerLine": 314,
+    "controllerLine": 344,
     "evidence": [
       {
         "key": "GET /api/v1/Auth/me/audit-log",
         "service": "accountService",
         "operation": "myAuditLog",
         "file": "app/services/accountService.ts",
-        "line": 63,
+        "line": 74,
         "callers": []
       },
       {
@@ -1175,10 +1240,12 @@
         "operation": "revenueStats",
         "file": "app/services/staffService.ts",
         "line": 38,
-        "callers": []
+        "callers": [
+          "app/features/staff/admin-statistics/FinanceFacts.tsx"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1194,10 +1261,12 @@
         "operation": "accountStats",
         "file": "app/services/staffService.ts",
         "line": 39,
-        "callers": []
+        "callers": [
+          "app/features/staff/admin-statistics/FinanceFacts.tsx"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1212,7 +1281,7 @@
         "service": "creatorAdminService",
         "operation": "creatorStats",
         "file": "app/services/creatorAdminService.ts",
-        "line": 33,
+        "line": 35,
         "callers": []
       }
     ],
@@ -1495,7 +1564,7 @@
         "service": "childNotebookService",
         "operation": "collect",
         "file": "app/services/childReadingService.ts",
-        "line": 72,
+        "line": 74,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -1516,7 +1585,7 @@
         "service": "childNotebookService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 71,
+        "line": 73,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx",
           "app/features/kid/KidLobbySide.tsx"
@@ -1538,7 +1607,7 @@
         "service": "childNotebookService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 73,
+        "line": 75,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx"
         ]
@@ -1829,7 +1898,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildQuizController.cs",
     "action": "GetQuiz",
-    "controllerLine": 31,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "GET /api/v1/child/quiz/sessions/{}",
@@ -1851,7 +1920,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildQuizController.cs",
     "action": "SubmitAnswer",
-    "controllerLine": 36,
+    "controllerLine": 39,
     "evidence": [
       {
         "key": "POST /api/v1/child/quiz/sessions/{}/answers",
@@ -1867,19 +1936,40 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "POST",
+    "route": "/api/v1/child/quiz/sessions/{sessionId}/transcribe",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildQuizController.cs",
+    "action": "Transcribe",
+    "controllerLine": 45,
+    "evidence": [
+      {
+        "key": "POST /api/v1/child/quiz/sessions/{}/transcribe",
+        "service": "childQuizService",
+        "operation": "transcribe",
+        "file": "app/services/childReadingService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/kid/KidQuiz.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "GET",
     "route": "/api/v1/child/quiz/sessions/{sessionId}/result",
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildQuizController.cs",
     "action": "GetResult",
-    "controllerLine": 40,
+    "controllerLine": 67,
     "evidence": [
       {
         "key": "GET /api/v1/child/quiz/sessions/{}/result",
         "service": "childQuizService",
         "operation": "result",
         "file": "app/services/childReadingService.ts",
-        "line": 50,
+        "line": 52,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -2279,7 +2369,7 @@
         "service": "childRewardsService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 53,
+        "line": 55,
         "callers": [
           "app/features/kid/KidAfterReading.tsx",
           "app/features/kid/KidHud.tsx",
@@ -2302,7 +2392,7 @@
         "service": "childRewardsService",
         "operation": "water",
         "file": "app/services/childReadingService.ts",
-        "line": 55,
+        "line": 57,
         "callers": [
           "app/features/kid/KidRewards.tsx"
         ]
@@ -2675,111 +2765,6 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
-    "method": "GET",
-    "route": "/api/v1/child/wish-cards",
-    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
-    "controller": "ChildWishesController.cs",
-    "action": "ListCards",
-    "controllerLine": 45,
-    "evidence": [
-      {
-        "key": "GET /api/v1/child/wish-cards",
-        "service": "childWishService",
-        "operation": "cards",
-        "file": "app/services/storyWishService.ts",
-        "line": 9,
-        "callers": [
-          "app/features/kid/KidWish.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/child/wishes/draft",
-    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
-    "controller": "ChildWishesController.cs",
-    "action": "StartDraft",
-    "controllerLine": 54,
-    "evidence": [
-      {
-        "key": "POST /api/v1/child/wishes/draft",
-        "service": "childWishService",
-        "operation": "startDraft",
-        "file": "app/services/storyWishService.ts",
-        "line": 12,
-        "callers": [
-          "app/features/kid/KidWish.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "PUT",
-    "route": "/api/v1/child/wishes/draft/cards",
-    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
-    "controller": "ChildWishesController.cs",
-    "action": "SelectCard",
-    "controllerLine": 62,
-    "evidence": [
-      {
-        "key": "PUT /api/v1/child/wishes/draft/cards",
-        "service": "childWishService",
-        "operation": "selectCard",
-        "file": "app/services/storyWishService.ts",
-        "line": 14,
-        "callers": [
-          "app/features/kid/KidWish.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/child/wishes/draft/submit",
-    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
-    "controller": "ChildWishesController.cs",
-    "action": "Submit",
-    "controllerLine": 71,
-    "evidence": [
-      {
-        "key": "POST /api/v1/child/wishes/draft/submit",
-        "service": "childWishService",
-        "operation": "submit",
-        "file": "app/services/storyWishService.ts",
-        "line": 16,
-        "callers": [
-          "app/features/kid/KidWish.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/child/wishes",
-    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
-    "controller": "ChildWishesController.cs",
-    "action": "ListMine",
-    "controllerLine": 79,
-    "evidence": [
-      {
-        "key": "GET /api/v1/child/wishes",
-        "service": "childWishService",
-        "operation": "mine",
-        "file": "app/services/storyWishService.ts",
-        "line": 19,
-        "callers": [
-          "app/features/kid/KidWish.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
     "method": "POST",
     "route": "/api/v1/ContentCategory",
     "authorization": "Permission = Permissions.Moderation.CategoryManage",
@@ -2895,8 +2880,7 @@
           "app/features/staff/AdminCatalog.tsx",
           "app/features/staff/CreatorPublication.tsx",
           "app/features/staff/PublishedReviewWorkspace.tsx",
-          "app/features/staff/RoadmapAuthoringWorkspace.tsx",
-          "app/features/staff/WishCardManagement.tsx"
+          "app/features/staff/RoadmapAuthoringWorkspace.tsx"
         ]
       },
       {
@@ -2909,8 +2893,7 @@
           "app/features/staff/AdminCatalog.tsx",
           "app/features/staff/CreatorPublication.tsx",
           "app/features/staff/PublishedReviewWorkspace.tsx",
-          "app/features/staff/RoadmapAuthoringWorkspace.tsx",
-          "app/features/staff/WishCardManagement.tsx"
+          "app/features/staff/RoadmapAuthoringWorkspace.tsx"
         ]
       }
     ],
@@ -2929,7 +2912,7 @@
         "service": "aiStoryCreationService",
         "operation": "getGenerationProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 143,
+        "line": 144,
         "callers": [
           "app/features/story-workflow/generationSnapshot.ts"
         ]
@@ -2950,7 +2933,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryGeneration",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 144,
+        "line": 145,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/useStoryPipeline.ts"
@@ -2972,7 +2955,7 @@
         "service": "guardianService",
         "operation": "reportStory",
         "file": "app/services/guardianService.ts",
-        "line": 55,
+        "line": 54,
         "callers": [
           "app/features/library/ModerationDialogs.tsx"
         ]
@@ -3087,18 +3070,39 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/creator/ai-story-input/input-warnings",
+    "authorization": "Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAIStoryInputController.cs",
+    "action": "GetInputWarnings",
+    "controllerLine": 32,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/ai-story-input/input-warnings",
+        "service": "creatorInputService",
+        "operation": "inputWarnings",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 32,
+        "callers": [
+          "app/features/staff/CreatorBrief.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/creator/ai-story-input/requests",
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "Submit",
-    "controllerLine": 32,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "POST /api/v1/creator/ai-story-input/requests",
         "service": "creatorInputService",
         "operation": "submit",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3112,7 +3116,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "GetSavedInput",
-    "controllerLine": 41,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "GET /api/v1/creator/ai-story-input/stories/{}/saved-input",
@@ -3136,14 +3140,14 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "GetProgress",
-    "controllerLine": 50,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "GET /api/v1/creator/ai-story-input/stories/{}/requests/{}",
         "service": "creatorInputService",
         "operation": "progress",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3157,14 +3161,14 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorAIStoryInputController.cs",
     "action": "Retry",
-    "controllerLine": 60,
+    "controllerLine": 65,
     "evidence": [
       {
         "key": "POST /api/v1/creator/ai-story-input/stories/{}/requests/{}/retry",
         "service": "creatorInputService",
         "operation": "retry",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 34,
+        "line": 35,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -4105,7 +4109,7 @@
         "service": "creatorSelfService",
         "operation": "payouts",
         "file": "app/services/creatorAdminService.ts",
-        "line": 45,
+        "line": 47,
         "callers": [
           "app/features/staff/CreatorPayoutsTab.tsx"
         ]
@@ -4126,7 +4130,7 @@
         "service": "creatorSelfService",
         "operation": "updatePayoutAccount",
         "file": "app/services/creatorAdminService.ts",
-        "line": 47,
+        "line": 49,
         "callers": [
           "app/features/staff/CreatorPayoutsTab.tsx"
         ]
@@ -4147,7 +4151,7 @@
         "service": "creatorAdminService",
         "operation": "payoutsDue",
         "file": "app/services/creatorAdminService.ts",
-        "line": 20,
+        "line": 22,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx",
           "app/features/staff/adminTodo.ts"
@@ -4169,7 +4173,7 @@
         "service": "creatorAdminService",
         "operation": "payoutOverview",
         "file": "app/services/creatorAdminService.ts",
-        "line": 22,
+        "line": 24,
         "callers": [
           "app/features/staff/CreatorPayoutHistoryDialog.tsx"
         ]
@@ -4183,14 +4187,14 @@
     "authorization": "Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "MarkPaid",
-    "controllerLine": 64,
+    "controllerLine": 68,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/creators/{}/mark-paid",
         "service": "creatorAdminService",
         "operation": "markPaid",
         "file": "app/services/creatorAdminService.ts",
-        "line": 24,
+        "line": 26,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx"
         ]
@@ -4204,14 +4208,14 @@
     "authorization": "Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "CloseNow",
-    "controllerLine": 77,
+    "controllerLine": 81,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/periods/close-now",
         "service": "creatorAdminService",
         "operation": "closePeriodNow",
         "file": "app/services/creatorAdminService.ts",
-        "line": 29,
+        "line": 31,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx"
         ]
@@ -4225,14 +4229,14 @@
     "authorization": "Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Creator.PayoutViewOwn; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "Cancel",
-    "controllerLine": 86,
+    "controllerLine": 90,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/{}/cancel",
         "service": "creatorAdminService",
         "operation": "cancelPayout",
         "file": "app/services/creatorAdminService.ts",
-        "line": 26,
+        "line": 28,
         "callers": [
           "app/features/staff/CreatorPayoutHistoryDialog.tsx"
         ]
@@ -4345,6 +4349,7 @@
         "file": "app/services/creatorStatisticsService.ts",
         "line": 7,
         "callers": [
+          "app/features/staff/creator-statistics/CreatorOverviewTab.tsx",
           "app/features/staff/CreatorReadingTab.tsx"
         ]
       }
@@ -4366,6 +4371,7 @@
         "file": "app/services/creatorStatisticsService.ts",
         "line": 19,
         "callers": [
+          "app/features/staff/creator-statistics/CreatorOverviewTab.tsx",
           "app/features/staff/CreatorContentTab.tsx"
         ]
       }
@@ -4387,6 +4393,7 @@
         "file": "app/services/creatorStatisticsService.ts",
         "line": 13,
         "callers": [
+          "app/features/staff/creator-statistics/CreatorOverviewTab.tsx",
           "app/features/staff/CreatorIncomeTab.tsx"
         ]
       }
@@ -4399,7 +4406,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorStoryTrashController.cs",
     "action": "ListTrash",
-    "controllerLine": 16,
+    "controllerLine": 15,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/trash",
@@ -4409,6 +4416,16 @@
         "line": 42,
         "callers": [
           "app/features/staff/CreatorMyStories.tsx"
+        ]
+      },
+      {
+        "key": "GET /api/v1/creator/stories/trash",
+        "service": "storyTrashService",
+        "operation": "list",
+        "file": "app/services/storyTrashService.ts",
+        "line": 42,
+        "callers": [
+          "app/features/trash/StoryTrashView.tsx"
         ]
       }
     ],
@@ -4420,7 +4437,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorStoryTrashController.cs",
     "action": "MoveToTrash",
-    "controllerLine": 24,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/trash",
@@ -4429,7 +4446,40 @@
         "file": "app/services/creatorService.ts",
         "line": 45,
         "callers": [
+          "app/features/staff/CreatorGeneration.tsx",
           "app/features/staff/CreatorMyStories.tsx"
+        ]
+      },
+      {
+        "key": "POST /api/v1/creator/stories/{}/trash",
+        "service": "storyTrashService",
+        "operation": "move",
+        "file": "app/services/storyTrashService.ts",
+        "line": 46,
+        "callers": [
+          "app/features/trash/trashActions.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/creator/stories/trash/{storyId}",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorStoryTrashController.cs",
+    "action": "DeleteFromTrash",
+    "controllerLine": 32,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/creator/stories/trash/{}",
+        "service": "storyTrashService",
+        "operation": "purge",
+        "file": "app/services/storyTrashService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/staff/CreatorGeneration.tsx",
+          "app/features/trash/trashActions.ts"
         ]
       }
     ],
@@ -4441,7 +4491,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorStoryTrashController.cs",
     "action": "RestoreFromTrash",
-    "controllerLine": 33,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/restore",
@@ -4452,6 +4502,16 @@
         "callers": [
           "app/features/staff/CreatorMyStories.tsx",
           "app/features/staff/CreatorPublication.tsx"
+        ]
+      },
+      {
+        "key": "POST /api/v1/creator/stories/{}/restore",
+        "service": "storyTrashService",
+        "operation": "restore",
+        "file": "app/services/storyTrashService.ts",
+        "line": 48,
+        "callers": [
+          "app/features/trash/trashActions.ts"
         ]
       }
     ],
@@ -4500,6 +4560,27 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "POST",
+    "route": "/api/v1/admin/creators/{creatorUserId}/partner-tier/reevaluate",
+    "authorization": "Permission = Permissions.Admin.CreatorTierManage",
+    "controller": "CreatorTierController.cs",
+    "action": "Reevaluate",
+    "controllerLine": 44,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/creators/{}/partner-tier/reevaluate",
+        "service": "creatorAdminService",
+        "operation": "reevaluatePartnerTier",
+        "file": "app/services/creatorAdminService.ts",
+        "line": 19,
+        "callers": [
+          "app/features/staff/CreatorPartnerTierDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "GET",
     "route": "/api/v1/events",
     "authorization": "Authenticated",
@@ -4515,8 +4596,7 @@
         "line": 113,
         "callers": [
           "app/features/events/EventHighlightBanner.tsx",
-          "app/features/events/EventsWorkspace.tsx",
-          "app/features/library/LibraryWorkspace.tsx"
+          "app/features/events/EventsWorkspace.tsx"
         ]
       }
     ],
@@ -6004,8 +6084,9 @@
         "service": "aiStoryCreationService",
         "operation": "getMediaProgress",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 173,
+        "line": 174,
         "callers": [
+          "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/story-workflow/resumeStory.ts",
           "app/features/story-workflow/useMediaPackage.ts",
@@ -6029,7 +6110,7 @@
         "service": "aiStoryCreationService",
         "operation": "getMediaPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 174,
+        "line": 175,
         "callers": [
           "app/features/created/CoverPickerDialog.tsx",
           "app/features/library/usePreviewPages.ts",
@@ -6053,7 +6134,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateIllustration",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 176,
+        "line": 177,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6074,7 +6155,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 178,
+        "line": 179,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts",
           "app/features/story-workflow/useStudioCompletion.ts"
@@ -6096,7 +6177,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateAudio",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 177,
+        "line": 178,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6117,7 +6198,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 175,
+        "line": 176,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/MediaProgress.tsx",
@@ -6140,7 +6221,7 @@
         "service": "aiStoryCreationService",
         "operation": "keepCurrentMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 179,
+        "line": 180,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6264,7 +6345,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "GetRemovalRecords",
-    "controllerLine": 17,
+    "controllerLine": 16,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/removal-records",
@@ -6285,7 +6366,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "GetSavedInputReview",
-    "controllerLine": 29,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/stories/{}/saved-input-review",
@@ -6306,7 +6387,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "ReviewSavedInput",
-    "controllerLine": 39,
+    "controllerLine": 38,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/stories/{}/saved-input-review",
@@ -6593,7 +6674,7 @@
         "service": "guardianService",
         "operation": "notifications",
         "file": "app/services/guardianService.ts",
-        "line": 61,
+        "line": 60,
         "callers": [
           "app/components/shell/NotificationBell.tsx",
           "app/features/events/useEventResultPopups.ts"
@@ -6615,7 +6696,7 @@
         "service": "guardianService",
         "operation": "unreadNotificationCount",
         "file": "app/services/guardianService.ts",
-        "line": 72,
+        "line": 71,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -6636,7 +6717,7 @@
         "service": "guardianService",
         "operation": "markNotificationRead",
         "file": "app/services/guardianService.ts",
-        "line": 65,
+        "line": 64,
         "callers": [
           "app/components/shell/NotificationBell.tsx",
           "app/features/events/useEventResultPopups.ts"
@@ -6658,7 +6739,7 @@
         "service": "guardianService",
         "operation": "markAllNotificationsRead",
         "file": "app/services/guardianService.ts",
-        "line": 68,
+        "line": 67,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -6679,7 +6760,7 @@
         "service": "guardianService",
         "operation": "deleteNotification",
         "file": "app/services/guardianService.ts",
-        "line": 76,
+        "line": 75,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -6700,7 +6781,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 135,
+        "line": 136,
         "callers": [
           "app/features/created/CreatedStories.tsx",
           "app/features/story-workflow/generationSnapshot.ts",
@@ -6723,7 +6804,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutlineVersions",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 136,
+        "line": 137,
         "callers": [
           "app/features/studio/OutlineHistory.tsx"
         ]
@@ -6744,7 +6825,7 @@
         "service": "aiStoryCreationService",
         "operation": "getOutlineVersion",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 137,
+        "line": 138,
         "callers": [
           "app/features/studio/OutlineHistory.tsx"
         ]
@@ -6765,7 +6846,7 @@
         "service": "aiStoryCreationService",
         "operation": "editOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 138,
+        "line": 139,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6786,7 +6867,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 139,
+        "line": 140,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6807,7 +6888,7 @@
         "service": "aiStoryCreationService",
         "operation": "retryOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 140,
+        "line": 141,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/useStoryPipeline.ts"
@@ -6829,7 +6910,7 @@
         "service": "aiStoryCreationService",
         "operation": "approveOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 141,
+        "line": 142,
         "callers": [
           "app/features/studio/OutlinePanel.tsx"
         ]
@@ -6850,7 +6931,7 @@
         "service": "aiStoryCreationService",
         "operation": "rejectOutline",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 142,
+        "line": 143,
         "callers": [
           "app/features/studio/useStoryPipeline.ts"
         ]
@@ -6873,7 +6954,8 @@
         "file": "app/services/adminParentService.ts",
         "line": 11,
         "callers": [
-          "app/features/staff/AdminParents.tsx"
+          "app/features/staff/AdminParents.tsx",
+          "app/features/staff/ParentPicker.tsx"
         ]
       }
     ],
@@ -7213,6 +7295,8 @@
         "file": "app/services/parentAuthoringService.ts",
         "line": 11,
         "callers": [
+          "app/features/authoring/AuthoringWorkspace.tsx",
+          "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts",
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/authoring/useParentAuthoring.ts",
@@ -7238,7 +7322,8 @@
         "file": "app/services/parentAuthoringService.ts",
         "line": 12,
         "callers": [
-          "app/features/authoring/useParentAuthoring.ts"
+          "app/features/authoring/useParentAuthoring.ts",
+          "app/features/created/CreatedStories.tsx"
         ]
       }
     ],
@@ -7322,7 +7407,6 @@
         "file": "app/services/parentAuthoringService.ts",
         "line": 16,
         "callers": [
-          "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/authoring/useParentAuthoring.ts",
           "app/features/library/usePreviewPages.ts"
         ]
@@ -7337,19 +7421,8 @@
     "controller": "ParentAuthoringController.cs",
     "action": "Restore",
     "controllerLine": 45,
-    "evidence": [
-      {
-        "key": "POST /api/v1/parent/stories/{}/content/restore",
-        "service": "parentAuthoringService",
-        "operation": "restore",
-        "file": "app/services/parentAuthoringService.ts",
-        "line": 17,
-        "callers": [
-          "app/features/authoring/ParentAuthoringWorkspace.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
+    "evidence": [],
+    "disposition": "MISSING"
   },
   {
     "method": "POST",
@@ -7364,7 +7437,7 @@
         "service": "parentAuthoringService",
         "operation": "previewImport",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 18,
+        "line": 17,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/authoring/ParentImportPreview.tsx"
@@ -7386,7 +7459,7 @@
         "service": "parentAuthoringService",
         "operation": "previewFile",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 19,
+        "line": 18,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7407,7 +7480,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmImport",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 20,
+        "line": 19,
         "callers": [
           "app/features/authoring/ParentImportPreview.tsx"
         ]
@@ -7428,7 +7501,7 @@
         "service": "parentAuthoringService",
         "operation": "check",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 21,
+        "line": 20,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7449,7 +7522,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmContent",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 22,
+        "line": 21,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7470,7 +7543,7 @@
         "service": "parentAuthoringService",
         "operation": "prepare",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 23,
+        "line": 22,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7491,7 +7564,7 @@
         "service": "parentAuthoringService",
         "operation": "generateMedia",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 24,
+        "line": 23,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7512,7 +7585,7 @@
         "service": "parentAuthoringService",
         "operation": "preview",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 25,
+        "line": 24,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7533,7 +7606,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmFamily",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 26,
+        "line": 25,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7554,7 +7627,7 @@
         "service": "parentAuthoringService",
         "operation": "revokeFamily",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 27,
+        "line": 26,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
@@ -7562,6 +7635,109 @@
       }
     ],
     "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/parent/stories/{storyId}/outline-expansions",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentOutlineExpansionController.cs",
+    "action": "Create",
+    "controllerLine": 23,
+    "evidence": [
+      {
+        "key": "POST /api/v1/parent/stories/{}/outline-expansions",
+        "service": "parentOutlineExpansionService",
+        "operation": "create",
+        "file": "app/services/parentOutlineExpansionService.ts",
+        "line": 8,
+        "callers": [
+          "app/features/story-workflow/useOutlineExpansion.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/parent/stories/{storyId}/outline-expansions/{expansionId}/draft",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentOutlineExpansionController.cs",
+    "action": "Draft",
+    "controllerLine": 27,
+    "evidence": [
+      {
+        "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
+        "service": "parentOutlineExpansionService",
+        "operation": "draft",
+        "file": "app/services/parentOutlineExpansionService.ts",
+        "line": 10,
+        "callers": [
+          "app/features/story-workflow/useOutlineExpansion.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/parent/stories/{storyId}/outline-expansions/{expansionId}",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentOutlineExpansionController.cs",
+    "action": "Get",
+    "controllerLine": 36,
+    "evidence": [
+      {
+        "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
+        "service": "parentOutlineExpansionService",
+        "operation": "get",
+        "file": "app/services/parentOutlineExpansionService.ts",
+        "line": 12,
+        "callers": [
+          "app/features/story-workflow/useOutlineExpansion.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/parent/stories/{storyId}/outline-expansions/{expansionId}/cancel",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentOutlineExpansionController.cs",
+    "action": "Cancel",
+    "controllerLine": 40,
+    "evidence": [
+      {
+        "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
+        "service": "parentOutlineExpansionService",
+        "operation": "cancel",
+        "file": "app/services/parentOutlineExpansionService.ts",
+        "line": 14,
+        "callers": [
+          "app/features/story-workflow/useOutlineExpansion.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/parent/stories/{storyId}/outline-expansions/{expansionId}/close",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentOutlineExpansionController.cs",
+    "action": "Close",
+    "controllerLine": 45,
+    "evidence": [
+      {
+        "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
+        "service": "parentOutlineExpansionService",
+        "operation": "close",
+        "file": "app/services/parentOutlineExpansionService.ts",
+        "line": 16,
+        "callers": []
+      }
+    ],
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
@@ -7586,7 +7762,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 59,
+        "line": 61,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7607,7 +7783,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "quiz",
         "file": "app/services/childReadingService.ts",
-        "line": 60,
+        "line": 62,
         "callers": [
           "app/features/learning/QuizDetailDialog.tsx"
         ]
@@ -7628,7 +7804,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 61,
+        "line": 63,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7638,7 +7814,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 61,
+        "line": 63,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7659,7 +7835,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 63,
+        "line": 65,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -7680,7 +7856,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReadAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 64,
+        "line": 66,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -7701,7 +7877,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "reflection",
         "file": "app/services/childReadingService.ts",
-        "line": 66,
+        "line": 68,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -7722,7 +7898,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReflectionNote",
         "file": "app/services/childReadingService.ts",
-        "line": 68,
+        "line": 70,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -7743,7 +7919,7 @@
         "service": "parentPackageService",
         "operation": "finalize",
         "file": "app/services/parentPackageService.ts",
-        "line": 72,
+        "line": 79,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -7765,7 +7941,7 @@
         "service": "parentPackageService",
         "operation": "reopen",
         "file": "app/services/parentPackageService.ts",
-        "line": 73,
+        "line": 80,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7786,7 +7962,7 @@
         "service": "parentPackageService",
         "operation": "create",
         "file": "app/services/parentPackageService.ts",
-        "line": 75,
+        "line": 82,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -7808,10 +7984,11 @@
         "service": "parentPackageService",
         "operation": "list",
         "file": "app/services/parentPackageService.ts",
-        "line": 76,
+        "line": 83,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
-          "app/features/authoring/ParentAuthoringWorkspace.tsx"
+          "app/features/authoring/ParentAuthoringWorkspace.tsx",
+          "app/features/created/CreatedStories.tsx"
         ]
       }
     ],
@@ -7830,7 +8007,7 @@
         "service": "parentPackageService",
         "operation": "get",
         "file": "app/services/parentPackageService.ts",
-        "line": 77,
+        "line": 84,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -7852,7 +8029,7 @@
         "service": "parentPackageService",
         "operation": "generate",
         "file": "app/services/parentPackageService.ts",
-        "line": 78,
+        "line": 85,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -7873,7 +8050,7 @@
         "service": "parentPackageService",
         "operation": "retry",
         "file": "app/services/parentPackageService.ts",
-        "line": 80,
+        "line": 87,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -7894,7 +8071,7 @@
         "service": "parentPackageService",
         "operation": "revise",
         "file": "app/services/parentPackageService.ts",
-        "line": 82,
+        "line": 89,
         "callers": [
           "app/features/authoring/packageReselect.ts"
         ]
@@ -7915,7 +8092,7 @@
         "service": "parentPackageService",
         "operation": "preview",
         "file": "app/services/parentPackageService.ts",
-        "line": 83,
+        "line": 90,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -7936,7 +8113,7 @@
         "service": "parentPackageService",
         "operation": "confirm",
         "file": "app/services/parentPackageService.ts",
-        "line": 86,
+        "line": 93,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -7957,7 +8134,7 @@
         "service": "parentPackageService",
         "operation": "deliver",
         "file": "app/services/parentPackageService.ts",
-        "line": 91,
+        "line": 98,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -7978,7 +8155,7 @@
         "service": "parentStorySummaryService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 78,
+        "line": 80,
         "callers": [
           "app/features/learning/learningData.ts",
           "app/features/learning/SummaryPart.tsx"
@@ -8000,7 +8177,7 @@
         "service": "parentStorySummaryService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 81,
+        "line": 83,
         "callers": [
           "app/features/learning/SessionRetell.tsx"
         ]
@@ -8021,7 +8198,7 @@
         "service": "parentStorySummaryService",
         "operation": "answered",
         "file": "app/services/childReadingService.ts",
-        "line": 80,
+        "line": 82,
         "callers": [
           "app/features/learning/SummaryPart.tsx"
         ]
@@ -8035,7 +8212,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentStoryTrashController.cs",
     "action": "List",
-    "controllerLine": 14,
+    "controllerLine": 13,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/trash",
@@ -8045,6 +8222,16 @@
         "line": 8,
         "callers": [
           "app/features/created/CreatedStories.tsx"
+        ]
+      },
+      {
+        "key": "GET /api/v1/parent/stories/trash",
+        "service": "storyTrashService",
+        "operation": "list",
+        "file": "app/services/storyTrashService.ts",
+        "line": 42,
+        "callers": [
+          "app/features/trash/StoryTrashView.tsx"
         ]
       }
     ],
@@ -8056,7 +8243,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentStoryTrashController.cs",
     "action": "Move",
-    "controllerLine": 18,
+    "controllerLine": 17,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/trash",
@@ -8065,7 +8252,60 @@
         "file": "app/services/parentAuthoringService.ts",
         "line": 9,
         "callers": [
-          "app/features/created/CreatedStories.tsx"
+          "app/features/authoring/ParentAuthoringWorkspace.tsx"
+        ]
+      },
+      {
+        "key": "POST /api/v1/parent/stories/{}/trash",
+        "service": "storyTrashService",
+        "operation": "move",
+        "file": "app/services/storyTrashService.ts",
+        "line": 46,
+        "callers": [
+          "app/features/trash/trashActions.ts"
+        ]
+      },
+      {
+        "key": "POST /api/v1/parent/stories/{}/trash",
+        "service": "storyTrashService",
+        "operation": "move",
+        "file": "app/services/storyTrashService.ts",
+        "line": 46,
+        "callers": [
+          "app/features/trash/trashActions.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/parent/stories/trash/{storyId}",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentStoryTrashController.cs",
+    "action": "DeleteNow",
+    "controllerLine": 22,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/parent/stories/trash/{}",
+        "service": "storyTrashService",
+        "operation": "purge",
+        "file": "app/services/storyTrashService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/staff/CreatorGeneration.tsx",
+          "app/features/trash/trashActions.ts"
+        ]
+      },
+      {
+        "key": "DELETE /api/v1/parent/stories/trash/{}",
+        "service": "storyTrashService",
+        "operation": "purge",
+        "file": "app/services/storyTrashService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/staff/CreatorGeneration.tsx",
+          "app/features/trash/trashActions.ts"
         ]
       }
     ],
@@ -8077,7 +8317,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentStoryTrashController.cs",
     "action": "Restore",
-    "controllerLine": 22,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/restore",
@@ -8088,173 +8328,15 @@
         "callers": [
           "app/features/created/CreatedStories.tsx"
         ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/parent/wishes/{wishId}/suggestions",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishSuggestionsController.cs",
-    "action": "Get",
-    "controllerLine": 15,
-    "evidence": [
+      },
       {
-        "key": "GET /api/v1/parent/wishes/{}/suggestions",
-        "service": "parentWishService",
-        "operation": "suggestions",
-        "file": "app/services/storyWishService.ts",
-        "line": 32,
+        "key": "POST /api/v1/parent/stories/{}/restore",
+        "service": "storyTrashService",
+        "operation": "restore",
+        "file": "app/services/storyTrashService.ts",
+        "line": 48,
         "callers": [
-          "app/features/learning/WishItem.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/parent/wishes",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "List",
-    "controllerLine": 16,
-    "evidence": [
-      {
-        "key": "GET /api/v1/parent/wishes",
-        "service": "parentWishService",
-        "operation": "list",
-        "file": "app/services/storyWishService.ts",
-        "line": 25,
-        "callers": [
-          "app/features/learning/learningData.ts"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/parent/wishes/{wishId}",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "Get",
-    "controllerLine": 23,
-    "evidence": [
-      {
-        "key": "GET /api/v1/parent/wishes/{}",
-        "service": "parentWishService",
-        "operation": "get",
-        "file": "app/services/storyWishService.ts",
-        "line": 27,
-        "callers": [
-          "app/features/learning/WishesTab.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/parent/wishes/{wishId}/generation-form",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "GetGenerationForm",
-    "controllerLine": 30,
-    "evidence": [
-      {
-        "key": "GET /api/v1/parent/wishes/{}/generation-form",
-        "service": "parentWishService",
-        "operation": "generationForm",
-        "file": "app/services/storyWishService.ts",
-        "line": 34,
-        "callers": [
-          "app/features/studio/BriefForm.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/parent/wishes/{wishId}/create-story",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "CreateStory",
-    "controllerLine": 40,
-    "evidence": [
-      {
-        "key": "POST /api/v1/parent/wishes/{}/create-story",
-        "service": "parentWishService",
-        "operation": "createStory",
-        "file": "app/services/storyWishService.ts",
-        "line": 37,
-        "callers": [
-          "app/features/story-workflow/useAIStoryInputFlow.ts"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/parent/wishes/{wishId}/generation",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "GetGenerationProgress",
-    "controllerLine": 47,
-    "evidence": [
-      {
-        "key": "GET /api/v1/parent/wishes/{}/generation",
-        "service": "parentWishService",
-        "operation": "generation",
-        "file": "app/services/storyWishService.ts",
-        "line": 30,
-        "callers": [
-          "app/features/learning/WishesTab.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/parent/wishes/{wishId}/use-existing",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "UseExisting",
-    "controllerLine": 53,
-    "evidence": [
-      {
-        "key": "POST /api/v1/parent/wishes/{}/use-existing",
-        "service": "parentWishService",
-        "operation": "useExisting",
-        "file": "app/services/storyWishService.ts",
-        "line": 40,
-        "callers": [
-          "app/features/learning/WishItem.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/parent/wishes/{wishId}/decline",
-    "authorization": "Permission = Permissions.Parent.FeedbackManage",
-    "controller": "ParentWishesController.cs",
-    "action": "Decline",
-    "controllerLine": 60,
-    "evidence": [
-      {
-        "key": "POST /api/v1/parent/wishes/{}/decline",
-        "service": "parentWishService",
-        "operation": "decline",
-        "file": "app/services/storyWishService.ts",
-        "line": 42,
-        "callers": [
-          "app/features/learning/WishItem.tsx"
+          "app/features/trash/trashActions.ts"
         ]
       }
     ],
@@ -8294,7 +8376,7 @@
         "service": "paymentService",
         "operation": "plans",
         "file": "app/services/paymentService.ts",
-        "line": 7,
+        "line": 8,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8315,7 +8397,7 @@
         "service": "paymentService",
         "operation": "myTransactions",
         "file": "app/services/paymentService.ts",
-        "line": 11,
+        "line": 12,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8336,7 +8418,7 @@
         "service": "paymentService",
         "operation": "create",
         "file": "app/services/paymentService.ts",
-        "line": 8,
+        "line": 9,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8377,7 +8459,7 @@
         "service": "adminPaymentService",
         "operation": "markPaid",
         "file": "app/services/paymentService.ts",
-        "line": 23,
+        "line": 24,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8398,7 +8480,7 @@
         "service": "adminPaymentService",
         "operation": "transactions",
         "file": "app/services/paymentService.ts",
-        "line": 21,
+        "line": 22,
         "callers": [
           "app/features/staff/AdminOverview.tsx",
           "app/features/staff/AdminSystem.tsx",
@@ -8421,7 +8503,7 @@
         "service": "adminPaymentService",
         "operation": "plans",
         "file": "app/services/paymentService.ts",
-        "line": 27,
+        "line": 28,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8442,7 +8524,7 @@
         "service": "adminPaymentService",
         "operation": "createPlan",
         "file": "app/services/paymentService.ts",
-        "line": 29,
+        "line": 30,
         "callers": [
           "app/features/staff/CreatePlanDialog.tsx"
         ]
@@ -8463,7 +8545,7 @@
         "service": "adminPaymentService",
         "operation": "updatePlan",
         "file": "app/services/paymentService.ts",
-        "line": 28,
+        "line": 29,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8484,7 +8566,7 @@
         "service": "adminPaymentService",
         "operation": "settings",
         "file": "app/services/paymentService.ts",
-        "line": 30,
+        "line": 31,
         "callers": [
           "app/features/staff/PlanSettingsDialog.tsx"
         ]
@@ -8505,7 +8587,7 @@
         "service": "adminPaymentService",
         "operation": "updateSettings",
         "file": "app/services/paymentService.ts",
-        "line": 31,
+        "line": 32,
         "callers": [
           "app/features/staff/PlanSettingsDialog.tsx"
         ]
@@ -8526,7 +8608,7 @@
         "service": "adminPaymentService",
         "operation": "reconciliation",
         "file": "app/services/paymentService.ts",
-        "line": 25,
+        "line": 26,
         "callers": [
           "app/features/staff/AdminSystem.tsx",
           "app/features/staff/adminTodo.ts"
@@ -8548,7 +8630,7 @@
         "service": "adminPaymentService",
         "operation": "resolve",
         "file": "app/services/paymentService.ts",
-        "line": 26,
+        "line": 27,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8932,7 +9014,7 @@
         "service": "aiStoryCreationService",
         "operation": "getReviewPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 145,
+        "line": 146,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -8953,7 +9035,7 @@
         "service": "aiStoryCreationService",
         "operation": "generateArtifacts",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 146,
+        "line": 147,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -8985,7 +9067,7 @@
         "service": "aiStoryCreationService",
         "operation": "getStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 147,
+        "line": 148,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -9006,7 +9088,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 148,
+        "line": 149,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9027,7 +9109,7 @@
         "service": "aiStoryCreationService",
         "operation": "partialEditStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 168,
+        "line": 169,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9048,7 +9130,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeStoryReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 161,
+        "line": 162,
         "callers": []
       },
       {
@@ -9056,7 +9138,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9075,7 +9157,7 @@
         "service": "aiStoryCreationService",
         "operation": "getVocabularyReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 149,
+        "line": 150,
         "callers": [
           "app/features/story-workflow/storyReviewBundle.ts"
         ]
@@ -9096,7 +9178,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateVocabularyReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 150,
+        "line": 151,
         "callers": [
           "app/features/review/ReviewTools.tsx"
         ]
@@ -9117,7 +9199,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateReviewArtifact",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 169,
+        "line": 170,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9139,7 +9221,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9158,7 +9240,7 @@
         "service": "aiStoryCreationService",
         "operation": "getQuizReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 151,
+        "line": 152,
         "callers": [
           "app/features/library/usePreviewLearning.ts",
           "app/features/story-workflow/storyReviewBundle.ts"
@@ -9180,7 +9262,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateQuizReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 152,
+        "line": 153,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9202,7 +9284,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateReviewArtifact",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 169,
+        "line": 170,
         "callers": [
           "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
@@ -9224,7 +9306,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 162,
+        "line": 163,
         "callers": []
       }
     ],
@@ -9243,7 +9325,7 @@
         "service": "aiStoryCreationService",
         "operation": "getListeningReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 153,
+        "line": 154,
         "callers": [
           "app/features/library/usePreviewLearning.ts",
           "app/features/story-workflow/storyReviewBundle.ts"
@@ -9265,7 +9347,7 @@
         "service": "aiStoryCreationService",
         "operation": "updateListeningInteraction",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 156,
+        "line": 157,
         "callers": []
       }
     ],
@@ -9284,7 +9366,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 159,
+        "line": 160,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9294,7 +9376,7 @@
         "service": "aiStoryCreationService",
         "operation": "regenerateListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 159,
+        "line": 160,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9315,7 +9397,7 @@
         "service": "aiStoryCreationService",
         "operation": "completeListening",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 160,
+        "line": 161,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9336,11 +9418,13 @@
         "service": "aiStoryCreationService",
         "operation": "validateReview",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 163,
-        "callers": []
+        "line": 164,
+        "callers": [
+          "app/features/story-workflow/useStoryReview.ts"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -9376,7 +9460,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmCreatorContent",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 164,
+        "line": 165,
         "callers": []
       }
     ],
@@ -9395,7 +9479,7 @@
         "service": "aiStoryCreationService",
         "operation": "approveStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 165,
+        "line": 166,
         "callers": []
       }
     ],
@@ -9414,7 +9498,7 @@
         "service": "aiStoryCreationService",
         "operation": "archiveStory",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 167,
+        "line": 168,
         "callers": [
           "app/features/studio/useStoryPipeline.ts"
         ]
@@ -9435,7 +9519,7 @@
         "service": "aiStoryCreationService",
         "operation": "getProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 170,
+        "line": 171,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9456,7 +9540,7 @@
         "service": "aiStoryCreationService",
         "operation": "applyProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 171,
+        "line": 172,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -9477,7 +9561,7 @@
         "service": "aiStoryCreationService",
         "operation": "discardProposal",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 172,
+        "line": 173,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -10505,6 +10589,58 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/story-outline-templates",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "StoryOutlineTemplatesController.cs",
+    "action": "Get",
+    "controllerLine": 13,
+    "evidence": [
+      {
+        "key": "GET /api/v1/story-outline-templates",
+        "service": "storyOutlineTemplateService",
+        "operation": "get",
+        "file": "app/services/storyOutlineTemplateService.ts",
+        "line": 6,
+        "callers": [
+          "app/features/authoring/StoryOutlineTemplates.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/story-outline-templates/{templateId}",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "StoryOutlineTemplatesController.cs",
+    "action": "GetById",
+    "controllerLine": 16,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/story-outline-templates/{templateId}/render",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "StoryOutlineTemplatesController.cs",
+    "action": "Render",
+    "controllerLine": 20,
+    "evidence": [
+      {
+        "key": "POST /api/v1/story-outline-templates/{}/render",
+        "service": "storyOutlineTemplateService",
+        "operation": "render",
+        "file": "app/services/storyOutlineTemplateService.ts",
+        "line": 9,
+        "callers": [
+          "app/features/authoring/StoryOutlineTemplates.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/stories/{storyId}/review/confirm-package",
     "authorization": "Permission = Permissions.Shared.StoryPackageConfirm",
@@ -10517,7 +10653,7 @@
         "service": "aiStoryCreationService",
         "operation": "confirmPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 155,
+        "line": 156,
         "callers": [
           "app/features/story-workflow/useStoryReview.ts"
         ]
@@ -10707,7 +10843,7 @@
         "service": "paymentService",
         "operation": "myQuota",
         "file": "app/services/paymentService.ts",
-        "line": 13,
+        "line": 14,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -10728,7 +10864,7 @@
         "service": "paymentService",
         "operation": "creatorQuota",
         "file": "app/services/paymentService.ts",
-        "line": 15,
+        "line": 16,
         "callers": [
           "app/features/account/PaymentSection.tsx",
           "app/features/staff/CreatorQuotaChip.tsx"
@@ -10771,9 +10907,9 @@
         "service": "adminPaymentService",
         "operation": "adjust",
         "file": "app/services/paymentService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
-          "app/features/staff/AdminSystem.tsx"
+          "app/features/staff/QuotaAdjustDialog.tsx"
         ]
       }
     ],
@@ -10792,7 +10928,7 @@
         "service": "adminPaymentService",
         "operation": "adjustments",
         "file": "app/services/paymentService.ts",
-        "line": 35,
+        "line": 36,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -10813,220 +10949,10 @@
         "service": "adminPaymentService",
         "operation": "userQuota",
         "file": "app/services/paymentService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
-          "app/features/staff/AdminSystem.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/moderation/wish-cards",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardManagementController.cs",
-    "action": "List",
-    "controllerLine": 21,
-    "evidence": [
-      {
-        "key": "GET /api/v1/moderation/wish-cards",
-        "service": "wishCardService",
-        "operation": "list",
-        "file": "app/services/wishCardService.ts",
-        "line": 8,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx",
-          "app/features/staff/WishCardManagement.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/moderation/wish-cards/{id}",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardManagementController.cs",
-    "action": "Get",
-    "controllerLine": 29,
-    "evidence": [
-      {
-        "key": "GET /api/v1/moderation/wish-cards/{}",
-        "service": "wishCardService",
-        "operation": "get",
-        "file": "app/services/wishCardService.ts",
-        "line": 10,
-        "callers": [
-          "app/features/staff/WishCardManagement.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/moderation/wish-cards",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardManagementController.cs",
-    "action": "Create",
-    "controllerLine": 36,
-    "evidence": [
-      {
-        "key": "POST /api/v1/moderation/wish-cards",
-        "service": "wishCardService",
-        "operation": "create",
-        "file": "app/services/wishCardService.ts",
-        "line": 12,
-        "callers": [
-          "app/features/staff/WishCardManagement.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "PUT",
-    "route": "/api/v1/moderation/wish-cards/{id}",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardManagementController.cs",
-    "action": "Update",
-    "controllerLine": 44,
-    "evidence": [
-      {
-        "key": "PUT /api/v1/moderation/wish-cards/{}",
-        "service": "wishCardService",
-        "operation": "update",
-        "file": "app/services/wishCardService.ts",
-        "line": 15,
-        "callers": [
-          "app/features/staff/WishCardManagement.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "PUT",
-    "route": "/api/v1/moderation/wish-cards/{id}/active",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardManagementController.cs",
-    "action": "SetActive",
-    "controllerLine": 54,
-    "evidence": [
-      {
-        "key": "PUT /api/v1/moderation/wish-cards/{}/active",
-        "service": "wishCardService",
-        "operation": "setActive",
-        "file": "app/services/wishCardService.ts",
-        "line": 17,
-        "callers": [
-          "app/features/staff/WishCardManagement.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/moderation/stories/{storyId}/wish-cards/ai-match",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardMatchManagementController.cs",
-    "action": "MatchWithAi",
-    "controllerLine": 16,
-    "evidence": [
-      {
-        "key": "POST /api/v1/moderation/stories/{}/wish-cards/ai-match",
-        "service": "wishCardService",
-        "operation": "aiMatch",
-        "file": "app/services/wishCardService.ts",
-        "line": 31,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/moderation/stories/{storyId}/wish-cards",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardMatchManagementController.cs",
-    "action": "List",
-    "controllerLine": 21,
-    "evidence": [
-      {
-        "key": "GET /api/v1/moderation/stories/{}/wish-cards",
-        "service": "wishCardService",
-        "operation": "storyCards",
-        "file": "app/services/wishCardService.ts",
-        "line": 21,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "GET",
-    "route": "/api/v1/moderation/stories/{storyId}/wish-cards/coverage",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardMatchManagementController.cs",
-    "action": "Coverage",
-    "controllerLine": 27,
-    "evidence": [
-      {
-        "key": "GET /api/v1/moderation/stories/{}/wish-cards/coverage",
-        "service": "wishCardService",
-        "operation": "storyCoverage",
-        "file": "app/services/wishCardService.ts",
-        "line": 24,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "POST",
-    "route": "/api/v1/moderation/stories/{storyId}/wish-cards",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardMatchManagementController.cs",
-    "action": "Add",
-    "controllerLine": 30,
-    "evidence": [
-      {
-        "key": "POST /api/v1/moderation/stories/{}/wish-cards",
-        "service": "wishCardService",
-        "operation": "addToStory",
-        "file": "app/services/wishCardService.ts",
-        "line": 26,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx"
-        ]
-      }
-    ],
-    "disposition": "CONNECTED_SOURCE"
-  },
-  {
-    "method": "DELETE",
-    "route": "/api/v1/moderation/stories/{storyId}/wish-cards/{wishCardId}",
-    "authorization": "Permission = Permissions.Review.WishCardManage",
-    "controller": "WishCardMatchManagementController.cs",
-    "action": "Remove",
-    "controllerLine": 36,
-    "evidence": [
-      {
-        "key": "DELETE /api/v1/moderation/stories/{}/wish-cards/{}",
-        "service": "wishCardService",
-        "operation": "removeFromStory",
-        "file": "app/services/wishCardService.ts",
-        "line": 28,
-        "callers": [
-          "app/features/staff/StoryWishCards.tsx"
+          "app/features/staff/AdminSystem.tsx",
+          "app/features/staff/ParentQuotaDialog.tsx"
         ]
       }
     ],

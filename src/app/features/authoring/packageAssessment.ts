@@ -1,5 +1,15 @@
 import type { PackageAssessmentWarning, PackageCheck, ParentPackage } from '@/app/services/parentPackageService';
 
+/** A background job's code is useful for diagnostics, but the package card needs an action the parent can take. */
+export function packageFailureMessage(p: ParentPackage): string {
+  const code = p.lastErrorCode ?? '';
+  if (/ILLUSTRATION|GEMINI_IMAGE|IMAGE_PROVIDER/.test(code))
+    return 'AI chưa tạo được tranh cho truyện. Dịch vụ tạo ảnh đang bận hoặc đã hết lượt thử. Hãy đợi ít phút rồi bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
+  if (/TTS|NARRATION|AUDIO_PROVIDER/.test(code))
+    return 'AI chưa tạo được giọng đọc cho truyện. Hãy đợi ít phút rồi bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
+  return 'Một phần học liệu chưa tạo xong. Hãy bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
+}
+
 export function isLegacyCheck(check: PackageCheck | null | undefined): boolean {
   if (!check) return false;
   return check.backendPassed == null && check.safetyStatus == null && check.grayZoneStatus == null;

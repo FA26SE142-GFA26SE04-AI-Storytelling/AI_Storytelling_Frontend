@@ -20,18 +20,18 @@ export default function KidHabitStrip({ habit, reminder, onDismissReminder }: { 
           <button type="button" className="kid-reminder-x" aria-label="Đóng lời nhắc" onClick={onDismissReminder}><X size={16} aria-hidden /></button>
         </p>
       )}
-      <section className="kid-habit" aria-label="Thói quen đọc của em">
+      <section className="kid-habit" aria-label="Thói quen đọc của bé">
         <span className="kid-habit-item"><Flame className="ic" aria-hidden />Chuỗi ngày đọc <b>{habit.streakDays} ngày</b></span>
         <span className="kid-habit-item">
           {habit.goalMetThisWeek ? <Trophy className="ic" aria-hidden /> : null}
-          Tuần này em đọc <b>{weekProgressText(habit)}</b>
+          Tuần này bé đọc <b>{weekProgressText(habit)}</b>
         </span>
         {goal !== null && (
           <span className="kid-habit-dots" role="img" aria-label={`${Math.min(habit.daysReadThisWeek, goal)} trên ${goal} ngày`}>
             {Array.from({ length: goal }, (_, i) => <i key={i} className={i < habit.daysReadThisWeek ? "on" : ""} />)}
           </span>
         )}
-        {habit.goalMetThisWeek && <span className="kid-habit-done">Em đạt mục tiêu tuần này rồi!</span>}
+        {habit.goalMetThisWeek && <span className="kid-habit-done">Bé đạt mục tiêu tuần này rồi!</span>}
       </section>
     </>
   );

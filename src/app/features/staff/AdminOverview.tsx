@@ -14,15 +14,15 @@ import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { Page, fmt } from "./ui";
 import "@/app/styles/features/staff/AdminDashboard.css";
 
-type TodoDef = { key: keyof AdminTodo; label: string; hint: string; page: string; tone: "wait" | "flag" | "ai" | "ok"; icon: LucideIcon };
+type TodoDef = { key: keyof AdminTodo; label: string; hint?: string; page: string; tone: "wait" | "flag" | "ai" | "ok"; icon: LucideIcon };
 
 /** Mỗi việc đang chờ dẫn thẳng tới trang xử lý việc đó. */
 const TODOS: TodoDef[] = [
-  { key: "pendingApplications", label: "Đơn đăng ký Creator chờ duyệt", hint: "Duyệt hoặc từ chối đơn", page: "creators", tone: "wait", icon: UserRoundCheck },
-  { key: "mismatchedPayments", label: "Giao dịch sai số tiền", hint: "Đối chiếu sao kê rồi xác nhận", page: "payments", tone: "flag", icon: ReceiptText },
+  { key: "pendingApplications", label: "Đơn đăng ký Creator chờ duyệt", page: "creators", tone: "wait", icon: UserRoundCheck },
+  { key: "mismatchedPayments", label: "Giao dịch sai số tiền", page: "payments", tone: "flag", icon: ReceiptText },
   { key: "openReconciliations", label: "Giao dịch chờ áp gói", hint: "Đã nhận tiền nhưng gói chưa được áp", page: "payments", tone: "flag", icon: TriangleAlert },
-  { key: "payoutsDue", label: "Creator đến hạn chi trả", hint: "Ghi nhận lần chi trong mục Chi trả", page: "creators", tone: "ai", icon: Wallet },
-  { key: "pendingInvites", label: "Lời mời nhân viên chưa nhận", hint: "Gửi lại hoặc huỷ lời mời", page: "staff", tone: "ok", icon: MailWarning },
+  { key: "payoutsDue", label: "Creator đến hạn chi trả", page: "creators", tone: "ai", icon: Wallet },
+  { key: "pendingInvites", label: "Lời mời nhân viên chưa nhận", page: "staff", tone: "ok", icon: MailWarning },
 ];
 
 /** undefined: đang tải; null: lỗi. */
@@ -69,7 +69,6 @@ export default function AdminOverview({ go }: CreatorPageProps) {
               icon={TriangleAlert}
               label="Giao dịch cần xử lý"
               value={show(payIssues)}
-              sub={todo ? `${show(todo.mismatchedPayments)} sai số tiền · ${show(todo.openReconciliations)} chờ áp gói` : undefined}
             />
           </div>
         )}
@@ -85,7 +84,7 @@ export default function AdminOverview({ go }: CreatorPageProps) {
             return (
               <button key={key} type="button" className={`adm-todo-item${n === 0 ? " done" : ""}`} onClick={() => go(page)}>
                 <span className={`adm-todo-ic ${tone}`}><Icon aria-hidden /></span>
-                <span className="adm-todo-txt"><b>{label}</b><small>{hint}</small></span>
+                <span className="adm-todo-txt"><b>{label}</b>{hint && <small>{hint}</small>}</span>
                 <span className={`adm-todo-n ${tone}`}>{show(n)}</span>
                 <ChevronRight className="adm-todo-go" aria-hidden />
               </button>

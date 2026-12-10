@@ -97,14 +97,17 @@ vi.mock('@/app/services/creatorStatisticsService', () => ({
 vi.mock('@/app/lib/motion', () => ({
   useGrowBars: () => ({ current: null }),
   usePop: () => ({ current: null }),
+  prefersReducedMotion: () => true,
 }));
 
 vi.mock('@/app/lib/toast', () => ({
   showToast: host.showToast,
 }));
 
+import { previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { CreatorReadingTab } from '@/app/features/staff/CreatorReadingTab';
 import { CreatorIncomeTab } from '@/app/features/staff/CreatorIncomeTab';
+import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import CreatorContentTab from '@/app/features/staff/CreatorContentTab';
 
 type Node = { type: unknown; props: Record<string, unknown> };
@@ -205,16 +208,17 @@ const readingFixture: CreatorReadingStatisticsDto = {
 };
 
 const revenueFixture: CreatorRevenueStatisticsDto = {
-  creatorFundVnd: 1000000,
   readingFundRate: 0.3,
   creativeFundRate: 0.1,
   minimumReadSeconds: 30,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
   validReadsPerFamilyPerMonth: 200,
-  totalValidReadsAllCreators: 100,
   myValidReads: 25,
   estimatedEarningsVnd: 250000,
+  closedEarningsVnd: 200000,
+  unclosedEstimatedEarningsVnd: 50000,
+  closedThrough: '2026-11-20',
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
   stories: [
@@ -313,6 +317,21 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorReadingTab', () => {
+    it('hiện tuổi cụ thể trong cột độ tuổi của bảng', async () => {
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: [{ ...readingFixture.stories[0], targetAge: 7 }, readingFixture.stories[1]],
+        },
+      });
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const ageCells = nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Độ tuổi');
+      expect(allText(ageCells[0])).toBe('7 tuổi');
+    });
+
     it('mặc định ẩn truyện đã gỡ, chọn tất cả thì hiện và tính lại tổng', async () => {
       host.reading.mockResolvedValue({
         success: true,
@@ -358,16 +377,16 @@ describe('Creator Statistics Tabs', () => {
       (search.props.onChange as (event: unknown) => void)({ target: { value: 'không có kết quả' } });
       const filtered = renderReading();
       expect(allText(filtered)).toContain('Không có truyện nào khớp bộ lọc.');
-      const [views] = nodes(filtered, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
-      expect(views.props.value).toBe('80');
+      const [views] = nodes(filtered, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);
+      expect((views.props.metric as { value: number }).value).toBe(80);
       expect(host.reading).toHaveBeenCalledTimes(testMonths.length);
 
       const [reset] = nodes(filtered, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
       (reset.props.onClick as () => void)();
       const all = renderReading();
       expect(allText(all)).toContain('Tính trên tất cả truyện');
-      const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.value !== undefined);
-      expect(emptyViews.props.value).toBe('0');
+      const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);
+      expect((emptyViews.props.metric as { value: number }).value).toBe(0);
     });
 
     it('(a) displays views, "120", "Ếch con" and places "Ếch con" before "Đầm sen" sorted by validReads descending', async () => {
@@ -416,7 +435,38 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorIncomeTab', () => {
-    it('(b) displays "250.000 đ", "25", and "Quỹ nhà sáng tạo"', async () => {
+    it('hero shows closed and unclosed parts', async () => {
+      renderIncome();
+      await tick();
+      const tree = renderIncome();
+
+      expect(allText(tree)).toContain('Đã chốt 200.000 đ · Ước tính chưa chốt 50.000 đ');
+    });
+
+    it('hero says fully closed when nothing is unclosed', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          closedEarningsVnd: 250000,
+          unclosedEstimatedEarningsVnd: 0,
+          closedThrough: testPeriod.end,
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Đã chốt toàn bộ');
+    });
+
+    it('hero falls back when backend has no closed fields', async () => {
+      const { closedEarningsVnd: _closed, unclosedEstimatedEarningsVnd: _unclosed, closedThrough: _through, ...legacyRevenue } = revenueFixture;
+      host.revenue.mockResolvedValue({ success: true, data: legacyRevenue });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Ước tính tới hôm nay, chưa chốt');
+    });
+
+    it('(b) displays "250.000 đ", "25" and hides platform fund', async () => {
       renderIncome();
       await tick();
       const tree = renderIncome();
@@ -424,9 +474,38 @@ describe('Creator Statistics Tabs', () => {
       const text = allText(tree);
       expect(text).toContain('250.000 đ');
       expect(text).toContain('25');
-      expect(text).toContain('Quỹ nhà sáng tạo');
+      expect(text).not.toContain('Quỹ nhà sáng tạo kỳ');
+      expect(text).not.toContain('tổng lượt của mọi nhà sáng tạo');
+      const findKpiGrid = (element: ReactNode): Node | undefined => {
+        if (Array.isArray(element)) return element.map(findKpiGrid).find(Boolean);
+        if (!isValidElement<Record<string, unknown>>(element)) return undefined;
+        if (element.props.className === 'crs-kpis' || element.props.className === 'crs-kpis crs-kpis-3') {
+          return element as Node;
+        }
+        return findKpiGrid(element.props.children as ReactNode);
+      };
+      const kpiGrid = findKpiGrid(tree);
+      const cards = kpiGrid?.props.children as ReactNode[];
+      const labels = cards.map((card) => isValidElement<{ label: string }>(card) ? card.props.label : '');
+      expect(labels).toEqual(['Thu nhập', 'Lượt hợp lệ của bạn', 'Thu nhập mỗi lượt hợp lệ']);
+      expect(nodes(tree, (node) => node.type === 'th').map(allText)).toContain('Thu nhập');
+      expect(nodes(tree, (node) => node.type === 'th').map(allText)).not.toContain('Thu nhập ước tính');
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
+      expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
+    });
+
+    it('shows StatsEmpty when creator has no valid reads even if fund > 0', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        message: '',
+        data: { ...revenueFixture, myValidReads: 0, estimatedEarningsVnd: 0, stories: [] },
+      });
+
+      const tree = await loadIncome();
+
+      expect(nodes(tree, (node) => node.type === StatsEmpty)).toHaveLength(1);
+      expect(nodes(tree, (node) => String(node.props?.className).includes('crs-kpis'))).toHaveLength(0);
     });
 
     it('giải thích lượt đọc hợp lệ theo giới hạn API trả về', async () => {
@@ -468,6 +547,33 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorContentTab', () => {
+    it('uses the configured partner progress window in the InfoTip', async () => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          partnerProgress: { ...contentFixture.partnerProgress, windowDays: 30 },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(tooltip?.props.title).toBe('Tính trong 30 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+    });
+
+    it('does not guess a partner window when the API omits windowDays', async () => {
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(tooltip?.props.title).toBe('Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+      expect(tooltip?.props.title).not.toContain('90');
+    });
     it('shows published count, the 4 partner criteria and the "Đủ điều kiện" badge when isEligible is true', async () => {
       renderContent();
       await tick();
@@ -481,6 +587,40 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('Lượt đọc hợp lệ');
       expect(text).toContain('Không bị gỡ vì vi phạm');
       expect(text).toContain('Đủ điều kiện');
+    });
+
+    it('shows the configured violation removal limit and current count', async () => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          partnerProgress: {
+            ...contentFixture.partnerProgress,
+            criteria: contentFixture.partnerProgress.criteria.map((criterion) =>
+              criterion.key === 'no_violation_removals'
+                ? { ...criterion, current: 1, target: 2, met: true }
+                : criterion,
+            ),
+          },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+
+      expect(allText(tree)).toContain('Bị gỡ vì vi phạm tối đa 2 truyện');
+      expect(allText(tree)).toContain('1/2 truyện');
+    });
+
+    it('keeps the zero violation limit wording and count', async () => {
+      renderContent();
+      await tick();
+      const tree = renderContent();
+
+      expect(allText(tree)).toContain('Không bị gỡ vì vi phạm');
+      expect(allText(tree)).toContain('Không có');
     });
 
     it('hides "Đủ điều kiện" and calls showToast when isEligible is false / service fails', async () => {
@@ -514,5 +654,100 @@ describe('Creator Statistics Tabs', () => {
       const text2 = allText(renderContent());
       expect(text2).not.toContain('Đã xuất bản');
     });
+  });
+});
+
+describe('So sánh thống kê nhà sáng tạo', () => {
+  const today = new Date(2026, 11, 3);
+  const comparison = previousPeriod(testPeriod, today)!;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(today);
+    host.reading.mockResolvedValue({ success: true, data: readingFixture });
+    host.revenue.mockResolvedValue({ success: true, data: revenueFixture });
+    host.content.mockResolvedValue({ success: true, data: contentFixture });
+  });
+
+  afterEach(() => {
+    host.reset();
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('hiện phễu lượt đọc theo thứ tự và số liệu', async () => {
+    renderReading();
+    await tick();
+    const rows = nodes(renderReading(), (node) => node.props.className === 'funnel-chart-row');
+    expect(rows.map(allText)).toEqual([
+      expect.stringMatching(/Lượt xem.*120/),
+      expect.stringMatching(/Đọc xong.*30/),
+      expect.stringMatching(/Lượt hợp lệ.*25/),
+    ]);
+  });
+
+  it('tính thay đổi lượt xem từ số kỳ trước', async () => {
+    host.reading.mockImplementation(async (start: string, end: string) => ({
+      success: true,
+      data: start === comparison.start && end === comparison.end
+        ? { ...readingFixture, stories: readingFixture.stories.map((story) => ({ ...story, views: story.views / 2 })) }
+        : readingFixture,
+    }));
+    renderReading();
+    await tick();
+    expect(allText(renderReading())).toContain('100,0 %');
+  });
+
+  it('giữ số và nhãn so sánh cũ trong lúc đổi kỳ', async () => {
+    renderReading();
+    await tick();
+    renderReading();
+
+    const nextPeriod: Period = { preset: 'custom', start: '2026-12-01', end: '2026-12-03' };
+    host.reading.mockReturnValue(new Promise(() => {}));
+    const pending = renderReading(nextPeriod);
+
+    expect(pending.props['aria-busy']).toBe(true);
+    expect(allText(pending)).toContain('120');
+    expect(allText(pending)).toContain('so với cùng kỳ tháng trước (01/10–30/10)');
+    expect(allText(pending)).toContain('0,0 %');
+  });
+
+  it('hiện dấu gạch ngang và không báo lỗi khi chỉ kỳ trước thất bại', async () => {
+    host.reading.mockImplementation(async (start: string, end: string, _signal: AbortSignal, ...scope: unknown[]) =>
+      scope.length === 0 && start === comparison.start && end === comparison.end
+        ? { success: false, message: 'Lỗi kỳ trước' }
+        : { success: true, data: readingFixture });
+    renderReading();
+    await tick();
+    const tree = renderReading();
+    expect(host.reading).toHaveBeenCalledWith(comparison.start, comparison.end, expect.any(AbortSignal));
+    const pills = nodes(tree, (node) => node.props.className === 'kpi-card-change kpi-card-change--none');
+    expect(pills.map((pill) => allText(pill).trim())).toEqual(Array(4).fill('—'));
+    expect(host.showToast).not.toHaveBeenCalled();
+  });
+
+  it('ẩn so sánh trên cả bốn thẻ trạng thái nội dung', async () => {
+    renderContent();
+    await tick();
+    const cards = nodes(renderContent(), (node) => node.type === 'article');
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(nodes(card, (node) => String(node.props.className).includes('kpi-card-change'))).toHaveLength(0);
+    }
+  });
+
+  it('hiện thu nhập mỗi lượt hợp lệ và so sánh với kỳ trước', async () => {
+    const label = 'Thu nhập mỗi lượt hợp lệ';
+    host.revenue.mockImplementation(async (start: string, end: string) => ({
+      success: true,
+      data: start === comparison.start && end === comparison.end
+        ? { ...revenueFixture, estimatedEarningsVnd: 3009, myValidReads: 10 }
+        : { ...revenueFixture, estimatedEarningsVnd: 6187, myValidReads: 15 },
+    }));
+
+    const tree = await loadIncome();
+    const [card] = nodes(tree, (node) => node.props.label === label && node.props.metric !== undefined);
+    expect(card?.props.metric).toMatchObject({ value: 412, previous: 300 });
+    expect(allText(card)).toContain('412 đ');
   });
 });

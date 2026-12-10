@@ -20,7 +20,7 @@ const POKE_ACTIONS: { motion: "hop" | "spin" | "squash" | "dance"; frog: FrogPok
   { motion: "squash", frog: "wink" },
 ];
 
-/** Không ai bấm ếch chừng này mili giây thì ếch về cười mỉm. */
+/** Không ai bấm ếch chừng này mili giây thì ếch ngủ tiếp. */
 const REST_MS = 8000;
 
 /** Phóng to tối đa khi màn rất rộng, để ếch và nút không bị vỡ nét. */
@@ -141,12 +141,13 @@ export default function KidLobbyStage({
   const act = pokes ? POKE_ACTIONS[(pokes - 1) % POKE_ACTIONS.length] : null;
   // Cử động mặt/tay của ếch: do bấm ếch hoặc rê chuột lên nút (n tăng để Frog chạy lại động tác).
   const [cue, setCue] = useState<{ n: number; action?: FrogPokeAction }>({ n: 0 });
-  // Đứng yên lâu thì cười mỉm; bấm hoặc rê nút thì vui trở lại rồi đếm lại thời gian.
-  const [resting, setResting] = useState(false);
+  // Chưa ai chạm thì ếch ngủ (nghiêng đầu, Z bay lên); bấm hoặc rê nút thì thức dậy, để yên lâu lại ngủ.
+  const [resting, setResting] = useState(true);
   useEffect(() => {
     const t = window.setTimeout(() => setResting(true), REST_MS);
     return () => window.clearTimeout(t);
   }, [cue.n]);
+  const sleeping = !!roadmap && resting;
   const pokeFrog = () => {
     croak();
     setResting(false);
@@ -199,7 +200,7 @@ export default function KidLobbyStage({
   }, []);
 
   return (
-    <section ref={boxRef} className="kls" aria-label="Sân khấu của em" aria-busy={!roadmap}>
+    <section ref={boxRef} className="kls" aria-label="Sân khấu của bé" aria-busy={!roadmap}>
       <div ref={fitRef} className="kls-grid">
         <div className="kls-center">
           {nickname ? <span className="kls-name display">{nickname}</span> : null}
@@ -207,11 +208,12 @@ export default function KidLobbyStage({
             <span className="kls-pad" aria-hidden="true" />
             <span className="kls-lily kls-lily-l" aria-hidden="true" />
             <span className="kls-lily kls-lily-r" aria-hidden="true"><span className="kls-lily-flower"><Lotus size={66} /></span></span>
-            <button type="button" className="kls-frog" onClick={pokeFrog} aria-label="Chạm vào bạn ếch">
+            <button type="button" className={`kls-frog${sleeping ? " is-sleep" : ""}`} onClick={pokeFrog} aria-label={sleeping ? "Đánh thức bạn ếch" : "Chạm vào bạn ếch"}>
               {/* key đổi mỗi lần bấm để chạy lại cú nhảy */}
               <span key={pokes} className={`kls-poke${act ? ` is-${act.motion}` : ""}`}>
-                <Frog mood={!roadmap ? "think" : resting ? "smile" : "happy"} size={300} pokeKey={cue.n} pokeAction={cue.action} followPointer tongue />
+                <Frog mood={!roadmap ? "think" : sleeping ? "sleep" : "happy"} size={300} pokeKey={cue.n} pokeAction={cue.action} followPointer={!sleeping} tongue />
               </span>
+              {sleeping && <span className="kls-zzz display" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
             </button>
           </div>
 

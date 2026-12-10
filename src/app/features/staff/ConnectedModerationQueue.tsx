@@ -14,6 +14,7 @@ import { QueueItemRow, QueueSummaryCard } from './ModerationQueuePrimitives';
 import ReviewPanel from './ReviewPanel';
 import { AccessNotice, useAccess, useAccessLookup } from './staffAccess';
 import { Notice, Page, useAction } from './ui';
+import { queryId, useUrlQuery } from '@/app/lib/urlQuery';
 
 export { QueueItemRow };
 
@@ -102,6 +103,8 @@ export default function ConnectedModerationQueue({
   const [pageIndex, setPageIndex] = useState(1);
   const [items, setItems] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [query, setQuery] = useUrlQuery();
+  const linkedItem = useRef<number | null>(queryId(query, 'itemId'));
   const [error, setError] = useState('');
   const [accessNotice, setAccessNotice] = useState('');
   const [hasNext, setHasNext] = useState(false);
@@ -168,12 +171,19 @@ export default function ConnectedModerationQueue({
       setHasNext(r.data.hasNextPage);
       setTotalCount(r.data.totalCount);
       setTotalPages(r.data.totalPages);
+      // Mở từ link / thông báo (?itemId=…): chọn lại mục đó nếu có trong trang vừa tải.
+      const wanted = linkedItem.current;
+      linkedItem.current = null;
+      if (wanted !== null && r.data.items.some(i => i.id === wanted)) setSelected(wanted);
     });
     return () => {
       alive = false;
       controller.abort();
     };
   }, [status, kind, onlyMyEventSubmissions, pageIndex, revision, user?.id, allowedTypes]);
+
+  // Ghi sau khi tải xong để lúc đang tải (chưa chọn lại) không xoá mất itemId của link.
+  useEffect(() => { if (!loading) setQuery({ itemId: selected }); }, [loading, selected, setQuery]);
 
   const listRef = useRiseIn<HTMLDivElement>('.st-item', [items], { delay: 40, distance: 10 });
   const current = items.find(i => i.id === selected);
@@ -231,7 +241,7 @@ export default function ConnectedModerationQueue({
           </button>
         )}
         <span className="sub" role="status">
-          {loading ? 'Đang tải hàng đợi…' : !error ? `${totalCount} mục · Trang ${pageIndex}/${Math.max(1, totalPages)}` : ''}
+          {loading ? 'Đang tải hàng đợi…' : !error ? `${totalCount} mục` : ''}
         </span>
       </div>
       <div className="st-split fill">
@@ -288,13 +298,13 @@ export default function ConnectedModerationQueue({
           <div className="st-card st-empty">
             <Frog size={120} mood="think" />
             <b className="display">Chọn một mục để xem</b>
-            <span className="sub">
-              {items.length
-                ? 'Bấm vào một mục bên trái để xem chi tiết và nhận xử lý.'
-                : error
+            {!items.length && (
+              <span className="sub">
+                {error
                   ? 'Chưa tải được hàng đợi. Bấm nút tải lại để thử lại.'
                   : 'Hiện chưa có mục nào cần xử lý.'}
-            </span>
+              </span>
+            )}
           </div>
         )}
       </div>

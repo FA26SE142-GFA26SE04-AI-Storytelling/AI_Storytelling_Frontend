@@ -19,6 +19,8 @@ export type StoryCard = {
   raw: StoryDto;
   /** Truyện tự soạn (trang "Thủ công"): chỉ mở và sửa qua API /parent/stories. */
   family?: boolean;
+  /** Truyện tự soạn đã giao cho bé qua gói: trạng thái truyện vẫn là bản nháp nhưng bé đã đọc được. */
+  deliveredCount?: number;
   /** Truyện của Creator đã duyệt, lấy từ GET /Story/community. */
   creator?: boolean;
   /** Số phiên đọc của truyện cộng đồng (viewCount từ GET /Story/community). Không có với truyện gia đình/AI. */
@@ -123,9 +125,13 @@ export function toCard(s: StoryDto): StoryCard {
 }
 
 /** Bản nháp tự soạn (GET /parent/stories) đổi sang thẻ truyện để hiện chung trong Thư viện. */
-export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null }): StoryCard {
+export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number }): StoryCard {
   const card = toCard({ id: d.storyId, title: d.title, description: d.description, genre: d.genre, coverImageUrl: d.coverImageUrl, ageBand: d.ageBand, language: d.language, source: d.source || "Manual", status: d.status, isPublished: false, authorUserId: d.authorUserId, authorName: null, createdAt: d.createdAt, updatedAt: d.updatedAt });
-  return { ...card, family: true, fromAi: false };
+  const delivered = d.deliveredChildCount ?? 0;
+  // Đã giao cho bé thì không còn là bản nháp: hiện "Đã giao cho n bé" như một truyện đã xong.
+  return delivered > 0
+    ? { ...card, family: true, fromAi: false, deliveredCount: delivered, tone: "ok", statusLabel: `Đã giao cho ${delivered} bé` }
+    : { ...card, family: true, fromAi: false };
 }
 
 /** Tách nội dung truyện thành các cảnh: theo đoạn, nếu chỉ có một đoạn thì gom mỗi 3 câu. */

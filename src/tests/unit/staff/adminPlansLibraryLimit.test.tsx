@@ -1,4 +1,4 @@
-import { Children, isValidElement, type FormEvent, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminPlans } from "@/app/features/staff/AdminSystem";
 import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
@@ -275,6 +275,11 @@ const settings: PlanSettings = {
   partnerMonthlyAiCredits: 0,
   partnerMonthlySubmitCredits: 0,
   partnerWritingAssistPerDay: 20,
+  partnerWindowDays: 90,
+  partnerMinPublishedStories: 10,
+  partnerMinCompletionPercent: 60,
+  partnerMinValidReads: 600,
+  partnerMaxViolationRemovals: 0,
   freeMaxChildProfiles: 1,
   freeWeeklyNewLibraryStories: 3,
   freeCanCopyRoadmapTemplates: false,
@@ -298,15 +303,20 @@ const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
 const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";
 const perFamilyLabel = "Số lượt mỗi gia đình / tháng * (1–3000)";
 
+/** Gọi mỗi component hàm một lần (kể cả khi nằm trong panel của tab), không gọi tiếp bên trong. */
+function expandOnce(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) return node.map(expandOnce);
+  if (!isValidElement<Props>(node)) return node;
+  if (typeof node.type === "function") return (node.type as (props: Props) => ReactNode)(node.props);
+  if (node.props.children === undefined) return node;
+  return cloneElement(node as ReactElement<Props>, {}, expandOnce(node.props.children));
+}
+
 function renderSettings() {
   host.begin();
   const tree = PlanSettingsDialog({ open: true, onClose: () => {} });
   const form = find(tree, (type) => type === "form");
-  const sections = Children.toArray(form?.children).map((child) =>
-    isValidElement<Parameters<typeof PlanFreeSections>[0]>(child) && typeof child.type === "function"
-      ? (child.type as typeof PlanFreeSections)(child.props)
-      : child,
-  );
+  const sections = Children.toArray(form?.children).map(expandOnce);
   return { form, sections };
 }
 
@@ -362,5 +372,38 @@ describe("PlanSettingsDialog valid read limits", () => {
       validReadsPerChildPerDay: 7,
       validReadsPerFamilyPerMonth: 50,
     }));
+  });
+});
+
+describe("PlanSettingsDialog payout account change hold", () => {
+  afterEach(() => {
+    host.reset();
+    vi.resetAllMocks();
+  });
+
+  it.each(["31", "0"])("validates and submits hold days set to %s", async (value) => {
+    const response = { ...settings, payoutAccountChangeHoldDays: 3 };
+    host.settings.mockResolvedValue({ success: true, data: response });
+    host.updateSettings.mockResolvedValue({ success: true, data: response });
+    renderSettings();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    const label = "Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền * (0 = không giữ)";
+    const input = find(renderSettings().sections, (_, props) => props.label === label);
+    expect(input?.value).toBe(3);
+    (input?.onChange as unknown as (raw: string) => void)(value);
+    const { form } = renderSettings();
+    const save = find(form?.children, (type, props) => type === "button" && props.children === "Lưu thay đổi");
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+
+    if (value === "31") {
+      expect(save).toBeUndefined();
+      expect(host.updateSettings).not.toHaveBeenCalled();
+    } else {
+      expect(save?.disabled).toBe(false);
+      expect(host.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutAccountChangeHoldDays: 0 }),
+      );
+    }
   });
 });

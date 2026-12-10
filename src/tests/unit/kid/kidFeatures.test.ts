@@ -30,14 +30,13 @@ describe('kid lobby', () => {
     const lobby = read('KidLobby.tsx');
     const stage = read('KidLobbyStage.tsx');
     expect(lobby).toMatch(/<StageButton icon=\{NotebookPen\}[^>]*off=\{!notebookOn\}/);
-    expect(lobby).toMatch(/<StageButton icon=\{Sparkles\}[^>]*off=\{!wishesOn\}/);
     expect(lobby).toMatch(/<StageButton icon=\{Award\}[^>]*off=\{!rewardsOn\}/);
     expect(stage).toMatch(/<StageButton icon=\{Library\}[^>]*off=\{!libraryOn\}/);
     expect(stage).toMatch(/<StageButton icon=\{Sprout\}[^>]*off=\{!rewardsOn\}/);
     expect(stage).toMatch(/onClick=\{off \? notifyFeatureOff : onClick\}/);
   });
 
-  // Lỗi 26/11: sổ từ bị tắt mà khung "Từ vựng của em" vẫn gọi API, toast lỗi ngay khi bé vào sảnh.
+  // Lỗi 26/11: sổ từ bị tắt mà khung "Từ vựng của bé" vẫn gọi API, toast lỗi ngay khi bé vào sảnh.
   it('does not load the notebook panel when the notebook is off', () => {
     const side = readFileSync(path.resolve(process.cwd(), 'app/features/kid/KidLobbySide.tsx'), 'utf8');
     expect(side).toMatch(/!ready \|\| !notebookOn\) return;/);
@@ -58,9 +57,9 @@ describe('kid features', () => {
   });
 
   it('hides dock tabs whose feature is off and keeps core tabs', () => {
-    const off = disabledSet(['child.library.browse', 'child.notebook', 'child.wishes', 'child.rewards']);
+    const off = disabledSet(['child.library.browse', 'child.notebook', 'child.rewards']);
     expect(['lobby', 'journey'].every((t) => tabEnabled(t, off))).toBe(true);
-    expect(['library', 'notebook', 'wishes', 'rewards'].some((t) => tabEnabled(t, off))).toBe(false);
+    expect(['library', 'notebook', 'rewards'].some((t) => tabEnabled(t, off))).toBe(false);
     expect(tabEnabled('library', disabledSet([]))).toBe(true);
   });
 });

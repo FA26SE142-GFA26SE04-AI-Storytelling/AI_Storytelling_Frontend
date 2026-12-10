@@ -10,7 +10,7 @@ import {
 export const DEFAULT_PACKAGE_PARTS: PackageComponents = {
   vocabulary: true,
   quiz: true,
-  listening: false,
+  listening: true,
   images: true,
   narration: true,
   conversation: false,

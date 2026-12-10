@@ -5,7 +5,7 @@ import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
-  Shield, ShieldAlert, Sparkles, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
+  Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
 import { useAuth } from "@/app/context/AuthContext";
@@ -43,12 +43,10 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
-import WishCardManagement from "./WishCardManagement";
 import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
-import EventResultPopupHost from "@/app/features/events/EventResultPopup";
 import type { EventResultDestination } from "@/app/features/events/eventNavigation";
 import AdminOverview from "./AdminOverview";
 import ModeratorOverview from "./ModeratorOverview";
@@ -87,18 +85,17 @@ const PAGES: Record<StaffRole, PageDef[]> = {
   Administrator: [
     { id: "overview", label: "Tổng quan", icon: LayoutDashboard, view: AdminOverview, hint: "Việc cần xử lý và giao dịch gần đây" },
     { id: "queue", label: "Hàng đợi dự phòng", icon: Inbox, view: ModerationQueue, hint: "Nhận mục đã chuyển lên hoặc khi không còn kiểm duyệt viên" },
-    { id: "published", label: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace, hint: "Truyện và lộ trình mẫu đang công khai" },
+    { id: "published", label: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace },
     { id: "rubrics", label: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Xem lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "staff", label: "Tài khoản vận hành", icon: Shield, view: AdminStaff },
-    { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions, hint: "Xem và bật/tắt quyền của các role người lớn" },
+    { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions },
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
     { id: "parents", label: "Tài khoản phụ huynh", icon: Users, view: AdminParents },
-    { id: "audit", label: "Nhật ký thao tác", icon: ScrollText, view: AdminAuditLog, hint: "Nhật ký thao tác nhạy cảm của toàn hệ thống" },
-    { id: "business", label: "Thống kê", icon: ChartColumn, view: AdminStatistics, hint: "Số liệu hoạt động theo kỳ" },
-    { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports, hint: "Tổng hợp và xem báo cáo theo kỳ" },
+    { id: "audit", label: "Nhật ký thao tác", icon: ScrollText, view: AdminAuditLog },
+    { id: "business", label: "Thống kê", icon: ChartColumn, view: AdminStatistics },
+    { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports },
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
     { id: "plans", label: "Gói dịch vụ", icon: Package, view: AdminPlans },
     { id: "quota", label: "Lượt tạo truyện", icon: Coins, view: AdminQuota },
@@ -106,30 +103,28 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     ...ACCOUNT_PAGES,
   ],
   Moderator: [
-    { id: "overview", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, view: ModeratorOverview, hint: "Toàn cảnh hàng đợi kiểm duyệt và hiệu suất xử lý" },
-    { id: "queue", label: "Duyệt truyện", menuLabel: "Duyệt truyện", short: "Duyệt truyện", icon: Inbox, view: CreatorStoryReviewWorkspace, hint: "Tiếp nhận và duyệt truyện nhà sáng tạo nộp công khai" },
-    { id: "published", label: "Rà soát thư viện", short: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace, hint: "Truyện nhà sáng tạo đang công khai" },
-    { id: "removal-records", label: "Hồ sơ gỡ truyện", short: "Hồ sơ gỡ", icon: Archive, view: RemovalRecordsWorkspace, hint: "Theo dõi các hồ sơ gỡ truyện và vi phạm theo 2 nguồn độc lập" },
-    { id: "gray-zone", label: "Kiểm tra vùng xám", short: "Vùng xám", icon: ShieldAlert, view: GrayZoneReviewWorkspace, hint: "Kiểm tra nội dung rơi vào vùng xám an toàn" },
-    { id: "content-reports", label: "Báo cáo nội dung", short: "Báo cáo", icon: Flag, view: ContentReportsWorkspace, hint: "Tiếp nhận và xử lý báo cáo vi phạm nội dung" },
-    { id: "story-ratings", label: "Đánh giá truyện", short: "Đánh giá", icon: Star, view: StoryRatingsWorkspace, hint: "Xử lý đánh giá của phụ huynh bị báo cáo hoặc bị lọc tự động" },
-    { id: "removal-requests", label: "Yêu cầu gỡ truyện", short: "Yêu cầu gỡ", icon: Archive, view: RemovalRequestsWorkspace, hint: "Xử lý yêu cầu gỡ truyện công khai từ nhà sáng tạo" },
+    { id: "overview", label: "Tổng quan", short: "Tổng quan", icon: LayoutDashboard, view: ModeratorOverview },
+    { id: "queue", label: "Duyệt truyện", menuLabel: "Duyệt truyện", short: "Duyệt truyện", icon: Inbox, view: CreatorStoryReviewWorkspace },
+    { id: "published", label: "Rà soát thư viện", short: "Rà soát thư viện", icon: LibraryBig, view: PublishedReviewWorkspace },
+    { id: "removal-records", label: "Hồ sơ gỡ truyện", short: "Hồ sơ gỡ", icon: Archive, view: RemovalRecordsWorkspace },
+    { id: "gray-zone", label: "Kiểm tra vùng xám", short: "Vùng xám", icon: ShieldAlert, view: GrayZoneReviewWorkspace },
+    { id: "content-reports", label: "Báo cáo nội dung", short: "Báo cáo", icon: Flag, view: ContentReportsWorkspace },
+    { id: "story-ratings", label: "Đánh giá truyện", short: "Đánh giá", icon: Star, view: StoryRatingsWorkspace },
+    { id: "removal-requests", label: "Yêu cầu gỡ truyện", short: "Yêu cầu gỡ", icon: Archive, view: RemovalRequestsWorkspace },
     { id: "rubrics", label: "Tiêu chí vùng xám", short: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", short: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Lộ trình mẫu", icon: Route, view: RoadmapTemplates },
-    { id: "wish-cards", label: "Thẻ ước", icon: Sparkles, view: WishCardManagement },
     { id: "catalog", label: "Danh mục nội dung", short: "Danh mục", icon: ListChecks, view: AdminCatalog, hint: "Tạo, sửa, ẩn hoặc xoá danh mục nội dung dùng chung" },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: ModeratorStatistics, hint: "Hàng đợi, SLA và quyết định của bạn" },
-    { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace />, hint: "Tổ chức sự kiện sáng tác, nhiệm vụ động và trao thưởng" },
+    { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace /> },
     ...ACCOUNT_PAGES,
   ],
   ContentCreator: [
-    { id: "library", label: "Thư viện cộng đồng", short: "Thư viện", icon: BookOpenText, view: CreatorCommunityLibrary, hint: "Khám phá các tác phẩm đã được duyệt trong cộng đồng Taletale" },
-    { id: "create-ai", label: "Viết truyện bằng AI", menuLabel: "Viết bằng AI", short: "Viết bằng AI", icon: WandSparkles, view: CreatorCreateAi, hint: "AI viết truyện mẫu từ ý tưởng của bạn" },
-    { id: "create-manual", label: "Tự viết truyện", menuLabel: "Tự viết", short: "Tự viết", icon: PencilLine, view: CreatorCreateManual, hint: "Bạn tự viết nội dung, lưu thành từng phiên bản" },
-    { id: "my-stories", label: "Truyện của tôi", short: "Truyện của tôi", icon: FolderOpen, view: CreatorMyStories, hint: "Mọi truyện bạn đã tạo, kể cả bản nháp đang soạn dở" },
-    { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: CreatorStatistics, hint: "Lượt đọc, thu nhập và nội dung truyện" },
-    { id: "events", label: "Sự kiện", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace />, hint: "Tham gia sự kiện sáng tác và nhận thưởng" },
+    { id: "library", label: "Thư viện cộng đồng", short: "Thư viện", icon: BookOpenText, view: CreatorCommunityLibrary },
+    { id: "create-ai", label: "Viết truyện bằng AI", menuLabel: "Viết bằng AI", short: "Viết bằng AI", icon: WandSparkles, view: CreatorCreateAi },
+    { id: "create-manual", label: "Tự viết truyện", menuLabel: "Tự viết", short: "Tự viết", icon: PencilLine, view: CreatorCreateManual },
+    { id: "my-stories", label: "Truyện của tôi", short: "Truyện của tôi", icon: FolderOpen, view: CreatorMyStories },
+    { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: CreatorStatistics },
     ...CREATOR_ACCOUNT_PAGES,
   ],
 };
@@ -144,16 +139,17 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
     { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
-    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "wish-cards", "events"] },
+    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
   ],
   Moderator: [
     "overview",
     { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
-    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "wish-cards", "catalog"] },
+    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog"] },
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
-  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "events", "stats"],
+  // Sự kiện tạm ẩn với Creator.
+  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "stats"],
 };
 
 const MODERATOR_QUEUE_NAV_MAP: Record<string, string> = {
@@ -206,7 +202,7 @@ export default function StaffApp({
   initialSection?: string;
   initialTarget?: number | null;
   initialReuseFrom?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { user } = useAuth();
   return (
@@ -235,7 +231,7 @@ function StaffAppInner({
   initialSection?: string;
   initialTarget?: number | null;
   initialReuseFrom?: number | null;
-  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination) => void;
+  onNavigate?: (section: string, storyId: number | null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const navRef = useRiseIn<HTMLElement>("button", [], { delay: 40, distance: 10 });
@@ -274,13 +270,13 @@ function StaffAppInner({
   const { map: granted, ready: accessReady } = useMyAccess(userId, pageId);
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
-  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination) => {
+  const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
     if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
     setReuseFrom(null);
     setResumeId(null);
-    onNavigate?.(id, storyId, eventTarget);
+    onNavigate?.(id, storyId, eventTarget, query);
     return true;
   };
   useEffect(() => { if (userId !== null) writeStaffWorkspace(userId, { pageId, target }); }, [userId, pageId, target]);
@@ -398,7 +394,7 @@ function StaffAppInner({
               return true;
             }
             setFocusTick((v) => v + 1);
-            void go(act.page, act.target ?? null);
+            void go(act.page, act.target ?? null, act.eventId ? { eventId: act.eventId } : undefined, act.query);
             return true;
           }}
         />
@@ -426,11 +422,6 @@ function StaffAppInner({
           </Page>
         )}
       </main>
-      {role === "ContentCreator" && (
-        <EventResultPopupHost
-          onNavigateToEvent={(eventId, claimAwardId) => go("events", null, { eventId, claimAwardId })}
-        />
-      )}
     </div>
   );
 }

@@ -14,6 +14,10 @@ export const Warn = ({ why }: { why: string }) => <span className="st-warn" role
 
 const AGE: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
 
+/** Tuổi cụ thể của truyện (vd "6 tuổi") khi đã ghim lúc tạo; chưa có thì dùng nhóm tuổi. */
+export const storyAgeLabel = (story: { age?: number | null; ageBand: string }) =>
+  story.age ? `${story.age} tuổi` : AGE[story.ageBand] ?? story.ageBand;
+
 export type CheckKey = 'safety' | 'ageFit' | 'education' | 'language' | 'copyright' | 'image' | 'audio' | 'interaction';
 
 const isAi = (source?: string | null) => !source || source === 'AiGenerated';
@@ -36,7 +40,7 @@ export function criterionEvidence(d: B.PublicReviewPackageDto, key: CheckKey): s
       if (scan?.status === 'HardBlock') return 'AI đánh dấu chặn (HardBlock)';
       return 'Chưa có kết quả quét AI trên phiên bản này';
     }
-    case 'ageFit': return [AGE[d.story.ageBand] ?? d.story.ageBand, d.story.readingLevel ? `mức đọc ${d.story.readingLevel}` : null, d.story.vocabularyLevel ? `từ vựng ${d.story.vocabularyLevel}` : null].filter(Boolean).join(' · ');
+    case 'ageFit': return [storyAgeLabel(d.story), d.story.readingLevel ? `mức đọc ${d.story.readingLevel}` : null, d.story.vocabularyLevel ? `từ vựng ${d.story.vocabularyLevel}` : null].filter(Boolean).join(' · ');
     case 'education': return d.readingMediaOnly ? 'Đánh giá giá trị giáo dục qua nội dung và bài học của truyện.' : `${d.vocabulary.length} từ vựng · ${d.quizzes.length} câu đố${d.story.moralLesson || d.version.lesson ? ' · có bài học' : ' · chưa có bài học'}`;
     case 'language': { const warn = segs.filter((s) => s.hasPronunciationWarning).length; return `${d.story.language === 'vi' ? 'Tiếng Việt' : d.story.language}${warn ? ` · ${warn} đoạn cảnh báo phát âm` : ''}`; }
     case 'copyright': { const up = pics.filter((p) => !isAi(p.source)).length + segs.filter((s) => !isAi(s.audioSource)).length; return up ? `${up} tệp do nhà sáng tạo tải lên, xem cam kết ở từng cảnh` : 'Tranh và âm thanh đều do AI của nền tảng tạo'; }
@@ -71,7 +75,7 @@ export function StoryFacts({ d }: { d: B.PublicReviewPackageDto }) {
     <div className="pr-facts">
       <div className="pr-cover" role="img" aria-label="Ảnh bìa" style={{ background: coverFor(resolveCover(d)) }} />
       <div className="st-facts">
-        <div><small>Độ tuổi</small><b>{AGE[d.story.ageBand] ?? d.story.ageBand}</b></div>
+        <div><small>Độ tuổi</small><b>{storyAgeLabel(d.story)}</b></div>
         <div><small>Mức đọc</small><b>{readingLevelBadgeText(d.story.readingLevel)}</b></div>
         <div><small>Mức từ vựng</small><b>{formatVocabularyLevel(d.story.vocabularyLevel)}</b></div>
         <div><small>Thể loại</small><b>{d.story.genre ?? '—'}</b></div>
@@ -138,15 +142,13 @@ export function SafetyScanSection({
           </div>;
         })
       : <>
-          <p className="sub">
-            {status === 'Safe'
-              ? 'AI không gắn cờ vùng xám nào trên phiên bản này.'
-              : status === 'HardBlock'
-                ? 'AI đánh dấu mức chặn; kiểm duyệt viên không nên duyệt công khai khi chưa xử lý vấn đề an toàn.'
-                : 'Phiên bản này chưa có kết quả quét an toàn bằng AI. Hãy rà soát kỹ toàn bộ nội dung trước khi quyết định.'}
-          </p>
+          {status !== 'Safe' && <p className="sub">
+            {status === 'HardBlock'
+              ? 'AI đánh dấu mức chặn; kiểm duyệt viên không nên duyệt công khai khi chưa xử lý vấn đề an toàn.'
+              : 'Phiên bản này chưa có kết quả quét an toàn bằng AI. Hãy rà soát kỹ toàn bộ nội dung trước khi quyết định.'}
+          </p>}
           {advisory.length > 0 && <>
-            <b className="st-scene-label">Lưu ý mức nhẹ do AI ghi nhận (tham khảo, không chặn duyệt)</b>
+            <b className="st-scene-label">Lưu ý nhẹ do AI ghi nhận, không chặn duyệt</b>
             {advisory.map((f) => <div className="st-scene mod-flag-card" key={f.flagId}>
               <ModerationFlagHeader flag={f} />
               <ModerationEvidence flag={f} content={content} />
@@ -162,16 +164,20 @@ export function SourceNote({ source, sourceDeclaration, rightsDeclaration }: { s
   return <span className="pill wait" title={[sourceDeclaration && `Nguồn: ${sourceDeclaration}`, rightsDeclaration && `Cam kết: ${rightsDeclaration}`].filter(Boolean).join('\n') || 'Nhà sáng tạo chưa ghi nguồn'}>Nhà sáng tạo tải lên</span>;
 }
 
+type ListeningOptionView = Pick<B.PublicReviewListeningOptionDto, 'text' | 'isMatch' | 'correctOrder' | 'imageUrl' | 'imageDescription'> & { id?: number; sortOrder?: number };
+/** Đủ cho cả gói duyệt (có id) lẫn nội dung bị báo cáo / đang công khai (ReportedListeningDto, không có id). */
+type ListeningItemView = Pick<B.PublicReviewListeningDto, 'type' | 'characterName' | 'sourceQuote' | 'prompt' | 'hiddenWord' | 'hint' | 'explanation'> & { id?: number; options: ListeningOptionView[] };
+
 /** Danh sách tương tác khi nghe để chấm tiêu chí "Tương tác". */
-export function ListeningList({ items }: { items: B.PublicReviewListeningDto[] }) {
+export function ListeningList({ items }: { items: ListeningItemView[] }) {
   return <div className="st-group"><b className="st-group-title">Tương tác khi nghe ({items.length})</b>
     {items.length === 0 ? <p className="sub">Truyện không có tương tác khi nghe.</p>
-      : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id}>
+      : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id ?? i}>
         <div className="row"><b>{i + 1}. {LISTENING_TYPE_LABELS[it.type] ?? it.type}</b>{it.characterName && <span className="pill draft">{it.characterName}</span>}</div>
         {it.sourceQuote && <blockquote className="pr-quote">{it.sourceQuote}</blockquote>}
         {it.prompt && <p><b>Câu hỏi:</b> {it.prompt}</p>}
         {it.hiddenWord && <p><b>Từ cần điền:</b> {it.hiddenWord}{it.hint ? ` (gợi ý: ${it.hint})` : ''}</p>}
-        {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => a.sortOrder - b.sortOrder).map((o) => <li key={o.id} className={o.isMatch ? 'ok' : ''}>
+        {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).map((o, oi) => <li key={o.id ?? oi} className={o.isMatch ? 'ok' : ''}>
           {o.isMatch && <Check className="ic" aria-hidden />}{o.correctOrder != null && <b>{o.correctOrder}. </b>}{o.text}
           {o.imageUrl && <SafeImage className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
         </li>)}</ul>}

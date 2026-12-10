@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BookOpenCheck } from "lucide-react";
 import Pager from "@/app/components/Pager";
 import Frog from "@/app/components/brand/Frog";
 import { showToast } from "@/app/lib/toast";
@@ -11,6 +12,7 @@ import { useReadingFeedback } from "./learningData";
 import ReadingFilters from "./ReadingFilters";
 import ReadingOverview from "./ReadingOverview";
 import StoryTile from "./StoryTile";
+import StoryDetail from "./StoryDetail";
 import SessionDetail from "./SessionDetail";
 
 const PAGE = 24;
@@ -30,7 +32,6 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
   const changeFilter = (v: ReadingFeedbackFilter) => {
     setFilter(v);
     setPage(1);
-    setOpenStory(null);
   };
 
   const feedback = useReadingFeedback(child.id, page, PAGE, filter);
@@ -41,8 +42,6 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
 
   const fb = feedback.data;
   // Bìa tra như tab Tổng quan / Lộ trình: truyện cộng đồng rồi GET /Story/{id} (không chỉ truyện của phụ huynh).
-  // Chỉ một ô mở cột lần đọc: mở ô khác thì ô cũ tự đóng; bấm lại ô đang mở thì đóng.
-  const [openStory, setOpenStory] = useState<number | null>(null);
   const cover = useStoryCovers([...new Set((fb?.items ?? []).map((i) => i.storyId))]);
 
   const emptyText =
@@ -51,23 +50,41 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
       : "Không có truyện nào đang đọc dở") +
     (filter.range !== "all" ? " trong khoảng này" : "");
 
-  // Lần đọc đang xem: thay cả tab bằng trang chi tiết; quay lại thì về đúng chỗ cuộn của danh sách.
+  // Truyện / lần đọc đang xem: thay cả tab bằng trang chi tiết (lưới → truyện → lần đọc); quay lại thì về đúng chỗ cuộn của lưới.
+  // Đổi bé thì LearningWorkspace đặt key theo bé nên toàn bộ state này được dựng lại.
+  const [story, setStory] = useState<{ storyId: number; items: ParentReadingFeedbackItem[] } | null>(null);
   const [session, setSession] = useState<ParentReadingFeedbackItem | null>(null);
   const boxRef = useRef<HTMLElement>(null);
   const savedScroll = useRef<number | null>(null);
-  const openSession = (item: ParentReadingFeedbackItem) => {
+  const openStory = (items: ParentReadingFeedbackItem[]) => {
     savedScroll.current = boxRef.current?.closest(".pb")?.scrollTop ?? 0;
-    setSession(item);
+    setStory({ storyId: items[0].storyId, items });
   };
   useLayoutEffect(() => {
     const pb = boxRef.current?.closest(".pb");
-    if (pb && savedScroll.current != null) pb.scrollTop = session ? 0 : savedScroll.current;
-  }, [session]);
+    if (pb && savedScroll.current != null) pb.scrollTop = session || story ? 0 : savedScroll.current;
+  }, [session, story]);
 
   if (session) {
     return (
       <div ref={boxRef as React.RefObject<HTMLDivElement>}>
         <SessionDetail item={session} childId={child.id} nickname={child.nickname} onBack={() => setSession(null)} />
+      </div>
+    );
+  }
+  if (story) {
+    return (
+      <div ref={boxRef as React.RefObject<HTMLDivElement>}>
+        <StoryDetail
+          key={story.storyId}
+          storyId={story.storyId}
+          items={story.items}
+          childId={child.id}
+          filter={filter}
+          cover={cover(story.storyId)}
+          onBack={() => setStory(null)}
+          onSelect={setSession}
+        />
       </div>
     );
   }
@@ -80,7 +97,7 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
       <section ref={boxRef} className="lr-card">
         <div className="lr-card-h">
           <h3 className="display">
-            {filter.status === "Completed" ? "Truyện đã đọc xong" : "Truyện chưa đọc xong"}
+            <BookOpenCheck className="ic lr-h-ic" aria-hidden />{filter.status === "Completed" ? "Truyện đã đọc xong" : "Truyện chưa đọc xong"}
           </h3>
           {fb && <span className="pill ok">{fb.totalCount} lần đọc</span>}
         </div>
@@ -98,12 +115,9 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
                 <StoryTile
                   key={g[0].storyId}
                   items={g}
-                  childId={child.id}
                   filter={filter}
                   cover={cover(g[0].storyId)}
-                  open={openStory === g[0].storyId}
-                  onToggle={() => setOpenStory((v) => (v === g[0].storyId ? null : g[0].storyId))}
-                  onSelect={openSession}
+                  onOpen={() => openStory(g)}
                 />
               ))}
             </div>
@@ -115,7 +129,7 @@ export default function ResultsTab({ child }: { child: ChildProfile }) {
             totalPages={fb.totalPages}
             hasPrev={fb.hasPreviousPage}
             hasNext={fb.hasNextPage}
-            onPage={(p) => { setPage(p); setOpenStory(null); }}
+            onPage={setPage}
           />
         )}
       </section>

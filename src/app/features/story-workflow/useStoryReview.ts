@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
+import { showToast } from '@/app/lib/toast';
 import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
@@ -34,6 +35,8 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const [bundle, setBundle] = useState<StoryReviewBundle | null>(null);
   const [proposal, setProposal] = useState<AIProposalDto | null>(null);
   const [validation, setValidation] = useState<ValidationResultDto | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [aiTask, setAiTask] = useState<string | null>(null);
   const [learningFeedback, setLearningFeedback] = useState<LearningFeedback | null>(null);
@@ -41,17 +44,38 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const lock = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const confirmation = useRef<{ versionId: number; operationId: string; narrationMode: NarrationMode } | null>(null);
+  const validationSeq = useRef(0);
+
+  /** Kiểm tra nội dung trước khi duyệt; gọi chồng hoặc đổi truyện thì bỏ kết quả cũ. Lỗi chỉ báo nhẹ, không chặn màn hình. */
+  const loadValidation = useCallback(async (signal: AbortSignal) => {
+    const seq = ++validationSeq.current;
+    const current = () => !signal.aborted && seq === validationSeq.current;
+    setValidating(true); setValidationError(null);
+    try {
+      const result = requireData(await api.validateReview(storyId, signal));
+      if (current()) setValidation(result);
+    } catch {
+      if (current()) {
+        const text = 'Chưa kiểm tra được nội dung. Bạn hãy thử tải lại trang.';
+        setValidationError(text); showToast(text, 'warn');
+      }
+    } finally {
+      if (current()) setValidating(false);
+    }
+  }, [storyId]);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const next = await loadStoryReviewBundle(storyId, signal);
     if (signal.aborted) return;
-    setBundle(next); setValidation(null);
+    setBundle(next);
+    void loadValidation(signal);
     return next;
-  }, [storyId]);
+  }, [storyId, loadValidation]);
 
   useEffect(() => {
     const c = new AbortController(); controller.current = c;
-    setBundle(null); setProposal(null); setValidation(null); setBusy(true); setError(null);
+    validationSeq.current++;
+    setBundle(null); setProposal(null); setValidation(null); setValidating(false); setValidationError(null); setBusy(true); setError(null);
     setLearningFeedback(null); lock.current = true;
     void load(c.signal).catch(e => { if (!c.signal.aborted) setError((e as Error).message); })
       .finally(() => { if (!c.signal.aborted) { lock.current = false; setBusy(false); } });
@@ -179,7 +203,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     }
   });
 
-  return { bundle, proposal, validation, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, confirmListening, regenerateListening,
+  return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, confirmListening, regenerateListening,
     reviseStory, regenerateArtifact, saveStory,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

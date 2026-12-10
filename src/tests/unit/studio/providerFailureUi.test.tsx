@@ -59,7 +59,7 @@ describe('provider access failure UI', () => {
     expect(html).not.toContain('WAR_CONFLICT');
     expect(html).toContain('Bullying');
     expect(html).toContain('War conflict');
-    expect(html).toContain('AI sẽ tránh các chủ đề này khi viết truyện cho Bé An.');
+    expect(html).toContain('Chủ đề bị chặn');
     expect(html).toContain('class="ctx-count">2<');
     expect(html).not.toContain('Chỉ viết trong các chủ đề');
   });

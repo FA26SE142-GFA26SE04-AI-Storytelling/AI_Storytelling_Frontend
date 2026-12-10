@@ -74,7 +74,6 @@ export interface SetSafetyPolicyRequest {
   consentRecorded: boolean;
   safetyScoreThreshold?: number | null;
   readabilityScoreThreshold?: number | null;
-  storyWishesEnabled?: boolean;
   allowInteractiveStories?: boolean;
   childCreationEnabled?: boolean;
   childCreationMode?: string;
@@ -150,7 +149,6 @@ export interface SafetyPolicy {
   consentOutdated?: boolean;
   safetyScoreThreshold?: number | null;
   readabilityScoreThreshold?: number | null;
-  storyWishesEnabled?: boolean;
   allowInteractiveStories?: boolean;
   childCreationEnabled?: boolean;
   childCreationMode?: string;

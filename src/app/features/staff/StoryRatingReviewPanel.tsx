@@ -248,7 +248,6 @@ export default function StoryRatingReviewPanel({
               className="inp"
               rows={4}
               maxLength={RATING_HIDE_REASON_MAX}
-              placeholder="Nhập lý do ẩn đánh giá..."
               value={hideReason}
               onChange={e => setHideReason(e.target.value)}
             />

@@ -49,7 +49,6 @@ export const guardianService = {
     return { ...r, data: r.data ? roadmapCopyResult(r.data, children) : null };
   },
 
-  // Điều ước của bé: xem storyWishService (parentWishService).
 
   async reportStory(storyId: number, reason: ReportReason, description: string): Promise<ApiResponse<ContentReport>> {
     const r = await apiRequest<B.ContentReportResultDto>('/ContentReport', 'Không gửi được báo cáo.', { method: 'POST', body: { storyId, reason: reportReasons[reason], description: description || null } });

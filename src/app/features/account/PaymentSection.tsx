@@ -35,7 +35,7 @@ const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
   Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
   Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
   AddOn: (p) => [`Thêm ${p.aiCredits} lượt tạo truyện AI`, 'Chỉ mua khi đang có gói', 'Hết hạn cùng chu kỳ gói hiện tại'],
-  CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Dùng sau khi hết hạn mức tháng'],
+  CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Chỉ trừ sau khi dùng hết lượt miễn phí của tháng'],
   Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
 };
 const PLAN_ICON: Record<PlanType, typeof Sparkles> = { Reading: BookOpen, Creative: WandSparkles, AddOn: Plus, CreatorPack: Package, Legacy: Sparkles };
@@ -182,7 +182,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   };
 
   const credits = quota ? [
-    ['Gói tháng', quota.cycleCredits], ['Gói bổ sung', quota.addOnCredits], ['Dùng thử', quota.trialCredits], ['Lượt khác', quota.otherCredits],
+    [`Kèm ${quota.plan?.planName ?? 'gói tháng'}`, quota.cycleCredits], ['Gói bổ sung', quota.addOnCredits], ['Dùng thử', quota.trialCredits], ['Lượt khác', quota.otherCredits],
   ].filter(([, n]) => (n as number) > 0) as [string, number][] : [];
 
   const featured = audience === 'creator' ? 'CreatorPack' : 'Creative';
