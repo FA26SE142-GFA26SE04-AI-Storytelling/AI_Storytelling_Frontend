@@ -41,7 +41,7 @@ const allDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' &
 const needsGenerate = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && requested(p).some((g) => p.componentStatus[g.key] === 'NotStarted');
 const canConfirm = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && allDone(p);
 /** Đã xong phần học liệu (kiểm tra, từ vựng, câu đố, tương tác); chưa tính tranh và giọng đọc. */
-const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media').every((g) => p.componentStatus[g.key] === 'Completed');
+const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media' && g.key !== 'conversation').every((g) => p.componentStatus[g.key] === 'Completed');
 
 /** Tóm tắt trạng thái một gói thành [tông, chữ] cho người dùng. */
 function headline(p: ParentPackage): [string, string] {
@@ -298,7 +298,7 @@ export default function FamilyPackages({
     if (!alive.current) return;
     if (r.success) setList(r.data ?? []); else { setList((l) => l ?? []); showToast(r.message, 'err'); }
   }, [storyId]);
-  useEffect(() => { void load(); }, [load, story.selectedVersionId]);
+  useEffect(() => { void load(); }, [load, story.selectedVersionId, conversationReady]);
 
   const live = useMemo(() => latestByChild(list ?? []), [list]);
   // Truyện soạn cho một bé: tích sẵn bé đó (một lần) để giao một bé cũng đi theo gói và đọc bằng trang đọc thường của bé.
