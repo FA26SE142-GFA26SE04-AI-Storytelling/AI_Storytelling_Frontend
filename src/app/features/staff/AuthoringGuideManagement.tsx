@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@/app/lib/confirm';
+import { useUrlQuery } from '@/app/lib/urlQuery';
 import { authoringGuideManagementService as api } from '@/app/services/authoringGuideManagementService';
 import { useGuideManagement } from '@/app/features/story-workflow/useGuideManagement';
 import type { GuideDraftPreview, GuideVersionDetail, GuideVersionSummary } from '@/app/types/authoringGuideManagement';
@@ -39,7 +40,10 @@ export default function AuthoringGuideManagement() {
   const [reading, setReading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [tabChoice, setTabChoice] = useState<Tab | null>(null);
+  const [query, setQuery] = useUrlQuery();
+  const rawTab = query.get('tab');
+  const tabChoice: Tab | null = rawTab === 'published' || rawTab === 'draft' || rawTab === 'history' ? rawTab : null;
+  const setTabChoice = (t: Tab) => setQuery({ tab: t });
   const versionCtrl = useRef<AbortController | null>(null);
   const draftItems = model?.draft?.items ?? [];
   const item = draftItems.find(g => g.id === selected);

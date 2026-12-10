@@ -1,6 +1,7 @@
 'use client';
 import '@/app/styles/features/staff/moderator-workspaces.css';
 import { useState } from 'react';
+import { useUrlQuery } from '@/app/lib/urlQuery';
 import Select from '@/app/components/Select';
 import { REMOVAL_RECORD_SOURCES, type RemovalRecordSourceDef } from './moderationConfig';
 import { ModerationQueueFrame, QueueSummaryCard } from './ModerationQueuePrimitives';
@@ -17,7 +18,9 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
 
 /** Tài liệu 04 — Hồ sơ gỡ truyện: 3 danh sách tóm tắt độc lập theo nguồn, không gộp hay khử trùng storyId. */
 export default function RemovalRecordsWorkspace() {
-  const [viewMode, setViewMode] = useState<'queue' | 'reuse'>('queue');
+  const [query, setQuery] = useUrlQuery();
+  const viewMode: 'queue' | 'reuse' = query.get('view') === 'reuse' ? 'reuse' : 'queue';
+  const setViewMode = (v: 'queue' | 'reuse') => setQuery({ view: v === 'queue' ? null : v });
   const [sourceId, setSourceId] = useState<RemovalRecordSourceDef['id']>(REMOVAL_RECORD_SOURCES[0].id);
   const activeSource = REMOVAL_RECORD_SOURCES.find(s => s.id === sourceId) ?? REMOVAL_RECORD_SOURCES[0];
 

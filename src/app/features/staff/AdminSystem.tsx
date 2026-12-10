@@ -2,6 +2,7 @@
 import { confirmDialog } from "@/app/lib/confirm";
 
 import { useCallback, useEffect, useState } from "react";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { BadgeCheck, Eye, Pencil, Plus, RefreshCw, Settings, SlidersHorizontal, Wrench } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import IconButton from "@/app/components/IconButton";
@@ -183,7 +184,9 @@ function ReconciliationTab() {
 
 /** Luồng 2 mục 5.1, 5.3: giao dịch (xác nhận tay) và giao dịch đã trả tiền nhưng chưa áp gói. */
 export function AdminPayments() {
-  const [tab, setTab] = useState<"tx" | "rec">("tx");
+  const [query, setQuery] = useUrlQuery();
+  const tab: "tx" | "rec" = query.get("tab") === "rec" ? "rec" : "tx";
+  const setTab = (t: "tx" | "rec") => setQuery({ tab: t === "tx" ? null : t });
   return (
     <Page title="Thanh toán">
       <div className="seg" role="tablist" aria-label="Thanh toán" style={{ maxWidth: 360 }}>
