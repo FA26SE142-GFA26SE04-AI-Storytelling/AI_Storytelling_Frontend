@@ -10,6 +10,7 @@ import { useStudioCompletion } from "@/app/features/story-workflow/useStudioComp
 import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
 import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
+import StorytellingMediaReview from "@/app/features/studio/StorytellingMediaReview";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
 import { mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
@@ -50,7 +51,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   // Gói media đã xác nhận / truyện sẵn sàng thì ẩn nút tạo lại: gói đã chốt.
   const sceneActions = preview.pack && !m?.isConfirmed && !m?.isReady ? {
     busy: mp.busy, locked: locked || mp.uncertain, replacements: preview.pack.replacements ?? [],
-    regenerate: (k: "illustration" | "audio", id: number) => void mp.regenerate(k, id),
+    regenerate: (k: "illustration" | "audio", id: number, narrationPreview?: boolean) => void mp.regenerate(k, id, narrationPreview),
     keepCurrent: (id: number) => void mp.keepCurrent(id),
   } : undefined;
   // Tải sẵn tranh và giọng đọc của cảnh đang xem và cảnh kế để đổi cảnh không phải chờ.
@@ -104,6 +105,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
       </div>
 
       <AsidePane title="Chuẩn bị media" icon={Images} bodyRef={sideRef}>
+        {preview.pack?.canPrepareStorytelling && <StorytellingMediaReview key={`${storyId}:${preview.pack.storyVersionId}`} storyId={storyId} disabled={locked} />}
         <div className="studio-actions">
           {statusText && <p role="status">{statusText}</p>}
           {/* Mất kết nối khi theo dõi: trạng thái trên màn hình có thể đã cũ, cho người dùng chủ động lấy lại. */}

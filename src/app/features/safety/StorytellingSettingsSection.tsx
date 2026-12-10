@@ -1,0 +1,60 @@
+"use client";
+import { RotateCcw } from "lucide-react";
+import { confirmDialog } from "@/app/lib/confirm";
+import { VOICE_INPUT_MODES, type StorytellingSettings } from "./storytellingSettings";
+
+type Props = {
+  value: StorytellingSettings;
+  /** Giọng nói đã bật trong cài đặt an toàn; tắt thì không chọn được cách nói. */
+  voiceOn: boolean;
+  disabled: boolean;
+  childSummary: string | null;
+  resetPending: boolean;
+  onChange: (next: StorytellingSettings) => void;
+  onReset: () => void;
+};
+
+function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: string; hint: string; disabled: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="trow" title={hint}><span>{label}<small>{hint}</small></span>
+      <button type="button" className={`tog${on ? " on" : ""}`} disabled={disabled} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} /></div>
+  );
+}
+
+/** EP-07 — hội thoại với người kể, cách bé nói, chế độ trước giờ ngủ và sở thích bé đã chọn. */
+export default function StorytellingSettingsSection({ value, voiceOn, disabled, childSummary, resetPending, onChange, onReset }: Props) {
+  const off = !value.conversationEnabled;
+  return (
+    <div className="safety-feature-grid">
+      <Switch on={value.conversationEnabled} disabled={disabled} label="Cho bé nói chuyện với người kể"
+        hint="Bé hỏi nghĩa từ, nhờ kể lại, kể chậm hơn… trong lúc nghe truyện"
+        onChange={(v) => onChange({ ...value, conversationEnabled: v })} />
+      <div className="field" style={{ marginTop: 10 }}>
+        <span className="lbl">Bé nói với người kể bằng cách nào</span>
+        {voiceOn ? (
+          <select className="inp" disabled={disabled || off} value={value.voiceInputMode} aria-label="Bé nói với người kể bằng cách nào"
+            onChange={(e) => {
+              const voiceInputMode = e.target.value as StorytellingSettings["voiceInputMode"];
+              if (voiceInputMode !== "HandsFree") { onChange({ ...value, voiceInputMode }); return; }
+              // Rảnh tay cần đồng ý riêng (ST-BR-15): micro mở cả lúc người kể đang kể.
+              void confirmDialog("Bật nghe rảnh tay cho bé? Trong lúc kể, micro luôn mở để phát hiện bé nói chen vào. Việc phát hiện chạy trên máy; chỉ đoạn bé nói sau khi phát hiện mới được gửi đi để hiểu câu hỏi. Đây là tính năng thử nghiệm.")
+                .then((ok) => { if (ok) onChange({ ...value, voiceInputMode }); });
+            }}>
+            {VOICE_INPUT_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        ) : <small className="sub">Bật trả lời bằng giọng nói để chọn; hiện bé chỉ dùng các nút.</small>}
+        {voiceOn && <small className="sub">{VOICE_INPUT_MODES.find((m) => m.id === value.voiceInputMode)?.hint}</small>}
+      </div>
+      <Switch on={value.bedtimeMode} disabled={disabled} label="Chế độ trước giờ ngủ"
+        hint="Kể chậm hơn, người kể không mời bé nói, không dừng hỏi bài; bé vẫn tự hỏi được"
+        onChange={(v) => onChange({ ...value, bedtimeMode: v })} />
+      {childSummary && (
+        <div className="row" style={{ marginTop: 10 }}>
+          <small className="sub">{resetPending ? "Sẽ đặt lại lựa chọn của bé khi lưu." : `Bé đang chọn: ${childSummary}.`}</small>
+          <span className="grow" />
+          {!resetPending && <button type="button" className="btn btn-g" disabled={disabled} onClick={onReset}><RotateCcw className="ic" />Đặt lại</button>}
+        </div>
+      )}
+    </div>
+  );
+}

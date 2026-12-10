@@ -12,9 +12,10 @@ import { parentPackageService as svc, type PackageComponents, type ParentPackage
 import PackageAssessmentPanel from './PackageAssessmentPanel';
 import { acknowledgementKey, isCheckEligible, isGeneratingPackage, needsAssessmentAcknowledgement, runningBannerText } from './packageAssessment';
 import PackageReselectForm, { PartPicker } from './PackageReselectForm';
+import FamilyConversationSection from './FamilyConversationSection';
 import {
   buildInitialReselectDrafts,
-  DEFAULT_PACKAGE_PARTS,
+  defaultPackageParts,
   executePackageReselect,
   planPackageReselect,
   STALE_PACKAGE_STATUSES,
@@ -23,7 +24,7 @@ import {
 /** Nhóm tiến độ của Backend: check, vocabulary, quiz, listening, media (tranh + giọng đọc chung một nhóm). */
 const STATUS_GROUP: { key: string; label: string }[] = [
   { key: 'check', label: 'Kiểm tra' }, { key: 'vocabulary', label: 'Từ vựng' }, { key: 'quiz', label: 'Câu đố' },
-  { key: 'listening', label: 'Tương tác' }, { key: 'media', label: 'Tranh và giọng đọc' },
+  { key: 'listening', label: 'Tương tác' }, { key: 'media', label: 'Tranh và giọng đọc' }, { key: 'conversation', label: 'Hội thoại' },
 ];
 const PART_STATE: Record<string, [string, string]> = {
   NotStarted: ['draft', 'chưa tạo'], Pending: ['wait', 'đang chờ'], Processing: ['wait', 'đang tạo'], Completed: ['ok', 'xong'], Failed: ['flag', 'lỗi'], Cancelled: ['draft', 'đã huỷ'],
@@ -154,6 +155,8 @@ export default function FamilyPackages({
   const [reselectDrafts, setReselectDrafts] = useState<Record<number, PackageComponents>>({});
   const [reselectAdded, setReselectAdded] = useState<Record<number, PackageComponents | null>>({});
   const [reselectError, setReselectError] = useState('');
+  /** Truyện đã có gói hội thoại được xác nhận: bật sẵn thành phần Hội thoại khi chọn bé. */
+  const [conversationReady, setConversationReady] = useState(false);
   const reselectInitialized = useRef(false);
   const onBusyChangeRef = useRef(onBusyChange);
   const alive = useRef(true);
@@ -329,6 +332,7 @@ export default function FamilyPackages({
           {bannerText}
         </p>
       )}
+      {active && <FamilyConversationSection storyId={storyId} disabled={!canWrite || busy} onConfirmedChange={setConversationReady} />}
       {reselectMode ? (
         <PackageReselectForm
           livePackages={live}
@@ -348,7 +352,7 @@ export default function FamilyPackages({
           onAddToggle={(childId, checked) =>
             setReselectAdded((prev) => ({
               ...prev,
-              [childId]: checked ? { ...DEFAULT_PACKAGE_PARTS } : null,
+              [childId]: checked ? defaultPackageParts(conversationReady) : null,
             }))
           }
           onAddedPartsChange={(childId, next) =>
@@ -366,7 +370,7 @@ export default function FamilyPackages({
           {eligible.length > 0 && canWrite && <div className="pa-step fp-new">
             <h4><PackagePlus className="ic" aria-hidden />{active ? 'Thêm bé nhận truyện' : 'Chọn bé nhận truyện'}</h4>
             {eligible.map((k) => <div className={`fp-kid${pick[k.id] ? ' on' : ''}`} key={k.id}>
-              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? { ...DEFAULT_PACKAGE_PARTS } : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
+              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? defaultPackageParts(conversationReady) : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
               {pick[k.id] && <PartPicker value={pick[k.id]!} disabled={busy} onChange={(v) => setPick((p) => ({ ...p, [k.id]: v }))} />}
             </div>)}
             <div className="pa-actions">
@@ -396,6 +400,7 @@ export default function FamilyPackages({
                 acknowledged={acked}
                 onAcknowledgeChange={(checked) => setAcks((prev) => ({ ...prev, [ackKey]: checked }))}
               />
+              {p.componentStatus?.conversation === 'Pending' && !grant && <p className="notice warn" data-inline-notice>Hãy xác nhận gói hội thoại ở mục Hội thoại với người kể để chốt gói này.</p>}
               {p.status === 'Failed' && p.lastErrorCode && <p className="notice warn" data-inline-notice>Lần tạo vừa rồi bị lỗi ({p.lastErrorCode}). Bấm Thử lại; phần đã xong được giữ nguyên.</p>}
               {(p.vocabularyCount > 0 || p.quizCount > 0 || p.listeningCount > 0) && <p className="fp-counts">{[p.vocabularyCount && `${p.vocabularyCount} từ vựng`, p.quizCount && `${p.quizCount} câu đố`, p.listeningCount && `${p.listeningCount} tương tác`].filter(Boolean).join(' · ')}</p>}
               <div className="pa-actions">

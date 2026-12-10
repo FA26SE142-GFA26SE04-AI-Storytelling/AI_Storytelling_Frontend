@@ -22,6 +22,8 @@ export function useRecorder(maxBytes: number, maxSecondsWanted = 120) {
   const chunks = useRef<Blob[]>([]);
   const bytes = useRef(0);
   const timer = useRef<number | null>(null);
+  const attempt = useRef(0);
+  const finalizing = useRef(false);
 
   const release = useCallback(() => {
     if (timer.current) window.clearInterval(timer.current);
@@ -31,22 +33,57 @@ export function useRecorder(maxBytes: number, maxSecondsWanted = 120) {
   }, []);
 
   const stop = useCallback(() => {
-    if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
+    const active = recorder.current;
+    if (!active) return finalizing.current;
+    if (active.state !== 'inactive') active.stop();
+    return true;
   }, []);
 
+  const cancel = useCallback(() => {
+    attempt.current += 1;
+    finalizing.current = false;
+    const active = recorder.current;
+    if (active) {
+      active.ondataavailable = null;
+      active.onstop = null;
+      active.onerror = null;
+    }
+    stop();
+    recorder.current = null;
+    release();
+  }, [release, stop]);
+
   const reset = useCallback(() => {
-    setUrl(old => { if (old) URL.revokeObjectURL(old); return null; });
+    cancel();
+    setUrl(null);
     setBlob(null); setSeconds(0); setState('idle');
-  }, []);
+  }, [cancel]);
 
   const start = useCallback(async () => {
     if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { setState('unsupported'); return; }
     reset();
+    const currentAttempt = attempt.current;
+    let acceptedStream: MediaStream;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch { setState('denied'); return; }
+      acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      if (attempt.current === currentAttempt) setState('denied');
+      return;
+    }
+    if (attempt.current !== currentAttempt) {
+      acceptedStream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream.current = acceptedStream;
     const mime = MIME_CANDIDATES.find(m => MediaRecorder.isTypeSupported(m));
-    const rec = new MediaRecorder(stream.current, mime ? { mimeType: mime } : undefined);
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(acceptedStream, mime ? { mimeType: mime } : undefined);
+    } catch {
+      cancel();
+      setState('unsupported');
+      return;
+    }
     recorder.current = rec; chunks.current = []; bytes.current = 0;
     rec.ondataavailable = e => {
       if (!e.data.size) return;
@@ -54,23 +91,41 @@ export function useRecorder(maxBytes: number, maxSecondsWanted = 120) {
       if (bytes.current >= maxBytes * 0.9) stop();
     };
     rec.onstop = () => {
+      if (attempt.current !== currentAttempt) return;
+      finalizing.current = true;
+      recorder.current = null;
       release();
       // Backend chỉ đọc loại file, bỏ phần codecs.
       const type = (rec.mimeType || mime || 'audio/webm').split(';')[0];
       const raw = new Blob(chunks.current, { type });
       setState('converting');
       void toWav(raw).catch(() => raw).then(out => {
+        if (attempt.current !== currentAttempt) return;
         setBlob(out); setUrl(URL.createObjectURL(out)); setState('ready');
       });
     };
-    rec.start(1000);
+    rec.onerror = () => {
+      if (attempt.current !== currentAttempt) return;
+      cancel();
+      setState('unsupported');
+    };
+    try {
+      rec.start(1000);
+    } catch {
+      cancel();
+      setState('unsupported');
+      return;
+    }
     setSeconds(0); setState('recording');
+    let elapsed = 0;
     timer.current = window.setInterval(() => {
-      setSeconds(s => { if (s + 1 >= maxSeconds) stop(); return s + 1; });
+      elapsed += 1;
+      setSeconds(elapsed);
+      if (elapsed >= maxSeconds) stop();
     }, 1000);
-  }, [maxBytes, maxSeconds, release, reset, stop]);
+  }, [cancel, maxBytes, maxSeconds, release, reset, stop]);
 
-  useEffect(() => () => { stop(); release(); }, [stop, release]);
+  useEffect(() => cancel, [cancel]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   return { state, seconds, blob, url, start, stop, reset };

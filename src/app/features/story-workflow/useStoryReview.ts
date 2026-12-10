@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
-import { AIProposalDto, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, ValidationResultDto } from '@/app/types/aiStory';
+import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
 export type { StoryReviewBundle } from './storyReviewBundle';
@@ -39,7 +40,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const [error, setError] = useState<string | null>(null);
   const lock = useRef(false);
   const controller = useRef<AbortController | null>(null);
-  const confirmation = useRef<{ versionId: number; operationId: string } | null>(null);
+  const confirmation = useRef<{ versionId: number; operationId: string; narrationMode: NarrationMode } | null>(null);
 
   const load = useCallback(async (signal: AbortSignal) => {
     const next = await loadStoryReviewBundle(storyId, signal);
@@ -95,12 +96,16 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     setProposal(null); await load(signal);
   });
 
-  const approve = (onApproved: () => void) => run(async signal => {
+  const approve = (onApproved: () => void, narrationMode: NarrationMode = 'standard') => run(async signal => {
     if (!bundle || hasMissingLearning(bundle)) throw new Error('Hãy tạo đủ học liệu cho bản thảo hiện tại trước khi phê duyệt.');
     const versionId = bundle.summary.storyVersionId;
-    if (confirmation.current?.versionId !== versionId)
-      confirmation.current = { versionId, operationId: `review-${actor}-${crypto.randomUUID()}` };
-    const response = await api.confirmPackage(storyId, confirmation.current, signal);
+    if (confirmation.current?.versionId !== versionId || confirmation.current?.narrationMode !== narrationMode)
+      confirmation.current = { versionId, operationId: `review-${actor}-${crypto.randomUUID()}`, narrationMode };
+    const response = await api.confirmPackage(storyId, {
+      versionId: confirmation.current.versionId,
+      operationId: confirmation.current.operationId,
+      ...narrationModeField(narrationMode),
+    }, signal);
     const result = requireData(response);
     if (signal.aborted) return;
     if (result.storyId !== storyId || ('versionId' in result && result.versionId !== versionId))

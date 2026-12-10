@@ -97,6 +97,19 @@ describe('Studio media state from real backend contract',()=>{
     finish({success:true,message:'',data:pack()});
     expect(await request).toBeNull();
   });
+  it('offers narration preview only for eligible audio and restores the current revision candidate',()=>{
+    const audio={segmentId:34,segmentOrder:1,text:'Lời kể',assetId:173,status:'Ready',url:'https://media.test/narration.wav',wordTimings:null};
+    const scene={sceneId:36,sceneIndex:0,illustrations:[],audio:[audio]};
+    const actions={busy:false,locked:false,replacements:[],regenerate:vi.fn(),keepCurrent:vi.fn()};
+    const render=(props:Partial<typeof audio> & {canPreviewNarration?:boolean;isNarrationPreview?:boolean}, applied=false)=>
+      renderToStaticMarkup(<StudioScenePreview scene={{...scene,audio:[{...audio,...props}]}} text="Truyện" loading={false} onReload={()=>{}}
+        actions={{...actions,replacements:applied?[{candidateAssetId:173,previousAssetId:172,type:'TtsAudio',targetId:34,status:'Applied'}]:[]}}/>);
+
+    expect(render({})).not.toContain('Thử giọng kể diễn cảm');
+    expect(render({canPreviewNarration:true})).toContain('Thử giọng kể diễn cảm');
+    expect(render({isNarrationPreview:true})).not.toContain('Khôi phục giọng cũ');
+    expect(render({isNarrationPreview:true},true)).toContain('Khôi phục giọng cũ');
+  });
   it('does not turn a package fetch error into generation failure or accept stale snapshots',async()=>{
     const get=vi.spyOn(api,'getMediaPackage').mockResolvedValueOnce({success:false,status:503,message:'Tạm mất kết nối',data:null});
     expect(await loadStudioMediaPreview(47,94,1,new AbortController().signal)).toEqual({pack:null,error:'Tạm mất kết nối'});

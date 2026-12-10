@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as B from '@/app/types/backendContracts';
 import type { ChildProfile } from '@/app/types/childProfile';
 import type { PackageComponents, ParentPackage } from '@/app/services/parentPackageService';
+import { isGeneratingPackage, runningBannerText } from '@/app/features/authoring/packageAssessment';
 import PackageReselectForm from '@/app/features/authoring/PackageReselectForm';
 
 const baseComponents: PackageComponents = {
@@ -41,6 +42,13 @@ function makePkg(overrides: Partial<ParentPackage> = {}): ParentPackage {
     ...overrides,
   };
 }
+
+it('keeps family controls available while conversation waits for confirmation', () => {
+  const review = makePkg({ componentStatus: { check: 'Completed', conversation: 'Pending' } });
+  expect(isGeneratingPackage(review)).toBe(false);
+  expect(runningBannerText([review])).toBeNull();
+  expect(isGeneratingPackage(makePkg({ componentStatus: { conversation: 'Pending', media: 'Processing' } }))).toBe(true);
+});
 
 function makeGrant(childProfileId: number): B.ParentFamilyConfirmationDto {
   return {
@@ -107,11 +115,11 @@ describe('PackageReselectForm SSR rendering', () => {
     expect(html).toContain('Huỷ');
     expect(html).toContain('Lưu cấu hình gói');
 
-    // Bé An has 3 pressed (vocab, images, narration) + Bé Bình has 0 pressed
+    // Bé An has 3 pressed (vocab, images, narration) + Bé Bình has 0 pressed; each picker has 6 parts (incl. conversation)
     const pressedTrue = html.match(/aria-pressed="true"/g) ?? [];
     const pressedFalse = html.match(/aria-pressed="false"/g) ?? [];
     expect(pressedTrue).toHaveLength(3);
-    expect(pressedFalse).toHaveLength(7);
+    expect(pressedFalse).toHaveLength(9);
   });
 
   it('marks stale or old-version packages to create new package on current version', () => {
@@ -175,11 +183,11 @@ describe('PackageReselectForm SSR rendering', () => {
 
     expect(html).toContain('Đã giao — chỉ xem');
     expect(html).toContain('Thu hồi quyền đọc');
-    // All 5 component buttons in the PartPicker group should be disabled
+    // All 6 component buttons in the PartPicker group should be disabled
     const groupMatch = html.match(/<div class="fp-parts"[^>]*>([\s\S]*?)<\/div>/);
     expect(groupMatch).toBeTruthy();
     const disabledBtns = groupMatch![1].match(/disabled=""/g) ?? [];
-    expect(disabledBtns).toHaveLength(5);
+    expect(disabledBtns).toHaveLength(6);
   });
 
   it('renders inline error and respects busy/lock/canWrite button states', () => {

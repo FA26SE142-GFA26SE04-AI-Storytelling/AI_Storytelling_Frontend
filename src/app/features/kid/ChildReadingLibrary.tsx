@@ -4,7 +4,7 @@ import { confirmDialog } from '@/app/lib/confirm';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { childAccessService } from '@/app/services/childAccessService';
 import { childNotebookService } from '@/app/services/childReadingService';
-import type { NotebookEntry } from '@/app/types/childReading';
+import type { NotebookEntry, ReadingStart } from '@/app/types/childReading';
 import { useChildReader } from './useChildReader';
 import ChildReader from './ChildReader';
 import KidWish from './KidWish';
@@ -37,6 +37,7 @@ export default function ChildReadingLibrary({
   journey,
   libraryExtra,
   onStoryOpened,
+  onStaticFallback,
   onLockChange,
   onPaneChange,
   onReadingChange,
@@ -45,12 +46,13 @@ export default function ChildReadingLibrary({
 }: {
   childId: number;
   pane?: LibraryPane;
-  story?: { storyId: number } | null;
+  story?: ReadingStart | null;
   unlockTitle?: string;
   lobby?: ReactNode;
   journey?: ReactNode;
   libraryExtra?: ReactNode;
   onStoryOpened?: () => void;
+  onStaticFallback?: (target: ReadingStart) => void;
   onLockChange?: (lock: { locked: boolean; unlockStoryId: number | null }) => void;
   onPaneChange?: (pane: LibraryPane) => void;
   onReadingChange?: (active: boolean) => void;
@@ -88,13 +90,15 @@ export default function ChildReadingLibrary({
     onPaneChange?.(pane);
   }, [pane, onPaneChange]);
 
-  // Bé bấm truyện trong "Hành trình của em" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
+  // Bé bấm truyện trong "Hành trình của em" hoặc "Truyện gia đình" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
   useEffect(() => {
     if (!story) return;
-    void reader.open({ storyId: story.storyId });
+    void reader.open(story).then((res) => {
+      if (!res.ok && res.code === 'FAMILY_STORY_TEXT_ONLY') onStaticFallback?.(story);
+    });
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [story?.storyId]);
+  }, [story?.storyId, story?.familyConfirmationId]);
 
   useEffect(() => {
     onReadingChange?.(reading);

@@ -151,7 +151,7 @@ export const aiStoryCreationService = {
   getQuizReview: (id: number, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'GET', undefined, signal),
   updateQuizReview: (id: number, input: D.UpdateQuizRequestDto, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'PUT', input, signal),
   getListeningReview: (id: number, signal?: AbortSignal) => request<D.ListeningReviewDto>(`${review(id)}/listening`, 'GET', undefined, signal),
-  confirmPackage: (id: number, input: { versionId: number; operationId: string }, signal?: AbortSignal) =>
+  confirmPackage: (id: number, input: { versionId: number; operationId: string; narrationMode?: D.NarrationMode }, signal?: AbortSignal) =>
     request<D.ConfirmStoryPackageResponseDto | D.ContentGenerationProgressDto>(`${review(id)}/confirm-package`, 'POST', input, signal),
   updateListeningInteraction: (id: number, interactionId: number, input: D.UpdateListeningInteractionRequestDto, signal?: AbortSignal) => request<D.ListeningReviewDto>(`${review(id)}/listening/${interactionId}`, 'PUT', input, signal),
   /** targetAge: chỉ sinh lại bộ của tuổi đó (bỏ trống thì backend lấy tuổi đầu của dải tuổi truyện). */
@@ -171,6 +171,26 @@ export const aiStoryCreationService = {
   applyProposal: (id: number, proposalId: string, signal?: AbortSignal) => request<D.ApplyDiscardResponseDto>(`${review(id)}/proposals/${encodeURIComponent(proposalId)}/apply`, 'POST', undefined, signal),
   discardProposal: (id: number, proposalId: string, signal?: AbortSignal) => request<D.ApplyDiscardResponseDto>(`${review(id)}/proposals/${encodeURIComponent(proposalId)}/discard`, 'POST', undefined, signal),
   getMediaProgress: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/progress`, 'GET', undefined, signal),
+  getStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling`, 'GET'),
+  generateStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/generate`, 'POST'),
+  updateStorytellingItem: (id: number, itemId: string, text: string) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}`, 'PUT', {text}),
+  deleteStorytellingItem: (id: number, itemId: string) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}`, 'DELETE'),
+  regenerateStorytellingItem: (id: number, itemId: string) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}/regenerate`, 'POST'),
+  confirmStorytellingPackage: (id: number, storyVersionId: number, packageRevision: number) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/confirm`, 'POST', {storyVersionId, packageRevision}),
+  suggestStorytellingFacts: (id: number) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/suggest`, 'POST'),
+  addStorytellingFact: (id: number, body: D.UpsertStorytellingFactRequest) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts`, 'POST', body),
+  updateStorytellingFact: (id: number, factId: string, body: D.UpsertStorytellingFactRequest) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/${encodeURIComponent(factId)}`, 'PUT', body),
+  approveStorytellingFact: (id: number, factId: string, approved: boolean) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/${encodeURIComponent(factId)}/approve`, 'POST', { approved }),
+  deleteStorytellingFact: (id: number, factId: string) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/${encodeURIComponent(factId)}`, 'DELETE'),
   getMediaPackage: (id: number, signal?: AbortSignal) => request<D.StoryMediaPackage>(`${story(id)}/media/package`, 'GET', undefined, signal),
   retryMedia: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/retry`, 'POST', undefined, signal),
   regenerateIllustration: (id: number, beatId: number, body: D.RegenerateMediaRequest, signal?: AbortSignal) => request<null>(`${story(id)}/media/illustration-beats/${beatId}/regenerate`, 'POST', body, signal, true),

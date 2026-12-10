@@ -5,7 +5,8 @@ import { API_BASE_URL } from './apiConfig';
 import { authService } from './authService';
 
 /** Thành phần của gói cho một bé; tất cả false là gói chỉ đọc. */
-export interface PackageComponents { vocabulary: boolean; quiz: boolean; listening: boolean; images: boolean; narration: boolean }
+/** `conversation`: Hội thoại với người kể (cần `narration`); gói cũ không có trường này = tắt. */
+export interface PackageComponents { vocabulary: boolean; quiz: boolean; listening: boolean; images: boolean; narration: boolean; conversation?: boolean }
 export type PackageStatus = 'PendingCheck' | 'Checking' | 'Generating' | 'Review' | 'Confirmed' | 'Failed' | 'Blocked' | 'Stale' | 'Cancelled';
 export type PackageAssessmentStatus = 'Passed' | 'Warning' | 'Blocked' | 'Unavailable' | 'NotRun';
 /** Cảnh báo AI không chặn gói (vùng xám hoặc AI chấm tạm lỗi); `reason` là tiếng Anh nội bộ, dùng `warningReasonVi` khi hiển thị. */

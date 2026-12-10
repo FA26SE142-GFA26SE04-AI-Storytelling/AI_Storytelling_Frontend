@@ -58,10 +58,11 @@ describe("ClipPlayer (phát chuỗi tiếng của tương tác)", () => {
     audio.live[1].end();
     await done;
     expect(p.playing).toBe(false);
-    void p.play([{ url: "c.mp3" }]);
+    const canceled = p.play([{ url: "c.mp3" }]);
     expect(p.playing).toBe(true);
     p.stop();
     expect(p.playing).toBe(false);
+    expect(await canceled).toBe(false);
   });
 
   it("stops the running chain when a new one starts and never plays after close (Bỏ qua / đóng hộp)", async () => {
@@ -70,8 +71,8 @@ describe("ClipPlayer (phát chuỗi tiếng của tương tác)", () => {
     const first = p.play([{ url: "1.mp3" }, { url: "2.mp3" }]);
     p.close();
     expect(audio.live[0].paused).toBe(true);
-    audio.live[0].end();   // tiếng cũ kết thúc muộn cũng không phát tiếp
     expect(await first).toBe(false);
+    audio.live[0].end();   // tiếng cũ kết thúc muộn cũng không phát tiếp
     expect(await p.play([{ url: "feedback.mp3" }])).toBe(false);
     expect(audio.log).toEqual(["play 1.mp3", "pause 1.mp3"]);
   });

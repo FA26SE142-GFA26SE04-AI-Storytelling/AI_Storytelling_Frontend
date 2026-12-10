@@ -7,7 +7,7 @@ import type { StoryMediaPackage } from '@/app/types/aiStory';
 import { mediaItemStopped } from '@/app/features/story-workflow/mediaIssues';
 type Scene=StoryMediaPackage['scenes'][number];
 /** Thao tác tạo lại / giữ bản cũ lấy từ useMediaPackage; không truyền thì không hiện nút. */
-export type SceneMediaActions={busy:boolean;locked:boolean;replacements:NonNullable<StoryMediaPackage['replacements']>;regenerate:(kind:'illustration'|'audio',assetId:number)=>void;keepCurrent:(candidateAssetId:number)=>void};
+export type SceneMediaActions={busy:boolean;locked:boolean;replacements:NonNullable<StoryMediaPackage['replacements']>;regenerate:(kind:'illustration'|'audio',assetId:number,narrationPreview?:boolean)=>void;keepCurrent:(candidateAssetId:number)=>void};
 
 /** `generating`: hệ thống đang vẽ tranh / tạo giọng đọc; chỗ chưa có tranh hoặc giọng thì con ếch ngồi chờ thay vì báo "chưa có". */
 export default function StudioScenePreview({scene,text,loading,onReload,actions,generating=false}:{scene:Scene|undefined;text:string;loading:boolean;onReload:()=>void;actions?:SceneMediaActions;generating?:boolean}) {
@@ -52,6 +52,10 @@ export default function StudioScenePreview({scene,text,loading,onReload,actions,
         {a.url&&a.status==='Ready'?<audio key={`${a.url}:${audioReload}`} controls preload="none" src={a.url} aria-label={`Nghe cảnh ${(scene?.sceneIndex??0)+1}, đoạn ${a.segmentOrder+1}`} onError={()=>setAudioFailed(true)}/>:mediaItemStopped(a.status)?<p className="notice err" data-inline-notice role="alert">Chưa tạo được giọng đọc đoạn này.</p>
           :generating&&a.status!=='Ready'?<div className="studio-audio-wait" role="status" aria-label="Đang tạo giọng đọc"><Frog size={48} mood="think"/><b>Đang tạo giọng đọc…</b></div>:<p className={a.status==='Ready'?'notice err':'sub'} role="status">{a.status==='Ready'?'Giọng đọc đã tạo nhưng chưa có URL nghe.':'Đoạn giọng đọc này chưa sẵn sàng.'}</p>}
         {actions&&a.status==='Ready'&&<IconButton icon={AudioLines} label={regenLabel('giọng đọc đoạn này')} disabled={!canChange} onClick={()=>actions.regenerate('audio',a.segmentId)}/>}
+        {actions&&a.canPreviewNarration&&<button className="btn btn-s" disabled={!canChange} onClick={()=>actions.regenerate('audio',a.segmentId,true)}>Thử giọng kể diễn cảm</button>}
+        {(a.isNarrationPreview||!!a.narrationDirectionSource)&&<span className="sub">{a.narrationDirectionSource==='ai'?'Bản kể diễn cảm · AI':'Bản kể diễn cảm'}</span>}
+        {actions&&a.isNarrationPreview&&actions.replacements.some(r=>r.candidateAssetId===a.assetId&&r.status==='Applied')&&
+          <button className="btn btn-s" disabled={!canChange} onClick={()=>{if(a.assetId!==null)actions.keepCurrent(a.assetId);}}>Khôi phục giọng cũ</button>}
       </div>)}
       {scene&&!scene.audio?.length&&(generating
         ?<div className="studio-audio-wait" role="status" aria-label="Đang tạo giọng đọc"><Frog size={48} mood="think"/><b>Đang tạo giọng đọc…</b></div>

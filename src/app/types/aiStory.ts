@@ -233,8 +233,9 @@ export interface MediaPackageState {
   confirmedByUserId: number | null;
   confirmedAt: string | null;
 }
+export type NarrationMode = 'standard' | 'directed';
 export interface ConfirmMediaPackageRequest { storyVersionId: number; packageRevision: number }
-export interface RegenerateMediaRequest extends ConfirmMediaPackageRequest { expectedConfirmed: boolean; operationId: string }
+export interface RegenerateMediaRequest extends ConfirmMediaPackageRequest { expectedConfirmed: boolean; operationId: string; narrationPreview?: boolean }
 export interface KeepCurrentMediaRequest extends ConfirmMediaPackageRequest { operationId: string }
 export interface MediaBranchProgress {
   status: string;
@@ -253,7 +254,9 @@ export interface MediaProgressDto extends MediaPackageState {
   images?: MediaBranchProgress;
   audio?: MediaBranchProgress;
   mediaMode?: string;
+  narrationMode?: NarrationMode;
   isAwaitingSelection?: boolean;
+  storytellingAvailable?: boolean;
   issues?: MediaGenerationIssue[];
   /** Tuổi còn thiếu bộ tương tác nghe riêng; gói media không thể hoàn tất cho tới khi có đủ. Backend cũ không trả. */
   missingListeningAges?: number[];
@@ -278,8 +281,10 @@ export interface MediaGenerationIssue {
   attemptCount: number; nextRetryAt: string | null;
 }
 export interface StoryMediaPackage extends MediaPackageState {
+  canPrepareStorytelling?: boolean;
   /** Creator thủ công: 'auto' (AI tạo hết) hoặc 'choose' (tự chọn từng tranh / đoạn). */
   mediaMode?: string;
+  narrationMode?: NarrationMode;
   /** Còn tranh / đoạn chưa chọn nguồn (chế độ choose). */
   isAwaitingSelection?: boolean;
   replacements?: {candidateAssetId:number; previousAssetId:number; type:string; targetId:number; status:string}[];
@@ -291,12 +296,74 @@ export interface StoryMediaPackage extends MediaPackageState {
     sceneIndex: number;
     text?: string;
     /** `source`: Unspecified (chưa chọn), UserUpload, AiGenerated. */
-    audio?: { segmentId: number; segmentOrder: number; text: string; assetId: number | null; status: string; url: string | null; wordTimings: string | null; source?: string }[];
+    audio?: {
+      segmentId: number; segmentOrder: number; text: string; assetId: number | null; status: string;
+      url: string | null; wordTimings: string | null; source?: string;
+      canPreviewNarration?: boolean; isNarrationPreview?: boolean; narrationDirectionSource?: 'ai' | 'rule' | null;
+    }[];
     illustrations: {
       beatId: number; beatOrder: number; startOffset: number; endOffset: number;
       visualFocus: string; assetId: number | null; status: string; url: string | null; source?: string;
     }[];
   }[];
+}
+
+export type StorytellingFactCategory = 'Character' | 'Event' | 'Cause' | 'Effect' | 'Lesson';
+
+export interface StorytellingEvidenceSegmentDto {
+  segmentId: number;
+  sceneId: number;
+  sceneIndex: number;
+  segmentOrder: number;
+  text: string;
+}
+
+export interface StorytellingFactDto {
+  factId: string;
+  category: StorytellingFactCategory | string;
+  title: string;
+  statement: string;
+  keywords: string[];
+  evidenceSegmentIds: number[];
+  sourceMatches: boolean;
+  isApproved: boolean;
+  approvedByUserId: number | null;
+  approvedAt: string | null;
+  origin: string;
+}
+
+export interface UpsertStorytellingFactRequest {
+  category: StorytellingFactCategory | string;
+  title: string;
+  statement: string;
+  keywords?: string[];
+  evidenceSegmentIds: number[];
+}
+
+export interface StorytellingPackageDto {
+  storyVersionId: number;
+  packageRevision: number;
+  isConfirmed: boolean;
+  canConfirm: boolean;
+  items: {
+    itemId: string;
+    sceneIndex: number;
+    /** st:invite, st:recap, st:explain, st:qa1.., st:char1.., st:agree/decline/afraid/fallback */
+    partKey: string;
+    kind: string;
+    text: string;
+    triggerRatio: number | null;
+    timeoutMs: number | null;
+    audioStatus: string;
+    audioUrl: string | null;
+    sourceMatches: boolean;
+    /** Các cách bé có thể hỏi (hỏi–đáp) hoặc tên + tên gọi khác (nhân vật). */
+    matchPhrases?: string[] | null;
+    /** "ai" = do AI soạn, "template" = câu mẫu. */
+    origin?: string | null;
+  }[];
+  facts?: StorytellingFactDto[] | null;
+  segments?: StorytellingEvidenceSegmentDto[] | null;
 }
 export type ReviewArtifact = 'story' | 'vocabulary' | 'quiz';
 export interface CreateProposalResponseDto { proposalId: string; message: string }

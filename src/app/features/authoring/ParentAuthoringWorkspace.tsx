@@ -1315,12 +1315,13 @@ export default function ParentAuthoringWorkspace({
                             !canApprove ||
                             !h.draft?.canUseAiAssistance
                           }
-                          onGenerate={() =>
+                          onGenerate={(narrationMode) =>
                             void h.write((id, cmd) =>
                               service.generateMedia(id, {
                                 ...cmd,
                                 contentConfirmationId:
                                   confirmation.confirmationId,
+                                ...(narrationMode === 'directed' ? { narrationMode } : {}),
                               }),
                             )
                           }

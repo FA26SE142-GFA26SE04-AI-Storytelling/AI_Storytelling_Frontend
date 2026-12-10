@@ -15,14 +15,35 @@ type Listener = { reading: (id: ClipId | null) => void; word: (w: { id: ClipId; 
 export class ClipPlayer {
   private run = 0;
   private current: Audio | null = null;
+  private complete: ((played: boolean) => void) | null = null;
   closed = false;
   constructor(private on: Listener, private make: (url: string) => Audio = url => new Audio(url) as unknown as Audio) {}
 
   /** Đang có tiếng phát (kể cả đang chờ trình duyệt bắt đầu). */
   get playing() { return this.current !== null; }
 
-  stop() { this.run++; this.current?.pause(); this.current = null; this.on.reading(null); this.on.word(null); }
+  stop() { this.finish(false); }
   close() { this.closed = true; this.stop(); }
+
+  private releaseAudio(pause = true) {
+    const audio = this.current;
+    this.current = null;
+    if (!audio) return;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.ontimeupdate = null;
+    if (pause) audio.pause();
+  }
+
+  private finish(played: boolean) {
+    this.run++;
+    const complete = this.complete;
+    this.complete = null;
+    this.releaseAudio();
+    complete?.(played);
+    this.on.reading(null);
+    this.on.word(null);
+  }
 
   play(clips: Clip[]): Promise<boolean> {
     this.stop();
@@ -30,10 +51,13 @@ export class ClipPlayer {
     const mine = this.run;
     const list = clips.filter(c => !!c.url);
     return new Promise(resolve => {
+      this.complete = resolve;
+      let played = list.length === 0;
       const next = (i: number) => {
-        if (this.closed || mine !== this.run) { resolve(false); return; }
+        if (this.closed || mine !== this.run) return;
+        this.releaseAudio(false);
         const clip = list[i];
-        if (!clip) { this.current = null; this.on.reading(null); this.on.word(null); resolve(true); return; }
+        if (!clip) { this.finish(played); return; }
         const audio = this.make(clip.url!);
         this.current = audio;
         this.on.reading(clip.id ?? null);
@@ -45,9 +69,16 @@ export class ClipPlayer {
           const w = wordAt(text, charInSegment(text, timings, audio.currentTime, audio.duration));
           this.on.word(w ? { id: clip.id!, ...w } : null);
         };
-        audio.onended = () => next(i + 1);
-        audio.onerror = () => next(i + 1);
-        void audio.play().catch(() => { if (mine === this.run) { this.run++; this.on.reading(null); this.on.word(null); resolve(false); } });
+        const proceed = () => { if (this.current === audio) next(i + 1); };
+        audio.onended = () => {
+          if (this.current !== audio) return;
+          played = true;
+          proceed();
+        };
+        audio.onerror = proceed;
+        void audio.play().catch(() => {
+          if (mine === this.run && this.current === audio) this.finish(false);
+        });
       };
       next(0);
     });

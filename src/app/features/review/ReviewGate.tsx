@@ -22,6 +22,8 @@ import RevisionPanel from "./RevisionPanel";
 import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import AutoPublishAction from './AutoPublishAction';
+import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
+import type { NarrationMode } from '@/app/types/aiStory';
 
 type Tab = "story" | "listening" | ArtifactKind;
 /** Lý do chưa duyệt được do backend trả về bằng tiếng Anh, nối bằng " • ": dịch các câu đã biết, câu lạ giữ nguyên. */
@@ -63,6 +65,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   const { bundle, busy, aiTask, learningFeedback, error, validation, proposal } = r;
   const generatingLearning = learningFeedback?.tone === 'pending';
   const [tab, setTab] = useState<Tab>("story");
+  const [narrationMode, setNarrationMode] = useState<NarrationMode>("standard");
   const tabActions = useTabActions();
   const canDecide = useAccessLookup()("story.review.approve").state !== "Hidden" || actor !== "parent";
   const [selection, setSelection] = useState<StorySelection | null>(null);
@@ -87,7 +90,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
     label: actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ',
     disabled: busy || locked || approveBlock !== null,
     reason: approveBlock,
-    run: () => void r.approve(onApproved),
+    run: () => void r.approve(onApproved, narrationMode),
   });
   // Nội dung đổi (áp dụng đề xuất, sửa tay) thì vị trí cũ không còn đúng.
   useEffect(() => { setSelection(null); }, [content]);
@@ -243,6 +246,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
 
           <div className="sec">
             <div className="sec-h">Quyết định</div>
+            <NarrationModePicker value={narrationMode} disabled={busy || locked} onChange={setNarrationMode} />
             {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||locked||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
             {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
             {!locked && missing && (
@@ -260,7 +264,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
               )}
             </div>
             {!approveInBar && (
-              <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} onClick={() => void r.approve(onApproved)}>
+              <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} onClick={() => void r.approve(onApproved, narrationMode)}>
                 <Check className="ic" />{actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ'}
               </button>
             )}

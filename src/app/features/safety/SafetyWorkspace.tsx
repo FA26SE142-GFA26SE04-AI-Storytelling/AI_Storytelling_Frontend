@@ -4,7 +4,7 @@ import { confirmDialog } from "@/app/lib/confirm";
 import "@/app/styles/features/safety/safety.css";
 import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { Clock, FileCheck, Inbox, ShieldCheck, Sparkles, Mic, Trash2 } from "lucide-react";
+import { BookOpen, Clock, FileCheck, Inbox, ShieldCheck, Sparkles, Mic, Trash2 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import IconButton from "@/app/components/IconButton";
 import { showToast } from "@/app/lib/toast";
@@ -18,6 +18,8 @@ import { CategoryRules, ConsentBlock, keptPolicyFields, normalizeRule, rulesToRe
 import { useMyRole } from "@/app/features/children/useMyRole";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 import { CHILD_FEATURE_TOGGLES, readChildFeatures, type ChildFeatureFlags } from "./childFeatures";
+import StorytellingSettingsSection from "./StorytellingSettingsSection";
+import { AI_INTENT_CONSENT, AI_INTENT_CONSENT_VERSION, AI_INTENT_LABEL, childPreferenceSummary, readStorytellingSettings, storytellingRequest, type StorytellingSettings } from "./storytellingSettings";
 
 const MODES: { id: ApprovalMode; b: string; s: string }[] = [
   { id: "AlwaysManual", b: "Luôn cần duyệt", s: "Mọi truyện AI tạo đều vào hàng chờ. Khuyên dùng cho trẻ nhỏ." },
@@ -28,6 +30,7 @@ const NAV = [
   { id: "s-topic", label: "Chủ đề", icon: ShieldCheck },
   { id: "s-limit", label: "Giới hạn và quyền", icon: Clock },
   { id: "s-feature", label: "Tính năng cho bé", icon: Sparkles },
+  { id: "s-story", label: "Kể chuyện", icon: BookOpen },
   { id: "s-consent", label: "Đồng ý của phụ huynh", icon: FileCheck },
 ];
 /** Điều khoản (e): Backend bắt Owner đồng ý khi bật giọng nói lần đầu. */
@@ -82,6 +85,10 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
   const [voiceAccepted, setVoiceAccepted] = useState(false);
   const [askVoice, setAskVoice] = useState(false);
   const [voiceTick, setVoiceTick] = useState(false);
+  const [aiIntentChange, setAiIntentChange] = useState<boolean | null>(null);
+  const [aiConsentChildId, setAiConsentChildId] = useState<number | null>(null);
+  const [story, setStory] = useState<StorytellingSettings>(() => readStorytellingSettings(null));
+  const [resetChildPrefs, setResetChildPrefs] = useState(false);
   const [loading, setLoading] = useState(true);
   const bodyRef = useRiseIn<HTMLDivElement>("section", [child?.id, loading], { delay: 70 });
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -96,6 +103,10 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
   const apply = useCallback((pol: SafetyPolicy | null, active: ContentCategory[], ageBand: string, lvl: number) => {
     baseline.current = null; lastTried.current = null;
     setPolicy(pol);
+    setAiIntentChange(null);
+    setAiConsentChildId(null);
+    setStory(readStorytellingSettings(pol));
+    setResetChildPrefs(false);
     if (pol) {
       setMode(pol.requiredApprovalMode === "AutoPublishOnThreshold" ? "AutoPublishOnThreshold" : "AlwaysManual");
       const eff = effectiveStoryLength(ageBand, lvl, pol.storyLengthTarget, pol.maxStoryLength);
@@ -154,7 +165,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
     return () => { alive = false; };
   }, [childId, childAge, apply]);
 
-  const settingsKey = JSON.stringify([mode, len, lenCustom, gate, wishes, interactive, features, safetyTh, readTh, voice, rules, consent]);
+  const settingsKey = JSON.stringify([mode, len, lenCustom, gate, wishes, interactive, features, safetyTh, readTh, voice, rules, consent, aiIntentChange, story, resetChildPrefs]);
   useEffect(() => {
     if (loading || !canEdit || saving) return;
     if (baseline.current === null) { baseline.current = settingsKey; return; }
@@ -199,9 +210,15 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
       readabilityScoreThreshold: readTh,
       voiceAnswersEnabled: voice,
       voiceConsentAccepted: voice && voiceAccepted,
+      ...(aiIntentChange === null ? {} : {
+        aiIntentUnderstandingEnabled: voice && aiIntentChange,
+        aiIntentConsentAccepted: voice && aiIntentChange,
+        aiIntentConsentVersion: voice && aiIntentChange ? AI_INTENT_CONSENT_VERSION : undefined,
+      }),
       storyWishesEnabled: wishes,
       allowInteractiveStories: interactive,
       ...features,
+      ...storytellingRequest(story, resetChildPrefs),
       // Danh sách chặn mặc định đã được điền sẵn ở giao diện, không để backend thêm lần nữa.
       applyAgePreset: false,
       categories: rulesToRequest(cats, rules),
@@ -349,12 +366,30 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
                 <Toggle on={interactive} disabled={!canEdit} onChange={setInteractive} label="Tương tác khi nghe truyện" hint="Trong lúc nghe, bé đoán tranh, điền chữ, sắp xếp sự kiện… để hiểu truyện hơn" />
                 <Toggle on={voice} disabled={!canEdit} onChange={(v) => { if (v && isOwner && !policy?.voiceConsentAt && !voiceAccepted) { setVoiceTick(false); setAskVoice(true); } else setVoice(v); }}
                   label="Cho bé trả lời bằng giọng nói" hint="Giọng bé đọc to, kể lại, gửi lời được lưu để bạn nghe lại" />
+                <Toggle
+                  on={voice && (aiIntentChange ?? !!policy?.effectiveAiIntentUnderstandingEnabled)}
+                  disabled={!isOwner || !canEdit || saving || !voice || !policy?.effectiveVoiceAnswersEnabled || !policy.voiceConsentAt}
+                  onChange={(enabled) => {
+                    if (enabled) setAiConsentChildId(child.id);
+                    else setAiIntentChange(false);
+                  }}
+                  label={AI_INTENT_LABEL}
+                  hint={voice ? AI_INTENT_CONSENT : "Bật và lưu quyền giọng nói trước."}
+                />
                 {CHILD_FEATURE_TOGGLES.map((t) => (
                   <Toggle key={t.field} on={features[t.field]} disabled={!canEdit} label={t.label}
                     hint={!features[t.field] && t.warning ? t.warning : t.hint}
                     onChange={(v) => setFeatures((f) => ({ ...f, [t.field]: v }))} />
                 ))}
               </div>
+            </section>
+
+            <section id="s-story">
+              <h2 className="display">Kể chuyện</h2>
+              <StorytellingSettingsSection value={story} voiceOn={voice} disabled={!canEdit} childSummary={childPreferenceSummary(policy)}
+                resetPending={resetChildPrefs} onChange={setStory}
+                onReset={() => void confirmDialog("Đặt lại lựa chọn kể chuyện của bé? Tốc độ kể và trạng thái tắt hội thoại bé đã chọn sẽ về mặc định.")
+                  .then((ok) => { if (ok) setResetChildPrefs(true); })} />
             </section>
 
             <section id="s-consent">
@@ -381,6 +416,17 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
             <button className="btn btn-g" onClick={() => setAskVoice(false)}>Huỷ</button>
             <span className="grow" />
             <button className="btn btn-p" disabled={!voiceTick} onClick={() => { setVoiceAccepted(true); setVoice(true); setAskVoice(false); }}><Mic className="ic" />Đồng ý và bật</button>
+          </div>
+        </Dialog>
+      )}
+      {aiConsentChildId === child.id && (
+        <Dialog title={AI_INTENT_LABEL} onClose={() => setAiConsentChildId(null)}>
+          <p>{AI_INTENT_CONSENT}</p>
+          <div className="row">
+            <button type="button" className="btn btn-g" onClick={() => setAiConsentChildId(null)}>Hủy</button>
+            <span className="grow" />
+            <button type="button" className="btn btn-p" disabled={!isOwner || !voice || !policy?.effectiveVoiceAnswersEnabled || saving}
+              onClick={() => { setAiIntentChange(true); setAiConsentChildId(null); }}>Đồng ý và bật</button>
           </div>
         </Dialog>
       )}

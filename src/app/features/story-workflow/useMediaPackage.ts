@@ -41,12 +41,16 @@ export function useMediaPackage({ storyId, versionId, onChanged, disabled = fals
       void loadLimits();
     } else setNote(r.message || 'Gói media không còn khớp phiên bản. Hãy đồng bộ trạng thái.');
   }, [storyId, versionId, loadLimits]);
-  const regenerate = async (kind: 'illustration' | 'audio', assetId: number) => {
+  const regenerate = async (kind: 'illustration' | 'audio', assetId: number, narrationPreview = false) => {
     if (lock.current || disabled || uncertain || !pack) return;
     const body = mediaMutationSnapshot(pack, versionId);
-    if (!body || !await confirmDialog('Tạo lại mục này sẽ cần xác nhận lại toàn bộ gói media. Tiếp tục?')) return;
-    const run = scope.current; lock.current = true; setBusy(true); setReviewed(false);
-    const command = {...body,operationId:crypto.randomUUID()};
+    const run = scope.current;
+    if (!body || !await confirmDialog(narrationPreview
+      ? 'Tạo bản kể diễn cảm để nghe thử trước khi xác nhận gói media?'
+      : 'Tạo lại mục này sẽ cần xác nhận lại toàn bộ gói media. Tiếp tục?')) return;
+    if (run !== scope.current || lock.current) return;
+    lock.current = true; setBusy(true); setReviewed(false);
+    const command = {...body,operationId:crypto.randomUUID(),...(narrationPreview ? { narrationPreview: true } : {})};
     const r = kind === 'audio' ? await api.regenerateAudio(storyId, assetId, command) : await api.regenerateIllustration(storyId, assetId, command);
     if (run !== scope.current) return;
     lock.current = false; setBusy(false); setPack(null);
@@ -69,9 +73,16 @@ export function useMediaPackage({ storyId, versionId, onChanged, disabled = fals
   const keepCurrent = async (candidateAssetId:number) => {
     if(lock.current || disabled || uncertain || !pack)return;
     const snapshot=mediaMutationSnapshot(pack,versionId);
-    const candidate=pack.replacements?.find(r=>r.candidateAssetId===candidateAssetId && ['Failed','ManualReview'].includes(r.status));
-    if(!snapshot || snapshot.packageRevision<1 || !candidate || !await confirmDialog('Giữ media trước đó và bỏ bản tạo lại bị lỗi?'))return;
-    const run=scope.current;lock.current=true;setBusy(true);setReviewed(false);
+    const candidate=pack.replacements?.find(r=>r.candidateAssetId===candidateAssetId);
+    const preview=candidate?.status==='Applied' && !pack.isConfirmed &&
+      pack.scenes.some(scene=>scene.audio?.some(audio=>audio.assetId===candidateAssetId && audio.isNarrationPreview));
+    const failed=candidate && ['Failed','ManualReview'].includes(candidate.status);
+    const run=scope.current;
+    if(!snapshot || snapshot.packageRevision<1 || (!preview && !failed) || !await confirmDialog(preview
+      ? 'Khôi phục giọng đọc trước đó và bỏ bản kể thử?'
+      : 'Giữ media trước đó và bỏ bản tạo lại bị lỗi?'))return;
+    if(run!==scope.current || lock.current)return;
+    lock.current=true;setBusy(true);setReviewed(false);
     const r=await api.keepCurrentMedia(storyId,candidateAssetId,{storyVersionId:snapshot.storyVersionId,packageRevision:snapshot.packageRevision,operationId:crypto.randomUUID()});
     if(run!==scope.current)return;
     lock.current=false;setBusy(false);setPack(null);

@@ -9,6 +9,7 @@ it.each([
  ['GET','/child/reading/stories?search=a%26b&source=mine&pageIndex=2&pageSize=20',()=>reading.stories('child',{search:'a&b',source:'mine',pageIndex:2}),undefined],
  ['POST','/child/reading/sessions',()=>reading.start('child',{communitySubmissionId:9}),{communitySubmissionId:9}],
  ['GET','/child/reading/sessions/4/content',()=>reading.content('child',4),undefined],
+ ['PATCH','/child/reading/sessions/4/storytelling/preferences',()=>reading.storytellingPreferences('child',4,{playbackRate:0.85}),{playbackRate:0.85}],
  ['PUT','/child/reading/sessions/4/progress',()=>reading.progress('child',4,{page:2,readingMode:'ListenFirst',addedSeconds:15}),{page:2,readingMode:'ListenFirst',addedSeconds:15}],
  ['POST','/child/reading/sessions/4/complete',()=>reading.complete('child',4),undefined],
  ['PUT','/child/reading/sessions/4/bookmark',()=>reading.bookmark('child',4,true),{value:true}],

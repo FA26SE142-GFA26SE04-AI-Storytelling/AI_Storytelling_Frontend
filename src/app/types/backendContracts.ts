@@ -1276,6 +1276,7 @@ export interface ParentFamilyConfirmationDto {
   'childProfileId': number;
   'preparationId': number;
   'confirmedAt': string;
+  'parentStoryPackageId'?: number | null;
 }
 
 export interface ParentFamilyRevokeRequest {
@@ -1929,6 +1930,14 @@ export interface SafetyPolicyDto {
   'voiceConsentRequired': boolean;
   'consentOutdated': boolean;
   'effectiveVoiceAnswersEnabled': boolean;
+  'aiIntentUnderstandingEnabled': boolean;
+  'effectiveAiIntentUnderstandingEnabled': boolean;
+  'aiIntentConsentAt': string | null;
+  'storytellingConversationEnabled'?: boolean;
+  'storytellingVoiceInputMode'?: string;
+  'storytellingBedtimeMode'?: boolean;
+  'childStorytellingPlaybackRate'?: number | null;
+  'childStorytellingConversationMuted'?: boolean;
   'quizEnabled'?: boolean;
   'notebookEnabled'?: boolean;
   'libraryBrowseEnabled'?: boolean;
@@ -2011,6 +2020,13 @@ export interface SetSafetyPolicyRequestDto {
   'childCreationMode': ChildCreationModeName;
   'voiceAnswersEnabled': boolean;
   'voiceConsentAccepted': boolean;
+  'aiIntentUnderstandingEnabled'?: boolean | null;
+  'aiIntentConsentAccepted'?: boolean;
+  aiIntentConsentVersion?: number;
+  'storytellingConversationEnabled'?: boolean | null;
+  'storytellingVoiceInputMode'?: string | null;
+  'storytellingBedtimeMode'?: boolean | null;
+  'resetChildStorytellingPreferences'?: boolean;
   'quizEnabled'?: boolean | null;
   'notebookEnabled'?: boolean | null;
   'libraryBrowseEnabled'?: boolean | null;
@@ -3248,7 +3264,7 @@ export interface SetRoadmapItemsRequestDto {
 
 /** Creator Manual Phase 5 extension from the current local backend source. */
 /** `mediaMode` chỉ dùng cho Creator: 'auto' (mặc định, AI tạo hết) hoặc 'choose' (tự chọn từng phần). */
-export interface ConfirmManualContentRequest { versionId: number; revisionToken: string; mediaMode?: 'auto' | 'choose' }
+export interface ConfirmManualContentRequest { versionId: number; revisionToken: string; mediaMode?: 'auto' | 'choose'; narrationMode?: 'standard' | 'directed' }
 /** Lệnh chọn media cho một tranh / đoạn (upload hoặc nhờ AI) của Creator. */
 export interface CreatorMediaCommand { operationId: string; storyVersionId: number; packageRevision: number; expectedConfirmed: boolean }
 export interface CreatorSelectedMedia { assetId: number; storyVersionId: number; packageRevision: number; status: string }

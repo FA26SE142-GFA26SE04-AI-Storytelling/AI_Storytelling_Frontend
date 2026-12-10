@@ -74,7 +74,7 @@ export function isCheckingPackage(p: ParentPackage): boolean {
 export function isGeneratingPackage(p: ParentPackage): boolean {
   if (p.status === 'Generating') return true;
   return Object.entries(p.componentStatus ?? {}).some(
-    ([k, v]) => k !== 'check' && (v === 'Pending' || v === 'Processing'),
+    ([k, v]) => k !== 'check' && (v === 'Processing' || (k !== 'conversation' && v === 'Pending')),
   );
 }
 

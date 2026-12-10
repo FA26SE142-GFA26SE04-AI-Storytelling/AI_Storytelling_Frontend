@@ -4,6 +4,9 @@ import type { PackageComponents, ParentPackage } from '@/app/services/parentPack
 import {
   buildInitialReselectDrafts,
   componentsEqual,
+  defaultPackageParts,
+  DEFAULT_PACKAGE_PARTS,
+  togglePart,
   executePackageReselect,
   planPackageReselect,
   type PackageReselectDeps,
@@ -492,5 +495,31 @@ describe('executePackageReselect orchestration', () => {
     expect(finalizeContent).toHaveBeenCalledTimes(1);
     expect(newOperationId).toHaveBeenCalledTimes(1);
     expect(createPackages).not.toHaveBeenCalled();
+  });
+});
+
+describe('Hội thoại với người kể trong gói', () => {
+  const parts = (over: Partial<PackageComponents> = {}): PackageComponents => ({ ...baseComponents, conversation: false, ...over });
+
+  it('tắt Giọng đọc thì tắt luôn Hội thoại', () => {
+    expect(togglePart(parts({ narration: true, conversation: true }), 'narration')).toMatchObject({ narration: false, conversation: false });
+  });
+
+  it('không bật được Hội thoại khi chưa có Giọng đọc', () => {
+    const value = parts({ narration: false });
+    expect(togglePart(value, 'conversation')).toEqual(value);
+  });
+
+  it('bật Hội thoại khi đã có Giọng đọc', () => {
+    expect(togglePart(parts({ narration: true }), 'conversation').conversation).toBe(true);
+  });
+
+  it('mặc định bật Hội thoại chỉ khi truyện đã có gói hội thoại được xác nhận', () => {
+    expect(defaultPackageParts(true)).toEqual({ ...DEFAULT_PACKAGE_PARTS, conversation: true });
+    expect(defaultPackageParts(false)).toEqual({ ...DEFAULT_PACKAGE_PARTS, conversation: false });
+  });
+
+  it('khác Hội thoại thì coi là cấu hình khác', () => {
+    expect(componentsEqual(parts({ conversation: true }), parts({ conversation: false }))).toBe(false);
   });
 });

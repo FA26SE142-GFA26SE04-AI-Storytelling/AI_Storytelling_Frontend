@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type * as B from '@/app/types/backendContracts';
+import type { ReadingStart } from '@/app/types/childReading';
 import { roadmapService } from '@/app/services/roadmapService';
 import { childManualService } from '@/app/services/childManualService';
 import { childAccessService } from '@/app/services/childAccessService';
@@ -30,6 +31,10 @@ function Cover({ coverUrl, title, meta, disabled, onOpen, label }: { id: number;
   return <button className={`bk${canRead ? ' can-read' : ' cannot-read'}`} disabled={disabled || !canRead} aria-label={canRead ? `Đọc truyện ${title}` : `${title}: ${label ?? 'chưa mở'}`} onClick={onOpen}><span className="bk-cover" style={{ background: coverFor(coverUrl) }}>{canRead ? <span className="pill ok bk-badge"><BookOpen className="ic" aria-hidden />Đọc được</span> : <span className="pill draft bk-badge"><Lock className="ic" aria-hidden />{label ?? 'Chưa mở'}</span>}<span className="bk-name display">{title}</span></span>{meta && <span className="bk-meta">{meta}</span>}</button>;
 }
 
+export function manualReadingTarget(c: B.ParentFamilyConfirmationDto): ReadingStart {
+  return c.parentStoryPackageId != null ? { familyConfirmationId: c.confirmationId } : { storyId: c.storyId };
+}
+
 export default function ConnectedKidHome({ childId, onExit, openStoryId }: { childId: number; onExit: () => void; openStoryId?: number | null }) {
   const playRef = usePointerPlay<HTMLDivElement>();
   const ended = useKidSession();
@@ -40,8 +45,9 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
   const [roadmap, setRoadmap] = useState<B.MyRoadmapDto | null>(null);
   const [library, setLibrary] = useState<B.ParentFamilyConfirmationDto[]>([]);
   const [pack, setPack] = useState<B.ParentPreparationDto | null>(null);
-  /** Truyện bé vừa bấm trong "Hành trình của em"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
-  const [startStory, setStartStory] = useState<{ storyId: number } | null>(() => (openStoryId ? { storyId: openStoryId } : null));
+  /** Truyện bé vừa bấm trong "Hành trình của em" hoặc "Truyện gia đình"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
+  const [startStory, setStartStory] = useState<ReadingStart | null>(() => (openStoryId ? { storyId: openStoryId } : null));
+  const pendingConfirmation = useRef<B.ParentFamilyConfirmationDto | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [nickname, setNickname] = useState('');
   const [revision] = useState(0);
@@ -80,7 +86,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
   // Tên truyện theo mã: lấy trong hành trình của bé (đang mở, sắp tới, đã đọc) vì API khóa chỉ trả mã truyện.
   const titleOf = (id: number | null) => id == null ? undefined : [...(roadmap?.openStories ?? []), ...(roadmap?.upcoming ?? []), ...(roadmap?.done ?? [])].find(s => s?.storyId === id)?.title ?? undefined;
 
-  const openManual = async (confirmation: B.ParentFamilyConfirmationDto) => {
+  const openStaticManual = async (confirmation: B.ParentFamilyConfirmationDto) => {
     if (busy) return;
     setBusy(true); setPack(null); const run = scope.current;
     const token = childAccessService.readSession()?.accessToken ?? '';
@@ -89,6 +95,12 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
     setBusy(false);
     if (r.success && r.data && r.data.isReady && r.data.childProfileId === childId && r.data.storyVersionId === confirmation.storyVersionId) setPack(r.data);
     else setErrors(v => [...v, r.message || 'Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.']);
+  };
+
+  const openManual = (confirmation: B.ParentFamilyConfirmationDto) => {
+    setPack(null);
+    pendingConfirmation.current = confirmation;
+    setStartStory(manualReadingTarget(confirmation));
   };
 
   return (
@@ -128,6 +140,13 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId }: { chi
                 onPaneChange={setPane}
                 story={startStory}
                 onStoryOpened={() => setStartStory(null)}
+                onStaticFallback={(target) => {
+                  const c = pendingConfirmation.current;
+                  if (c && ((target.familyConfirmationId != null && c.confirmationId === target.familyConfirmationId) || (target.storyId != null && c.storyId === target.storyId))) {
+                    pendingConfirmation.current = null;
+                    void openStaticManual(c);
+                  }
+                }}
                 unlockTitle={titleOf(lock.unlockStoryId)}
                 onLockChange={setLock}
                 onReadingChange={setReading}

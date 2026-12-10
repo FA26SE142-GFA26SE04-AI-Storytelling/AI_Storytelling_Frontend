@@ -80,6 +80,15 @@ export interface SetSafetyPolicyRequest {
   childCreationMode?: string;
   voiceAnswersEnabled?: boolean;
   voiceConsentAccepted?: boolean;
+  aiIntentUnderstandingEnabled?: boolean;
+  aiIntentConsentAccepted?: boolean;
+  aiIntentConsentVersion?: number;
+  /** EP-07: bỏ trống = giữ nguyên. */
+  storytellingConversationEnabled?: boolean;
+  storytellingVoiceInputMode?: StorytellingVoiceInputMode;
+  storytellingBedtimeMode?: boolean;
+  /** Xoá tốc độ kể và trạng thái tắt hội thoại bé đã chọn. */
+  resetChildStorytellingPreferences?: boolean;
   /** Quyền của bé; bỏ trống = giữ nguyên giá trị đang lưu. */
   quizEnabled?: boolean;
   notebookEnabled?: boolean;
@@ -148,6 +157,17 @@ export interface SafetyPolicy {
   voiceAnswersEnabled?: boolean;
   /** Lúc phụ huynh đồng ý mục (e) về giọng nói; null = chưa đồng ý, bật lần đầu phải đồng ý. */
   voiceConsentAt?: string | null;
+  effectiveVoiceAnswersEnabled?: boolean;
+  aiIntentUnderstandingEnabled?: boolean;
+  effectiveAiIntentUnderstandingEnabled?: boolean;
+  aiIntentConsentAt?: string | null;
+  /** EP-07: thiếu (backend cũ) = mặc định. */
+  storytellingConversationEnabled?: boolean;
+  storytellingVoiceInputMode?: string;
+  storytellingBedtimeMode?: boolean;
+  /** Bé tự chọn; null = chưa chọn. */
+  childStorytellingPlaybackRate?: number | null;
+  childStorytellingConversationMuted?: boolean;
   /** Quyền của bé; thiếu (backend cũ) = bật. */
   quizEnabled?: boolean;
   notebookEnabled?: boolean;
@@ -166,3 +186,6 @@ export interface TokenQuotaStatus {
   periodStart?: string | null;
   periodEnd?: string | null;
 }
+
+/** Bé được dùng micro cho lượt nào khi nói với người kể (EP-07). */
+export type StorytellingVoiceInputMode = 'Off' | 'WindowOnly' | 'PushToTalk' | 'WindowAndPushToTalk' | 'HandsFree';

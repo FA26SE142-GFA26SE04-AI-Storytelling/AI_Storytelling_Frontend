@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleAlert, Lock, RotateCcw, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import StepDone from '@/app/features/studio/StepDone';
+import NarrationModePicker, { narrationModeField } from '@/app/features/studio/NarrationModePicker';
+import type { NarrationMode } from '@/app/types/aiStory';
 import { creatorPublicationService as service } from '@/app/services/creatorPublicationService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
 import { confirmDialog } from '@/app/lib/confirm';
@@ -77,6 +79,7 @@ export function CreatorManualConfirmSection({
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<B.ConfirmManualContentRequest | null>(null);
   const [mediaMode, setMediaMode] = useState<'auto' | 'choose'>('auto');
+  const [narrationMode, setNarrationMode] = useState<NarrationMode>('standard');
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { onWorkingChange(busy || !!pending); return () => onWorkingChange(false); }, [busy, pending, onWorkingChange]);
@@ -89,7 +92,7 @@ export function CreatorManualConfirmSection({
     if (!pending && !(await confirmDialog(mediaMode === 'auto'
       ? 'Chốt nội dung này? Sau khi chốt, AI sẽ tạo tranh và giọng đọc, bạn không sửa nội dung bản này được nữa.'
       : 'Chốt nội dung này? Sau khi chốt, bạn chọn tranh và giọng đọc cho từng phần ở bước tiếp theo, không sửa nội dung bản này được nữa.'))) return;
-    const body = pending ?? { versionId, revisionToken: draft.revisionToken, mediaMode };
+    const body = pending ?? { versionId, revisionToken: draft.revisionToken, mediaMode, ...narrationModeField(narrationMode) };
     setBusy(true); setNote(null);
     const r = await service.confirmManual(draft.storyId, body);
     if (!alive.current) return;
@@ -115,6 +118,7 @@ export function CreatorManualConfirmSection({
         <button type="button" role="radio" aria-checked={mediaMode === 'auto'} className={mediaMode === 'auto' ? 'on' : ''} disabled={busy || !!pending || confirmed} onClick={() => setMediaMode('auto')} title="AI tạo mọi tranh và giọng đọc"><Sparkles className="ic" />AI tạo hết</button>
         <button type="button" role="radio" aria-checked={mediaMode === 'choose'} className={mediaMode === 'choose' ? 'on' : ''} disabled={busy || !!pending || confirmed} onClick={() => setMediaMode('choose')} title="Với từng tranh / đoạn: tải tệp của bạn lên hoặc nhờ AI tạo"><Upload className="ic" />Tự chọn từng phần</button>
       </div>
+      <NarrationModePicker value={narrationMode} disabled={busy || !!pending || confirmed} onChange={setNarrationMode} />
       <div className="pa-actions">
         {pending
           ? <button className="btn btn-p" disabled={busy} onClick={() => void confirm()}><RotateCcw className="ic" />Thử lại</button>
