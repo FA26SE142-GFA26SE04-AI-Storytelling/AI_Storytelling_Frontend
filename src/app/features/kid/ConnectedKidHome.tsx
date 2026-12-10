@@ -121,7 +121,7 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
     setBusy(false);
     if (r.success && r.data && r.data.isReady && r.data.childProfileId === childId && r.data.storyVersionId === confirmation.storyVersionId) {
       // Giao theo gói: đọc bằng trang đọc thường của bé (tranh, giọng đọc, quiz, từ vựng, lưu vị trí). Cách giao cũ chỉ có trang xem đơn giản.
-      if (r.data.parentStoryPackageId) setStartStory({ storyId: confirmation.storyId, familyConfirmationId: confirmation.confirmationId });
+      if (r.data.parentStoryPackageId) setStartStory({ familyConfirmationId: confirmation.confirmationId });
       else setStartStory({ storyId: confirmation.storyId, local: toReadingContent(r.data) });
     }
     else setErrors(v => [...v, r.message || 'Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.']);

@@ -101,7 +101,7 @@ export default function ChildReadingLibrary({
     });
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [story?.storyId, story?.familyConfirmationId]);
+  }, [story?.storyId, story?.familyConfirmationId, story?.communitySubmissionId, story?.local]);
 
   useEffect(() => {
     onReadingChange?.(reading);
