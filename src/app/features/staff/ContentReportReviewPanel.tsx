@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Archive, Check, ExternalLink, Pencil, RefreshCw } from 'lucide-react';
+import { Archive, Check, ExternalLink, Headphones, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { useRiseIn } from '@/app/lib/motion';
 import { moderationService } from '@/app/services/moderationService';
@@ -12,7 +12,7 @@ import ModerationStoryOutcomeFields, {
   type ModerationStoryDecisionOutcome,
 } from './ModerationStoryOutcomeFields';
 import { EditorialReviewSplit, ModerationCallout } from './ModerationInspectionPrimitives';
-import ReportedContentSection from './ReportedContentSection';
+import ReportedContentSection, { audioKey } from './ReportedContentSection';
 import { ReviewPanelHeader } from './ReviewPanelHeader';
 import SavedInputReviewCard from './SavedInputReviewCard';
 import { moderationStatusLabel } from './moderationConfig';
@@ -64,6 +64,7 @@ export default function ContentReportReviewPanel({
   const [archiveReason, setArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('SafetyConcern');
   const [validationError, setValidationError] = useState('');
   const [savedInputOpen, setSavedInputOpen] = useState(false);
+  const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     setReason('');
@@ -74,6 +75,7 @@ export default function ContentReportReviewPanel({
     setArchiveReason('SafetyConcern');
     setValidationError('');
     setSavedInputOpen(false);
+    setHeard(new Set());
   }, [id]);
 
   const loadedVersionId = item?.kind === 'ContentReport' ? (item.data.version?.versionId ?? null) : null;
@@ -97,7 +99,11 @@ export default function ContentReportReviewPanel({
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
   const canSubmitStoryOutcome = usableReason && violatedParts.length > 0 && (!d.readingMediaOnly || scopeVerified);
+  // Phải nghe hết mọi đoạn âm thanh của truyện bị báo cáo rồi mới được quyết định.
+  const audioKeys = d.scenes.flatMap(sc => sc.audioUrls.map((_, idx) => audioKey(sc.sceneIndex, idx)));
+  const audioLeft = audioKeys.filter(k => !heard.has(k)).length;
   const locked = busy || claimBlocked;
+  const decideLocked = locked || audioLeft > 0;
   const versionOptions = d.version
     ? [{ versionId: d.version.versionId, versionNo: d.version.versionNo }]
     : [];
@@ -147,7 +153,7 @@ export default function ContentReportReviewPanel({
       header={
         <ReviewPanelHeader item={item} queueItem={queueItem} message={message} sourceTag="Báo cáo nội dung" />
       }
-      left={<ReportedContentSection key={d.reportId} detail={d} />}
+      left={<ReportedContentSection key={d.reportId} detail={d} heard={heard} onHeard={k => setHeard(prev => new Set(prev).add(k))} />}
       right={
         <>
           <div id="cr-sec-report" className="st-group mod-anchor-target">
@@ -214,14 +220,19 @@ export default function ContentReportReviewPanel({
               readingMediaOnlyVerification={d.readingMediaOnly ? { verified: scopeVerified, onChange: setScopeVerified } : undefined}
             />
             {validationError && <div className="notice err" role="alert" data-inline-notice>{validationError}</div>}
+            {audioLeft > 0 && (
+              <div className="notice warn" role="status" data-inline-notice>
+                <Headphones className="ic" />Nghe hết âm thanh để mở nút quyết định (đã nghe {audioKeys.length - audioLeft}/{audioKeys.length})
+              </div>
+            )}
             <div className="row st-wrap">
-              <button type="button" className="btn btn-ok" disabled={locked || !usableReason} onClick={() => void submitDismiss()}>
+              <button type="button" className="btn btn-ok" disabled={decideLocked || !usableReason} onClick={() => void submitDismiss()}>
                 <Check className="ic" />Bỏ qua báo cáo
               </button>
               <button
                 type="button"
                 className={outcome === 'RemoveAndLock' ? 'btn btn-no' : 'btn btn-p'}
-                disabled={locked || !canSubmitStoryOutcome}
+                disabled={decideLocked || !canSubmitStoryOutcome}
                 onClick={() => void submitStoryOutcome()}
               >
                 {outcome === 'RemoveAndLock' ? <Archive className="ic" /> : <Pencil className="ic" />}

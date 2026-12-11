@@ -8,7 +8,7 @@ import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import { hasMissingLearning } from "@/app/features/story-workflow/storyReviewLearning";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
-import { countWords, normalizeSelection, type StorySelection } from "@/app/features/story-workflow/storySelection";
+import { countWords, type StorySelection } from "@/app/features/story-workflow/storySelection";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { formatFlagCriterion, formatFlagName, formatFlagReason } from "@/app/features/staff/moderationFlagDisplay";
 import Frog from "@/app/components/brand/Frog";
@@ -94,8 +94,6 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   const learning = !isReadingOnly(summary.outputMode);
   const artifacts = learning ? ARTIFACTS : [];
   const canEdit = !locked && summary.canEdit && !proposal && !editing;
-  const whole = normalizeSelection(content, 0, content.length);
-  const wholeStory = !!selection && !!whole && selection.start === whole.start && selection.endExclusive === whole.endExclusive;
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
 
   const tabButton = (t: Tab, label: string, n?: number) => (
@@ -208,8 +206,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
 
           {!locked && summary.canEdit && tab === "story" && (
             <>
-              <RevisionPanel selection={selection} wholeStory={wholeStory} disabled={busy || !canEdit}
-                onSelectAll={() => setSelection(whole)} onClear={() => setSelection(null)}
+              <RevisionPanel selection={selection} disabled={busy || !canEdit}
                 onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
               <div className="sec">
                 <button className="btn btn-s btn-c" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>

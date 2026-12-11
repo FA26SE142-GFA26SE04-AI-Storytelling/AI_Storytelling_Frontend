@@ -5,6 +5,10 @@ import LearningMaterials from './LearningMaterials';
 import { ManuscriptCard, SceneCardShell, countWords } from './ModerationInspectionPrimitives';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
 import { ListeningList } from './PublicReviewEvidence';
+import SegmentAudio from './SegmentAudio';
+
+/** Khoá một tệp âm thanh theo vị trí (URL có chữ ký đổi mỗi lần tải lại). */
+export const audioKey = (sceneIndex: number, idx: number) => `${sceneIndex}-${idx}`;
 
 const SCOPE_LABELS: Record<string, string> = {
   Parent: 'Truyện gia đình (ẩn danh)',
@@ -15,7 +19,7 @@ const SCOPE_LABELS: Record<string, string> = {
 const AGE_LABELS: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
 
 /** Khối Nội dung bị báo cáo (cảnh, tranh, âm thanh, học liệu, thảo luận) tách gọn khỏi quyết định xử lý. */
-export default function ReportedContentSection({ detail: d }: { detail: B.ContentReportDetailDto }) {
+export default function ReportedContentSection({ detail: d, heard, onHeard }: { detail: B.ContentReportDetailDto; heard: ReadonlySet<string>; onHeard: (key: string) => void }) {
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const sortedScenes = d.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex);
 
@@ -79,7 +83,7 @@ export default function ReportedContentSection({ detail: d }: { detail: B.Conten
                         <b className="st-scene-label">Âm thanh</b>
                         {sc.audioUrls.map((url, idx) => (
                           <div key={idx} className="st-seg">
-                            <audio controls preload="none" src={url} />
+                            <SegmentAudio url={url} heard={heard.has(audioKey(sc.sceneIndex, idx))} onHeard={() => onHeard(audioKey(sc.sceneIndex, idx))} />
                           </div>
                         ))}
                       </div>
