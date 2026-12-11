@@ -18,7 +18,7 @@ import {
   defaultFilters, defaultSort, filterStories, sortStories, sumStories, type SortKey,
 } from '@/app/features/staff/creator-reading/readingFilters';
 import { readingFunnel } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
-import { metric } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
+import { chartPeriodNote, metric, periodMonthKey } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from '@/app/features/staff/creator-statistics/useCreatorPeriodStats';
 import '@/app/styles/features/staff/CreatorReadingTab.css';
 
@@ -178,10 +178,11 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
                 months={months}
                 values={selection?.previousMonthly === monthly ? months.map(() => undefined) : monthly}
                 format={count}
+                selectedKey={periodMonthKey(period)}
               />
-              {selectedStoryId === undefined && (
-                <p className="creator-reading-chart-note">Tính trên tất cả truyện</p>
-              )}
+              <p className="creator-reading-chart-note">
+                {chartPeriodNote(period, selection?.story ? (scopedRow?.title ?? selection.story.title) : undefined)}
+              </p>
             </div>
             <div className="st-card crs-aside">
               <FunnelChart title="Từ lượt xem đến lượt hợp lệ" steps={readingFunnel(totals)} />
