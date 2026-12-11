@@ -25,6 +25,7 @@ export const creatorPublicationService = {
     apiRequest<B.CreatorSelectedMedia>(`${root(id)}/media/${kind === 'image' ? 'illustration-beats' : 'segments'}/${targetId}/generate`, 'Chưa nhờ AI tạo được.', { method: 'POST', body: command }),
   withdraw: (itemId: number) => apiRequest<B.PublicStorySubmissionResultDto>(`/PublicStorySubmission/${itemId}/withdraw`, 'Không rút được yêu cầu.', { method: 'POST' }),
   remove: (id: number, reason: string) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/removal-requests`, 'Không yêu cầu gỡ được truyện.', { method: 'POST', body: { reason } }),
+  contentReports: (signal?: AbortSignal) => apiRequest<B.CreatorContentReportDto[]>('/creator/content-reports', 'Không tải được báo cáo nội dung.', { signal }),
   revision: (id: number, sourceVersionId: number) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/revisions`, 'Không tạo được phiên bản chỉnh sửa.', { method: 'POST', body: { sourceVersionId } }),
 };
 export const creatorInputService = {

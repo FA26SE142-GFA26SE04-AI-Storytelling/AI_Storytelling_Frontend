@@ -3653,6 +3653,27 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/creator/content-reports",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListContentReports",
+    "controllerLine": 18,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/content-reports",
+        "service": "creatorPublicationService",
+        "operation": "contentReports",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 28,
+        "callers": [
+          "app/features/staff/CreatorContentReports.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/creator/stories",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",

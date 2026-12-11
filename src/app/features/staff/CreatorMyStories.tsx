@@ -3,7 +3,7 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
@@ -436,7 +436,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     return () => c.abort();
   }, [selected, pubTick, list]);
   const lockedByModeration = isStoryLockedByModeration(sel);
-  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration;
+  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration && !pub.hasOpenContentReport;
   const activeReviewStatus = pub?.reviewStatus ?? sel?.reviewStatus;
   const currentVersionId = pub?.versionId ?? sel?.selectedVersionId ?? null;
   const targetVerId = pub?.targetVersionId ?? sel?.targetVersionId ?? null;
@@ -640,6 +640,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorModerationNotice story={sel} pub={pub} />
+              {pub?.hasOpenContentReport && (
+                <div className="notice" role="status" data-inline-notice>
+                  <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>
+                  <button type="button" className="btn btn-s" onClick={() => go("content-reports")}><Flag className="ic" />Xem báo cáo</button>
+                </div>
+              )}
               <CreatorStoryDetailMeta story={sel} pub={pub} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}

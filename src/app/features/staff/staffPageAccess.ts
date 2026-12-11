@@ -46,6 +46,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'create-ai': ['creator.studio'],
     'create-manual': ['creator.studio'],
     'my-stories': ['creator.studio'],
+    'content-reports': ['creator.studio'],
     stats: ['creator.studio'],
   },
 };

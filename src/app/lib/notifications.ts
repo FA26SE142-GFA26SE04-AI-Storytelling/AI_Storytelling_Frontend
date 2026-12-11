@@ -32,6 +32,7 @@ const TEXT: Record<string, string> = {
   content_report_escalated: "Một báo cáo nội dung được chuyển lên quản trị viên",
   community_library_reviewed: "Truyện nộp thư viện cộng đồng đã được duyệt",
   creator_content_flagged: "Nội dung bạn tạo vừa bị gắn cờ",
+  creator_content_reported: "Truyện của bạn vừa bị báo cáo, đang chờ kiểm duyệt",
   moderation_sla_warning: "Có mục kiểm duyệt sắp quá hạn xử lý",
   roadmap_template_review_requested: "Có lộ trình mẫu mới chờ bạn duyệt",
   payment_confirmed: "Thanh toán thành công, gói đã được áp",
@@ -82,6 +83,11 @@ function parsePayload(payload: string | null | undefined): Record<string, unknow
 function payloadId(n: AppNotification, field: string): number | null {
   const id = parsePayload(n.payload)?.[field];
   return typeof id === "number" && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function payloadString(n: AppNotification, field: string): string | null {
+  const value = parsePayload(n.payload)?.[field];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 /** Lấy `storyId` từ payload thông báo nếu có và hợp lệ. */
@@ -170,6 +176,10 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
     case "content_moderation_result": {
       const itemType = typeof p.itemType === "string" ? p.itemType : "";
       const decision = typeof p.decision === "string" ? p.decision.trim().toLowerCase() : "";
+      if (itemType === "ContentReport") {
+        if (decision === "dismissed") return `Báo cáo về truyện${titleQuoted || " của bạn"} đã được xem xét: không vi phạm`;
+        if (decision === "changes_requested") return `Truyện${titleQuoted || " của bạn"} bị báo cáo và cần chỉnh sửa theo kiểm duyệt viên`;
+      }
       if (itemType === "PublicStoryRemoval") {
         if (decision === "approved") return `Yêu cầu gỡ truyện${titleQuoted || " của bạn"} đã được chấp thuận`;
         if (decision === "rejected") return `Yêu cầu gỡ truyện${titleQuoted || " của bạn"} đã bị từ chối`;
@@ -185,6 +195,8 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       }
       return storyTitle ? `Truyện${titleQuoted} đã có kết quả kiểm duyệt` : null;
     }
+    case "creator_content_reported":
+      return `Truyện${titleQuoted || " của bạn"} vừa bị báo cáo và đang chờ kiểm duyệt viên xem xét`;
     case "creator_content_flagged":
     case "story_archived_by_moderation": {
       const reasonText = archivedReasonLabel(typeof p.reason === "string" ? p.reason : null);
@@ -255,6 +267,12 @@ export function staffNotificationAction(
     if (key.startsWith("content_report")) return { page: "content-reports" };
   }
   if (role === "ContentCreator") {
+    // Mọi thông báo liên quan báo cáo nội dung mở tab Báo cáo nội dung của Creator.
+    if (key === "creator_content_reported" || key === "creator_content_flagged"
+      || (key === "content_moderation_result" && payloadString(n, "itemType") === "ContentReport")) {
+      const reportId = payloadId(n, "contentReportId");
+      return reportId ? { page: "content-reports", query: { reportId } } : { page: "content-reports" };
+    }
     if (CREATOR_STORY_NOTIFICATION_KEYS.has(key) || key === "community_library_reviewed") {
       const storyId = notificationStoryId(n);
       return storyId !== null ? { page: "my-stories", target: storyId } : { page: "my-stories" };
