@@ -5,12 +5,12 @@ import { CircleAlert, ShieldAlert, Sparkles } from "lucide-react";
 import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
-import { GenrePicker } from "@/app/features/studio/BriefForm";
+import { CharacterFields, GenrePicker } from "@/app/features/studio/BriefForm";
 import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory } from "@/app/types/childProfile";
 import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengthFor } from "@/app/lib/guardian";
-import { clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
+import { characterError, clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
 import CreatorQuotaChip from "./CreatorQuotaChip";
 import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
@@ -64,7 +64,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
   const missingText = !values.topic.trim() || !values.lesson.trim() || !values.genre.trim();
   // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
   const warnGate = useInputWarningsGate(warningsBody(values.topic, values.charactersText, values.outputMode), creatorInputService.inputWarnings);
-  const disabled = !loaded || busy || warnGate.checking || missingText || !!reuseError;
+  const disabled = !loaded || busy || warnGate.checking || missingText || !!reuseError || !!characterError(values.charactersText);
   const reason = !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : null;
   const pii = piiMessage(detectPii([values.topic, values.charactersText, values.setting, values.lesson].join("\n"), ""));
   const copyright = copyrightHits([values.topic, values.charactersText, values.setting, values.lesson].join("\n"));
@@ -121,12 +121,13 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           <legend className="display">Thêm chi tiết <small>không bắt buộc, để trống thì AI tự nghĩ</small></legend>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-characters">Nhân vật</label>
-            <input id="cbrief-characters" autoComplete="off" className="inp" value={values.charactersText} placeholder="Ví dụ: Sóc Bông, Thỏ Trắng…" onChange={(e) => onChange({ charactersText: e.target.value })} />
-            <small className="hint">Nhiều nhân vật thì cách nhau bằng dấu phẩy.</small>
+            <CharacterFields id="cbrief-characters" value={values.charactersText} disabled={busy} onChange={(charactersText) => onChange({ charactersText })} />
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-setting">Bối cảnh</label>
-            <input id="cbrief-setting" autoComplete="off" className="inp" value={values.setting} placeholder="Ví dụ: Khu rừng tre ven hồ sen…" onChange={(e) => onChange({ setting: e.target.value })} />
+            <textarea id="cbrief-setting" autoComplete="off" className="inp brief-wrap" rows={1} value={values.setting} placeholder="Ví dụ: Khu rừng tre ven hồ sen…"
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault(); }}
+              onChange={(e) => onChange({ setting: e.target.value.replace(/\r?\n/g, " ") })} />
           </div>
         </fieldset>
 

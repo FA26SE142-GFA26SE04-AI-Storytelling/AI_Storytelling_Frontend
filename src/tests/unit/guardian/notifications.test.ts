@@ -97,7 +97,18 @@ describe('thông báo trong app', () => {
   it('trích xuất storyId và điều hướng Creator sang my-stories kèm storyId khi nhấn thông báo', () => {
     const flagged = n('CreatorContentFlagged', { payload: JSON.stringify({ storyId: 53, storyTitle: 'Khu Rừng Bí Mật' }) });
     expect(notificationStoryId(flagged)).toBe(53);
-    expect(staffNotificationAction(flagged, 'ContentCreator')).toEqual({ page: 'my-stories', target: 53 });
+    // Truyện bị gỡ do báo cáo nội dung: mở tab Báo cáo nội dung của Creator.
+    expect(staffNotificationAction(flagged, 'ContentCreator')).toEqual({ page: 'content-reports' });
+    const flaggedWithReport = n('CreatorContentFlagged', { payload: JSON.stringify({ contentReportId: 9, storyId: 53 }) });
+    expect(staffNotificationAction(flaggedWithReport, 'ContentCreator')).toEqual({ page: 'content-reports', query: { reportId: 9 } });
+    const reported = n('CreatorContentReported', { payload: JSON.stringify({ contentReportId: 9, storyId: 53, storyTitle: 'Khu Rừng Bí Mật' }) });
+    expect(notificationText(reported)).toBe('Truyện “Khu Rừng Bí Mật” vừa bị báo cáo và đang chờ kiểm duyệt viên xem xét');
+    expect(staffNotificationAction(reported, 'ContentCreator')).toEqual({ page: 'content-reports', query: { reportId: 9 } });
+    const dismissed = n('ContentModerationResult', { payload: JSON.stringify({ itemType: 'ContentReport', decision: 'dismissed', contentReportId: 9, storyId: 53, storyTitle: 'Khu Rừng Bí Mật' }) });
+    expect(notificationText(dismissed)).toBe('Báo cáo về truyện “Khu Rừng Bí Mật” đã được xem xét: không vi phạm');
+    expect(staffNotificationAction(dismissed, 'ContentCreator')).toEqual({ page: 'content-reports', query: { reportId: 9 } });
+    const review = n('ContentModerationResult', { payload: JSON.stringify({ itemType: 'PublicStoryReview', decision: 'approved', storyId: 53 }) });
+    expect(staffNotificationAction(review, 'ContentCreator')).toEqual({ page: 'my-stories', target: 53 });
     expect(staffNotificationAction(flagged, 'Moderator')).toBeNull();
     expect(staffNotificationAction(n('RoadmapTemplateReviewRequested'), 'Moderator')).toEqual({ page: 'templates' });
   });
@@ -135,6 +146,38 @@ describe('thông báo trong app', () => {
     expect(staffNotificationAction(n('ModerationSlaWarning', { payload: JSON.stringify({ itemId: 15 }) }), 'Moderator')).toEqual({ page: 'queue', query: { itemId: 15 } });
     expect(staffNotificationAction(n('CreatorPayoutCancelled'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
     expect(staffNotificationAction(n('CreatorTierChanged'), 'ContentCreator')).toEqual({ page: 'stats' });
+  });
+
+  it('chốt kỳ: câu cho Creator theo tình trạng nhận tiền', () => {
+    const credited = (extra: Record<string, unknown>) => n('CreatorPeriodEarningCredited', {
+      payload: JSON.stringify({ periodId: 12, periodStart: '2026-12-01', periodEnd: '2026-12-11', amountVnd: 763, balanceVnd: 763, minimumPayoutVnd: 0, payoutStatus: 'Due', ...extra }),
+    });
+    expect(notificationText(credited({})))
+      .toBe('Thu nhập kỳ 01/12/2026–11/12/2026 đã vào số dư: +763 đ. Số dư hiện tại 763 đ. Quản trị viên sẽ chuyển khoản cho bạn.');
+    expect(notificationText(credited({ payoutStatus: 'BelowMinimum', minimumPayoutVnd: 100000 })))
+      .toContain('Chưa đủ mức chi tối thiểu 100.000 đ, số dư được cộng dồn sang kỳ sau.');
+    expect(notificationText(credited({ payoutStatus: 'MissingPayoutAccount' })))
+      .toMatch(/Bạn chưa có thông tin nhận tiền, hãy cập nhật để được chi trả\.$/);
+    expect(notificationText(credited({ amountVnd: undefined }))).toBe('Thu nhập kỳ vừa chốt đã được cộng vào số dư');
+    expect(notificationText(n('CreatorPeriodEarningCredited'))).toBe('Thu nhập kỳ vừa chốt đã được cộng vào số dư');
+  });
+
+  it('chốt kỳ: câu tổng hợp cho Admin', () => {
+    const closed = (extra: Record<string, unknown>) => n('CreatorEarningPeriodClosed', {
+      payload: JSON.stringify({ periodId: 12, periodStart: '2026-12-01', periodEnd: '2026-12-11', distributedVnd: 1127, creditedCreators: 2, dueCreators: 1, dueTotalVnd: 763, closedBy: 'Auto', closedByUserId: null, closedByName: null, ...extra }),
+    });
+    expect(notificationText(closed({})))
+      .toBe('Đã chốt kỳ 01/12/2026–11/12/2026 (tự động): chia 1.127 đ cho 2 nhà sáng tạo. 1 nhà sáng tạo chờ chi, tổng 763 đ.');
+    const manual = notificationText(closed({ closedBy: 'Admin', closedByUserId: 5, closedByName: 'Nguyễn Văn A', dueCreators: 0, dueTotalVnd: 0 }));
+    expect(manual).toContain('(Nguyễn Văn A)');
+    expect(manual).toMatch(/Không có nhà sáng tạo nào cần chi\.$/);
+    expect(notificationText(closed({ closedBy: 'Admin', closedByName: null }))).toContain('(tự động)');
+    expect(notificationText(closed({ distributedVnd: undefined }))).toBe('Một kỳ thu nhập nhà sáng tạo vừa được chốt');
+  });
+
+  it('chốt kỳ: bấm thông báo mở tab Nhận tiền / Chi trả', () => {
+    expect(staffNotificationAction(n('CreatorPeriodEarningCredited'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
+    expect(staffNotificationAction(n('CreatorEarningPeriodClosed'), 'Administrator')).toEqual({ page: 'creators', query: { tab: 'payouts' } });
   });
 
   it('xoá thông báo backend gọi DELETE /Notification/{id}', async () => {

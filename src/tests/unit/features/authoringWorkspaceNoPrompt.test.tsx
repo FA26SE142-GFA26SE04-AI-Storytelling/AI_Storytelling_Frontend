@@ -76,7 +76,6 @@ describe('AuthoringWorkspace: chọn bé trước khi soạn truyện mới', ()
         }}
         onChange={vi.fn()}
         onSelect={vi.fn()}
-        rightsLabel="Cam kết quyền sử dụng"
       />
     );
 
@@ -84,6 +83,6 @@ describe('AuthoringWorkspace: chọn bé trước khi soạn truyện mới', ()
     expect(html).toContain('pa-story-textarea');
     expect(html).toContain('pa-editor-foot');
     expect(html).toContain('<b>12</b> từ · <b>2</b> đoạn');
-    expect(html).toContain('Cam kết quyền sử dụng');
+    expect(html).toContain('Tôi cam kết là tác giả hoặc có quyền phát hành nội dung này');
   });
 });

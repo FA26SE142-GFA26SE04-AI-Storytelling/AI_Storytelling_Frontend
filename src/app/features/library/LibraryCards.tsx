@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Highlighter, ListChecks, Trophy } from "lucide-react";
+import PartnerBadge from "@/app/components/PartnerBadge";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { useRiseIn } from "@/app/lib/motion";
 import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
@@ -191,6 +192,7 @@ export function LibraryBookCard({
           <StoryStatsBadge viewCount={story.viewCount} favoriteCount={story.favoriteCount} />
         ) : <span className="lib-card-foot">
           <span className="lib-card-author" title={author}>{author}</span>
+          {story.raw.authorIsPartner && <PartnerBadge />}
           {story.words > 0 && (
             <>
               <span className="lib-card-dot" aria-hidden="true">

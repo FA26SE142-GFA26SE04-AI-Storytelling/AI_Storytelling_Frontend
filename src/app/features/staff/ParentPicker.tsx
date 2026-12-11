@@ -31,7 +31,7 @@ export default function ParentPicker({ text, onText, onPick }: { text: string; o
   };
   return (
     <div className="sel" style={{ maxWidth: 320 }}>
-      <input className="inp" role="combobox" aria-expanded={open} aria-controls="parent-picker-list" aria-label="Tìm phụ huynh theo tên hoặc email" placeholder="Tìm phụ huynh theo tên hoặc email" value={text}
+      <input className="inp" type="search" name="parent-search" autoComplete="off" role="combobox" aria-expanded={open} aria-controls="parent-picker-list" aria-label="Tìm phụ huynh theo tên hoặc email" placeholder="Tìm phụ huynh theo tên hoặc email" value={text}
         onChange={(e) => { onText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey} />
       {open && <ul id="parent-picker-list" className="sel-list" role="listbox" aria-label="Phụ huynh">
         {items.length === 0 && <li className="sel-empty" role="presentation"><Search className="ic" /> Không tìm thấy phụ huynh.</li>}

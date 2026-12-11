@@ -3,11 +3,12 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Info, MessageCircle, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, FilePen, Flag, Info, MessageCircle, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
@@ -282,7 +283,9 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [revising, setRevising] = useState(false);
   const [reusing, setReusing] = useState(false);
-  const [tab, setTab] = useState<"active" | "trash">("active");
+  const [query, setQuery] = useUrlQuery();
+  const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
+  const setTab = (t: "active" | "trash") => setQuery({ tab: t === "active" ? null : t });
   const [trashItems, setTrashItems] = useState<CreatorTrashedStoryDto[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashError, setTrashError] = useState("");
@@ -438,7 +441,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     return () => c.abort();
   }, [selected, pubTick, list]);
   const lockedByModeration = isStoryLockedByModeration(sel);
-  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration;
+  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration && !pub.hasOpenContentReport;
   const activeReviewStatus = pub?.reviewStatus ?? sel?.reviewStatus;
   const currentVersionId = pub?.versionId ?? sel?.selectedVersionId ?? null;
   const targetVerId = pub?.targetVersionId ?? sel?.targetVersionId ?? null;
@@ -642,6 +645,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorModerationNotice story={sel} pub={pub} />
+              {pub?.hasOpenContentReport && (
+                <div className="notice" role="status" data-inline-notice>
+                  <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>
+                  <button type="button" className="btn btn-s" onClick={() => go("content-reports")}><Flag className="ic" />Xem báo cáo</button>
+                </div>
+              )}
               <CreatorStoryDetailMeta story={sel} pub={pub} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {canPrepareConversationAfterPublishing(pub) && <button className="btn btn-s btn-c" onClick={() => setTalking(true)}><MessageCircle className="ic" />Hội thoại với người kể</button>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { characterList } from "./aiStoryInputFlowUtils";
 
 export type InputWarning = { code: string; message: string };
 export type InputWarningsBody = { topic?: string; characterMode?: "specified" | "ai_suggested"; characters?: string[]; outputMode?: string };
@@ -8,7 +9,7 @@ type Check = (body: InputWarningsBody) => Promise<{ success?: boolean; data?: In
 
 /** Tách ô "Nhân vật" (cách nhau bằng dấu phẩy) thành phần gửi cho backend. */
 export function warningsBody(topic: string, charactersText: string, outputMode: string): InputWarningsBody {
-  const characters = charactersText.split(",").map((c) => c.trim()).filter(Boolean);
+  const characters = characterList(charactersText);
   return { topic: topic.trim(), characterMode: characters.length ? "specified" : "ai_suggested", characters, outputMode };
 }
 

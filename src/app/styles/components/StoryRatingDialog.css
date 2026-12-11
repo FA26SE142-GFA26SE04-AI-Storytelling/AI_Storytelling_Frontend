@@ -230,54 +230,6 @@
   color: var(--muted);
 }
 
-.srd-report-flag {
-  padding: 0.25rem;
-  min-height: auto;
-  border: none;
-  color: var(--muted);
-}
-
-.srd-report-stack {
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.srd-reasons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.srd-report-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  margin: 0;
-}
-
-.srd-reason {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-size: var(--fs-sm);
-  color: var(--text);
-}
-
-.srd-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.srd-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.25rem;
-}
-
-
-
 /* Dòng ★ điểm trung bình (Thư viện phụ huynh, Truyện của tôi): bấm để mở popup đánh giá. */
 .rating-line { display: inline-flex; align-items: center; gap: .5rem; width: fit-content; background: none; border: 0; cursor: pointer; color: var(--text); padding: .25rem 0; font-size: var(--fs-sm); }
 .rating-line:hover span { text-decoration: underline; }

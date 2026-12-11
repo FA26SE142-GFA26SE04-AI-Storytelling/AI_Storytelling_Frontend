@@ -54,6 +54,7 @@ export const guardianService = {
     const r = await apiRequest<B.ContentReportResultDto>('/ContentReport', 'Không gửi được báo cáo.', { method: 'POST', body: { storyId, reason: reportReasons[reason], description: description || null } });
     return { ...r, data: r.data ? { id: r.data.reportId, storyId: r.data.storyId, reason, description, status: r.data.status.toLowerCase() as ContentReport['status'], createdAt: r.data.createdAt } : null };
   },
+  myReports: (signal?: AbortSignal) => apiRequest<B.MyContentReportDto[]>('/ContentReport/mine', 'Không tải được danh sách nội dung đã báo cáo.', { signal }),
 
   // ---------- Thông báo (API đã có ở backend) ----------
   async notifications(): Promise<ApiResponse<AppNotification[]>> {

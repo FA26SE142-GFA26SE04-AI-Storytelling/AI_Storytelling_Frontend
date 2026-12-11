@@ -19,6 +19,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   averageOrderValue: 'Giá trị TB / giao dịch',
   buyingParents: 'Phụ huynh trả phí',
   creatorFund: 'Quỹ chi trả',
+  platformProfit: 'Lợi nhuận nền tảng',
   storiesCreated: 'Truyện được tạo',
   approvalRate: 'Tỉ lệ duyệt',
   publishedStories: 'Truyện đã xuất bản',
@@ -27,7 +28,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   aiCreditsUsed: 'Lượt AI đã dùng',
 };
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund']);
+const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund', 'platformProfit']);
 
 export const PLAN_TYPE_LABEL: Record<string, string> = {
   Reading: 'Gói Đọc',
@@ -49,14 +50,15 @@ export const STORY_SOURCE_LABEL: Record<string, string> = { Ai: 'AI', Manual: 'T
 export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh', Creator: 'Nhà sáng tạo' };
 export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
+/** Nguồn cấp lượt AI: ghi rõ ai nhận và vì sao, để "Gói nhà sáng tạo" không bị đọc nhầm với "Gói Sáng tạo" của phụ huynh. */
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
-  Trial: 'Dùng thử',
-  Cycle: 'Chu kỳ gói',
-  AddOn: 'Gói bổ sung',
+  Trial: 'Cấp dùng thử (tài khoản mới)',
+  Cycle: 'Chu kỳ gói tháng của phụ huynh',
+  AddOn: 'Phụ huynh mua Gói bổ sung',
   Legacy: 'Gói cũ',
-  AdminAdjust: 'Quản trị viên cấp',
-  CreatorMonthly: 'Hạn mức nhà sáng tạo',
-  CreatorPack: 'Gói nhà sáng tạo',
+  AdminAdjust: 'Admin cấp thêm',
+  CreatorMonthly: 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
+  CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
 };

@@ -130,7 +130,6 @@ export default function StoryRatingDialog({
           {data.summary.ratingCount > 0 && (
           <section className="srd-block">
             <RatingComments
-              mode={mode}
               data={data.ratings}
               loading={loading}
               error={error}
@@ -139,7 +138,6 @@ export default function StoryRatingDialog({
               page={page}
               onPage={setPage}
               onRetry={onRetry}
-              myRatingId={data.myRating?.ratingId ?? null}
             />
           </section>
           )}

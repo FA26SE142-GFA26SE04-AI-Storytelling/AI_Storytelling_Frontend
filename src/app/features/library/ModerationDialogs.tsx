@@ -29,7 +29,8 @@ export function ReportDialog({ story, onClose, onDone }: { story: StoryCard; onC
     setBusy(true);
     const r = await guardianService.reportStory(story.id, reason, desc);
     setBusy(false);
-    if (r.success) onDone(r.message || "Đã gửi báo cáo."); else setErr(r.message);
+    // 409: báo cáo trước của bạn cho truyện này vẫn đang chờ xử lý, coi như đã báo cáo.
+    if (r.success || r.status === 409) onDone(r.success ? r.message || "Đã gửi báo cáo." : r.message); else setErr(r.message);
   };
   return (
     <Dialog title={`Báo cáo “${story.title}”`} onClose={onClose}>

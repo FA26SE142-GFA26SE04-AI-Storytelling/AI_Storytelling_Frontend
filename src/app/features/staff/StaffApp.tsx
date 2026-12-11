@@ -4,7 +4,7 @@ import "@/app/styles/features/staff/staff.css";
 import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
-  Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
+  Activity, Archive, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
   Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
@@ -35,6 +35,7 @@ import AuthoringGuideManagement from "./AuthoringGuideManagement";
 import { CreatorCreateAi, CreatorCreateManual, type CreatorPageProps } from "./CreatorStories";
 import CreatorCommunityLibrary from "./CreatorCommunityLibrary";
 import { CreatorMyStories } from "./CreatorMyStories";
+import { CreatorContentReports } from "./CreatorContentReports";
 import { CreatorStatistics } from "./CreatorStatistics";
 import ModeratorStatistics from "./ModeratorStatistics";
 import { AdminStaff } from "./AdminPeople";
@@ -43,7 +44,7 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
-import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
+import { AdminPayments, AdminPlans } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
@@ -98,7 +99,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports },
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
     { id: "plans", label: "Gói dịch vụ", icon: Package, view: AdminPlans },
-    { id: "quota", label: "Lượt tạo truyện", icon: Coins, view: AdminQuota },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace /> },
     ...ACCOUNT_PAGES,
   ],
@@ -124,6 +124,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "create-ai", label: "Viết truyện bằng AI", menuLabel: "Viết bằng AI", short: "Viết bằng AI", icon: WandSparkles, view: CreatorCreateAi },
     { id: "create-manual", label: "Tự viết truyện", menuLabel: "Tự viết", short: "Tự viết", icon: PencilLine, view: CreatorCreateManual },
     { id: "my-stories", label: "Truyện của tôi", short: "Truyện của tôi", icon: FolderOpen, view: CreatorMyStories },
+    { id: "content-reports", label: "Báo cáo nội dung", short: "Báo cáo", icon: Flag, view: CreatorContentReports },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: CreatorStatistics },
     ...CREATOR_ACCOUNT_PAGES,
   ],
@@ -138,7 +139,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
-    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
+    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans"] },
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
   ],
   Moderator: [
@@ -149,7 +150,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   // Sự kiện tạm ẩn với Creator.
-  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "stats"],
+  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "content-reports", "stats"],
 };
 
 const MODERATOR_QUEUE_NAV_MAP: Record<string, string> = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { adminCreatorService as svc } from "@/app/services/adminCreatorService";
 import { CreatorAccountsTab } from "./CreatorAccountsTab";
 import { CreatorApplicationsTab } from "./CreatorApplicationsTab";
@@ -19,7 +20,9 @@ const TABS: { id: Tab; label: string; permission: string }[] = [
 export function AdminCreators() {
   const lookup = useAccessLookup();
   const tabs = TABS.filter((t) => lookup(t.permission).state !== "Hidden");
-  const [picked, setTab] = useState<Tab>("apps");
+  const [query, setQuery] = useUrlQuery();
+  const picked = query.get("tab") ?? "apps";
+  const setTab = (t: Tab) => setQuery({ tab: t === "apps" ? null : t });
   const tab = tabs.some((t) => t.id === picked) ? picked : tabs[0]?.id;
   const canReview = tabs.some((t) => t.id === "apps");
   const [pending, setPending] = useState<number | null>(null);

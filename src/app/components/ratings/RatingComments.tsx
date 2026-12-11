@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Flag, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import Select from "@/app/components/Select";
-import { useAccess } from "@/app/features/staff/staffAccess";
 import Pager from "@/app/components/Pager";
 import { StarRating } from "@/app/components/StarRating";
 import { useRiseIn } from "@/app/lib/motion";
-import RatingReportDialog from "@/app/components/ratings/RatingReportDialog";
 import type { PagedResult } from "@/app/types/story";
 import type { StoryRatingDto, StoryRatingOrder } from "@/app/types/storyRating";
 
@@ -18,7 +15,6 @@ const ORDER_OPTIONS: { value: StoryRatingOrder; label: string }[] = [
 ];
 
 export default function RatingComments({
-  mode,
   data,
   loading,
   error,
@@ -27,9 +23,7 @@ export default function RatingComments({
   page,
   onPage,
   onRetry,
-  myRatingId,
 }: {
-  mode: "parent" | "creator";
   data: PagedResult<StoryRatingDto> | null;
   loading: boolean;
   error: boolean;
@@ -38,10 +32,7 @@ export default function RatingComments({
   page: number;
   onPage: (p: number) => void;
   onRetry: () => void;
-  myRatingId: number | null;
 }) {
-  const canReport = useAccess("story.rating.report").state !== "Hidden";
-  const [reportingId, setReportingId] = useState<number | null>(null);
   const listRef = useRiseIn<HTMLDivElement>(".srd-comment", [data]);
 
   return (
@@ -99,17 +90,6 @@ export default function RatingComments({
                   </span>
                 </div>
 
-                {mode === "parent" && canReport && item.ratingId !== myRatingId && (
-                  <button
-                    type="button"
-                    className="btn btn-g srd-report-flag"
-                    aria-label="Báo cáo bình luận"
-                    title="Báo cáo bình luận"
-                    onClick={() => setReportingId(item.ratingId)}
-                  >
-                    <Flag className="ic" size={14} />
-                  </button>
-                )}
               </div>
 
               {item.comment ? (
@@ -120,15 +100,7 @@ export default function RatingComments({
         </div>
       )}
 
-      {/* 6. Dialog báo cáo bình luận */}
-      {reportingId !== null && (
-        <RatingReportDialog
-          ratingId={reportingId}
-          onClose={() => setReportingId(null)}
-        />
-      )}
-
-      {/* 7. Phân trang */}
+      {/* 6. Phân trang */}
       {data && data.totalPages > 1 && (
         <Pager
           page={page}

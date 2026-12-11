@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import "@/app/styles/features/staff/permissions.css";
 import { accessControlService as api } from "@/app/services/accessControlService";
 import type { PermissionDto, RoleDto, RolePermissionsDto } from "@/app/types/accessControl";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { useLeaveGuard } from "./leaveGuard";
 import PermissionMatrixView from "./PermissionMatrixView";
 import RolePermissionEditor, { confirmDiscard } from "./RolePermissionEditor";
@@ -17,7 +18,9 @@ export default function AdminPermissions() {
   const [catalog, setCatalog] = useState<PermissionDto[]>([]);
   const [roles, setRoles] = useState<RoleDto[]>([]);
   const [byRole, setByRole] = useState<Record<string, RolePermissionsDto>>({});
-  const [tab, setTab] = useState<Tab>("matrix");
+  const [query, setQuery] = useUrlQuery();
+  const tab: Tab = query.get("tab") === "edit" ? "edit" : "matrix";
+  const setTab = (t: Tab) => setQuery({ tab: t === "matrix" ? null : t });
   const [roleCode, setRoleCode] = useState("Moderator");
   const [note, setNote] = useState<Note>(null);
   const [loading, setLoading] = useState(true);

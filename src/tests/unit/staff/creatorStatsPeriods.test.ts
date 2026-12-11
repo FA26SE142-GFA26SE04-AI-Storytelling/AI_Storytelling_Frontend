@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { customPeriod, presetPeriod, type PeriodPreset } from '@/app/lib/monthPeriods';
-import { metric, previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
+import { chartPeriodNote, periodMonthKey, metric, previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 
 describe('previousPeriod', () => {
   it.each([
@@ -35,3 +35,18 @@ it.each([[15, 10, 50], [5, 10, -50], [10, 10, 0], [10, 0, null], [10, null, null
     expect(metric(value, previous)).toEqual({ value, previous, changePercent });
   },
 );
+
+describe('monthly chart helpers', () => {
+  it('highlights the month containing a single-month period only', () => {
+    expect(periodMonthKey({ preset: 'thisMonth', start: '2026-12-01', end: '2026-12-11' })).toBe('2026-12');
+    expect(periodMonthKey({ preset: 'last3Months', start: '2026-10-01', end: '2026-12-31' })).toBeUndefined();
+  });
+
+  it('explains that bars are whole months while the cards use the selected period', () => {
+    const period = { preset: 'thisMonth' as const, start: '2026-12-01', end: '2026-12-11' };
+    expect(chartPeriodNote(period)).toBe(
+      'Mỗi cột là trọn một tháng; các ô số phía trên tính trong kỳ 01/12–11/12. Tính trên tất cả truyện.');
+    expect(chartPeriodNote(period, 'Bé Na Học Sang Đường')).toBe(
+      'Mỗi cột là trọn một tháng; các ô số phía trên tính trong kỳ 01/12–11/12. Chỉ tính truyện «Bé Na Học Sang Đường».');
+  });
+});

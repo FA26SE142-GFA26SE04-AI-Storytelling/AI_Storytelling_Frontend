@@ -18,12 +18,21 @@ const host = vi.hoisted(() => {
   const revenue = vi.fn();
   const content = vi.fn();
   const showToast = vi.fn();
+  let reduceMotion = false;
+  const prefersReducedMotion = vi.fn(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   return {
     reading,
     revenue,
     content,
     showToast,
+    prefersReducedMotion,
+    setReduceMotion(value: boolean) {
+      reduceMotion = value;
+    },
+    reduceMotion() {
+      return reduceMotion;
+    },
     begin() {
       cursor = 0;
       effects = [];
@@ -97,7 +106,7 @@ vi.mock('@/app/services/creatorStatisticsService', () => ({
 vi.mock('@/app/lib/motion', () => ({
   useGrowBars: () => ({ current: null }),
   usePop: () => ({ current: null }),
-  prefersReducedMotion: () => true,
+  prefersReducedMotion: host.prefersReducedMotion,
 }));
 
 vi.mock('@/app/lib/toast', () => ({
@@ -264,11 +273,18 @@ const contentFixture: CreatorContentStatisticsDto = {
   },
 };
 
-function renderReading(period = testPeriod, months = testMonths) {
+function renderReading(period = testPeriod, months = testMonths, beforeCommit?: (tree: ReactNode) => void) {
   host.begin();
   const tree = CreatorReadingTab({ period, months });
+  beforeCommit?.(tree);
   host.commit();
   return tree;
+}
+
+function attachSelectionTarget(tree: ReactNode, scrollIntoView: ReturnType<typeof vi.fn>, focus: ReturnType<typeof vi.fn>) {
+  const [selection] = nodes(tree, (node) => node.props.className === 'creator-reading-selection');
+  const ref = selection?.props.ref as { current: unknown } | undefined;
+  if (ref) ref.current = { scrollIntoView, focus };
 }
 
 function renderIncome(period = testPeriod, months = testMonths) {
@@ -294,6 +310,12 @@ function renderContent(period = testPeriod) {
 
 describe('Creator Statistics Tabs', () => {
   beforeEach(() => {
+    host.setReduceMotion(false);
+    vi.stubGlobal('window', {
+      matchMedia: vi.fn(() => ({ matches: host.reduceMotion(), addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+      requestAnimationFrame: vi.fn(() => 0),
+      cancelAnimationFrame: vi.fn(),
+    });
     host.reading.mockResolvedValue({
       success: true,
       message: '',
@@ -314,9 +336,86 @@ describe('Creator Statistics Tabs', () => {
   afterEach(() => {
     host.reset();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('CreatorReadingTab', () => {
+    it('cuộn và focus tới phần đang xem riêng khi chọn một truyện', async () => {
+      const scrollIntoView = vi.fn();
+      const focus = vi.fn();
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('không cuộn khi xem tất cả', async () => {
+      const scrollIntoView = vi.fn();
+      const focus = vi.fn();
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      const selected = renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+      const [reset] = nodes(selected, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
+      (reset.props.onClick as () => void)();
+      renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('không cuộn khi mở tab lần đầu', async () => {
+      const scrollIntoView = vi.fn();
+      const focus = vi.fn();
+      renderReading(testPeriod, testMonths, (tree) => attachSelectionTarget(tree, scrollIntoView, focus));
+      await tick();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('cuộn lại truyện đang chọn mà không tải thêm dữ liệu', async () => {
+      const scrollIntoView = vi.fn();
+      const focus = vi.fn();
+      renderReading();
+      await tick();
+      let tree = renderReading();
+      let [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      tree = renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+      await tick();
+      tree = renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+      const readingCalls = host.reading.mock.calls.length;
+      [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' });
+      expect(host.reading).toHaveBeenCalledTimes(readingCalls);
+    });
+
+    it('cuộn tức thì khi hệ thống bật giảm chuyển động', async () => {
+      const scrollIntoView = vi.fn();
+      const focus = vi.fn();
+      host.setReduceMotion(true);
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      const [detail] = nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      renderReading(testPeriod, testMonths, (nextTree) => attachSelectionTarget(nextTree, scrollIntoView, focus));
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+    });
+
     it('hiện tuổi cụ thể trong cột độ tuổi của bảng', async () => {
       host.reading.mockResolvedValue({
         success: true,
@@ -383,6 +482,10 @@ describe('Creator Statistics Tabs', () => {
 
       const [reset] = nodes(filtered, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
       (reset.props.onClick as () => void)();
+      const [selectedBars] = nodes(selected, (node) => node.props.title === 'Lượt đọc hợp lệ 6 tháng gần nhất');
+      expect(selectedBars.props.selectedKey).toBe('2026-11');
+      expect(allText(selected)).toContain('Mỗi cột là trọn một tháng; các ô số phía trên tính trong kỳ 01/11–30/11. Chỉ tính truyện «Ếch con');
+
       const all = renderReading();
       expect(allText(all)).toContain('Tính trên tất cả truyện');
       const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);
@@ -495,6 +598,70 @@ describe('Creator Statistics Tabs', () => {
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
     });
 
+    it('shows forfeited reads and estimated earnings in the notice and story table', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          forfeitedValidReads: 4,
+          forfeitedEarningsVnd: 12000,
+          stories: [{ ...revenueFixture.stories[0], forfeitedValidReads: 4, forfeitedEarningsVnd: 12000 }],
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('12.000 đ');
+      expect(allText(tree)).toContain('4');
+      expect(allText(tree)).toContain('~12.000 đ');
+    });
+
+    it('keeps the forfeiture notice hidden and shows a dash for legacy revenue data', async () => {
+      const { forfeitedValidReads: _reads, forfeitedEarningsVnd: _earnings, ...legacy } = revenueFixture;
+      host.revenue.mockResolvedValue({ success: true, data: legacy });
+
+      const tree = await loadIncome();
+      expect(nodes(tree, (node) => node.props.role === 'status')).toHaveLength(0);
+      expect(nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Bị trừ do vi phạm').map(allText)).toEqual(['—', '—']);
+    });
+
+    it('shows the violation removal badge with the archived reason label', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          stories: [{ ...revenueFixture.stories[0], removedForViolationAt: '2026-11-12T00:00:00Z', archivedReason: 'SafetyConcern' }],
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Đã gỡ & khóa');
+      expect(allText(tree)).toContain('Không an toàn');
+
+      host.reset();
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          stories: [{ ...revenueFixture.stories[0], removedForViolationAt: '2026-11-12T00:00:00Z', archivedReason: null }],
+        },
+      });
+      const noReasonTree = await loadIncome();
+      const [badge] = nodes(noReasonTree, (node) => node.props.className === 'crs-removed-badge');
+      expect(allText(badge).trim()).toBe('Đã gỡ & khóa');
+    });
+
+    it('shows the forfeiture notice when all other income metrics are zero', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: { ...revenueFixture, myValidReads: 0, estimatedEarningsVnd: 0, forfeitedValidReads: 2, forfeitedEarningsVnd: 0, stories: [] },
+      });
+
+      const tree = await loadIncome();
+      expect(nodes(tree, (node) => String(node.props?.className).includes('crs-forfeit-notice'))).toHaveLength(1);
+      expect(allText(tree)).toContain('2');
+      expect(allText(tree)).toContain('0 đ');
+    });
+
     it('shows StatsEmpty when creator has no valid reads even if fund > 0', async () => {
       host.revenue.mockResolvedValue({
         success: true,
@@ -588,6 +755,18 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('Không bị gỡ vì vi phạm');
       expect(text).toContain('Đủ điều kiện');
     });
+
+    it.each([['PartnerCreator', 'Nhà sáng tạo đối tác'], ['Creator', 'Nhà sáng tạo thường']])(
+      'shows the tier pill for tier %s from the creator API', async (tier, label) => {
+        host.content.mockResolvedValue({ success: true, message: '', data: { ...contentFixture, tier } });
+
+        renderContent();
+        await tick();
+        const tree = renderContent();
+        const [pill] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'pill cct-tier');
+
+        expect(allText(pill)).toContain(label);
+      });
 
     it('shows the configured violation removal limit and current count', async () => {
       host.content.mockResolvedValue({

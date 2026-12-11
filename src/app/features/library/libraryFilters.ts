@@ -159,7 +159,8 @@ export function collectDurationOptions(stories: StoryCard[]) {
   return LIBRARY_DURATION_OPTIONS.map(({ key, label }) => ({ key, label, count: counts.get(key) ?? 0 }));
 }
 
-type LibraryAuthor = { key: string; label: string; count: number };
+/** `isPartner`: ít nhất một truyện của tác giả mang cờ `authorIsPartner` (cấp hiện tại do backend tính). */
+type LibraryAuthor = { key: string; label: string; count: number; isPartner: boolean };
 
 function communityAuthorKey(story: StoryCard) {
   const id = story.raw.authorUserId;
@@ -171,9 +172,10 @@ export function collectLibraryAuthors(stories: StoryCard[]): LibraryAuthor[] {
   for (const story of stories) {
     const key = communityAuthorKey(story);
     if (!key) continue;
-    const author = authors.get(key) ?? { key, label: "", count: 0 };
+    const author = authors.get(key) ?? { key, label: "", count: 0, isPartner: false };
     author.label ||= story.raw.authorName?.trim() ?? "";
     author.count += 1;
+    author.isPartner ||= !!story.raw.authorIsPartner;
     authors.set(key, author);
   }
   return [...authors.values()].filter(({ label }) => label)

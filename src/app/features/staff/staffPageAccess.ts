@@ -23,7 +23,6 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'saved-reports': ['report.business.view'],
     payments: ['payment.manage'],
     plans: ['payment.manage'],
-    quota: ['quota.manage'],
   },
   Moderator: {
     events: [['event.manage', 'event.operate']],
@@ -46,6 +45,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'create-ai': ['creator.studio'],
     'create-manual': ['creator.studio'],
     'my-stories': ['creator.studio'],
+    'content-reports': ['creator.studio'],
     stats: ['creator.studio'],
   },
 };

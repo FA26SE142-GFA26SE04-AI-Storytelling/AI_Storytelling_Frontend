@@ -7,6 +7,11 @@ import type {
   CreatorStoryRevenueDto,
 } from '@/app/types/backendContracts';
 
+/** API của creator trả cấp theo PlanBenefits (`PartnerCreator`), API admin trả tên enum (`Partner`): nhận cả hai. */
+export function isPartnerTier(tier: string | null | undefined): boolean {
+  return tier === 'PartnerCreator' || tier === 'Partner';
+}
+
 type Todo = { text: string; action?: 'my-stories' | 'account-plan' | 'content' };
 
 export function creatorTodos({
@@ -22,7 +27,7 @@ export function creatorTodos({
   if (pendingReview > 0) {
     todos.push({ text: `${pendingReview} truyện đang chờ kiểm duyệt` });
   }
-  if (partnerProgress.isEligible && tier !== 'Partner') {
+  if (partnerProgress.isEligible && !isPartnerTier(tier)) {
     todos.push({ text: 'Bạn đã đủ điều kiện lên nhà sáng tạo đối tác', action: 'content' });
   }
   if (!partnerProgress.isEligible) {

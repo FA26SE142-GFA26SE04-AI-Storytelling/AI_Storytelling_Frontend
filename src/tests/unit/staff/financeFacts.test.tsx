@@ -14,14 +14,20 @@ const revenue: RevenueStatisticsDto = {
   transactionsByStatus: { paid: 3, pending: 2, expired: 1, mismatchAmount: 0 },
   revenueByPlan: [], revenueByPlanType: [], buyingParents: 3, repeatBuyingParents: 1,
   manuallyMarkedPaidCount: 1, manuallyMarkedPaidRevenueVnd: 33000,
-  creditsGranted: 120, creditsGrantedBySource: [{ source: 'Cycle', credits: 100 }, { source: 'AddOn', credits: 20 }],
+  creditsGranted: 154, creditsGrantedBySource: [
+    { source: 'Cycle', credits: 100 }, { source: 'AddOn', credits: 20 },
+    { source: 'CreatorPack', credits: 24 }, { source: 'CreatorMonthly', credits: 10 },
+  ],
   creditsUsed: 45, readingFundRate: 0.125, creativeFundRate: 0.2, creatorFundVnd: 12000,
 };
 
 it('hiện giao dịch theo trạng thái, lượt AI theo nguồn, mua lại và tỷ lệ trích quỹ', () => {
   const html = renderToStaticMarkup(<RevenueFacts revenue={revenue} />);
-  for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt AI cấp và dùng',
-    'Chu kỳ gói', 'Gói bổ sung', 'Phụ huynh mua lại', '12,5%', '20%']) {
+  for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt tạo truyện AI',
+    'Tổng lượt AI đã cấp', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng', 'Gồm cả lượt cấp từ trước kỳ', 'Lượt đã cấp theo nguồn',
+    'Chu kỳ gói tháng của phụ huynh', 'Phụ huynh mua Gói bổ sung',
+    'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)', 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
+    'Phụ huynh mua lại', '12,5%', '20%']) {
     expect(html).toContain(text);
   }
   expect(html).not.toContain('stat-card-gold');

@@ -6,6 +6,8 @@ import ParentImportPreview, {
   type ParentImportPending,
 } from '@/app/features/authoring/ParentImportPreview';
 
+const RIGHTS_COMMITMENT = 'Tôi cam kết là tác giả hoặc có quyền phát hành nội dung này';
+
 function makePending(content: string): ParentImportPending {
   return {
     preview: {
@@ -32,7 +34,6 @@ describe('Hide Parent source and rights declarations', () => {
         onChange={vi.fn()}
         onSelect={vi.fn()}
         showDeclarations={false}
-        rightsLabel="Cam kết quyền sử dụng"
       />,
     );
 
@@ -41,8 +42,8 @@ describe('Hide Parent source and rights declarations', () => {
     expect(html).toContain('Sáng sớm ếch con ra bờ suối.');
     expect(html).not.toContain('pa-fields');
     expect(html).not.toContain('Nguồn nội dung');
-    expect(html).not.toContain('Cam kết quyền sử dụng');
-    expect(html).not.toContain('Cam kết bản quyền');
+    expect(html).not.toContain(RIGHTS_COMMITMENT);
+    expect(html).not.toContain('type="checkbox"');
   });
 
   it('keeps declaration inputs visible in default Creator presentation', () => {
@@ -62,9 +63,10 @@ describe('Hide Parent source and rights declarations', () => {
     expect(html).toContain('Tên truyện');
     expect(html).toContain('pa-fields');
     expect(html).toContain('Nguồn nội dung');
-    expect(html).toContain('Cam kết bản quyền');
     expect(html).toContain('Tự sáng tác');
-    expect(html).toContain('Tôi có quyền phát hành');
+    expect(html).toContain('pa-check');
+    expect(html).toContain(RIGHTS_COMMITMENT);
+    expect(html).toMatch(/<input type="checkbox" checked=""/);
   });
 
   it('allows ParentImportPreview confirm when body is valid and declarations are empty, without rendering declaration inputs', () => {

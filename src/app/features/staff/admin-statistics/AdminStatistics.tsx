@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useUrlQuery } from '@/app/lib/urlQuery';
 import StatsFilterBar, { type StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
 import StatTabs from '@/app/components/stats/StatTabs';
 import { Page } from '@/app/features/staff/ui';
@@ -29,7 +30,10 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
   const [filter, setFilter] = useState<StatsFilterValue>(() => ({
     range: presetRange(DEFAULT_PRESET), groupBy: 'auto',
   }));
-  const [tab, setTab] = useState<Tab>('overview');
+  const [query, setQuery] = useUrlQuery();
+  const rawTab = query.get('tab');
+  const tab: Tab = tabs.find((t) => t.id === rawTab)?.id ?? 'overview';
+  const setTab = (t: Tab) => setQuery({ tab: t === 'overview' ? null : t });
   const [revenue, setRevenue] = useState(DEFAULT_REVENUE_FILTERS);
   const [creators, setCreators] = useState(DEFAULT_CREATORS_FILTERS);
   const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
@@ -98,7 +102,7 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
           {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
           {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
           {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
-          {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} />}
+          {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} filters={revenue} />}
           {tab === 'creators' && <CreatorsStatsTab {...tabProps} filters={creators} onFilters={setCreators} />}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creatorTodos, earningsPerRead, earningsSubline, topStories } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
+import { creatorTodos, earningsPerRead, isPartnerTier, earningsSubline, topStories } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
 
 const content = {
   ready: 2,
@@ -41,6 +41,17 @@ describe('creatorTodos', () => {
   it('returns no items when an eligible partner has no stories to submit or review', () => {
     expect(creatorTodos({ ...content, ready: 0, pendingReview: 0, tier: 'Partner' })).toEqual([]);
   });
+
+  it('does not tell a partner from the creator API (PartnerCreator) to upgrade', () => {
+    expect(creatorTodos({ ...content, ready: 0, pendingReview: 0, tier: 'PartnerCreator' })).toEqual([]);
+  });
+});
+
+describe('isPartnerTier', () => {
+  it.each([['PartnerCreator', true], ['Partner', true], ['Creator', false], ['Standard', false], ['', false], [null, false], [undefined, false]] as const)(
+    'treats %s as partner: %s', (tier, expected) => {
+      expect(isPartnerTier(tier)).toBe(expected);
+    });
 });
 
 it.each([[10, 0, 0], [6187, 15, 412]])('calculates earnings per valid read', (earnings, reads, expected) => {
