@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, CircleAlert, Lock, Search, ShieldAlert, Sparkles, X } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, Lock, Plus, Search, ShieldAlert, Sparkles, X } from "lucide-react";
 import InfoTip from "@/app/components/InfoTip";
 import GenerationOptions from "./GenerationOptions";
 import type { UseAIStoryInputFlowResult } from "@/app/features/story-workflow/useAIStoryInputFlow";
@@ -12,7 +12,8 @@ import { copyrightHits, genreGroupsFor, GENRES } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
 import { takeLandingIdea } from "@/app/features/landing/landingIdea";
 import {
-  BRIEF_FIELDS, BRIEF_LIMITS, briefFieldErrors, briefFieldOfMessage, type BriefField, clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, vocabularyTone,
+  BRIEF_FIELDS, BRIEF_LIMITS, briefFieldErrors, briefFieldOfMessage, type BriefField, CHARACTER_MAX_COUNT, CHARACTER_MAX_LENGTH, characterError, characterList,
+  clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, vocabularyTone,
   type AIStoryInputFormValues, type LengthPreset,
 } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
@@ -45,6 +46,73 @@ const FieldError = ({ field, message }: { field: BriefField; message?: string })
 const invalidProps = (field: BriefField, message?: string) =>
   message ? { "aria-invalid": true as const, "aria-describedby": `brief-${field}-err` } : {};
 type GenreGroupItem = { id: string; label: string; names: string[] };
+
+/**
+ * Ô nhập nhân vật dùng chung cho phụ huynh và Content Creator: mỗi nhân vật một ô (tối đa 10, mỗi ô tối đa 500 ký tự),
+ * nên mô tả nhân vật có dấu phẩy vẫn giữ nguyên. `value` lưu mỗi nhân vật một dòng (xem `characterList`).
+ * Enter thêm nhân vật ngay sau ô đang gõ; Backspace ở ô trống thì bỏ ô đó.
+ */
+export function CharacterFields({ id, value, disabled, showError = true, onChange }: {
+  id: string;
+  value: string;
+  disabled?: boolean;
+  /** Tắt khi màn cha tự hiện lỗi. */
+  showError?: boolean;
+  onChange: (next: string) => void;
+}) {
+  const rows = value === "" ? [""] : value.split("\n");
+  const listRef = useRef<HTMLOListElement>(null);
+  const focusRow = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusRow.current === null) return;
+    const el = listRef.current?.querySelectorAll("textarea")[focusRow.current];
+    focusRow.current = null;
+    el?.focus();
+  });
+  const set = (next: string[], focus?: number) => {
+    if (focus !== undefined) focusRow.current = focus;
+    onChange(next.length === 1 && next[0] === "" ? "" : next.join("\n"));
+  };
+  const full = rows.length >= CHARACTER_MAX_COUNT;
+  const add = (at: number) => { if (!full) set([...rows.slice(0, at), "", ...rows.slice(at)], at); };
+  const remove = (at: number) => set(rows.length === 1 ? [""] : rows.filter((_, i) => i !== at), Math.max(0, at - 1));
+  const filled = characterList(value).length;
+  const error = characterError(value);
+  const errId = `${id}-err`;
+  return (
+    <div className="char-fields">
+      <ol className="char-list" ref={listRef}>
+        {rows.map((row, i) => (
+          <li className="char-row" key={i}>
+            <span className="char-no" aria-hidden>{i + 1}</span>
+            <textarea id={i === 0 ? id : `${id}-${i + 1}`} className="inp char-inp" rows={1} autoComplete="off" disabled={disabled}
+              maxLength={CHARACTER_MAX_LENGTH} value={row} aria-label={`Nhân vật ${i + 1}`}
+              placeholder={i === 0 ? "Ví dụ: Sóc Bông, chú sóc nhỏ hay giúp đỡ bạn bè" : "Tên hoặc mô tả nhân vật"}
+              {...(error && showError ? { "aria-invalid": true as const, "aria-describedby": errId } : {})}
+              onChange={(e) => {
+                // Dán nhiều dòng thì mỗi dòng thành một nhân vật.
+                const parts = e.target.value.split(/\r?\n/);
+                set([...rows.slice(0, i), ...parts, ...rows.slice(i + 1)]);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); add(i + 1); }
+                else if (e.key === "Backspace" && row === "" && rows.length > 1) { e.preventDefault(); remove(i); }
+              }} />
+            {row.length > CHARACTER_MAX_LENGTH * 0.8 && <small className="char-count" aria-live="polite">{row.length}/{CHARACTER_MAX_LENGTH}</small>}
+            {(rows.length > 1 || row !== "") && !disabled && (
+              <button type="button" className="btn btn-g icon-only char-remove" aria-label={`Bỏ nhân vật ${i + 1}`} title="Bỏ nhân vật này" onClick={() => remove(i)}><X className="ic" /></button>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="char-foot">
+        {!disabled && <button type="button" className="btn btn-s" disabled={full} onClick={() => add(rows.length)}><Plus className="ic" />Thêm nhân vật</button>}
+        <small className="hint">{filled}/{CHARACTER_MAX_COUNT} nhân vật, mỗi nhân vật tối đa {CHARACTER_MAX_LENGTH} ký tự. Nhấn Enter để thêm nhân vật mới.</small>
+      </div>
+      {error && showError && <small id={errId} className="field-err" role="alert"><CircleAlert aria-hidden />{error}</small>}
+    </div>
+  );
+}
 
 /** Bộ chọn thể loại/chủ đề gọn nhẹ thay thế dropdown native dài: hỗ trợ lọc theo nhóm và tìm nhanh. */
 export function GenrePicker({
@@ -234,7 +302,8 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     ...(serverField ? { [serverField.field]: serverField.message } : {}),
     ...(values ? briefFieldErrors(values, submitted) : {}),
   };
-  const invalidCount = Object.keys(fieldErrors).length;
+  const charError = values ? characterError(values.charactersText) : null;
+  const invalidCount = Object.keys(fieldErrors).length + (charError ? 1 : 0);
 
   // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
   const warnGate = useInputWarningsGate(
@@ -249,6 +318,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   const onSubmit = async () => {
     if (submitDisabled) return;
     const first = BRIEF_FIELDS.find((k) => blocking[k]);
+    if (!first && charError) { document.getElementById("brief-charactersText")?.focus(); return; }
     if (first) { setSubmitted(true); focusField(first); return; }
     if (await warnGate.passes()) void submit();
   };
@@ -333,7 +403,10 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
 
           <fieldset className="brief-group">
             <legend className="display">Thêm chi tiết <span className="pill draft">Không bắt buộc</span> <InfoTip text="Để trống thì AI tự nghĩ." /></legend>
-            {text("charactersText", "Nhân vật", "Ví dụ: Sóc Bông, Thỏ Trắng (cách nhau bằng dấu phẩy)")}
+            <div className="field">
+              <label className="lbl" htmlFor="brief-charactersText">Nhân vật</label>
+              <CharacterFields id="brief-charactersText" value={values.charactersText} disabled={locked} onChange={(charactersText) => updateValues({ charactersText })} />
+            </div>
             {text("setting", "Bối cảnh", "Ví dụ: Khu rừng tre ven hồ sen…")}
           </fieldset>
 

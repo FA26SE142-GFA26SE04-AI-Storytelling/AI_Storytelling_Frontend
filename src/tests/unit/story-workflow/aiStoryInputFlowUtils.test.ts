@@ -5,6 +5,9 @@ import {
   briefFieldErrors,
   briefFieldOfMessage,
   buildSubmitRequest,
+  characterError,
+  characterList,
+  joinCharacters,
   createDefaultFormValues,
   lengthPresets,
   phaseFromProgress,
@@ -86,6 +89,16 @@ describe('AI Story Input Phase 1 contract', () => {
     expect(values.targetLength).toBe(500);
   });
 
+  it('keeps one character per line, commas included, and enforces 10 characters of at most 500 chars', () => {
+    expect(characterList('Sóc Bông, chú sóc nhỏ hay giúp bạn\n\n  Thỏ Trắng ')).toEqual(['Sóc Bông, chú sóc nhỏ hay giúp bạn', 'Thỏ Trắng']);
+    expect(joinCharacters(['A', 'B'])).toBe('A\nB');
+    expect(characterError('')).toBeNull();
+    expect(characterError(joinCharacters(Array.from({ length: 10 }, (_, i) => `Bạn ${i}`)))).toBeNull();
+    expect(characterError(joinCharacters(Array.from({ length: 11 }, (_, i) => `Bạn ${i}`)))).toBe('Tối đa 10 nhân vật. Hãy bớt 1 nhân vật.');
+    expect(characterError('a'.repeat(500))).toBeNull();
+    expect(characterError(`Mèo\n${'a'.repeat(501)}`)).toBe('Nhân vật 2 dài quá 500 ký tự.');
+  });
+
   it('builds the exact submit contract with specified characters', () => {
     const request = buildSubmitRequest(
       7,
@@ -93,7 +106,7 @@ describe('AI Story Input Phase 1 contract', () => {
         topic: '  Phiêu lưu trong rừng  ',
         genre: 'Kỳ ảo',
         lesson: '  Biết chia sẻ  ',
-        charactersText: 'Sóc Bông, Thỏ Trắng',
+        charactersText: 'Sóc Bông\n  Thỏ Trắng  \n',
         setting: '  ',
         vocabularyLevel: 'level_2',
         targetLength: 900,

@@ -109,9 +109,9 @@ describe('input warnings before creating a story', () => {
     expect(JSON.parse(String(spy.mock.calls[0][1]?.body))).toEqual(body);
   });
 
-  it('builds the warnings body from the comma separated characters field', async () => {
+  it('builds the warnings body from one character per line, keeping commas inside a description', async () => {
     const { warningsBody } = await import('@/app/features/story-workflow/useInputWarningsGate');
-    expect(warningsBody('  Ý tưởng ', 'Mít, Tin ,', 'learning')).toEqual({ topic: 'Ý tưởng', characterMode: 'specified', characters: ['Mít', 'Tin'], outputMode: 'learning' });
+    expect(warningsBody('  Ý tưởng ', 'Mít, chú mèo mướp\n Tin \n', 'learning')).toEqual({ topic: 'Ý tưởng', characterMode: 'specified', characters: ['Mít, chú mèo mướp', 'Tin'], outputMode: 'learning' });
     expect(warningsBody('x', ' ', 'learning')).toEqual({ topic: 'x', characterMode: 'ai_suggested', characters: [], outputMode: 'learning' });
   });
 });
