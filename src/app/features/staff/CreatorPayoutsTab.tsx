@@ -5,6 +5,7 @@ import { Landmark, Pencil } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import { showToast } from '@/app/lib/toast';
 import { creatorSelfService } from '@/app/services/creatorAdminService';
+import { subscribeActivity } from '@/app/services/notificationRealtime';
 import type { CreatorPayoutOverview, PayoutAccountInput } from '@/app/types/creatorAdmin';
 import { CreatorPayoutTables } from './CreatorPayoutTables';
 import { fmt } from './ui';
@@ -28,6 +29,8 @@ export function CreatorPayoutsTab() {
     if (r.success) setData(r.data);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // Kỳ vừa chốt (bấm tay hoặc tự động): tải ngầm lại số dư và các kỳ đã chốt.
+  useEffect(() => subscribeActivity(['creator_payouts'], () => { void load(); }), [load]);
 
   const open = () => {
     const a = data?.payoutAccount;

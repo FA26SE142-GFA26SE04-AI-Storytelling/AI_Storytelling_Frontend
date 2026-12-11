@@ -47,6 +47,8 @@ const TEXT: Record<string, string> = {
   creator_tier_changed: "Cấp nhà sáng tạo của bạn vừa thay đổi",
   creator_payout_paid: "Bạn vừa được chi trả thu nhập",
   creator_payout_cancelled: "Một lần chi trả đã bị huỷ, số dư được cộng lại",
+  creator_period_earning_credited: "Thu nhập kỳ vừa chốt đã được cộng vào số dư",
+  creator_earning_period_closed: "Một kỳ thu nhập nhà sáng tạo vừa được chốt",
   story_credit_released: "Lượt AI giữ cho một truyện bỏ dở đã được trả lại",
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
   story_rating_moderated: "Đánh giá của bạn đã được kiểm duyệt",
@@ -120,6 +122,18 @@ const storyTitleOf = (p: Record<string, unknown> | null): string => {
 const childName = (p: Record<string, unknown>) => (typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim() : "Bé");
 
 const vnd = (value: unknown) => (typeof value === "number" ? `${value.toLocaleString("vi-VN")} đ` : "");
+/** "2026-12-01" → "01/12/2026"; tách chuỗi để không lệch múi giờ. Sai định dạng trả null. */
+const dayVn = (value: unknown) => {
+  const m = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+};
+
+const PERIOD_PAYOUT_SUFFIX: Record<string, (p: Record<string, unknown>) => string> = {
+  Due: () => " Quản trị viên sẽ chuyển khoản cho bạn.",
+  BelowMinimum: (p) => ` Chưa đủ mức chi tối thiểu ${vnd(p.minimumPayoutVnd)}, số dư được cộng dồn sang kỳ sau.`,
+  MissingPayoutAccount: () => " Bạn chưa có thông tin nhận tiền, hãy cập nhật để được chi trả.",
+};
+
 const quoted = (value: unknown) => (typeof value === "string" && value.trim() ? ` “${value.trim()}”` : "");
 
 /** Câu chi tiết cho các thông báo có payload (Luồng 2, Luồng 5); trả null thì dùng câu chung. */
@@ -154,6 +168,24 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       return p.amountVnd != null ? `Bạn vừa được chi trả ${vnd(p.amountVnd)}` : null;
     case "creator_payout_cancelled":
       return p.amountVnd != null ? `Lần chi ${vnd(p.amountVnd)} đã bị huỷ, số dư được cộng lại` : null;
+    case "creator_period_earning_credited": {
+      const start = dayVn(p.periodStart);
+      const end = dayVn(p.periodEnd);
+      if (!start || !end || typeof p.amountVnd !== "number") return null;
+      const suffix = typeof p.payoutStatus === "string" ? PERIOD_PAYOUT_SUFFIX[p.payoutStatus]?.(p) ?? "" : "";
+      return `Thu nhập kỳ ${start}–${end} đã vào số dư: +${vnd(p.amountVnd)}. Số dư hiện tại ${vnd(p.balanceVnd)}.${suffix}`;
+    }
+    case "creator_earning_period_closed": {
+      const start = dayVn(p.periodStart);
+      const end = dayVn(p.periodEnd);
+      if (!start || !end || typeof p.distributedVnd !== "number") return null;
+      const name = typeof p.closedByName === "string" ? p.closedByName.trim() : "";
+      const who = p.closedBy === "Auto" || !name ? "tự động" : name;
+      const due = typeof p.dueCreators === "number" && p.dueCreators > 0
+        ? `${p.dueCreators} nhà sáng tạo chờ chi, tổng ${vnd(p.dueTotalVnd)}.`
+        : "Không có nhà sáng tạo nào cần chi.";
+      return `Đã chốt kỳ ${start}–${end} (${who}): chia ${vnd(p.distributedVnd)} cho ${p.creditedCreators} nhà sáng tạo. ${due}`;
+    }
     case "story_credit_released":
       return `Đã trả lại ${typeof p.credits === "number" ? p.credits : 1} lượt AI của truyện${quoted(p.title ?? p.storyTitle)} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt`;
     case "story_rating_published":
@@ -260,6 +292,8 @@ export function staffNotificationAction(
     // Hàng đợi dự phòng của Admin nhận các mục bị chuyển lên hoặc sắp quá hạn.
     if (key === "moderation_sla_warning") return slaQueue;
     if (key === "content_report_escalated") return { page: "queue" };
+    // Kỳ vừa chốt: mở thẳng tab Chi trả để chi tiền.
+    if (key === "creator_earning_period_closed") return { page: "creators", query: { tab: "payouts" } };
     if (payout) return { page: "creators" };
   }
   if (role === "Moderator") {
@@ -278,7 +312,7 @@ export function staffNotificationAction(
       return storyId !== null ? { page: "my-stories", target: storyId } : { page: "my-stories" };
     }
     // Chi trả mở thẳng tab Nhận tiền của Thống kê; đổi cấp thì mở Tổng quan.
-    if (key.startsWith("creator_payout_")) return { page: "stats", query: { tab: "payouts" } };
+    if (key.startsWith("creator_payout_") || key === "creator_period_earning_credited") return { page: "stats", query: { tab: "payouts" } };
     if (payout) return { page: "stats" };
     if (key === "payment_confirmed" || key === "subscription_expiring") return { page: "account-plan" };
   }

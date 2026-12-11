@@ -9,7 +9,8 @@ export type RealtimeTopic =
   | 'roadmaps'
   | 'child_roadmap'
   | 'events'
-  | 'admin_todo';
+  | 'admin_todo'
+  | 'creator_payouts';
 
 export interface RealtimeActivityEvent {
   topic: RealtimeTopic | string;
