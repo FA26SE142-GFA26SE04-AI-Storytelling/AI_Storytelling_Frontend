@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, RefreshCw, X } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { useRiseIn } from '@/app/lib/motion';
@@ -33,9 +33,12 @@ export default function PublicStoryRemovalPanel({
   );
   const riseRef = useRiseIn<HTMLDivElement>('.st-group', [id, item ? 1 : 0], { delay: 40, distance: 10 });
   const [reason, setReason] = useState('');
+  const [readComplete, setReadComplete] = useState(false);
+  const onAllViewedChange = useCallback((v: boolean) => setReadComplete(v), []);
 
   useEffect(() => {
     setReason('');
+    setReadComplete(false);
   }, [id]);
 
   if (!item || item.kind !== 'PublicStoryRemoval') {
@@ -63,6 +66,7 @@ export default function PublicStoryRemovalPanel({
   const locked = busy || claimBlocked;
 
   const submitDecision = async (approve: boolean) => {
+    if (!readComplete) return;
     const question = approve
       ? 'Chấp thuận gỡ truyện khỏi thư viện công khai? Truyện sẽ ngừng hiển thị trên thư viện công khai và hồ sơ được chuyển sang mục Đã chấp thuận gỡ.'
       : 'Không chấp thuận yêu cầu gỡ truyện này? Hồ sơ sẽ chuyển sang mục Đã từ chối yêu cầu gỡ; lưu ý thao tác này không đồng nghĩa truyện vẫn đang công khai nếu đã bị gỡ do vi phạm khác.';
@@ -114,7 +118,7 @@ export default function PublicStoryRemovalPanel({
               {requestReason || 'Nhà sáng tạo không ghi lý do hoặc chưa có dữ liệu lý do.'}
             </p>
           </ModerationCallout>
-          <RemovalStoryPreview storyId={d.storyId} />
+          <RemovalStoryPreview key={d.id} storyId={d.storyId} disabled={claimBlocked} onAllViewedChange={onAllViewedChange} />
           <div className="row st-wrap">
             {onBack && (
               <button type="button" className="btn btn-g" disabled={busy} onClick={onBack}>
@@ -155,11 +159,14 @@ export default function PublicStoryRemovalPanel({
           <p className="sub">
             Nếu chưa đủ cơ sở quyết định, bạn có thể bấm Quay lại danh sách hoặc Tải lại hồ sơ bất cứ lúc nào.
           </p>
+          {!readComplete && (
+            <p className="sub">Bấm Xác nhận đã xem ở từng cảnh bên trái để mở nút quyết định.</p>
+          )}
           <div className="row st-wrap">
             <button
               type="button"
               className="btn btn-ok"
-              disabled={locked || !usableReason}
+              disabled={locked || !usableReason || !readComplete}
               onClick={() => void submitDecision(true)}
             >
               <Check className="ic" />Chấp thuận gỡ
@@ -167,7 +174,7 @@ export default function PublicStoryRemovalPanel({
             <button
               type="button"
               className="btn btn-no"
-              disabled={locked || !usableReason}
+              disabled={locked || !usableReason || !readComplete}
               onClick={() => void submitDecision(false)}
             >
               <X className="ic" />Không chấp thuận gỡ

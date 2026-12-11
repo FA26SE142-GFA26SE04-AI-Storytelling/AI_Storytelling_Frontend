@@ -1,10 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
 import LearningMaterials from './LearningMaterials';
 import { ManuscriptCard, SceneCardShell, countWords } from './ModerationInspectionPrimitives';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
-import { ListeningList } from './PublicReviewEvidence';
+import { ListeningList, Warn } from './PublicReviewEvidence';
 
 const SCOPE_LABELS: Record<string, string> = {
   Parent: 'Truyện gia đình (ẩn danh)',
@@ -15,9 +16,28 @@ const SCOPE_LABELS: Record<string, string> = {
 const AGE_LABELS: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
 
 /** Khối Nội dung bị báo cáo (cảnh, tranh, âm thanh, học liệu, thảo luận) tách gọn khỏi quyết định xử lý. */
-export default function ReportedContentSection({ detail: d }: { detail: B.ContentReportDetailDto }) {
+export default function ReportedContentSection({
+  detail: d,
+  disabled,
+  onAllViewedChange,
+}: {
+  detail: B.ContentReportDetailDto;
+  disabled?: boolean;
+  /** Báo cho panel quyết định khi mọi cảnh (hoặc toàn văn nếu không chia cảnh) đã được xác nhận đã xem. */
+  onAllViewedChange: (allViewed: boolean) => void;
+}) {
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
+  const [viewed, setViewed] = useState<ReadonlySet<number>>(() => new Set());
   const sortedScenes = d.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex);
+  const hasText = !!d.version?.content?.trim();
+  // Không chia cảnh: dùng khóa -1 cho toàn văn; không có gì để đọc thì coi như đã xem.
+  const requiredKeys = sortedScenes.length > 0 ? sortedScenes.map(sc => sc.sceneIndex) : hasText ? [-1] : [];
+  const allViewed = requiredKeys.every(k => viewed.has(k));
+  const markViewed = (key: number) => setViewed(prev => new Set(prev).add(key));
+
+  useEffect(() => {
+    onAllViewedChange(allViewed);
+  }, [allViewed, onAllViewedChange]);
 
   return (
     <div id="cr-sec-content" className="st-group mod-anchor-target">
@@ -60,6 +80,14 @@ export default function ReportedContentSection({ detail: d }: { detail: B.Conten
               <SceneCardShell
                 key={sc.sceneIndex}
                 sceneNumber={sc.sceneIndex + 1}
+                viewed={viewed.has(sc.sceneIndex)}
+                headerBadge={!viewed.has(sc.sceneIndex) ? <Warn why="Chưa xác nhận đã xem cảnh này" /> : null}
+                actionSlot={
+                  <button type="button" className="btn btn-s" disabled={disabled || viewed.has(sc.sceneIndex)} onClick={() => markViewed(sc.sceneIndex)}>
+                    <Check className="ic" aria-hidden="true" />
+                    {viewed.has(sc.sceneIndex) ? 'Đã xem' : 'Xác nhận đã xem'}
+                  </button>
+                }
                 prose={sc.text}
                 hasMedia={hasMedia}
                 mediaSlot={
@@ -90,8 +118,16 @@ export default function ReportedContentSection({ detail: d }: { detail: B.Conten
             );
           })}
         </div>
-      ) : d.version?.content ? (
-        <ManuscriptCard variant="story" label="Văn bản phiên bản bị báo cáo" text={d.version.content} />
+      ) : hasText ? (
+        <>
+          <ManuscriptCard variant="story" label="Văn bản phiên bản bị báo cáo" text={d.version!.content!} />
+          <div className="row st-wrap">
+            <button type="button" className="btn btn-s" disabled={disabled || viewed.has(-1)} onClick={() => markViewed(-1)}>
+              <Check className="ic" aria-hidden="true" />
+              {viewed.has(-1) ? 'Đã đọc toàn văn' : 'Xác nhận đã đọc toàn văn'}
+            </button>
+          </div>
+        </>
       ) : (
         <p className="sub">Phiên bản bị báo cáo chưa có nội dung cảnh hoặc văn bản.</p>
       )}
