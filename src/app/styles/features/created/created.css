@@ -29,6 +29,12 @@
 .story-trash-list { display: flex; flex-direction: column; gap: 12px; }
 .story-trash-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .story-trash-card .st-wrap { flex-wrap: wrap; }
+/* Báo cáo nội dung của Creator. Khung cao hết vùng chứa để menu bộ lọc mở xuống không bị cắt khi danh sách ngắn. */
+.creator-reports-pane { height: 100%; }
+.creator-reports-bar { justify-content: space-between; margin-bottom: 0; }
+/* Thẻ và ghi chú không viền, chỉ dùng nền để tách khối. */
+.creator-reports-list .story-trash-card { border: 0; }
+.creator-reports-list .st-quote { border-left: 0; border-radius: 14px; }
 .created-bar .created-pills { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .created-bar .created-actions { flex: none; flex-wrap: nowrap; }
 .created-actions .sel { flex: none; width: auto; min-width: 140px; }

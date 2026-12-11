@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CircleCheck, Clock3, FolderOpen, Lock, Pencil, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
+import Pager from '@/app/components/Pager';
+import Select from '@/app/components/Select';
 import { archivedReasonLabel } from '@/app/lib/notifications';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
 import type { CreatorContentReportDto } from '@/app/types/backendContracts';
@@ -11,6 +13,8 @@ import type { CreatorPageProps } from './CreatorStories';
 import { rejectionReasonLabel, violatedPartLabel } from './ModerationStoryOutcomeFields';
 import { fmt } from './ui';
 import '@/app/styles/features/created/created.css';
+
+const PAGE_SIZE = 10;
 
 type Filter = 'all' | 'UnderReview' | 'ChangesRequested' | 'RemovedAndLocked' | 'Dismissed';
 
@@ -62,6 +66,7 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [focusId, setFocusId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -90,36 +95,41 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
   useEffect(() => {
     if (focusId == null || items.length === 0) return;
     document.getElementById(`creator-report-${focusId}`)?.scrollIntoView({ block: 'center' });
-  }, [focusId, items.length]);
+  }, [focusId, items.length, page]);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = {};
     for (const it of items) map[it.state] = (map[it.state] ?? 0) + 1;
     return map;
   }, [items]);
-  const shown = filter === 'all' ? items : items.filter((it) => it.state === filter);
+  const shown = useMemo(() => (filter === 'all' ? items : items.filter((it) => it.state === filter)), [items, filter]);
+  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const curPage = Math.min(page, totalPages);
+  const paged = shown.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  const filterOptions = FILTERS.map((f) => {
+    const n = f.id === 'all' ? items.length : counts[f.id] ?? 0;
+    return { value: f.id, label: `${f.label}${n > 0 ? ` (${n})` : ''}` };
+  });
+
+  // Báo cáo mở từ thông báo nằm ở trang nào thì chuyển tới trang đó.
+  useEffect(() => {
+    if (focusId == null) return;
+    const at = shown.findIndex((it) => it.reportId === focusId);
+    if (at >= 0) setPage(Math.floor(at / PAGE_SIZE) + 1);
+  }, [focusId, shown]);
 
   return (
-    <div className="pane"><div className="lib-scroll created">
+    <div className="pane creator-reports-pane"><div className="lib-scroll created">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="notice" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span>
-            Khi truyện của bạn bị báo cáo, kiểm duyệt viên sẽ xem xét và quyết định. Bạn làm theo quyết định đó: <b>cần sửa</b> thì tạo bản sửa và gửi duyệt lại, <b>đã gỡ &amp; khóa</b> thì không thao tác được. Người báo cáo luôn được ẩn danh.
-          </span>
+        <p className="sub" style={{ margin: 0 }}>
+          Khi truyện của bạn bị báo cáo, kiểm duyệt viên sẽ xem xét và quyết định. Bạn làm theo quyết định đó: <b>cần sửa</b> thì tạo bản sửa và gửi duyệt lại, <b>đã gỡ &amp; khóa</b> thì không thao tác được. Người báo cáo luôn được ẩn danh.
+        </p>
+
+        <div className="st-filters creator-reports-bar">
+          <Select<Filter> ariaLabel="Lọc theo trạng thái báo cáo" value={filter} options={filterOptions} onChange={(v) => { setFilter(v); setPage(1); }} />
           <button type="button" className="btn btn-g" disabled={loading} onClick={() => void load()}>
             <RefreshCw className="ic" />Tải lại
           </button>
-        </div>
-
-        <div className="seg created-view-tabs" role="tablist" aria-label="Lọc báo cáo">
-          {FILTERS.map((f) => {
-            const n = f.id === 'all' ? items.length : counts[f.id] ?? 0;
-            return (
-              <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={filter === f.id ? 'on' : ''} onClick={() => setFilter(f.id)}>
-                {f.label}{n > 0 ? ` (${n})` : ''}
-              </button>
-            );
-          })}
         </div>
 
         {error && <p className="notice err" role="alert">{error}</p>}
@@ -133,8 +143,8 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
             {items.length === 0 && <span>Truyện của bạn chưa bị báo cáo lần nào.</span>}
           </div>
         ) : (
-          <div className="story-trash-list">
-            {shown.map((it) => {
+          <div className="story-trash-list creator-reports-list">
+            {paged.map((it) => {
               const view = STATE_VIEW[it.state] ?? STATE_VIEW.Closed;
               const Icon = view.icon;
               const archiveLabel = archivedReasonLabel(it.archivedReason);
@@ -195,6 +205,7 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
             })}
           </div>
         )}
+        <Pager page={curPage} totalPages={totalPages} hasPrev={curPage > 1} hasNext={curPage < totalPages} onPage={setPage} />
       </div>
     </div></div>
   );

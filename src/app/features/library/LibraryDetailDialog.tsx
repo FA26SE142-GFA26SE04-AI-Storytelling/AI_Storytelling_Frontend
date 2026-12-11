@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Eye,
   Flag,
-  FlagOff,
   Heart,
   PencilLine,
   Route,
@@ -284,9 +283,9 @@ export default function LibraryDetailDialog({
                   Đánh giá
                 </button>
               )}
-              {can("content.report.submit") && <button type="button" className="btn btn-g lib-report-btn" disabled={reported} onClick={onReport}
+              {can("content.report.submit") && <button type="button" className={`btn btn-g lib-report-btn${reported ? " reported" : ""}`} disabled={reported} onClick={onReport}
                 title={reported ? "Báo cáo của bạn đang chờ kiểm duyệt viên xử lý" : undefined}>
-                {reported ? <FlagOff className="ic" aria-hidden="true" /> : <Flag className="ic" aria-hidden="true" />}
+                {reported ? <Flag className="ic" fill="currentColor" aria-hidden="true" /> : <Flag className="ic" aria-hidden="true" />}
                 {reported ? "Đã báo cáo" : "Báo cáo nội dung"}
               </button>}
             </div>

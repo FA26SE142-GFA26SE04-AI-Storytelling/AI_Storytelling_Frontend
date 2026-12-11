@@ -44,6 +44,7 @@ export function mediaIssueReason(errorCode: string): string | null {
     case 'TTS_GENERATION_FAILED':
     case 'TTS_RETRY_EXHAUSTED': return 'Chưa tạo được giọng đọc.';
     case 'ILLUSTRATION_CONTAINS_TEXT': return 'Tranh AI vẽ có chữ nên không dùng được.';
+    case 'ILLUSTRATION_VISUAL_DEFECT': return 'Tranh AI vẽ bị lỗi hình (thừa tay chân hoặc vẽ trùng nhân vật, đồ vật).';
     case 'ILLUSTRATION_RETRY_EXHAUSTED': return 'AI đã vẽ lại nhiều lần nhưng tranh vẫn chưa đạt.';
     default: return null;
   }
