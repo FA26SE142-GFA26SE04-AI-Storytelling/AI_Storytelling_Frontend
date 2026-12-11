@@ -8,7 +8,7 @@ import { creatorPublicationService } from '@/app/services/creatorPublicationServ
 import type { CreatorContentReportDto } from '@/app/types/backendContracts';
 import { REPORT_REASON } from './ContentReportReviewPanel';
 import type { CreatorPageProps } from './CreatorStories';
-import { violatedPartLabel } from './ModerationStoryOutcomeFields';
+import { rejectionReasonLabel, violatedPartLabel } from './ModerationStoryOutcomeFields';
 import { fmt } from './ui';
 import '@/app/styles/features/created/created.css';
 
@@ -164,6 +164,12 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
                       <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
                         {archiveLabel && <small className="sub">Nhóm vi phạm: <b>{archiveLabel}</b></small>}
                         {it.violatedParts.map((p) => <span key={p} className="pill flag">{violatedPartLabel(p)}</span>)}
+                      </div>
+                    )}
+                    {(it.rejectionReasons?.length ?? 0) > 0 && (
+                      <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
+                        <small className="sub">Lý do gỡ:</small>
+                        {it.rejectionReasons!.map((code) => <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>)}
                       </div>
                     )}
                     {it.decisionReason && (
