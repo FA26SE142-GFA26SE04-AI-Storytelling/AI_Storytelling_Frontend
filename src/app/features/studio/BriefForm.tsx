@@ -337,16 +337,24 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   const levelMeta = readingLevelInfo(context.readingLevel);
 
   // Ô nhập tự do + ô "Gợi ý" xổ xuống bên cạnh để chọn nhanh (chọn xong ô gợi ý tự trở về trống).
-  const text = (k: TextKey, label: string, placeholder: string, opts: { required?: boolean; hint?: string; suggestions?: string[]; onPick?: (v: string) => void } = {}) => {
+  const text = (k: TextKey, label: string, placeholder: string, opts: { required?: boolean; hint?: string; suggestions?: string[]; onPick?: (v: string) => void; multiline?: boolean } = {}) => {
     const field = k === "charactersText" ? null : k;
     const error = field ? fieldErrors[field] : undefined;
+    const common = {
+      id: `brief-${k}`, name: k, autoComplete: "off", disabled: locked, required: opts.required, value: values[k], placeholder,
+      maxLength: field ? BRIEF_LIMITS[field] : undefined, ...(field ? invalidProps(field, error) : {}),
+    };
     return (
     <div className="field">
       <label className="lbl" htmlFor={`brief-${k}`}>{label}</label>
       <div className="brief-combo">
-        <input id={`brief-${k}`} name={k} autoComplete="off" className="inp" disabled={locked} required={opts.required} value={values[k]} placeholder={placeholder}
-          maxLength={field ? BRIEF_LIMITS[field] : undefined} {...(field ? invalidProps(field, error) : {})}
-          onChange={(e) => updateValues({ [k]: e.target.value } as Partial<AIStoryInputFormValues>)} />
+        {opts.multiline
+          // Ô dài thì tự xuống dòng và giãn cao theo nội dung; Enter không tạo dòng mới để giá trị vẫn một dòng.
+          ? <textarea {...common} className="inp brief-wrap" rows={1}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault(); }}
+              onChange={(e) => updateValues({ [k]: e.target.value.replace(/\r?\n/g, " ") } as Partial<AIStoryInputFormValues>)} />
+          : <input {...common} className="inp"
+              onChange={(e) => updateValues({ [k]: e.target.value } as Partial<AIStoryInputFormValues>)} />}
         {!locked && !!opts.suggestions?.length && (
           <select className="inp brief-suggest" aria-label={`Gợi ý ${label.toLowerCase()}`} value="" onChange={(e) => e.target.value && opts.onPick?.(e.target.value)}>
             <option value="" disabled>Gợi ý…</option>
@@ -407,7 +415,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
               <label className="lbl" htmlFor="brief-charactersText">Nhân vật</label>
               <CharacterFields id="brief-charactersText" value={values.charactersText} disabled={locked} onChange={(charactersText) => updateValues({ charactersText })} />
             </div>
-            {text("setting", "Bối cảnh", "Ví dụ: Khu rừng tre ven hồ sen…")}
+            {text("setting", "Bối cảnh", "Ví dụ: Khu rừng tre ven hồ sen…", { multiline: true })}
           </fieldset>
 
           {copyright.length > 0 && (

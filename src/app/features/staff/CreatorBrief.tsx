@@ -125,7 +125,9 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-setting">Bối cảnh</label>
-            <input id="cbrief-setting" autoComplete="off" className="inp" value={values.setting} placeholder="Ví dụ: Khu rừng tre ven hồ sen…" onChange={(e) => onChange({ setting: e.target.value })} />
+            <textarea id="cbrief-setting" autoComplete="off" className="inp brief-wrap" rows={1} value={values.setting} placeholder="Ví dụ: Khu rừng tre ven hồ sen…"
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault(); }}
+              onChange={(e) => onChange({ setting: e.target.value.replace(/\r?\n/g, " ") })} />
           </div>
         </fieldset>
 

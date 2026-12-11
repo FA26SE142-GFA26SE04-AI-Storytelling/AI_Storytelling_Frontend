@@ -221,7 +221,9 @@
 .brief select.inp option { background-color: var(--panel); color: var(--text); }
 .brief .inp { padding: 8px 10px; }
 .brief-combo { display: flex; gap: 8px; min-width: 0; }
-.brief-combo > input { flex: 1; min-width: 0; }
+.brief-combo > input, .brief-combo > textarea { flex: 1; min-width: 0; }
+/* Ô một ý nhưng có thể dài (Bối cảnh): tự xuống dòng, cao theo nội dung, không kéo ngang. */
+.brief-wrap { width: 100%; resize: none; field-sizing: content; min-height: 40px; max-height: 10lh; line-height: 1.45; overflow-wrap: anywhere; }
 /* Thanh nút gửi: dính ở đáy khung cuộn, nằm gọn trong tờ giấy. Nút bên trái, lý do và số lượt bên phải. */
 /* Nút gửi nằm cố định ở cuối form, không bám theo khi cuộn. */
 .brief-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 0 2px; border-top: 1px solid var(--line-2); margin-top: 6px; }
