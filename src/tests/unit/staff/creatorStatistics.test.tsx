@@ -482,6 +482,10 @@ describe('Creator Statistics Tabs', () => {
 
       const [reset] = nodes(filtered, (node) => node.type === 'button' && allText(node) === 'Xem tất cả');
       (reset.props.onClick as () => void)();
+      const [selectedBars] = nodes(selected, (node) => node.props.title === 'Lượt đọc hợp lệ 6 tháng gần nhất');
+      expect(selectedBars.props.selectedKey).toBe('2026-11');
+      expect(allText(selected)).toContain('Mỗi cột là trọn một tháng; các ô số phía trên tính trong kỳ 01/11–30/11. Chỉ tính truyện «Ếch con');
+
       const all = renderReading();
       expect(allText(all)).toContain('Tính trên tất cả truyện');
       const [emptyViews] = nodes(all, (node) => node.props.label === 'Lượt xem' && node.props.metric !== undefined);

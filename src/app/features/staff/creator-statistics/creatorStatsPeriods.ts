@@ -22,6 +22,18 @@ function shortDay(date: string) {
   return `${date.slice(8)}/${date.slice(5, 7)}`;
 }
 
+/** Tháng (`YYYY-MM`) chứa kỳ đang xem, để làm nổi cột đó trên biểu đồ theo tháng; kỳ trải nhiều tháng thì không có. */
+export function periodMonthKey(period: Period): string | undefined {
+  const month = period.start.slice(0, 7);
+  return period.end.slice(0, 7) === month ? month : undefined;
+}
+
+/** Chú thích biểu đồ 6 tháng: cột tính trọn tháng, còn các ô số tính trong kỳ đang chọn (dễ lệch khi kỳ chưa hết tháng). */
+export function chartPeriodNote(period: Period, storyTitle?: string): string {
+  const scope = storyTitle ? `Chỉ tính truyện «${storyTitle}».` : 'Tính trên tất cả truyện.';
+  return `Mỗi cột là trọn một tháng; các ô số phía trên tính trong kỳ ${shortDay(period.start)}–${shortDay(period.end)}. ${scope}`;
+}
+
 export function previousPeriod(period: Period, today: Date): ComparisonPeriod | null {
   const todayIso = toIsoDay(today);
   const effectiveEnd = period.end < todayIso ? period.end : todayIso;
