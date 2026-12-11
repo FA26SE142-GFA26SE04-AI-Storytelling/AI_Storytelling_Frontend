@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Check, HelpCircle, Mic, RotateCcw, Send, Square } from 'lucide-react';
+import { Check, HelpCircle, Mic, RotateCcw, Send, Square, Volume2 } from 'lucide-react';
 import SafeImage from '@/app/components/SafeImage';
 import { showToast } from '@/app/lib/toast';
 import { childReadingService } from '@/app/services/childReadingService';
@@ -34,7 +34,11 @@ export const Sent = ({ text }: { text: string }) => (
 );
 
 /** Cuối truyện: bé kể lại bằng giọng nói và chọn tranh còn thắc mắc để hỏi bố mẹ. */
-export default function KidSummary({ token, sessionId, scenes, part }: { token: string; sessionId: number; scenes: SceneRef[]; part: 'voice' | 'questions' }) {
+/** Câu hỏi đầu trang "thắc mắc" — KidAfterReading tự đọc to đúng câu này khi bé sang trang. */
+export const QUESTIONS_TITLE = 'Chỗ nào bé còn thắc mắc?';
+
+/** `onSay`/`saying`: có thì hiện nút loa cạnh tiêu đề trang thắc mắc để bé nghe lại câu hỏi. */
+export default function KidSummary({ token, sessionId, scenes, part, onSay, saying = false }: { token: string; sessionId: number; scenes: SceneRef[]; part: 'voice' | 'questions'; onSay?: (text: string) => void; saying?: boolean }) {
   const rec = useRecorder(SUMMARY_MAX_BYTES);
   const ask = useRecorder(SUMMARY_MAX_BYTES);
   const [sentVoice, setSentVoice] = useState('');
@@ -84,7 +88,10 @@ export default function KidSummary({ token, sessionId, scenes, part }: { token: 
     )}
 
     {part === 'questions' && pics.length > 0 && <>
-      <h3 className="display"><HelpCircle aria-hidden="true" /> Chỗ nào bé còn thắc mắc? <span className="kid-ask-count">({asked.length}/{SUMMARY_MAX_QUESTIONS})</span></h3>
+      <div className="kid-after-ask">
+        <h3 className="display"><HelpCircle aria-hidden="true" /> {QUESTIONS_TITLE} <span className="kid-ask-count">({asked.length}/{SUMMARY_MAX_QUESTIONS})</span></h3>
+        {onSay && <button type="button" className={`kid-btn3d is-sky kid-btn-icon${saying ? ' is-on' : ''}`} aria-label="Nghe câu hỏi" title="Nghe câu hỏi" onClick={() => onSay(QUESTIONS_TITLE)}><Volume2 aria-hidden="true" /></button>}
+      </div>
       {asked.length >= SUMMARY_MAX_QUESTIONS ? <Sent text={lastSent || 'Đã gửi cho bố mẹ'} /> : <>
         <KidSceneGrid tiles={pics} picked={pick?.key ?? null} done={asked} doneLabel="bé đã hỏi" disabled={busy || recording} label="Chọn tranh bé muốn hỏi bố mẹ" onPick={choose} />
         {pick && <div className="kid-ask-panel" key={pick.key}>

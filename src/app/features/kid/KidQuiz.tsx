@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { shuffle } from '@/app/lib/shuffle';
-import { ArrowLeft, Check, ChevronRight, Flag, Mic, RotateCcw, SkipForward } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Flag, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react';
 import IconButton from '@/app/components/IconButton';
 import { childQuizService } from '@/app/services/childReadingService';
 import type { ChildQuiz, ChildQuizResult, QuizAnswerResult } from '@/app/types/childReading';
@@ -9,6 +9,7 @@ import Frog from '@/app/components/brand/Frog';
 import { showToast } from '@/app/lib/toast';
 import { useRecorder } from './useRecorder';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
+import { useNarrator } from './useNarrator';
 
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v)}%`);
 
@@ -59,6 +60,24 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     }).finally(() => setListening(false));
   }, [listening, rec.state, rec.blob, token, sessionId]);
   const recording = rec.state === 'recording';
+
+  // Đọc to cho bé chưa đọc thạo: câu hỏi kèm các đáp án, lời khen/gợi ý sau khi trả lời, rồi kết quả cuối.
+  // Nội dung đổi (sang câu mới, có phản hồi, có kết quả) thì tự đọc một lần; nút loa để nghe lại.
+  const { speak, stop, speaking } = useNarrator();
+  const current = quiz?.questions[index];
+  const sayText = result
+    ? `Bé trả lời đúng ${result.correct} trên ${result.totalQuestions} câu.`
+    : answer
+      ? answer.feedback || (answer.isCorrect ? 'Đúng rồi!' : 'Mình thử nghĩ lại nhé.')
+      : current ? [current.question, ...choices.map((c, i) => `${String.fromCharCode(65 + i)}, ${c}.`)].join(' ') : '';
+  const say = () => { if (sayText) speak(sayText, { rate: 0.85 }); };
+  useEffect(() => {
+    if (!sayText) return;
+    const id = window.setTimeout(() => speak(sayText, { rate: 0.85 }), 400);
+    return () => { window.clearTimeout(id); stop(); };
+  }, [sayText, speak, stop]);
+  const sayButton = <button type="button" className={`kid-btn3d is-sky kid-btn-icon${speaking ? ' is-on' : ''}`} aria-label="Nghe lại" title="Nghe lại" onClick={say}><Volume2 aria-hidden="true" /></button>;
+
   const transcribing = listening && (rec.state === 'converting' || rec.state === 'ready');
 
   const finish = async () => {
@@ -75,7 +94,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   };
   const send = async (value: string) => {
     if (busy || !quiz || !value.trim()) return;
-    setBusy(true); setNote(''); setPicked(value.trim());
+    stop(); setBusy(true); setNote(''); setPicked(value.trim());
     const r = await childQuizService.answer(token, sessionId, quiz.questions[index].quizItemId, value.trim());
     setBusy(false);
     if (!r.success || !r.data) { setNote(r.message); setPicked(''); return; }
@@ -89,7 +108,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   if (!quiz.questions.length) return <section className="kid-quiz"><p>Truyện này chưa có câu đố.</p></section>;
   if (result) return <section className="kid-quiz kid-story-finish">
     <Frog mood="happy" size={80} />
-    <h3 className="display">Bé trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>
+    <div className="kid-after-ask"><h3 className="display">Bé trả lời đúng {result.correct}/{result.totalQuestions} câu</h3>{sayButton}</div>
     {result.answered < result.totalQuestions && <p>Bé đã bỏ qua {result.totalQuestions - result.answered} câu.</p>}
     <p>Lần này: {pct(result.currentPercent)} · Tốt nhất: {pct(result.bestPercent)}</p>
     <div className="kid-quiz-footer">
@@ -101,7 +120,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   const q = quiz.questions[index];
   return <section className="kid-quiz">
     <p className="kid-quiz-progress display">Câu {index + 1}/{quiz.questions.length}{quiz.bestPercent != null ? ` · Tốt nhất ${pct(quiz.bestPercent)}` : ''}</p>
-    <h3 className="display">{q.question}</h3>
+    <div className="kid-after-ask"><h3 className="display">{q.question}</h3>{!answer && sayButton}</div>
     {choices.length > 0 && <div className="kid-quiz-choices">{choices.map((c, i) => {
       // Backend không lộ đáp án: chỉ tô màu lựa chọn bé đã chọn, xanh nếu đúng, đỏ nếu sai.
       const mine = !!answer && c === picked;
@@ -111,12 +130,13 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
         <input className="inp" aria-label="Câu trả lời của bé" maxLength={200} value={text} disabled={recording || transcribing} onChange={e => setText(e.target.value)} />
         {voiceOn && <button type="button" className={`kid-btn3d is-sky kid-btn-icon kid-read-aloud-btn${recording ? ' kid-read-aloud-btn--recording' : transcribing ? ' kid-read-aloud-btn--busy' : ''}`}
           aria-label={recording ? 'Dừng nói' : 'Bé nói'} title={recording ? 'Dừng nói' : 'Bé nói'} disabled={busy || (transcribing && !recording)}
-          onClick={() => { if (recording) { rec.stop(); return; } setListening(true); void rec.start(); }}><Mic aria-hidden="true" /></button>}
+          onClick={() => { if (recording) { rec.stop(); return; } stop(); setListening(true); void rec.start(); }}><Mic aria-hidden="true" /></button>}
         <IconButton icon={Check} label="Trả lời" type="submit" iconClassName="" className="kid-btn3d is-sky kid-btn-icon" disabled={busy || recording || transcribing || !text.trim()} />
       </form>)}
     {answer && <div className={`kid-quiz-feedback ${answer.isCorrect ? 'ok' : 'try'}`} role="status">
       <Frog mood={answer.isCorrect ? 'happy' : 'think'} size={56} />
       <p>{answer.feedback || (answer.isCorrect ? 'Đúng rồi!' : 'Mình thử nghĩ lại nhé.')}{answer.expGained > 0 ? ` +${answer.expGained} EXP` : ''}</p>
+      {sayButton}
     </div>}
     <div className="kid-quiz-footer">
       {answer && onLibrary && <button type="button" className="kid-btn3d is-sky" onClick={onLibrary}><ArrowLeft aria-hidden="true" />Trở về</button>}
