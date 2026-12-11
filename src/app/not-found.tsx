@@ -12,7 +12,7 @@ export default function NotFound() {
         <span className="login-frog"><Frog size={110} mood="think" /></span>
         <span className="display" style={{ fontSize: 44, fontWeight: 800, color: 'var(--primary)' }}>404</span>
         <h1 className="display">Không tìm thấy trang này</h1>
-        <p className="sub">Có vẻ bạn đã đi lạc khỏi Taletale. Quay về trang chủ để tiếp tục nhé!</p>
+        <p className="sub">Quay về trang chủ để tiếp tục.</p>
         <Link href="/" className="btn btn-p btn-c" style={{ padding: 10, width: '100%' }}><Home className="ic" />Về trang chủ</Link>
       </div>
     </div>

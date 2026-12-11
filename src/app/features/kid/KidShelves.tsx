@@ -174,9 +174,7 @@ export default function KidShelves({
               <span className="pill ok bk-badge"><BookOpen className="ic" aria-hidden="true" />Đọc được</span>
               <span className="bk-name display">{unlockTitle ?? "Truyện đang mở"}</span>
             </span>
-            <span className="bk-title">{unlockTitle ?? "Truyện đang mở"}</span>
-            <span className="bk-meta">Bé đọc lại truyện này nhé</span>
-          </button>
+            <span className="bk-title">{unlockTitle ?? "Truyện đang mở"}</span>          </button>
         </KidShelf>
       ) : (
         <>

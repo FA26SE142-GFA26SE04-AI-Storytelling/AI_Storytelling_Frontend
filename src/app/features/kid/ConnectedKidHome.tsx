@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type * as B from '@/app/types/backendContracts';
 import { roadmapService } from '@/app/services/roadmapService';
 import { childManualService } from '@/app/services/childManualService';
@@ -22,7 +23,9 @@ import KidLeaves from './KidLeaves';
 import { coverFor } from '@/app/lib/storyView';
 import { BookOpen, Home, Lock } from 'lucide-react';
 import { usePointerPlay, usePop } from '@/app/lib/motion';
-import { disabledSet, KID_FEATURE, KidFeaturesProvider } from './kidFeatures';
+import { disabledSet, KID_FEATURE, KidFeaturesProvider, tabEnabled } from './kidFeatures';
+import { kidPaneHref, kidReadHref, type KidRoute } from '@/app/kid/kidRoute';
+import { showToast } from '@/app/lib/toast';
 
 /** Bìa sách trên kệ của bé: tên truyện in trên bìa. */
 function Cover({ coverUrl, title, meta, disabled, onOpen, label }: { id: number; coverUrl?: string | null; title: string; meta?: string; disabled?: boolean; onOpen?: () => void; label?: string }) {
@@ -59,7 +62,8 @@ function toReadingContent(pack: B.ParentPreparationDto): ReadingContent {
   return { sessionId: -1, storyId: pack.storyId, title: pack.title, lesson: null, listenOnly: false, scenes, vocabulary: [] };
 }
 
-export default function ConnectedKidHome({ childId, onExit, openStoryId, openFamilyStoryId }: { childId: number; onExit: () => void; openStoryId?: number | null; openFamilyStoryId?: number | null }) {
+export default function ConnectedKidHome({ childId, onExit, route }: { childId: number; onExit: () => void; route: KidRoute }) {
+  const router = useRouter();
   const playRef = usePointerPlay<HTMLDivElement>();
   const ended = useKidSession();
   // Giờ đọc / nghỉ mắt / giới hạn màn hình và thói quen đọc của bé, hỏi lại backend mỗi phút.
@@ -68,8 +72,10 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
   const endedRef = usePop<HTMLElement>(ended, 0.9);
   const [roadmap, setRoadmap] = useState<B.MyRoadmapDto | null>(null);
   const [library, setLibrary] = useState<B.ParentFamilyConfirmationDto[]>([]);
+  // Thư viện gia đình đã tải xong (thành công hay lỗi): đường dẫn /kid/read/<id>?family=1 chỉ tìm truyện sau đó.
+  const [libraryReady, setLibraryReady] = useState(false);
   /** Truyện bé vừa bấm trong "Hành trình của bé"; ChildReadingLibrary mở đọc rồi xoá giá trị này. */
-  const [startStory, setStartStory] = useState<{ storyId: number; familyConfirmationId?: number; local?: ReadingContent } | null>(() => (openStoryId ? { storyId: openStoryId } : null));
+  const [startStory, setStartStory] = useState<{ storyId: number; familyConfirmationId?: number; local?: ReadingContent } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [nickname, setNickname] = useState('');
   const [revision] = useState(0);
@@ -77,7 +83,12 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
   const [reading, setReading] = useState(false);
   // Màn nghỉ / màn chặn đang phủ lên sảnh (không tính lúc đang đọc: khi đó ChildReader tự lo).
   const resting = !ended && !reading && isBlocking(readingTime);
-  const [pane, setPane] = useState<LibraryPane>('lobby');
+  // Khu bé đứng trước khi mở truyện: đóng truyện thì về đây. Cập nhật ngay lúc render (không qua effect) để lần render đang đọc đã có giá trị.
+  const [backPane, setBackPane] = useState<LibraryPane>('lobby');
+  if (!route.read && route.pane !== backPane) setBackPane(route.pane);
+  const pane = route.read ? backPane : route.pane;
+  const goPane = (p: LibraryPane) => { if (p !== route.pane || route.read) router.push(kidPaneHref(p), { scroll: false }); };
+  const goRead = (storyId: number, family = false) => router.push(kidReadHref(storyId, family), { scroll: false });
   // Thư viện của bé đang tạm khóa: chỉ đọc được truyện đang mở (backend chặn mọi truyện khác bằng 403).
   const [lock, setLock] = useState<{ locked: boolean; unlockStoryId: number | null }>({ locked: false, unlockStoryId: null });
   const scope = useRef(Symbol());
@@ -92,44 +103,61 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
 
   useEffect(() => {
     const controller = new AbortController(); const run = Symbol(); scope.current = run;
-    setRoadmap(null); setLibrary([]); setErrors([]); setBusy(false); setFeaturesReady(false);
+    setRoadmap(null); setLibrary([]); setLibraryReady(false); setErrors([]); setBusy(false); setFeaturesReady(false);
     const session = childAccessService.readSession();
-    if (!session || session.childProfileId !== childId) { setErrors(['Phiên của bé không khớp hồ sơ. Hãy vào lại.']); return; }
+    if (!session || session.childProfileId !== childId) { setErrors(['Phiên của bé không khớp hồ sơ. Hãy vào lại.']); setLibraryReady(true); return; }
     const token = session.accessToken;
     const fail = (message: string) => { if (scope.current === run) setErrors(v => [...v, message]); };
     void childAccessService.getSessionProfile(token).then(r => { if (scope.current === run) { setFeaturesReady(true); if (r.success && r.data?.childProfileId === childId) { setNickname(r.data.nickname); setDisabledFeatures(disabledSet(r.data.disabledFeatures)); } else fail(r.message || 'Phiên của bé đã thay đổi.'); } });
     void roadmapService.mine(token, controller.signal).then(r => { if (scope.current === run) { if (r.success) setRoadmap(r.data); else fail(r.message); } });
-    void childManualService.library(token, controller.signal).then(r => { if (scope.current === run) { if (r.success) setLibrary(r.data ?? []); else fail(r.message); } });
+    void childManualService.library(token, controller.signal).then(r => { if (scope.current === run) { setLibraryReady(true); if (r.success) setLibrary(r.data ?? []); else fail(r.message); } });
     return () => { scope.current = Symbol(); controller.abort(); };
   }, [childId, revision]);
 
   // Tên truyện theo mã: lấy trong hành trình của bé (đang mở, sắp tới, đã đọc) vì API khóa chỉ trả mã truyện.
   const titleOf = (id: number | null) => id == null ? undefined : [...(roadmap?.openStories ?? []), ...(roadmap?.upcoming ?? []), ...(roadmap?.done ?? [])].find(s => s?.storyId === id)?.title ?? undefined;
 
-  const openManual = async (confirmation: B.ParentFamilyConfirmationDto) => {
-    if (busy) return;
+  /** true = đã mở được (hoặc việc đã bị thay thế, không cần làm gì thêm); false = thất bại, lỗi đã ghi vào `errors`. */
+  const openManual = async (confirmation: B.ParentFamilyConfirmationDto): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true); const run = scope.current;
     const token = childAccessService.readSession()?.accessToken ?? '';
     const r = await childManualService.package(token, confirmation.confirmationId);
-    if (scope.current !== run) return;
+    if (scope.current !== run) return true;
     setBusy(false);
     if (r.success && r.data && r.data.isReady && r.data.childProfileId === childId && r.data.storyVersionId === confirmation.storyVersionId) {
       // Giao theo gói: đọc bằng trang đọc thường của bé (tranh, giọng đọc, quiz, từ vựng, lưu vị trí). Cách giao cũ chỉ có trang xem đơn giản.
       if (r.data.parentStoryPackageId) setStartStory({ storyId: confirmation.storyId, familyConfirmationId: confirmation.confirmationId });
       else setStartStory({ storyId: confirmation.storyId, local: toReadingContent(r.data) });
+      return true;
     }
-    else setErrors(v => [...v, r.message || 'Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.']);
+    setErrors(v => [...v, r.message || 'Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.']);
+    return false;
   };
 
-  // "Cho bé đọc ngay" từ truyện tự viết: thư viện gia đình tải xong thì mở thẳng truyện đó (một lần).
-  const autoOpened = useRef(false);
+  // Đường dẫn /kid/read/<id> quyết định truyện đang đọc. Mỗi đường dẫn chỉ xử lý MỘT lần (kể cả React dev chạy effect hai lần);
+  // truyện thất bại thì đưa bé về khu trước, không mở lại.
+  const handled = useRef<string | null>(null);
   useEffect(() => {
-    if (autoOpened.current || openFamilyStoryId == null || busy) return;
-    const match = library.find((c) => c.storyId === openFamilyStoryId);
-    if (!match) return;
-    autoOpened.current = true;
-    void openManual(match);
-  });
+    if (!route.read) { handled.current = null; return; }
+    const { storyId, family } = route.read;
+    const key = `${storyId}:${family}`;
+    if (handled.current === key) return;
+    if (!family) { handled.current = key; setStartStory({ storyId }); return; }
+    if (!libraryReady || busy) return;
+    handled.current = key;
+    const match = library.find((c) => c.storyId === storyId);
+    const back = kidPaneHref(backPane);
+    if (!match) { showToast('Truyện này chưa có trong thư viện gia đình của bé.', 'info'); router.replace(back, { scroll: false }); return; }
+    void openManual(match).then((ok) => { if (!ok) router.replace(back, { scroll: false }); });
+    // openManual/router đổi mỗi lần render; `handled` đã chặn xử lý lặp.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.read, libraryReady, busy, library, backPane]);
+
+  // Bố mẹ vừa tắt khu này: đưa bé về sảnh.
+  useEffect(() => {
+    if (featuresReady && !route.read && !tabEnabled(route.pane, disabledFeatures)) router.replace('/kid', { scroll: false });
+  }, [featuresReady, route.read, route.pane, disabledFeatures, router]);
 
   return (
     <KidFeaturesProvider disabled={disabledFeatures} ready={featuresReady}>
@@ -140,10 +168,10 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
         <KidHud
           rewards={rewards}
           pane={pane}
-          onPane={setPane}
+          onPane={goPane}
           showDock={!ended && pane !== 'lobby'}
           onExit={onExit}
-          onRewards={() => setPane('rewards')}
+          onRewards={() => goPane('rewards')}
           readingTime={readingTime}
         />
       )}
@@ -165,7 +193,9 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                 key={childId}
                 childId={childId}
                 pane={pane}
-                onPaneChange={setPane}
+                readUrl={!!route.read}
+                onOpenStory={(id) => goRead(id)}
+                onReadClosed={(toRewards) => router.replace(toRewards ? kidPaneHref('rewards') : kidPaneHref(backPane), { scroll: false })}
                 story={startStory}
                 onStoryOpened={() => setStartStory(null)}
                 unlockTitle={titleOf(lock.unlockStoryId)}
@@ -181,13 +211,13 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                     busy={busy}
                     rewards={rewards}
                     familyStories={library}
-                    onRead={(storyId) => setStartStory({ storyId })}
-                    onOpenLibrary={() => setPane('library')}
-                    onRewards={() => setPane('rewards')}
-                    onJourney={() => setPane('journey')}
+                    onRead={(storyId) => goRead(storyId)}
+                    onOpenLibrary={() => goPane('library')}
+                    onRewards={() => goPane('rewards')}
+                    onJourney={() => goPane('journey')}
                     childId={childId}
-                    onNotebook={() => setPane('notebook')}
-                    onOpenFamily={(c) => void openManual(c)}
+                    onNotebook={() => goPane('notebook')}
+                    onOpenFamily={(c) => goRead(c.storyId, true)}
                   />
                 }
                 journey={
@@ -195,8 +225,8 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                     roadmap={roadmap}
                     nickname={nickname}
                     busy={busy}
-                    onRead={(storyId) => setStartStory({ storyId })}
-                    onOpenLibrary={() => setPane('library')}
+                    onRead={(storyId) => goRead(storyId)}
+                    onOpenLibrary={() => goPane('library')}
                   />
                 }
                 libraryExtra={
@@ -206,10 +236,8 @@ export default function ConnectedKidHome({ childId, onExit, openStoryId, openFam
                         <Cover
                           key={c.confirmationId}
                           id={c.storyId}
-                          title={c.title || "Truyện gia đình #" + c.storyId}
-                          meta="Bố mẹ giao cho bé"
-                          disabled={busy}
-                          onOpen={() => void openManual(c)}
+                          title={c.title || "Truyện gia đình #" + c.storyId}                          disabled={busy}
+                          onOpen={() => goRead(c.storyId, true)}
                         />
                       ))}
                     </KidShelf>

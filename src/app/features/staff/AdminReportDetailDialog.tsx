@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { Send } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { count, money } from "@/app/components/stats/statFormat";
 import { fmtDay } from "@/app/features/staff/ui";
@@ -9,12 +10,20 @@ import { staffService } from "@/app/services/staffService";
 import type { AdminBusinessReportDto } from "@/app/types/backendContracts";
 import type { AdminCreatorStatistics } from "@/app/types/creatorAdmin";
 import { CreatorStatsTable } from "./admin-statistics/CreatorStatsTable";
+import { AccountFacts, RevenueFacts } from "./admin-statistics/FinanceFacts";
 
 /** Thống kê Creator đã chụp lúc tạo báo cáo (5e); hợp đồng sinh từ backend cũ chưa có trường này. */
 type ReportWithCreators = AdminBusinessReportDto & { creators?: AdminCreatorStatistics | null };
 
-export default function AdminReportDetailDialog({ reportId, onClose }: { reportId: number; onClose: () => void }) {
+export default function AdminReportDetailDialog({ reportId, onClose, onPublish }: {
+  reportId: number;
+  onClose: () => void;
+  /** Có thì báo cáo chưa công bố hiện nút Công bố; hàm tự xác nhận, gọi API và đóng popup. */
+  onPublish?: (report: AdminBusinessReportDto) => Promise<void>;
+}) {
   const [report, setReport] = useState<ReportWithCreators | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const close = useEffectEvent(onClose);
 
   useEffect(() => {
     let active = true;
@@ -24,11 +33,17 @@ export default function AdminReportDetailDialog({ reportId, onClose }: { reportI
         setReport(r.data);
       } else {
         showToast(r.message || "Không tải được báo cáo.", "err");
-        onClose();
+        close();
       }
     });
     return () => { active = false; };
-  }, [reportId, onClose]);
+  }, [reportId]);
+
+  const publish = async () => {
+    if (!report || !onPublish) return;
+    setPublishing(true);
+    try { await onPublish(report); } finally { setPublishing(false); }
+  };
 
   const title = report ? `Báo cáo kỳ ${fmtDay(report.periodStart)} – ${fmtDay(report.periodEnd)}` : "Báo cáo kỳ …";
 
@@ -49,28 +64,15 @@ export default function AdminReportDetailDialog({ reportId, onClose }: { reportI
           {!report.revenue ? (
             <div className="notice" data-inline-notice>Báo cáo cũ chưa có số liệu doanh thu.</div>
           ) : (
-            <div className="st-grid">
-              <div className="st-kpi"><small>Tổng doanh thu</small><b>{money(report.revenue.totalRevenueVnd)}</b></div>
-              <div className="st-kpi"><small>Giao dịch đã thanh toán</small><b>{count(report.revenue.paidTransactionCount)}</b></div>
-              <div className="st-kpi"><small>Quỹ nhà sáng tạo</small><b>{money(report.revenue.creatorFundVnd)}</b></div>
-            </div>
+            <RevenueFacts revenue={report.revenue} totals />
           )}
 
           <h4 className="sec-h" style={{ marginTop: 16 }}>Tài khoản</h4>
           {!report.accounts ? (
             <div className="notice" data-inline-notice>Báo cáo cũ chưa có số liệu tài khoản.</div>
           ) : (
-            <>
-              <div className="st-grid">
-                <div className="st-kpi"><small>Tổng phụ huynh</small><b>{count(report.accounts.totalParentAccounts)}</b></div>
-                <div className="st-kpi"><small>Đăng ký mới</small><b>{count(report.accounts.newAccounts)}</b></div>
-                <div className="st-kpi"><small>Đang hoạt động</small><b>{count(report.accounts.activeAccounts)}</b></div>
-                <div className="st-kpi"><small>Bị khoá</small><b>{count(report.accounts.lockedOrDisabledAccounts)}</b></div>
-              </div>
-              <p className="sub" style={{ margin: "6px 0 0" }}>Số tại thời điểm công bố.</p>
-            </>
+            <AccountFacts accounts={report.accounts} />
           )}
-
           <h4 className="sec-h" style={{ marginTop: 16 }}>Nhà sáng tạo</h4>
           {!report.creators ? (
             <div className="notice" data-inline-notice>Báo cáo cũ chưa có số liệu nhà sáng tạo.</div>
@@ -84,6 +86,13 @@ export default function AdminReportDetailDialog({ reportId, onClose }: { reportI
               </div>
               <CreatorStatsTable stats={report.creators} />
             </>
+          )}
+          {onPublish && report.status !== "Published" && (
+            <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+              <button type="button" className="btn btn-ok" disabled={publishing} onClick={() => void publish()}>
+                <Send className="ic" />Công bố
+              </button>
+            </div>
           )}
         </>
       )}

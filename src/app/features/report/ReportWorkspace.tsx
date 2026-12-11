@@ -22,7 +22,7 @@ export default function ReportWorkspace() {
   let acc = 0;
 
   const kpis = [
-    { l: "Tổng số truyện", v: String(stories.length), d: "do bạn tạo" },
+    { l: "Tổng số truyện", v: String(stories.length) },
     { l: "Do AI tạo", v: String(ai.length), d: `${stories.length ? Math.round((ai.length / stories.length) * 100) : 0}% tổng số` },
     { l: "Đã duyệt", v: String(count("ok")), d: `${approvedRate}% tổng số`, c: "var(--ok-ink)" },
     { l: "Đang chờ duyệt", v: String(count("wait")), d: "cần bạn xem", c: "var(--warn-ink)" },
@@ -36,14 +36,14 @@ export default function ReportWorkspace() {
           <div key={k.l} className="kpi">
             <small>{k.l}</small>
             <b className="display" style={{ color: k.c }}>{k.v}</b>
-            <span className="d" style={k.muted ? { color: "var(--muted)" } : undefined}>{k.d}</span>
+            {k.d && <span className="d" style={k.muted ? { color: "var(--muted)" } : undefined}>{k.d}</span>}
           </div>
         ))}
       </div>
       {error && <div className="notice err" role="alert">{error}</div>}
 
       <div className="pane" style={{ gridColumn: "1/-1" }}>
-        <div className="sec-h"><span>Trạng thái truyện</span><span className="sub" style={{ fontWeight: 400 }}>{stories.length} truyện</span></div>
+        <div className="sec-h"><span>Trạng thái truyện</span></div>
         <div className="pb" style={{ flexDirection: "row", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
           <svg ref={donutRef} width="130" height="130" viewBox="0 0 42 42" style={{ transform: "rotate(-90deg)" }} role="img" aria-label="Biểu đồ tròn trạng thái truyện">
             <circle cx="21" cy="21" r="15.9" fill="none" style={{ stroke: "var(--line)" }} strokeWidth="6" />
@@ -61,7 +61,7 @@ export default function ReportWorkspace() {
       </div>
 
       <div className="pane" style={{ gridColumn: "1/-1" }}>
-        <div className="sec-h"><span>Nhật ký truyện gần đây</span><span className="sub" style={{ fontWeight: 400 }}>Dữ liệu từ danh sách truyện của bé</span></div>
+        <div className="sec-h"><span>Nhật ký truyện gần đây</span></div>
         <div style={{ overflowX: "auto" }}>
           <table className="stack-table">
             <thead><tr><th>Ngày tạo</th><th>Tên truyện</th><th>Nguồn</th><th>Độ tuổi</th><th>Trạng thái</th></tr></thead>

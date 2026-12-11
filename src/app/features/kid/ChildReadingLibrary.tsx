@@ -37,11 +37,13 @@ export default function ChildReadingLibrary({
   libraryExtra,
   onStoryOpened,
   onLockChange,
-  onPaneChange,
+  onOpenStory,
+  onReadClosed,
   onReadingChange,
   onTimeBlocked,
   onExit,
   onRewardsChange,
+  readUrl,
 }: {
   childId: number;
   pane?: LibraryPane;
@@ -52,7 +54,10 @@ export default function ChildReadingLibrary({
   libraryExtra?: ReactNode;
   onStoryOpened?: () => void;
   onLockChange?: (lock: { locked: boolean; unlockStoryId: number | null }) => void;
-  onPaneChange?: (pane: LibraryPane) => void;
+  /** Bé bấm truyện trong kệ sách / sổ tay: trang cha đổi đường dẫn sang /kid/read/<id>, rồi trả truyện về qua `story`. */
+  onOpenStory?: (storyId: number) => void;
+  /** Trang đọc đã đóng (thoát, đọc xong, lỗi, mở thất bại) khi đường dẫn vẫn là /kid/read: trang cha chuyển về khu trước, hoặc khu phần thưởng nếu toRewards. */
+  onReadClosed?: (toRewards: boolean) => void;
   onReadingChange?: (active: boolean) => void;
   /** Backend chặn mở truyện vì giờ đọc (nghỉ mắt, giờ ngủ, hết phút, ngoài khung): trang cha hỏi lại trạng thái ngay. */
   onTimeBlocked?: () => void;
@@ -60,6 +65,8 @@ export default function ChildReadingLibrary({
   onExit?: () => void;
   /** Cây vừa được tưới: trang cha tải lại phần thưởng cho HUD. */
   onRewardsChange?: () => void;
+  /** Đường dẫn hiện tại là /kid/read/...: đường dẫn quyết định có đang đọc hay không. */
+  readUrl: boolean;
 }) {
   const session = childAccessService.readSession();
   const token = session?.childProfileId === childId ? session.accessToken : '';
@@ -85,19 +92,37 @@ export default function ChildReadingLibrary({
     );
   }, [controlledPane]);
 
-  // Báo khu đang chọn cho trang cha.
-  useEffect(() => {
-    onPaneChange?.(pane);
-  }, [pane, onPaneChange]);
+  // Trang bé muốn mở khi bấm truyện từ kệ sách / sổ tay: giữ qua lần đổi đường dẫn tới lúc `story` về.
+  const pendingPage = useRef<number | undefined>(undefined);
+  const openStory = (storyId: number, page?: number) => { pendingPage.current = page; onOpenStory?.(storyId); };
 
-  // Bé bấm truyện trong "Hành trình của bé" thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
+  // Đường dẫn /kid/read/... đã giải ra truyện cần mở thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
   useEffect(() => {
     if (!story) return;
     if (story.local) reader.openLocal(story.local);
-    else void reader.open(story.familyConfirmationId ? { familyConfirmationId: story.familyConfirmationId } : { storyId: story.storyId });
+    else if (story.familyConfirmationId) void reader.open({ familyConfirmationId: story.familyConfirmationId });
+    else { void reader.open({ storyId: story.storyId }, pendingPage.current); pendingPage.current = undefined; }
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story?.storyId]);
+
+  // Đóng trang đọc thì đường dẫn phải rời /kid/read (và ngược lại): đường dẫn là nguồn sự thật, Back cũng đóng trang đọc.
+  const sawActive = useRef(false);
+  useEffect(() => {
+    if (readUrl && (reader.busy || reader.content)) sawActive.current = true;
+  }, [readUrl, reader.busy, reader.content]);
+  useEffect(() => {
+    if (!readUrl || !sawActive.current || reader.busy || reader.content) return;
+    // Mọi cách đóng (thoát, lỗi 401/403/404, tín hiệu thoát, mở thất bại) đều dồn về đây.
+    sawActive.current = false;
+    onReadClosed?.(false);
+  }, [readUrl, reader.busy, reader.content, onReadClosed]);
+  useEffect(() => {
+    if (readUrl) return;
+    sawActive.current = false;
+    if (reader.content || reader.busy) reader.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readUrl, reader.content, reader.busy]);
 
   useEffect(() => {
     onReadingChange?.(reading);
@@ -154,8 +179,9 @@ export default function ChildReadingLibrary({
   if (!token) return <p className="notice">Phiên của bé đã hết hạn. Bé nhờ bố mẹ mở lại nhé.</p>;
   // Đọc xong bấm "Trở về": về chỗ cây tri thức, cây tự được tưới bằng EXP vừa nhận.
   const finished = () => {
+    sawActive.current = false;
     reader.close();
-    if (tabEnabled('rewards', disabled)) setNav({ pane: 'rewards', dir: 1 });
+    onReadClosed?.(tabEnabled('rewards', disabled));
   };
   if (reader.content) return <ChildReader reader={reader} onExit={onExit} onFinished={finished} />;
 
@@ -181,7 +207,7 @@ export default function ChildReadingLibrary({
               busy={reader.busy}
               unlockTitle={unlockTitle}
               refreshKey={revision}
-              onOpen={(storyId, page) => void reader.open({ storyId }, page)}
+              onOpen={openStory}
               onLockChange={onLockChange}
             />
             {libraryExtra}
@@ -211,9 +237,7 @@ export default function ChildReadingLibrary({
                           className="kid-btn3d is-mint kid-btn-sq"
                           iconClassName=""
                           disabled={reader.busy}
-                          onClick={() =>
-                            void reader.open({ storyId: e.storyId }, e.sceneIndex == null ? undefined : e.sceneIndex + 1)
-                          }
+                          onClick={() => openStory(e.storyId, e.sceneIndex == null ? undefined : e.sceneIndex + 1)}
                         />
                         <IconButton
                           icon={Trash2}

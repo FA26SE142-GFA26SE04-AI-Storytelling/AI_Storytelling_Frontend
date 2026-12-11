@@ -34,7 +34,7 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
   expect([...html.matchAll(/<article class="(kpi-card[^"]*)" aria-label="([^"]*)"/g)].map(([, cls, label]) =>
     [cls, label?.replace(/ \d.*$/, '')],
   )).toEqual([["kpi-card kpi-card--hero","Truyện AI được người duyệt"],["kpi-card","Tỉ lệ duyệt"],["kpi-card","Thời gian duyệt TB"],["kpi-card","Yêu cầu bị chặn tự động"]]);
-  expect(html).toContain('Quy trình an toàn: AI tạo → người duyệt → đến tay bé');
+  expect(html).toContain('Quy trình an toàn');
   expect(html).toContain('trên 140 truyện AI tạo ra');
 });
 

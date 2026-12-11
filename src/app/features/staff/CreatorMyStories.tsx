@@ -8,6 +8,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
@@ -280,7 +281,9 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [revising, setRevising] = useState(false);
   const [reusing, setReusing] = useState(false);
-  const [tab, setTab] = useState<"active" | "trash">("active");
+  const [query, setQuery] = useUrlQuery();
+  const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
+  const setTab = (t: "active" | "trash") => setQuery({ tab: t === "active" ? null : t });
   const [trashItems, setTrashItems] = useState<CreatorTrashedStoryDto[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashError, setTrashError] = useState("");
@@ -501,7 +504,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày (theo giờ UTC) để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
+    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);

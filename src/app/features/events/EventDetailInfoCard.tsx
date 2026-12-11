@@ -56,8 +56,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
       <section className="ev-story-section" aria-labelledby="ev-journey-title">
         <div className="ev-story-section-title">
           <Leaf className="ic" aria-hidden="true" />
-          <div><h3 id="ev-journey-title" className="display">Hành trình sự kiện</h3>
-            <p>Từ sáng tác đến cùng gia đình đọc truyện, làm nhiệm vụ và nhận giải thưởng.</p></div>
+          <div><h3 id="ev-journey-title" className="display">Hành trình sự kiện</h3></div>
         </div>
         <ol className="ev-story-journey">
           {steps.map(({ title, date, icon: Icon }, index) => (
@@ -71,10 +70,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
       <section className="ev-story-participation" aria-labelledby="ev-how-title">
         <div className="ev-story-section-title">
           <Users className="ic" aria-hidden="true" />
-          <div><h3 id="ev-how-title" className="display">Cách tham gia</h3>
-            <p>{(isActivityBased ? Boolean(subAct && (readAct || voteAct)) : Boolean(creator && parent))
-              ? "Sự kiện dành cho cả Creator và Gia đình, cùng tạo nên hành trình đọc – sáng tác – trải nghiệm."
-              : "Cùng tạo nên những câu chuyện ý nghĩa qua các hoạt động của sự kiện."}</p></div>
+          <div><h3 id="ev-how-title" className="display">Cách tham gia</h3></div>
         </div>
         <div className="ev-story-phases">
           {isActivityBased ? (
@@ -83,7 +79,6 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
                 <div className="ev-story-phase">
                   <Pencil className="ic" aria-hidden="true" />
                   <div><h4>Sáng tác &amp; Nộp bài ({EVENT_AUDIENCE_LABEL[subAct.allowedAudience]})</h4>
-                    <p>Sáng tạo hoặc chọn truyện sẵn sàng để nộp dự thi theo chủ đề sự kiện.</p>
                     <small>Đăng ký {range(subAct.registrationStartAt, subAct.registrationEndAt)} · {subAct.maxSubmissionsPerUser ? `Tối đa ${subAct.maxSubmissionsPerUser} bài` : "Không giới hạn số bài"}</small>
                     <small>{subAct.grantAiCredits} lượt AI · Hạn nhận giải {subAct.claimWindowHours}h</small>
                   </div>
@@ -93,7 +88,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
               {readAct && (
                 <div className="ev-story-phase ev-family-phase">
                   <BookOpen className="ic" aria-hidden="true" />
-                  <div><h4>Đọc truyện &amp; Làm nhiệm vụ</h4><p>Cùng bé đọc truyện, hoàn thành nhiệm vụ và tích lũy điểm.</p>
+                  <div><h4>Đọc truyện &amp; Làm nhiệm vụ</h4>
                     <small>Đăng ký {range(readAct.registrationStartAt, readAct.registrationEndAt)} · Thực hiện {range(readAct.startAt, readAct.endAt)}</small>
                     <small>{readAct.waiveWeeklyLibraryLimit ? "Miễn giới hạn thư viện tuần" : "Theo hạn mức thư viện tuần"} · Hạn nhận giải {readAct.claimWindowHours}h</small>
                   </div>
@@ -103,7 +98,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
               {voteAct && (
                 <div className="ev-story-phase ev-family-phase">
                   <Star className="ic" aria-hidden="true" />
-                  <div><h4>Bình chọn truyện</h4><p>Đọc và bình chọn sao cho các bài dự thi đã qua kiểm duyệt.</p>
+                  <div><h4>Bình chọn truyện</h4>
                     <small>Không cần đăng ký · Bình chọn {range(voteAct.startAt, voteAct.endAt)}</small>
                     <small>Ngưỡng tối thiểu {voteAct.minVotesPerSubmission} phiếu/bài · Hạn nhận giải {voteAct.claimWindowHours}h</small>
                   </div>
@@ -115,7 +110,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
               {creator && (
                 <div className="ev-story-phase">
                   <Pencil className="ic" aria-hidden="true" />
-                  <div><h4>Creator sáng tác truyện</h4><p>Sáng tạo và đăng tải truyện dự thi theo chủ đề sự kiện.</p>
+                  <div><h4>Creator sáng tác truyện</h4>
                     <small>Đăng ký {range(creator.registrationStartAt, creator.registrationEndAt)} · Tối đa {creator.maxSubmissionsPerUser} bài</small>
                     <small>{creator.grantAiCredits} lượt AI · {creator.grantSubmitCredits} lượt nộp · Hạn nhận giải {creator.claimWindowHours}h</small>
                   </div>
@@ -125,7 +120,7 @@ export default function EventDetailInfoCard({ detail }: { detail: EventDetailDto
               {parent && (
                 <div className="ev-story-phase ev-family-phase">
                   <BookOpen className="ic" aria-hidden="true" />
-                  <div><h4>Gia đình tham gia</h4><p>Cùng bé đọc truyện, hoàn thành nhiệm vụ và tích lũy điểm.</p>
+                  <div><h4>Gia đình tham gia</h4>
                     <small>Đăng ký {range(parent.registrationStartAt, parent.registrationEndAt)} · Hạn nhận giải {parent.claimWindowHours}h</small>
                     <small>{parent.waiveWeeklyLibraryLimit ? "Miễn giới hạn thư viện tuần" : "Theo hạn mức thư viện tuần"} · Đôn Runner-up tối đa {parent.maxReallocationRounds} vòng</small>
                   </div>

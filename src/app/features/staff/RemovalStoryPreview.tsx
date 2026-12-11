@@ -83,7 +83,7 @@ export default function RemovalStoryPreview({
   if (storyId == null) {
     return (
       <div className="st-group">
-        <b className="st-group-title">Nội dung câu chuyện yêu cầu gỡ</b>
+        <b className="st-group-title">Nội dung truyện</b>
         <p className="sub">Hồ sơ này chưa gắn mã truyện nên chưa thể tải nội dung.</p>
       </div>
     );
@@ -93,7 +93,7 @@ export default function RemovalStoryPreview({
     <div className="st-group">
       <b className="st-group-title row">
         <BookOpenText className="ic" aria-hidden />
-        <span>Nội dung câu chuyện yêu cầu gỡ</span>
+        <span>Nội dung truyện</span>
       </b>
       {loading && <p className="sub" role="status">Đang tải nội dung truyện…</p>}
       {!loading && error && (

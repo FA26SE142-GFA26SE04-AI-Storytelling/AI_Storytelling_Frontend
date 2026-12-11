@@ -11,7 +11,7 @@ type RegenerationKey = "outlineRegenerationLimit" | "contentRegenerationLimit" |
 
 const FIELDS: { key: RegenerationKey; label: string }[] = [
   { key: "outlineRegenerationLimit", label: "Dàn ý (lần) *" },
-  { key: "contentRegenerationLimit", label: "Nội dung (lần) * — chỉ lưu" },
+  { key: "contentRegenerationLimit", label: "Nội dung (lần) * (chỉ lưu)" },
   { key: "imageRegenerationLimit", label: "Ảnh (số ảnh) *" },
   { key: "audioRegenerationLimit", label: "Audio (lần) *" },
 ];

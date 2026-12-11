@@ -1,15 +1,19 @@
 "use client";
 
+import "@/app/styles/features/staff/CreatorEarningsDialog.css";
 import { useEffect, useState } from "react";
-import { RotateCcw, UserX, Award, History } from "lucide-react";
+import { RotateCcw, UserX, Award, FileClock, Wallet } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import Pager from "@/app/components/Pager";
 import Select from "@/app/components/Select";
+import { money } from "@/app/components/stats/statFormat";
 import { confirmDialog } from "@/app/lib/confirm";
 import { useRiseIn } from "@/app/lib/motion";
 import { showToast } from "@/app/lib/toast";
+import { CreatorDeactivationDialog } from "./CreatorDeactivationDialog";
 import { CreatorPartnerTierDialog } from "./CreatorPartnerTierDialog";
 import { CreatorPayoutHistoryDialog } from "./CreatorPayoutHistoryDialog";
+import { AUDIT_PERMISSION, PAYOUT_PERMISSION, STATS_PERMISSION, loadMonthEarnings, type MonthEarnings } from "./creatorMonthEarnings";
 import { useAccess } from "./staffAccess";
 import { adminCreatorService as svc, creatorAccountDisplayStatus, type CreatorAccount, type CreatorAccountStatus } from "@/app/services/adminCreatorService";
 import type { PagedResult } from "@/app/types/story";
@@ -20,21 +24,31 @@ const STATUS_FILTER: { value: CreatorAccountStatus | ""; label: string }[] = [
   { value: "Registered", label: "Chưa xác thực" }, { value: "Suspended", label: "Đã vô hiệu hoá" },
 ];
 
-/** Tab Tài khoản: tìm, lọc Content Creator; vô hiệu hoá (lý do bắt buộc) hoặc kích hoạt lại. */
+/**
+ * Tab Tài khoản: tìm, lọc Content Creator; vô hiệu hoá (lý do bắt buộc) hoặc kích hoạt lại.
+ * Có quyền xem thống kê thì thêm cột thu nhập tháng này và nhãn Đối tác; có thêm quyền chi trả thì popup Thu nhập hiện số dư và lịch sử chi.
+ */
 export function CreatorAccountsTab() {
-  const canManagePayouts = useAccess("creator.payout.manage").state !== "Hidden";
+  const canManagePayouts = useAccess(PAYOUT_PERMISSION).state !== "Hidden";
+  const canStats = useAccess(STATS_PERMISSION).state !== "Hidden";
+  const canAudit = useAccess(AUDIT_PERMISSION).state !== "Hidden";
   const [status, setStatus] = useState<CreatorAccountStatus | "">("");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [list, setList] = useState<PagedResult<CreatorAccount> | null>(null);
+  const [earnings, setEarnings] = useState<MonthEarnings | null>(null);
+  // API trả 403 dù menu cho phép (quyền đổi giữa chừng): ẩn cột, không báo lỗi.
+  const [statsDenied, setStatsDenied] = useState(false);
   const [deact, setDeact] = useState<CreatorAccount | null>(null);
   const [tierOf, setTierOf] = useState<CreatorAccount | null>(null);
   const [payoutsOf, setPayoutsOf] = useState<CreatorAccount | null>(null);
+  const [deactivatedOf, setDeactivatedOf] = useState<CreatorAccount | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const bodyRef = useRiseIn<HTMLTableSectionElement>("tr", [list]);
+  const showEarnings = canStats && !statsDenied;
 
   // Gõ xong 400 ms mới tìm, tránh gọi API mỗi phím.
   useEffect(() => { const id = setTimeout(() => { setSearch(searchText.trim()); setPage(1); }, 400); return () => clearTimeout(id); }, [searchText]);
@@ -47,6 +61,19 @@ export function CreatorAccountsTab() {
     });
     return () => { alive = false; };
   }, [status, search, page, reload]);
+  // Thu nhập tháng này theo bộ lọc (không theo trang): một lần gọi, ghép theo mã Creator.
+  useEffect(() => {
+    if (!canStats) return;
+    let alive = true;
+    const ctrl = new AbortController();
+    void loadMonthEarnings({ search, statuses: status ? [status] : undefined }, ctrl.signal).then((r) => {
+      if (!alive) return;
+      setEarnings(r.rows);
+      setStatsDenied(r.forbidden);
+      if (!r.rows && !r.forbidden) showToast(r.message || "Không tải được thu nhập tháng này.", "err");
+    });
+    return () => { alive = false; ctrl.abort(); };
+  }, [canStats, status, search, reload]);
 
   const deactivate = async (c: CreatorAccount) => {
     if (!(await confirmDialog(`Vô hiệu hoá ${c.fullName}? Nhà sáng tạo không đăng nhập được, yêu cầu gửi duyệt đang mở bị rút. Truyện đã xuất bản vẫn giữ nguyên.`))) return;
@@ -76,38 +103,49 @@ export function CreatorAccountsTab() {
     </div>
     <div className="st-card st-scroll">
       <table className="st-table stack-table">
-        <thead><tr><th>Họ tên</th><th className="st-col-wide">Tên đăng nhập</th><th>Email</th><th>Trạng thái</th><th>Đã xuất bản</th><th>Đăng nhập gần nhất</th><th /></tr></thead>
+        <thead><tr><th>Họ tên</th><th className="st-col-wide">Tên đăng nhập</th><th>Email</th><th>Trạng thái</th><th>Đã xuất bản</th>{showEarnings && <th>Thu nhập tháng này</th>}<th>Đăng nhập gần nhất</th><th /></tr></thead>
         <tbody ref={bodyRef}>
-          {list?.items.map((c) => (
-            <tr key={c.id}>
-              <td data-label="Họ tên">{c.fullName}</td>
-              <td data-label="Tên đăng nhập" className="st-col-wide">{c.username}</td>
-              <td data-label="Email">{c.email}</td>
-              <td data-label="Trạng thái"><Pill status={creatorAccountDisplayStatus(c)} /></td>
-              <td data-label="Đã xuất bản">{c.publishedStoryCount}</td>
-              <td data-label="Đăng nhập gần nhất">{fmt(c.lastLoginAt)}</td>
-              <td data-label="" style={{ whiteSpace: "nowrap" }}>
-                <button className="btn btn-s" onClick={() => setTierOf(c)}><Award className="ic" />Cấp đối tác</button>
-                {canManagePayouts && (c.status === "Active" || c.status === "Suspended") && (
-                  <button type="button" className="btn btn-g" onClick={() => setPayoutsOf(c)}><History className="ic" />Chi trả</button>
-                )}
-                {c.status === "Active" && <button className="btn btn-no" disabled={busy} onClick={() => { setReason(""); setDeact(c); }}><UserX className="ic" />Vô hiệu hoá</button>}
-                {c.status === "Suspended" && <button className="btn btn-ok" disabled={busy} onClick={() => void reactivate(c)}><RotateCcw className="ic" />Kích hoạt lại</button>}
-              </td>
-            </tr>
-          ))}
-          {list && list.items.length === 0 && <tr><td colSpan={7} className="sub">Không có nhà sáng tạo nội dung phù hợp.</td></tr>}
+          {list?.items.map((c) => {
+            const month = earnings?.get(c.id);
+            return (
+              <tr key={c.id}>
+                <td data-label="Họ tên"><span className="ced-name">{c.fullName}{month?.tier === "Partner" && <span className="pill ok"><Award className="ic" />Đối tác</span>}</span></td>
+                <td data-label="Tên đăng nhập" className="st-col-wide">{c.username}</td>
+                <td data-label="Email">{c.email}</td>
+                <td data-label="Trạng thái"><Pill status={creatorAccountDisplayStatus(c)} /></td>
+                <td data-label="Đã xuất bản">{c.publishedStoryCount}</td>
+                {showEarnings && <td data-label="Thu nhập tháng này">{month ? <b>{money(month.estimatedEarningsVnd)}</b> : "—"}</td>}
+                <td data-label="Đăng nhập gần nhất">{fmt(c.lastLoginAt)}</td>
+                <td data-label="" style={{ whiteSpace: "nowrap" }}>
+                  <button className="btn btn-s" aria-label="Cấp đối tác" title="Cấp đối tác" onClick={() => setTierOf(c)}><Award className="ic" /></button>
+                  {(canStats || canManagePayouts) && (c.status === "Active" || c.status === "Suspended") && (
+                    <button type="button" className="btn btn-g" aria-label="Thu nhập" title="Thu nhập" onClick={() => setPayoutsOf(c)}><Wallet className="ic" /></button>
+                  )}
+                  {c.status === "Active" && <button className="btn btn-no" disabled={busy} aria-label="Vô hiệu hoá" title="Vô hiệu hoá" onClick={() => { setReason(""); setDeact(c); }}><UserX className="ic" /></button>}
+                  {c.status === "Suspended" && <button className="btn btn-ok" disabled={busy} aria-label="Kích hoạt lại" title="Kích hoạt lại" onClick={() => void reactivate(c)}><RotateCcw className="ic" /></button>}
+                  {c.status === "Suspended" && canAudit && (
+                    <button type="button" className="btn btn-g" aria-label="Xem lý do vô hiệu hoá" title="Xem lý do vô hiệu hoá" onClick={() => setDeactivatedOf(c)}><FileClock className="ic" /></button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+          {list && list.items.length === 0 && <tr><td colSpan={showEarnings ? 8 : 7} className="sub">Không có nhà sáng tạo nội dung phù hợp.</td></tr>}
         </tbody>
       </table>
       {tierOf && <CreatorPartnerTierDialog creator={tierOf} onClose={() => setTierOf(null)} />}
       {list && <Pager page={list.pageIndex} totalPages={list.totalPages} hasPrev={list.hasPreviousPage} hasNext={list.hasNextPage} onPage={setPage} />}
     </div>
-    {canManagePayouts && payoutsOf && <CreatorPayoutHistoryDialog
+    {payoutsOf && <CreatorPayoutHistoryDialog
       creatorUserId={payoutsOf.id}
+      username={payoutsOf.username}
       name={payoutsOf.fullName}
+      canPayout={canManagePayouts}
+      canStats={canStats}
       onClose={() => setPayoutsOf(null)}
       onChanged={() => {}}
     />}
+    {deactivatedOf && <CreatorDeactivationDialog creator={deactivatedOf} onClose={() => setDeactivatedOf(null)} />}
     {deact && <Dialog title={`Vô hiệu hoá ${deact.fullName}`} onClose={() => setDeact(null)} className="st-dlg">
       <ReasonField label="Lý do vô hiệu hoá" value={reason} onChange={setReason} />
       <div className="row">

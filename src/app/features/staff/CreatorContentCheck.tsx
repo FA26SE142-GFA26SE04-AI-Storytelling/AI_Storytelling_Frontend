@@ -180,9 +180,9 @@ export function CreatorCheckResultPanel({
         </p>
       </div>
       {showDetails && (
-        <div className="gz-panel" aria-label="Chi tiết điểm vi phạm và bằng chứng">
+        <div className="gz-panel" aria-label="Bằng chứng vi phạm">
           <div className="row st-wrap">
-            <b className="gz-panel-title"><CircleAlert className="ic" />Chi tiết điểm vi phạm và bằng chứng</b>
+            <b className="gz-panel-title"><CircleAlert className="ic" />Bằng chứng vi phạm</b>
             {onEditContent && result.status !== 'Safe' && (
               <button type="button" className="btn btn-g push" onClick={onEditContent}>
                 <ArrowLeft className="ic" />Quay lại Bước 1 sửa nội dung
@@ -218,7 +218,7 @@ export function CreatorCheckResultPanel({
             </ul>
           ) : (
             <p className="sub gz-note">
-              Hệ thống đánh dấu {meta.title.toLowerCase()} nhưng mô hình chưa trả trích dẫn cụ thể. Hãy quay lại Bước 1 rà soát các từ ngữ nhạy cảm, thiếu chuẩn mực hoặc chưa phù hợp độ tuổi rồi kiểm tra lại.
+              Hệ thống đánh dấu {meta.title.toLowerCase()} nhưng chưa có đoạn trích cụ thể. Hãy quay lại Bước 1 rà soát từ ngữ nhạy cảm hoặc chưa phù hợp độ tuổi rồi kiểm tra lại.
             </p>
           )}
         </div>
@@ -264,7 +264,6 @@ export default function CreatorContentCheck({
 
   const confirmed = draft.status !== 'Draft';
   const result = zone && zone.storyVersionId === versionId ? zone : null;
-  const meta = result ? ZONE[result.status] : null;
   const acceptedZone = continuableSafetyZone(result, versionId);
   const safetyPassed = confirmed || acceptedZone !== null;
 
@@ -293,7 +292,6 @@ export default function CreatorContentCheck({
 
           <div className="pa-step">
             <h4><span className="pa-num">1</span>Tự kiểm tra nội dung</h4>
-            <p className="sub">AI đánh giá truyện theo độ tuổi: An toàn, Vùng xám hoặc Bị chặn.</p>
             {result && (
               <CreatorCheckResultPanel
                 result={result}
@@ -304,7 +302,6 @@ export default function CreatorContentCheck({
             )}
             <div className="pa-actions">
               <button className="btn btn-s" disabled={busy || disabled || !versionId} onClick={() => void check()}><ShieldCheck className="ic" />{busy ? 'Đang kiểm tra…' : result ? 'Kiểm tra lại' : 'Kiểm tra'}</button>
-              {result && meta && <span className={`pill ${meta.tone === 'ok' ? 'ok' : meta.tone === 'warn' ? 'wait' : 'flag'}`}>Kết quả: {meta.title}</span>}
             </div>
           </div>
 

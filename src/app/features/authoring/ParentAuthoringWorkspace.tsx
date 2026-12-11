@@ -1509,10 +1509,6 @@ export default function ParentAuthoringWorkspace({
                       {grant && (
                         <div className="pa-step">
                           <StepDone label={`Đã giao cho ${kidName}`} />
-                          <p className="notice">
-                            Muốn sửa nội dung hoặc ngừng cho bé đọc, hãy thu hồi
-                            quyền đọc.
-                          </p>
                           {preparation && (
                             <div className="pa-actions">
                               <button

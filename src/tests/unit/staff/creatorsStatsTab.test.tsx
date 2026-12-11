@@ -53,6 +53,17 @@ vi.mock('react', async (importOriginal) => ({
   useEffectEvent: (callback: unknown) => callback,
   useId: () => 'test-id',
 }));
+// Tab nằm trên URL: thay useUrlQuery bằng state của host để test không cần router Next.
+vi.mock('@/app/lib/urlQuery', () => ({
+  useUrlQuery: () => {
+    const [query, setQuery] = host.useState(new URLSearchParams());
+    return [query, (patch: Record<string, string | null>) => setQuery((current: URLSearchParams) => {
+      const next = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(patch)) { if (value) next.set(key, value); else next.delete(key); }
+      return next;
+    })] as const;
+  },
+}));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/features/staff/admin-statistics/OverviewStatsTab', () => ({ OverviewStatsTab: () => null }));
 vi.mock('@/app/services/adminStatisticsService', () => ({

@@ -18,11 +18,10 @@ export default function StoryFields({ form, onChange, onSelect, rightsLabel = 'C
 
   return <>
     <label className="field"><span className="lbl">Tên truyện</span>
-      <input className="inp pa-title-inp" maxLength={200} placeholder="Nhập tên câu chuyện…" value={form.title} onChange={e => onChange({ title: e.target.value })} /></label>
+      <input className="inp pa-title-inp" maxLength={200} value={form.title} onChange={e => onChange({ title: e.target.value })} /></label>
     <div className="pa-manuscript-box">
       <label className="field"><span className="lbl">Nội dung (mỗi đoạn cách nhau một dòng trống)</span>
         <textarea className="inp pa-story-textarea" rows={13} maxLength={200_000}
-          placeholder="Viết từng đoạn câu chuyện tại đây. Mỗi đoạn cách nhau một dòng trống để tách cảnh rõ ràng…"
           value={form.content}
           onSelect={onSelect ? e => onSelect({ snapshot: { title: form.title, content: e.currentTarget.value }, start: e.currentTarget.selectionStart, length: e.currentTarget.selectionEnd - e.currentTarget.selectionStart }) : undefined}
           onChange={e => onChange({ content: e.target.value })} /></label>

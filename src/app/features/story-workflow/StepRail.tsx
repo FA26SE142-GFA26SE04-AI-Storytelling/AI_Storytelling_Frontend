@@ -54,7 +54,7 @@ export function StepReview<T extends string>({ rail, onEdit, children }: { rail:
   return <>
     {rail.reviewing && <div className="pa-review-bar" data-inline-notice>
       <Eye className="ic" aria-hidden />
-      <span className="grow"><b>Đang xem lại: {rail.active.label}</b>Các thao tác đã khoá để tránh sửa nhầm.</span>
+      <span className="grow"><b>Đang xem lại: {rail.active.label}</b>Các thao tác đã khoá.</span>
       <button type="button" className="btn btn-s" onClick={() => { onEdit(rail.active.id); rail.view(null); }}><PenLine className="ic" />Quay lại sửa bước này</button>
       <button type="button" className="btn btn-p" onClick={() => rail.view(null)}><ArrowLeft className="ic" />Về bước đang làm</button>
     </div>}

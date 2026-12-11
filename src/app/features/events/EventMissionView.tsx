@@ -194,7 +194,7 @@ export default function EventMissionView({
                 Tham gia cùng gia đình
               </h3>
               <p className="sub" style={{ margin: 0 }}>
-                Đăng ký để mở bảng nhiệm vụ động ({detail.activeRule?.tasks.length ?? 0} nhiệm vụ) và tính gộp tiến độ
+                Đăng ký để mở bảng nhiệm vụ ({detail.activeRule?.tasks.length ?? 0} nhiệm vụ) và tính gộp tiến độ
                 đọc của các bé trong gia đình.
               </p>
               {detail.status === "Published" && (

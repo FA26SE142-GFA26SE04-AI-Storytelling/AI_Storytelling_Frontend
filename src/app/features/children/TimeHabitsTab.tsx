@@ -89,7 +89,7 @@ export default function TimeHabitsTab({ child, canEdit }: { child: ChildProfile;
           <span className="th-suggest-ic" aria-hidden><Lightbulb className="ic" /></span>
           <div className="grow">
             <b>Gợi ý theo độ tuổi của {child.nickname}</b>
-            <p className="sub">Cấu hình này chưa được lưu. Bạn có thể điều chỉnh theo ý muốn rồi bấm Lưu.</p>
+            <p className="sub">Cấu hình này chưa được lưu.</p>
           </div>
         </div>
       )}

@@ -5,6 +5,7 @@ import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Route, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { moveStoryToTrash, purgeStory } from "@/app/features/trash/trashActions";
@@ -57,7 +58,9 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [expanded, setExpanded] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
-  const [tab, setTab] = useState<"active" | "trash">("active");
+  const [query, setQuery] = useUrlQuery();
+  const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
+  const setTab = useCallback((t: "active" | "trash") => setQuery({ tab: t === "active" ? null : t }), [setQuery]);
   const [trashItems, setTrashItems] = useState<CreatorTrashedStoryDto[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashError, setTrashError] = useState("");
@@ -102,6 +105,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     setAi(mine); setManual(family); setLoading(false);
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
+  // Mở thẳng ?tab=trash thì tải thùng rác ngay (bình thường chỉ tải khi bấm tab).
+  useEffect(() => { if (tab === "trash") void loadTrash(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Tab/thiết bị khác chuyển truyện vào/ra thùng rác, khôi phục hoặc xóa ngay; hoặc moderator vừa duyệt/từ chối truyện (creator_stories): tải ngầm lại cả hai danh sách, không nháy.
   useRealtimeActivity(["parent_stories", "creator_stories"], () => { void load(true); void loadTrash(true); });
 
@@ -130,7 +135,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     setExpanded(null);
     setQ("");
     setSource("all");
-  }, [resumeStoryId]);
+  }, [resumeStoryId, setTab]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed, setCollapsed]);
   const sel = all.find((s) => s.id === selected) ?? null;
   const pick = (s: StoryCard) => {

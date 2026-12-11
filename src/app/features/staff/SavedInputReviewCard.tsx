@@ -167,7 +167,7 @@ export default function SavedInputReviewCard({
   return (
     <div className="st-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className="row st-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <b>Đánh giá đầu vào AI &amp; quyền dùng lại ý tưởng</b>
+        <b>Đánh giá đầu vào AI</b>
         <div className="row st-wrap" style={{ gap: 6 }}>
           {detail.storyLocked && <span className="pill flag">Truyện gốc đã gỡ &amp; khóa</span>}
           {detail.currentReview && (
@@ -179,12 +179,6 @@ export default function SavedInputReviewCard({
       </div>
 
       {storyTitle && <small className="sub">Truyện: <b>{storyTitle}</b> (#{storyId})</small>}
-
-      <div className="notice" role="status" data-inline-notice>
-        <span>
-          Truyện gốc vẫn giữ nguyên trạng thái Đã gỡ &amp; khóa; thao tác này chỉ quyết định Creator có được phép dùng lại ý tưởng đầu vào để tạo truyện mới hay không.
-        </span>
-      </div>
 
       {(detail.violatedParts?.length ?? 0) > 0 && (
         <div className="row st-wrap" style={{ alignItems: 'center', gap: 6 }}>
@@ -198,13 +192,13 @@ export default function SavedInputReviewCard({
       {!detail.hasSavedInput || !saved ? (
         <div className="notice warn" role="status" data-inline-notice>
           <span>
-            Truyện này không có dữ liệu đầu vào AI đã lưu (truyện thủ công hoặc dữ liệu cũ trước khi lưu snapshot). Không thể mở quyền dùng lại ý tưởng.
+            Truyện này không có đầu vào AI đã lưu nên không thể mở quyền dùng lại ý tưởng.
           </span>
         </div>
       ) : (
         <>
           <div className="st-quote" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <small>Đầu vào AI đã lưu (chỉ đọc)</small>
+            <small>Đầu vào AI đã lưu</small>
             <div><small>Ý tưởng câu chuyện:</small><p className="mod-pre">{saved.topic || '—'}</p></div>
             <div><small>Bài học:</small><p className="mod-pre">{saved.lesson || '—'}</p></div>
             <div className="st-facts">
@@ -222,7 +216,7 @@ export default function SavedInputReviewCard({
           )}
 
           <div className="field" role="group" aria-label="Điều kiện kiểm tra đầu vào">
-            <span className="lbl">Kiểm tra bắt buộc (mặc định tắt)</span>
+            <span className="lbl">Kiểm tra bắt buộc</span>
             <label className="row" style={{ gap: 8, cursor: busy ? 'not-allowed' : 'pointer' }}>
               <input
                 type="checkbox"
@@ -273,7 +267,6 @@ export default function SavedInputReviewCard({
               rows={3}
               maxLength={1000}
               disabled={busy}
-              placeholder="Ghi rõ kết quả rà soát bản quyền, nội dung nhạy cảm và quyết định cho phép/từ chối dùng lại ý tưởng."
               value={reason}
               onChange={(e) => { setReason(e.target.value); setFormError(''); }}
             />

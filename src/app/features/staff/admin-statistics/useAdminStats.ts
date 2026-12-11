@@ -14,16 +14,18 @@ export function useAdminStats<Q, T>(
   load: (q: Q, signal: AbortSignal) => Promise<ApiResponse<T>>,
   query: Q | null,
   preset?: StatPreset,
-): { data: T | null; loading: boolean; error: boolean; retry: () => void } {
+): { data: T | null; loading: boolean; error: boolean; forbidden: boolean; retry: () => void } {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(query !== null);
   const [error, setError] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const queryKey = query === null ? null : JSON.stringify([query, preset]);
   const loadLatest = useEffectEvent(load);
 
   useEffect(() => {
     setError(false);
+    setForbidden(false);
     setLoading(queryKey !== null);
     if (queryKey === null) return;
 
@@ -43,6 +45,8 @@ export function useAdminStats<Q, T>(
         if (signal.aborted) return;
         if (response.success && response.data !== null) {
           setData(() => response.data);
+        } else if (response.status === 403) {
+          setForbidden(true); // thiếu quyền: ẩn khối, không báo lỗi
         } else {
           reportError(response.message || fallback);
         }
@@ -58,5 +62,5 @@ export function useAdminStats<Q, T>(
     return () => controller.abort();
   }, [queryKey, attempt]);
 
-  return { data, loading, error, retry: () => setAttempt((current) => current + 1) };
+  return { data, loading, error, forbidden, retry: () => setAttempt((current) => current + 1) };
 }

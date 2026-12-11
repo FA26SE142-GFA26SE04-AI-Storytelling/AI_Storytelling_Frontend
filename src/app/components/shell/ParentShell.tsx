@@ -49,19 +49,20 @@ export default function ParentShell({
 }) {
   const router = useRouter();
   const { children: kids, childrenLoading } = useWorkspaceData();
-  const [kid, setKid] = useState<{ id: number; storyId: number | null; familyStoryId?: number | null; resume?: boolean; onReturn?: () => void } | null>(null);
-  const openKid = useCallback((id: number, targetStoryId: number | null = null, onReturn?: () => void, familyStoryId: number | null = null) =>
-    setKid({ id, storyId: targetStoryId, familyStoryId, onReturn }), []);
+  const [kid, setKid] = useState<{ id: number; storyId: number | null; familyStoryId?: number | null } | null>(null);
+  // onReturn không còn dùng: phụ huynh quay về bằng đường dẫn đã lưu, trang tự tải lại dữ liệu. Giữ tham số vì WorkspaceProps["onKid"].
+  const openKid = useCallback((id: number, targetStoryId: number | null = null, _onReturn?: () => void, familyStoryId: number | null = null) =>
+    setKid({ id, storyId: targetStoryId, familyStoryId }), []);
 
+  // Phiên của bé còn lưu (bé tải lại hoặc gõ thẳng /app/...): đưa về khu của bé, không để bé sang khu người lớn.
+  const [toKid, setToKid] = useState(false);
   useLayoutEffect(() => {
-    const s = childAccessService.readSession();
-    if (s?.via === "profile_switcher") setKid({ id: s.childProfileId, storyId: null, resume: true });
-  }, []);
+    if (childAccessService.readSession()?.via !== "profile_switcher") return;
+    setToKid(true);
+    router.replace("/kid");
+  }, [router]);
 
-  const closeKid = () => {
-    setKid(null);
-    kid?.onReturn?.();
-  };
+  const closeKid = () => setKid(null);
   const View = VIEWS[workspace];
   const access = useAccessLookup();
   const accessReady = useAccessReady();
@@ -81,6 +82,8 @@ export default function ParentShell({
       setKid(null);
     }
   }, [kid, kidChild, childrenLoading]);
+
+  if (toKid) return <div className="splash">Đang mở góc của bé…</div>;
 
   return (
     <>
@@ -116,7 +119,7 @@ export default function ParentShell({
         </AppShell>
       </div>
       {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}
-      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} resume={kid?.resume} onExit={closeKid} />}
+      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} onExit={closeKid} />}
     </>
   );
 }

@@ -10,26 +10,82 @@
   color: var(--text);
 }
 
-.mst-tab > .sec-h:first-child {
-  margin-top: 4px;
+/* Một khung chung cho cả 3 nhóm số liệu; các nhóm ngăn bằng đường kẻ mảnh. */
+.mst-tab .mst-summary {
+  display: grid;
+  grid-template-columns: 3fr 3fr 2fr;
+  gap: 0;
+  padding: 16px 0;
+  margin-top: 14px;
 }
 
-.mst-tab .ce-stats.mst-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.mst-group {
+  padding: 0 22px;
+  min-width: 0;
 }
 
-.mst-tab .ce-stats.mst-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.mst-group + .mst-group {
+  border-left: 1px solid var(--line);
 }
 
-@media (max-width: 640px) {
-  .mst-tab .ce-stats.mst-three {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.mst-tab .mst-group .sec-h {
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.mst-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+/* Màn vừa: mỗi nhóm một hàng, tên nhóm bên trái, số liệu chia cột thẳng hàng giữa các nhóm. */
+@media (max-width: 1500px) {
+  .mst-tab .mst-summary {
+    grid-template-columns: 1fr;
+    padding: 0 22px;
   }
 
-  /* 3 thẻ trên 2 cột: thẻ thứ ba giãn hết hàng thay vì nằm lẻ. */
-  .mst-tab .ce-stats.mst-three > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  .mst-group {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    align-items: center;
+    padding: 16px 0;
+  }
+
+  .mst-group + .mst-group {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .mst-tab .mst-group .sec-h {
+    margin: 0;
+  }
+
+  .mst-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .mst-tab .mst-summary {
+    padding: 0 16px;
+  }
+
+  .mst-group {
+    display: block;
+  }
+
+  .mst-tab .mst-group .sec-h {
+    margin: 0 0 14px;
+  }
+
+  .mst-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
   }
 }
 

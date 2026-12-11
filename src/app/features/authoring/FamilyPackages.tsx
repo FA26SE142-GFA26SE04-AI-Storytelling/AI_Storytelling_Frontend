@@ -48,7 +48,7 @@ function headline(p: ParentPackage): [string, string] {
   if (p.status === 'Generating' || busyPart(p)) return ['wait', 'Đang tạo học liệu'];
   if (p.status === 'Review') {
     if (needsGenerate(p)) return ['wait', 'Đạt kiểm tra, chờ tạo học liệu'];
-    return needsAssessmentAcknowledgement(p) ? ['wait', 'Có cảnh báo — cần xác nhận'] : ['wait', 'Chờ bạn xem và chốt'];
+    return needsAssessmentAcknowledgement(p) ? ['wait', 'Có cảnh báo, cần xác nhận'] : ['wait', 'Chờ bạn xem và chốt'];
   }
   if (p.status === 'Confirmed') return ['ok', 'Đã chốt gói'];
   if (p.status === 'Blocked') return ['flag', 'Chưa phù hợp với bé'];

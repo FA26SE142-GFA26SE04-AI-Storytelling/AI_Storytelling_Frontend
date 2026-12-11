@@ -66,7 +66,7 @@ export default function EventListView({ events, loading, participations = [], on
     <div className="ev-public-list">
       <header className="ev-public-list-head">
         <Trophy className="ev-event-heading-icon" aria-hidden="true" />
-        <div><h2 className="display">Sự kiện</h2><p>Khám phá và theo dõi các sự kiện kể chuyện trên Taletale.</p></div>
+        <div><h2 className="display">Sự kiện</h2></div>
       </header>
       <div className="ev-event-list-toolbar">
         <div className="ev-event-filters" role="group" aria-label="Lọc trạng thái sự kiện">
@@ -131,7 +131,6 @@ export default function EventListView({ events, loading, participations = [], on
               </tbody>
             </table>
           </div>}
-          <p className="ev-event-list-count" role="status">Hiển thị {filtered.length ? `1 – ${filtered.length}` : "0"} trên {published.length} sự kiện</p>
         </>
       )}
     </div>

@@ -40,7 +40,7 @@ export function AiSafetyStatsTab({ filters, ...props }: StatsTabProps & { filter
       keys={keys}
       metrics={metrics}
       subtitles={created && { humanApproved: `trên ${count(created.value)} truyện AI tạo ra` }}
-      side={data && <FunnelChart steps={data.pipeline} title="Quy trình an toàn: AI tạo → người duyệt → đến tay bé" />}
+      side={data && <FunnelChart steps={data.pipeline} title="Quy trình an toàn" />}
     >
       {data && (
         <>

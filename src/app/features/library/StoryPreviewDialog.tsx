@@ -75,7 +75,7 @@ export function Preview({
             <h2 className="display grow preview-title">{story.title}</h2>
             {headerAction}
             <PreviewAgeChips ages={ages} age={age} onChange={setAge} />
-            <span className="pill draft">Xem trước — không tính lượt đọc</span>
+            <span className="pill draft">Xem trước, không tính lượt đọc</span>
           </div>
           <div className="preview-body" ref={bodyRef}>
             {isQuizPage ? (

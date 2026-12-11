@@ -442,7 +442,7 @@ export default function EventActivityWizard({
           <div className="ev-field">
             <label htmlFor="ev-act-desc" className="ev-field-label">Mô tả mục tiêu &amp; thể lệ tóm tắt</label>
             <textarea id="ev-act-desc" className="inp" rows={2} maxLength={4000} value={description}
-              onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả sự kiện..." />
+              onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="ev-grid-2">
             <div className="ev-field">
@@ -471,9 +471,9 @@ export default function EventActivityWizard({
           <div className="sec" style={{ gap: 4 }}>
             <span className="ev-field-label">Thời gian diễn ra sự kiện</span>
             <div className="ev-grid-2">
-              <ScheduleDateField label="Ngày mở sự kiện (VN)" value={eventOpens} onChange={setEventOpens}
+              <ScheduleDateField label="Ngày mở sự kiện" value={eventOpens} onChange={setEventOpens}
                 max={eventCloses} error={eventOpensError} />
-              <ScheduleDateField label="Ngày kết thúc sự kiện (VN)" value={eventCloses} onChange={setEventCloses}
+              <ScheduleDateField label="Ngày kết thúc sự kiện" value={eventCloses} onChange={setEventCloses}
                 min={eventOpens} error={eventClosesError} />
             </div>
             <p className="sub" style={{ margin: 0 }}>Lịch đăng ký, thực hiện và duyệt bài phải nằm trong khoảng này. Tính trọn ngày kết thúc theo giờ Việt Nam.</p>
@@ -502,7 +502,7 @@ export default function EventActivityWizard({
           <div className="ev-task-row">
             <label className="row" style={{ gap: 8, cursor: "pointer" }}>
               <input type="checkbox" checked={subEnabled} onChange={(e) => setSubEnabled(e.target.checked)} />
-              <b>1. {EVENT_ACTIVITY_LABEL.Submission}</b>
+              <b>{EVENT_ACTIVITY_LABEL.Submission}</b>
             </label>
             {subEnabled && (
               <div className="sec" style={{ gap: 8, marginTop: 8 }}>
@@ -522,14 +522,13 @@ export default function EventActivityWizard({
                   </label>
                 </div>
                 <div className="ev-grid-2">
-                  <ScheduleDateField window={eventWindow} label="Mở đăng ký (VN)" value={subRegStart} onChange={setSubRegStart} error={submissionDates.regStart} />
-                  <ScheduleDateField label="Đóng đăng ký (VN)" value={subRegEnd} onChange={setSubRegEnd}
+                  <ScheduleDateField window={eventWindow} label="Mở đăng ký" value={subRegStart} onChange={setSubRegStart} error={submissionDates.regStart} />
+                  <ScheduleDateField label="Đóng đăng ký" value={subRegEnd} onChange={setSubRegEnd}
                     window={eventWindow} min={subRegStart} max={subEnd} error={submissionDates.regEnd} />
-                  <ScheduleDateField label="Mở nhận bài (VN)" value={subStart} onChange={setSubStart}
+                  <ScheduleDateField label="Mở nhận bài" value={subStart} onChange={setSubStart}
                     window={eventWindow} min={subRegStart} error={submissionDates.start} />
-                  <ScheduleDateField window={eventWindow} label="Hạn nộp bài (VN)" value={subEnd} onChange={setSubEnd} min={subStart} error={submissionDates.end} />
+                  <ScheduleDateField window={eventWindow} label="Hạn nộp bài" value={subEnd} onChange={setSubEnd} min={subStart} error={submissionDates.end} />
                 </div>
-                <p className="sub" style={{ margin: 0 }}>Có thể mở đăng ký và nhận bài cùng ngày. Hạn đăng ký có thể đóng sớm hơn hạn nộp, để người đã đăng ký còn thời gian hoàn thiện truyện.</p>
                 <div className="ev-grid-2">
                   <ScheduleDateField label="Hạn duyệt bài (trước khi mở bình chọn)" value={subReviewCutoff}
                     onChange={setSubReviewCutoff} onInvalidChange={setInvalidReviewDate} window={eventWindow} min={subEnd} error={reviewError} />
@@ -551,7 +550,7 @@ export default function EventActivityWizard({
           <div className="ev-task-row">
             <label className="row" style={{ gap: 8, cursor: "pointer" }}>
               <input type="checkbox" checked={readEnabled} onChange={(e) => setReadEnabled(e.target.checked)} />
-              <b>2. {EVENT_ACTIVITY_LABEL.ReadingMissions} (Parent)</b>
+              <b>{EVENT_ACTIVITY_LABEL.ReadingMissions} (Parent)</b>
             </label>
             {readEnabled && (
               <div className="sec" style={{ gap: 8, marginTop: 8 }}>
@@ -575,12 +574,12 @@ export default function EventActivityWizard({
                   </label>
                 </div>
                 <div className="ev-grid-2">
-                  <ScheduleDateField window={eventWindow} label="Mở đăng ký (VN)" value={readRegStart} onChange={setReadRegStart} error={readingDates.regStart} />
-                  <ScheduleDateField label="Đóng đăng ký (VN)" value={readRegEnd} onChange={setReadRegEnd}
+                  <ScheduleDateField window={eventWindow} label="Mở đăng ký" value={readRegStart} onChange={setReadRegStart} error={readingDates.regStart} />
+                  <ScheduleDateField label="Đóng đăng ký" value={readRegEnd} onChange={setReadRegEnd}
                     window={eventWindow} min={readRegStart} max={readEnd} error={readingDates.regEnd} />
-                  <ScheduleDateField label="Bắt đầu đọc & nhiệm vụ (VN)" value={readStart} onChange={setReadStart}
+                  <ScheduleDateField label="Bắt đầu đọc & nhiệm vụ" value={readStart} onChange={setReadStart}
                     window={eventWindow} min={readRegStart} error={readingDates.start} />
-                  <ScheduleDateField label="Kết thúc đọc & nhiệm vụ (VN)" value={readEnd} onChange={setReadEnd}
+                  <ScheduleDateField label="Kết thúc đọc & nhiệm vụ" value={readEnd} onChange={setReadEnd}
                     window={eventWindow} min={readStart} error={readingDates.end} />
                 </div>
                 <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>
@@ -600,7 +599,7 @@ export default function EventActivityWizard({
           <div className="ev-task-row">
             <label className="row" style={{ gap: 8, cursor: "pointer" }}>
               <input type="checkbox" checked={voteEnabled} onChange={(e) => setVoteEnabled(e.target.checked)} />
-              <b>3. {EVENT_ACTIVITY_LABEL.Voting} (Parent)</b>
+              <b>{EVENT_ACTIVITY_LABEL.Voting} (Parent)</b>
             </label>
             {voteEnabled && (
               <div className="sec" style={{ gap: 8, marginTop: 8 }}>
@@ -608,7 +607,7 @@ export default function EventActivityWizard({
                 <div className="ev-grid-2">
                   <ScheduleDateField label="Mở bình chọn (sau hạn duyệt bài)" value={voteStart} onChange={setVoteStart}
                     window={eventWindow} error={votingDates.start} />
-                  <ScheduleDateField window={eventWindow} label="Đóng bình chọn (VN)" value={voteEnd} onChange={setVoteEnd} min={voteStart} error={votingDates.end} />
+                  <ScheduleDateField window={eventWindow} label="Đóng bình chọn" value={voteEnd} onChange={setVoteEnd} min={voteStart} error={votingDates.end} />
                 </div>
                 <div className="ev-grid-2">
                   <label className="ev-field">

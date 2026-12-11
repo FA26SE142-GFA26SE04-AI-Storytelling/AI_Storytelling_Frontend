@@ -150,7 +150,7 @@ describe("Events UI components", () => {
       />,
     );
 
-    expect(html).toContain("(6 nhiệm vụ)");
+    expect(html).toContain("nhiệm vụ (6)");
     expect(html).toContain("Nhiệm vụ động 6");
     expect(html).toContain("Số nhiệm vụ tối thiểu cần đạt");
   });
@@ -357,7 +357,7 @@ describe("Events UI components", () => {
     );
     expect(creatorHtml).toContain("Thông tin sự kiện");
     expect(creatorHtml).toContain("Nộp bài &amp; Mục tiêu thưởng");
-    expect(creatorHtml).toContain("Trang nộp bài");
+    expect(creatorHtml).toContain("Bài dự thi");
     expect(creatorHtml).toContain("Nộp truyện dự thi");
     expect(creatorHtml).toContain("Mục tiêu đạt phần thưởng Creator");
     expect(creatorHtml).toContain("Giải Nhất Sáng tác");
@@ -598,7 +598,7 @@ describe("Events UI components", () => {
     const participantHtml = renderToStaticMarkup(
       <EventActivityParticipantView detail={v2Detail} dashboard={null} myRewards={[]} onRefresh={() => {}} />,
     );
-    expect(participantHtml).toContain("Hoạt động bạn đủ điều kiện tham gia (3)");
+    expect(participantHtml).toContain("Hoạt động có thể tham gia (3)");
     expect(participantHtml).toContain("Đang mở");
     expect(participantHtml).toContain("Chưa mở");
     expect(participantHtml).toContain("Đã kết thúc");
@@ -1189,7 +1189,7 @@ describe("Events UI components", () => {
       />,
     );
     expect(unregisteredHtml).not.toContain("Chấp nhận thể lệ &amp; Đăng ký");
-    expect(unregisteredHtml).toContain("Không cần đăng ký · Mở khi đến giờ bình chọn");
+    expect(unregisteredHtml).toContain("Không cần đăng ký");
     expect(unregisteredHtml).not.toContain("Đăng ký:");
     expect(unregisteredHtml).toContain("Truyện dự thi để bình chọn");
     expect(unregisteredHtml).toContain("Truyện Dự Thi Hay Nhất");
@@ -1283,11 +1283,11 @@ describe("Events UI components", () => {
         onSaved={() => {}}
       />,
     );
-    const votingSection = step2Html.slice(step2Html.indexOf("3. Bình chọn"));
-    expect(votingSection).not.toContain("Mở đăng ký (VN)");
-    expect(votingSection).not.toContain("Đóng đăng ký (VN)");
+    const votingSection = step2Html.slice(step2Html.indexOf("<b>Bình chọn truyện"));
+    expect(votingSection).not.toContain("Mở đăng ký");
+    expect(votingSection).not.toContain("Đóng đăng ký");
     expect(votingSection).toContain("Mở bình chọn (sau hạn duyệt bài)");
-    expect(votingSection).toContain("Đóng bình chọn (VN)");
+    expect(votingSection).toContain("Đóng bình chọn");
 
     const votingPayload = buildVotingActivityPayload("2026-12-01", "2026-12-05", "3");
     expect(votingPayload.registrationStartAt).toBe(votingPayload.startAt);

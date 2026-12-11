@@ -50,8 +50,10 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
     [go, pickKid],
   );
 
-  const [pickedTab, setTab] = useState<"stories" | "roadmaps">("stories");
-  const tab = canRoadmaps ? pickedTab : "stories";
+  // Truyện đang mở xem (?storyId=…) và tab (?tab=roadmaps) nằm trên URL: gửi link hoặc tải lại vẫn về đúng chỗ.
+  const [query, setQuery] = useUrlQuery();
+  const tab: "stories" | "roadmaps" = canRoadmaps && query.get("tab") === "roadmaps" ? "roadmaps" : "stories";
+  const setTab = (t: "stories" | "roadmaps") => setQuery({ tab: t === "stories" ? null : t });
   const [filterOpen, setFilterOpen] = useState(false);
   const closeFilter = useCallback(() => setFilterOpen(false), []);
 
@@ -59,8 +61,6 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
   const [openedTpl, setOpenedTpl] = useState<B.RoadmapLibraryItemDto | null>(null);
   const [addingTpl, setAddingTpl] = useState<RoadmapTemplate | null>(null);
 
-  // Truyện đang mở xem nằm trên URL (?storyId=…): gửi link hoặc tải lại vẫn mở đúng truyện.
-  const [query, setQuery] = useUrlQuery();
   const selected = queryId(query, "storyId");
   const [dialog, setDialog] = useState<LibraryDialogKind>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);

@@ -102,31 +102,40 @@ export default function ModeratorStatistics(_props: CreatorPageProps) {
         <p className="sub">Đang tải…</p>
       ) : (
         <div className="mst-tab">
-          <h3 className="sec-h">
-            Hàng đợi lúc này <InfoTip text="Toàn bộ hàng đợi tại thời điểm xem, không tính theo kỳ" />
-          </h3>
-          <div className="ce-stats mst-three">
-            <StatCard icon={Inbox} label="Chờ nhận" value={count(data.pending)} />
-            <StatCard icon={Hand} label="Đang xử lý" value={count(data.claimed)} />
-            <StatCard
-              icon={AlarmClock}
-              label="Quá hạn SLA"
-              value={count(data.overdue)}
-              tone={data.overdue > 0 ? 'gold' : 'default'}
-            />
-          </div>
+          <div className="st-card mst-summary">
+            <section className="mst-group">
+              <h3 className="sec-h">
+                Hàng đợi lúc này <InfoTip text="Toàn bộ hàng đợi tại thời điểm xem, không tính theo kỳ" />
+              </h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={Inbox} label="Chờ nhận" value={count(data.pending)} />
+                <StatCard plain icon={Hand} label="Đang xử lý" value={count(data.claimed)} />
+                <StatCard
+                  plain
+                  icon={AlarmClock}
+                  label="Quá hạn SLA"
+                  value={count(data.overdue)}
+                  tone={data.overdue > 0 ? 'gold' : 'default'}
+                />
+              </div>
+            </section>
 
-          <h3 className="sec-h">Quyết định của tôi trong kỳ</h3>
-          <div className="ce-stats mst-three">
-            <StatCard icon={CircleCheck} label="Đã duyệt" value={count(data.myApproved)} />
-            <StatCard icon={PencilLine} label="Yêu cầu sửa" value={count(data.myChangesRequested)} />
-            <StatCard icon={CircleX} label="Từ chối" value={count(data.myRejected)} />
-          </div>
+            <section className="mst-group">
+              <h3 className="sec-h">Quyết định của tôi trong kỳ</h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={CircleCheck} label="Đã duyệt" value={count(data.myApproved)} />
+                <StatCard plain icon={PencilLine} label="Yêu cầu sửa" value={count(data.myChangesRequested)} />
+                <StatCard plain icon={CircleX} label="Từ chối" value={count(data.myRejected)} />
+              </div>
+            </section>
 
-          <h3 className="sec-h">Khác trong kỳ</h3>
-          <div className="ce-stats mst-two">
-            <StatCard icon={RotateCcw} label="Lượt gửi lại" value={count(data.resubmissionCount)} />
-            <StatCard icon={ShieldAlert} label="Vùng xám" value={count(data.grayZoneCount)} />
+            <section className="mst-group">
+              <h3 className="sec-h">Khác trong kỳ</h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={RotateCcw} label="Lượt gửi lại" value={count(data.resubmissionCount)} />
+                <StatCard plain icon={ShieldAlert} label="Vùng xám" value={count(data.grayZoneCount)} />
+              </div>
+            </section>
           </div>
 
           <h3 className="sec-h">Theo loại mục</h3>

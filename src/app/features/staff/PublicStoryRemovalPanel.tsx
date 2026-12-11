@@ -88,13 +88,6 @@ export default function PublicStoryRemovalPanel({
       left={
         <div className="st-group">
           <b className="st-group-title">Thông tin yêu cầu gỡ</b>
-          {!requestReason && (
-            <div className="notice" role="status" data-inline-notice>
-              <span>
-                Hồ sơ này chưa có nội dung lý do từ nhà sáng tạo; bạn có thể quay lại danh sách hoặc tải lại nếu chưa đủ cơ sở quyết định.
-              </span>
-            </div>
-          )}
           <div className="st-facts">
             <div><small>Hồ sơ</small><b>#{d.id}</b></div>
             <div><small>Truyện</small><b>{d.storyId != null ? `#${d.storyId}` : '—'}{d.storyTitle ? ` · ${d.storyTitle}` : ''}</b></div>
@@ -137,7 +130,7 @@ export default function PublicStoryRemovalPanel({
           {claimBlocked && (
             <div className="notice err" role="alert" data-inline-notice>
               <span>
-                Phiên giữ hồ sơ đã hết hạn hoặc trạng thái vừa thay đổi (403/409). Các nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ bên dưới.
+                Phiên giữ hồ sơ đã hết hạn hoặc trạng thái vừa thay đổi. Các nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ bên dưới.
               </span>
             </div>
           )}
@@ -151,14 +144,11 @@ export default function PublicStoryRemovalPanel({
               rows={4}
               maxLength={2000}
               readOnly={claimBlocked}
-              placeholder="Nhập lý do chấp thuận gỡ hoặc lý do không chấp thuận yêu cầu gỡ (tối đa 2000 ký tự)."
+              placeholder="Tối đa 2000 ký tự"
               value={reason}
               onChange={e => setReason(e.target.value)}
             />
           </label>
-          <p className="sub">
-            Nếu chưa đủ cơ sở quyết định, bạn có thể bấm Quay lại danh sách hoặc Tải lại hồ sơ bất cứ lúc nào.
-          </p>
           {!readComplete && (
             <p className="sub">Bấm Xác nhận đã xem ở từng cảnh bên trái để mở nút quyết định.</p>
           )}

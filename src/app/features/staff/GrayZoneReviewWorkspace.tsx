@@ -47,7 +47,7 @@ export default function GrayZoneReviewWorkspace() {
     <div className="notice ok mod-banner" role="status" data-inline-notice>
       <span>
         {outcomeBanner === 'Cleared'
-          ? 'Đã cho phép hồ sơ vùng xám tiếp tục. Quyết định này chỉ mở khóa luồng nguồn, KHÔNG xuất bản truyện lên thư viện công khai.'
+          ? 'Đã cho phép hồ sơ vùng xám tiếp tục.'
           : 'Đã ghi nhận quyết định chặn nội dung vùng xám.'}
       </span>
     </div>

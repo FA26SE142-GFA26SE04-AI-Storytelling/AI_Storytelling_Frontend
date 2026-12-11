@@ -349,7 +349,7 @@ export default function TimeHabitsSections({ value, onChange, disabled, habit, s
 
       <Card
         title="Thói quen & mục tiêu đọc"
-        hint="Giờ nhắc đọc và mục tiêu số ngày đọc mỗi tuần. Một ngày được tính khi bé hoàn thành ít nhất một truyện."
+        hint="Một ngày được tính khi bé hoàn thành ít nhất một truyện."
         icon={<Sparkles className="ic" />}
         tone="gold"
         full
@@ -390,7 +390,7 @@ export default function TimeHabitsSections({ value, onChange, disabled, habit, s
                   : `Bé cần đọc xong ít nhất 1 truyện vào ${value.weeklyGoalDays} ngày bất kỳ trong tuần (Thứ 2 – Chủ nhật), không cần liền nhau. Đọc nhiều truyện trong một ngày vẫn tính 1 ngày.`}
               </p>
               <p className="sub">
-                Mục tiêu giữ nguyên qua các tuần, chỉ có tiến độ đếm lại từ 0 vào mỗi Thứ 2. Đạt mục tiêu: bé thấy cúp và lời khen trong app. Chưa đạt: bé không bị khóa hay trừ điểm, chỉ hiện "Còn N ngày", sang tuần mới bắt đầu lại.
+                Mục tiêu giữ nguyên qua các tuần, chỉ có tiến độ đếm lại từ 0 vào mỗi Thứ 2. Đạt mục tiêu: bé thấy cúp và lời khen trong app. Chưa đạt: bé không bị khóa hay trừ điểm, chỉ hiện "Còn N ngày".
               </p>
             </div>
           </div>

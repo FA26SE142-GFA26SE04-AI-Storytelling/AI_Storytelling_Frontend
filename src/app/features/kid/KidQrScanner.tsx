@@ -91,7 +91,7 @@ export default function KidQrScanner({ onCode, onClose }: { onCode: (code: strin
 
   return (
     <Dialog title="Bé quét mã để vào đọc" onClose={onClose} className="kqr">
-      <p className="sub">Đưa mã QR bố mẹ tạo cho bé vào giữa khung. Thấy mã là vào đọc ngay.</p>
+      <p className="sub">Đưa mã QR bố mẹ tạo cho bé vào giữa khung.</p>
       <div className="kqr-view">
         <video ref={video} muted playsInline hidden={cam !== "on"} aria-label="Hình từ camera" />
         {cam === "on"

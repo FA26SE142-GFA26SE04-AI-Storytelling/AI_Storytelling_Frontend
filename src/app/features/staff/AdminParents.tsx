@@ -9,6 +9,7 @@ import { confirmDialog } from "@/app/lib/confirm";
 import { adminParentService as svc, type ParentAccountStatus, type ParentPlanFilter } from "@/app/services/adminParentService";
 import type { PagedResult, ParentAccountDetailDto, ParentAccountDto, ParentCycleDto } from "@/app/types/backendContracts";
 import { PayPill } from "./AdminSystem";
+import ParentQuotaDialog, { ParentQuotaButton } from "./ParentQuotaDialog";
 import { Notice, Page, Pill, ReasonField, useAction } from "./ui";
 
 const TITLE = "Tài khoản phụ huynh";
@@ -68,6 +69,7 @@ export function AdminParents() {
   const [detail, setDetail] = useState<ParentAccountDetailDto | null>(null);
   const [detailError, setDetailError] = useState("");
   const [locking, setLocking] = useState(false);
+  const [quotaOpen, setQuotaOpen] = useState(false);
   const [reason, setReason] = useState("");
   const { note, setNote, busy, run } = useAction(() => {
     setDetail(null);
@@ -113,6 +115,7 @@ export function AdminParents() {
     setDetail(null);
     setDetailError("");
     setNote(null);
+    setQuotaOpen(false);
     setSelected(parent);
   };
   const closeLock = () => { if (!busy) setLocking(false); };
@@ -194,27 +197,30 @@ export function AdminParents() {
           <h3 className="sec-h">Giao dịch gần đây</h3>
           <div className="st-scroll">
             <table className="st-table stack-table">
-              <thead><tr><th>Mã giao dịch</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th><th>Ngày thanh toán</th></tr></thead>
+              <thead><tr><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th><th>Ngày thanh toán</th></tr></thead>
               <tbody>
                 {detail.recentPayments.map((payment) => <tr key={payment.id}>
-                  <td data-label="Mã giao dịch">{payment.id}</td>
                   <td data-label="Gói">{payment.planName ?? "—"}</td>
                   <td data-label="Số tiền">{payment.amount.toLocaleString("vi-VN")} ₫</td>
                   <td data-label="Trạng thái"><PayPill status={payment.status} /></td>
                   <td data-label="Ngày tạo">{formatVnDateTime(payment.createdAt)}</td>
                   <td data-label="Ngày thanh toán">{formatVnDateTime(payment.paidAt)}</td>
                 </tr>)}
-                {!detail.recentPayments.length && <tr><td colSpan={6} className="sub">Không có giao dịch.</td></tr>}
+                {!detail.recentPayments.length && <tr><td colSpan={5} className="sub">Không có giao dịch.</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
-        {detail.status === "Active" && !locking && <button type="button" className="btn btn-no" disabled={busy}
-          onClick={() => { setNote(null); setReason(""); setLocking(true); }}>Khóa tài khoản</button>}
-        {detail.status === "Suspended" && <button type="button" className="btn btn-ok" disabled={busy}
-          onClick={() => unlock(detail)}>Mở khóa</button>}
+        <div className="row">
+          <ParentQuotaButton onClick={() => setQuotaOpen(true)} /><span className="grow" />
+          {detail.status === "Active" && !locking && <button type="button" className="btn btn-no" disabled={busy}
+            onClick={() => { setNote(null); setReason(""); setLocking(true); }}>Khóa tài khoản</button>}
+          {detail.status === "Suspended" && <button type="button" className="btn btn-ok" disabled={busy}
+            onClick={() => unlock(detail)}>Mở khóa</button>}
+        </div>
       </>}
     </Dialog>}
+    {quotaOpen && selected && <ParentQuotaDialog userId={selected.id} name={selected.fullName || selected.username} onClose={() => setQuotaOpen(false)} />}
     {locking && <Dialog title="Khóa tài khoản" onClose={closeLock} className="st-dlg">
       <p>{LOCK_WARNING}</p>
       <ReasonField label="Lý do khóa" value={reason} onChange={setReason} />

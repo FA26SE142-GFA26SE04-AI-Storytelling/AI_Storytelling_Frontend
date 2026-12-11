@@ -1,0 +1,16 @@
+/* Quyền lợi của gói: chip nhỏ icon + số, tự xuống dòng khi bảng hẹp */
+.pb-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.pb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold-deep) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pb-chip .ic { width: 12px; height: 12px; }

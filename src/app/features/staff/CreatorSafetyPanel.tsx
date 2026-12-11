@@ -14,7 +14,7 @@ export default function CreatorSafetyPanel({ check, busy, checkable, onCheck }: 
       <p>{creatorSafetyMessage(check)}</p>
     </div>
     {check?.required && check.state !== 'Current' && <>
-      <button type="button" className="btn btn-s" disabled={busy || !checkable} onClick={onCheck}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra an toàn bằng AI'}</button>
+      <button type="button" className="btn btn-s" disabled={busy || !checkable} onClick={onCheck}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra'}</button>
       {!checkable && <p className="sub">Bản đã nộp được giữ nguyên. Nếu cần sửa nội dung hoặc kiểm tra lại, hãy tạo phiên bản chỉnh sửa mới.</p>}
     </>}
   </div>;

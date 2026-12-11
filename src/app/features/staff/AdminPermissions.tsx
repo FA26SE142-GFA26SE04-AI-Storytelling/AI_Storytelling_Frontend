@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import "@/app/styles/features/staff/permissions.css";
 import { accessControlService as api } from "@/app/services/accessControlService";
 import type { PermissionDto, RoleDto, RolePermissionsDto } from "@/app/types/accessControl";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { useLeaveGuard } from "./leaveGuard";
 import PermissionMatrixView from "./PermissionMatrixView";
 import RolePermissionEditor, { confirmDiscard } from "./RolePermissionEditor";
@@ -17,7 +18,9 @@ export default function AdminPermissions() {
   const [catalog, setCatalog] = useState<PermissionDto[]>([]);
   const [roles, setRoles] = useState<RoleDto[]>([]);
   const [byRole, setByRole] = useState<Record<string, RolePermissionsDto>>({});
-  const [tab, setTab] = useState<Tab>("matrix");
+  const [query, setQuery] = useUrlQuery();
+  const tab: Tab = query.get("tab") === "edit" ? "edit" : "matrix";
+  const setTab = (t: Tab) => setQuery({ tab: t === "matrix" ? null : t });
   const [roleCode, setRoleCode] = useState("Moderator");
   const [note, setNote] = useState<Note>(null);
   const [loading, setLoading] = useState(true);
@@ -69,8 +72,7 @@ export default function AdminPermissions() {
         </div>
         <p className="sub">
           Mỗi role người lớn có một bộ quyền mặc định. Quản trị viên có thể tắt bớt rồi bật lại các quyền đó, nhưng chưa cấp
-          được quyền ngoài mặc định. Hệ thống kiểm quyền ở cả API và bước xử lý, nên quyền bị tắt có hiệu lực ngay
-          (tối đa 60 giây). Phạm vi và điều kiện của từng quyền do hệ thống quy định. Phiên của trẻ không dùng phân quyền.
+          được quyền ngoài mặc định. Quyền bị tắt có hiệu lực ngay (tối đa 60 giây).
         </p>
       </div>
       {loading && catalog.length === 0 && <p className="sub" role="status">Đang tải phân quyền…</p>}

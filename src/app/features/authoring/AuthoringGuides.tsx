@@ -67,10 +67,6 @@ export default function AuthoringGuides({
   return (
     <details className="pa-guides-details" open>
       <summary>Câu hỏi gợi ý và hướng dẫn soạn</summary>
-      <p className="sub">
-        Nội dung biên tập sẵn, dùng làm khung tham khảo. Chọn một mẫu bên dưới
-        để điền thông tin và chèn nhanh vào bài viết.
-      </p>
       {error && <p className="notice err">{error}</p>}
       {groups.map(([group, items]) => (
         <section className="pa-guide-group" key={group}>

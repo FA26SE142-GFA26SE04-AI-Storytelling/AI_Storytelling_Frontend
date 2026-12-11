@@ -192,7 +192,7 @@ export default function RoadmapAuthoringWorkspace({
           <section className="rt-step">
             <h4><span className="rt-num">1</span>Thông tin chung</h4>
             <label className="field"><span className="lbl">Tên lộ trình <em className="rt-req">*</em></span><input className="inp" maxLength={200} value={form.name} onChange={e => set({ name: e.target.value })} placeholder="Ví dụ: Khám phá thiên nhiên cho bé 6–8 tuổi" /></label>
-            <label className="field"><span className="lbl">Mô tả ngắn</span><textarea className="inp" rows={2} maxLength={2000} value={form.description ?? ''} onChange={e => set({ description: e.target.value || null })} placeholder="Bộ truyện này giúp bé…" /></label>
+            <label className="field"><span className="lbl">Mô tả ngắn</span><textarea className="inp" rows={2} maxLength={2000} value={form.description ?? ''} onChange={e => set({ description: e.target.value || null })} /></label>
             <div className="rt-grid">
               <label className="field"><span className="lbl">Tuổi mục tiêu <InfoTip text="Tuổi của bé mà lộ trình hướng tới (6–10). Chỉ thêm được truyện phù hợp với nhóm tuổi này và dùng để lấy lĩnh vực, kỹ năng phù hợp." /></span><select className="inp" value={form.targetAge ?? ''} onChange={e => { const age = Number(e.target.value); set({ targetAge: age, ageBand: age <= 8 ? '6-8' : '9-10', domain: null, skillCodes: [] }); }}>{[6, 7, 8, 9, 10].map(age => <option key={age} value={age}>{age} tuổi</option>)}</select></label>
               {form.targetAge != null && <label className="field"><span className="lbl">Lĩnh vực kỹ năng</span><select className="inp" value={form.domain ?? ''} onChange={e => set({ domain: e.target.value || null, skillCodes: [] })}><option value="">Chọn lĩnh vực</option>{catalog?.domains.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>}
@@ -247,7 +247,7 @@ export default function RoadmapAuthoringWorkspace({
         </fieldset>
         <section className="rt-step">
           <h4><span className="rt-num">3</span>Kiểm tra và gửi duyệt</h4>
-          <p className="sub">Hệ thống kiểm tra truyện, độ tuổi, mức đọc, giai đoạn và tương tác trọng tâm. Hãy sửa các lỗi trước khi gửi; cảnh báo không chặn gửi duyệt. Moderator khác sẽ xem xét trước khi công khai cho phụ huynh.</p>
+          <p className="sub">Hãy sửa các lỗi trước khi gửi; cảnh báo không chặn gửi duyệt.</p>
           {!detail ? <p className="empty-line">Lưu nháp để xem kết quả kiểm tra lộ trình.</p> : <>
             {detail.checks.length > 0 && <ul className="rt-checks">{detail.checks.map(c => <li key={c.code} className={c.passed ? 'ok' : c.isWarning ? 'warn' : 'bad'}>{c.passed ? <Check className="ic" /> : <CircleAlert className="ic" />}<span>{c.isWarning && <b>Cảnh báo: </b>}{c.message}</span></li>)}</ul>}
             {detail.lastReview && <p className="notice warn">Phản hồi của người duyệt: {detail.lastReview.generalNote ?? detail.lastReview.reason ?? detail.lastReview.decision}</p>}

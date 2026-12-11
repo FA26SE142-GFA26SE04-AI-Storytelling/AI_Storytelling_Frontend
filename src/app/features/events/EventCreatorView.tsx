@@ -186,7 +186,7 @@ export default function EventCreatorView({
           {!participation && (
             <div className="ev-card ev-join-banner">
               <div className="ev-card-head ev-creator-join">
-                <h3 className="display">Tham gia nhánh sáng tác (Creator Track)</h3>
+                <h3 className="display">Tham gia nhánh sáng tác</h3>
               </div>
               <p className="sub" style={{ margin: 0 }}>
                 Đăng ký tham gia sự kiện để mở trang nộp truyện dự thi và nhận{" "}
@@ -221,7 +221,7 @@ export default function EventCreatorView({
         <>
           <div className="ev-card">
           <div className="ev-card-head">
-            <h3 className="display">Trang nộp bài &amp; Thông số dự thi</h3>
+            <h3 className="display">Bài dự thi</h3>
             <span className="pill">{PARTICIPATION_STATUS_LABEL[participation.status]}</span>
           </div>
 
@@ -253,8 +253,7 @@ export default function EventCreatorView({
           </div>
 
           <p className="sub" style={{ margin: 0 }}>
-            Bạn có thể chọn <b>truyện hiện có</b> trong thư viện cá nhân hoặc <b>tạo truyện AI mới</b> cho sự kiện. Mỗi
-            Creator được nộp tối đa 1 truyện dự thi.
+            Mỗi Creator được nộp tối đa 1 truyện dự thi.
           </p>
 
           <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
