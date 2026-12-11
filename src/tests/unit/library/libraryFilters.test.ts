@@ -85,9 +85,15 @@ describe("libraryFilters", () => {
       makeCard({ id, creator, raw: { authorUserId, authorName } });
     const stories = [author(1, 10, "Sen"), author(2, 10, null), author(3, 20, "Sen"), author(4, 10, "Sen", false), author(5, 30, null)];
     expect(collectLibraryAuthors(stories)).toEqual([
-      { key: "10", label: "Sen", count: 2 }, { key: "20", label: "Sen", count: 1 },
+      { key: "10", label: "Sen", count: 2, isPartner: false }, { key: "20", label: "Sen", count: 1, isPartner: false },
     ]);
     expect(filterAndSortStories(stories, { ...DEFAULT_FILTERS, author: "10" }).map(({ id }) => id)).toEqual([1, 2]);
+  });
+  it("marks an author as partner when any of their stories carries authorIsPartner", () => {
+    const story = (id: number, authorUserId: number, authorIsPartner?: boolean) =>
+      makeCard({ id, creator: true, raw: { authorUserId, authorName: `Tác giả ${authorUserId}`, authorIsPartner } });
+    const authors = collectLibraryAuthors([story(1, 10, false), story(2, 10, true), story(3, 20), story(4, 20, false)]);
+    expect(authors.map(({ key, isPartner }) => [key, isPartner])).toEqual([["10", true], ["20", false]]);
   });
   it("normalizes whitespace topics and resolves story source and status", () => {
     const blankTopic = makeCard({ topic: "   ", creator: true });
