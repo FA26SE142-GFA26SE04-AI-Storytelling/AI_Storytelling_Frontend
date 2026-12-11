@@ -50,11 +50,15 @@ export function RevenueFacts({ revenue, totals = false }: { revenue: RevenueStat
         <StatCard plain icon={HandCoins} label="Admin đánh dấu tay" value={count(revenue.manuallyMarkedPaidCount)} />
         <StatCard plain icon={Wallet} label="Tiền đánh dấu tay" value={money(revenue.manuallyMarkedPaidRevenueVnd)} />
       </Group>
-      <Group title="Lượt AI cấp và dùng">
-        <StatCard plain icon={Sparkles} label="Đã cấp" value={count(revenue.creditsGranted)} />
-        <StatCard plain icon={Zap} label="Đã dùng" value={count(revenue.creditsUsed)} />
+      <Group title="Lượt tạo truyện AI">
+        <StatCard plain icon={Sparkles} label="Tổng lượt AI đã cấp" value={count(revenue.creditsGranted)}
+          sub="Bằng tổng các nguồn bên dưới" />
+        {/* Lượt dùng trong kỳ có thể lấy từ lô cấp trước kỳ, nên có thể lớn hơn số đã cấp. */}
+        <StatCard plain icon={Zap} label="Lượt AI đã dùng" value={count(revenue.creditsUsed)}
+          sub="Gồm cả lượt cấp từ trước kỳ" />
         <RankedBars
           rows={creditsGrantedBySource.map(({ source, credits }) => ({ key: source, label: source, value: credits, share: null }))}
+          title="Lượt đã cấp theo nguồn"
           format={count}
           labelOf={(key, label) => CREDIT_SOURCE_LABEL[key] ?? label}
         />

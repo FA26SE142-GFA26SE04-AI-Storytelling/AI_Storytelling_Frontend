@@ -20,6 +20,8 @@ export interface StoryDto {
   isPublished: boolean;
   authorUserId?: number;
   authorName?: string | null;
+  /** Tác giả hiện là nhà sáng tạo đối tác; thiếu trường (backend cũ) coi như không. */
+  authorIsPartner?: boolean;
   /** Trung bình đánh giá đang hiện (truyện Creator); null khi chưa có. */
   averageRating?: number | null;
   ratingCount?: number;

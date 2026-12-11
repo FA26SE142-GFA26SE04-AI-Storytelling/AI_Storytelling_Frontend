@@ -26,7 +26,7 @@ describe("AdminSidebar", () => {
     const adminNav = source.split("const NAV")[1].split("  Moderator:")[0];
     const finance = adminNav.match(/label: "Tài chính"[^\n]+items: (\[[^\]]+\])/);
     const ids: string[] = JSON.parse(finance![1]);
-    expect(ids).toEqual(["business", "saved-reports", "payments", "plans", "quota"]);
+    expect(ids).toEqual(["business", "saved-reports", "payments", "plans"]);
     const granted = new Set(["payment.manage", ...(hasPermission ? ["report.business.view"] : [])]);
     const nav = visibleNav([{ label: "Tài chính", items: ids }], (id) => canOpenPage("Administrator", id, granted));
     const pages = new Map([...adminPages.matchAll(/id: "([^"]+)", label: "([^"]+)"/g)].map(([, id, label]) => [id, label]));

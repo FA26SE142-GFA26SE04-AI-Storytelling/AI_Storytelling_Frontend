@@ -17,6 +17,7 @@ export default function StatsSeriesSection<K extends string>({
   onMetric,
   format,
   labels,
+  renderSeries,
 }: {
   series: StatSeriesPoint[];
   previousSeries?: StatSeriesPoint[] | null;
@@ -26,6 +27,7 @@ export default function StatsSeriesSection<K extends string>({
   onMetric: (key: K) => void;
   format: (key: K) => (value: number) => string;
   labels?: Partial<Record<K, string>>;
+  renderSeries?: (metric: K) => ReactNode;
 }): JSX.Element {
   return (
     <section className="pane admin-stats-section admin-stats-series">
@@ -43,7 +45,7 @@ export default function StatsSeriesSection<K extends string>({
           </button>
         ))}
       </div>
-      <SeriesChart
+      {renderSeries?.(metric) ?? <SeriesChart
         points={series.map(({ bucketStart, bucketEnd, values }) => ({
           bucketStart, bucketEnd, value: values[metric],
         }))}
@@ -53,7 +55,7 @@ export default function StatsSeriesSection<K extends string>({
         groupBy={groupBy}
         format={format(metric)}
         label={labels?.[metric] ?? SUMMARY_LABEL[metric]}
-      />
+      />}
     </section>
   );
 }
@@ -83,6 +85,11 @@ export function StatsTabResults({
   subtitles,
   side,
   children,
+  gridClassName,
+  renderSeries,
+  metricLabels,
+  summaryLabels,
+  cardClassName,
 }: StatsTabProps & {
   data: AdminStatsBase | null;
   loading: boolean;
@@ -93,6 +100,11 @@ export function StatsTabResults({
   subtitles?: Record<string, string>;
   side: ReactNode;
   children?: ReactNode;
+  gridClassName?: string;
+  renderSeries?: (metric: string, data: AdminStatsBase) => ReactNode;
+  metricLabels?: Record<string, string>;
+  summaryLabels?: Record<string, string>;
+  cardClassName?: (key: string, metric: AdminStatsBase['summary'][string]) => string | undefined;
 }) {
   const [metric, setMetric] = useState(metrics[0]);
   const empty = data && isAllZero(data.summary, keys);
@@ -109,7 +121,7 @@ export function StatsTabResults({
       )}
       {loading && !data && <p className="pane admin-stats-loading" role="status">Đang tải…</p>}
       {data && (
-        <div className="admin-stats-grid" aria-busy={loading} ref={animRef}>
+        <div className={`admin-stats-grid${gridClassName ? ` ${gridClassName}` : ''}`} aria-busy={loading} ref={animRef}>
           {empty ? (
             <section className="pane admin-stats-full">
               <StatsEmpty onShowAll={filter.range.preset === 'all' ? undefined : onShowAll} />
@@ -119,7 +131,7 @@ export function StatsTabResults({
               {keys.map((key, index) => data.summary[key] && (
                 <KpiCard
                   key={key}
-                  label={SUMMARY_LABEL[key]}
+                  label={summaryLabels?.[key] ?? SUMMARY_LABEL[key]}
                   metric={data.summary[key]}
                   format={(value) => formatMetric(key, value)}
                   previousLabel={comparison}
@@ -128,6 +140,7 @@ export function StatsTabResults({
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
                   sub={subtitles?.[key]}
+                  className={cardClassName?.(key, data.summary[key])}
                 />
               ))}
               <StatsSeriesSection
@@ -138,6 +151,8 @@ export function StatsTabResults({
                 metric={metric}
                 onMetric={setMetric}
                 format={(key) => (value) => formatMetric(key, value)}
+                renderSeries={renderSeries ? (key) => renderSeries(key, data) : undefined}
+                labels={metricLabels}
               />
               <section className="pane admin-stats-section admin-stats-side">{side}</section>
               {children}

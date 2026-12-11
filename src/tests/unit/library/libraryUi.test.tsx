@@ -12,6 +12,7 @@ vi.mock("@/app/context/WorkspaceDataContext", () => ({
 import { LibraryBookCard, LibrarySkeletonGrid } from "@/app/features/library/LibraryCards";
 import { heroStories, LibraryGenreTiles, LibraryHero } from "@/app/features/library/LibraryDiscoveryHighlights";
 import LibraryDetailDialog, { LibraryDetailShell } from "@/app/features/library/LibraryDetailDialog";
+import { LibraryTopAuthors } from "@/app/features/library/LibraryExtraFilters";
 import { StaffAccessProvider, toAccessMap } from "@/app/features/staff/staffAccess";
 import LibraryFilterPopover from "@/app/features/library/LibraryFilterPopover";
 import LibraryFilterSidebar from "@/app/features/library/LibraryFilterSidebar";
@@ -822,5 +823,42 @@ describe("Library UI components", () => {
     expect(html).toContain("Lễ hội Mùa Thu");
     expect(html).toContain("Đọc Truyện Cuối Tuần");
     expect(html.indexOf("lib-event-stories-heading")).toBeLessThan(html.indexOf("lib-spotlight-heading"));
+  });
+});
+
+describe("Partner author badge", () => {
+  const partner = (authorIsPartner?: boolean) =>
+    makeStory({ creator: true, raw: { authorName: "Đặng Lê Anh Tuấn", authorIsPartner } });
+  const detail = (story: StoryCard) => renderToStaticMarkup(
+    <LibraryDetailDialog story={story} go={() => {}} onKid={() => {}} onClose={() => {}} onPreview={() => {}}
+      onAddRoadmap={() => {}} onReport={() => {}} onRate={() => {}} rating={{ averageRating: 4.5, ratingCount: 12 }} />,
+  );
+
+  it("shows the badge after the author on the story card only for partners", () => {
+    const html = renderToStaticMarkup(<LibraryBookCard story={partner(true)} onPick={() => {}} />);
+    expect(html).toContain('title="Đặng Lê Anh Tuấn"');
+    expect(html).toContain("partner-badge");
+    expect(html.indexOf("Đặng Lê Anh Tuấn")).toBeLessThan(html.indexOf("partner-badge"));
+    expect(renderToStaticMarkup(<LibraryBookCard story={partner(false)} onPick={() => {}} />)).not.toContain("partner-badge");
+    expect(renderToStaticMarkup(<LibraryBookCard story={partner(undefined)} onPick={() => {}} />)).not.toContain("partner-badge");
+  });
+
+  it("shows the badge on the detail dialog author line only for partners", () => {
+    const html = detail(partner(true));
+    const line = html.slice(html.indexOf("Người tạo:"));
+    expect(line.slice(0, line.indexOf("</p>"))).toContain("partner-badge");
+    expect(detail(partner(undefined))).not.toContain("partner-badge");
+  });
+
+  it("frames the initial and adds the badge for partner authors in Tác giả nổi bật", () => {
+    const html = renderToStaticMarkup(
+      <LibraryTopAuthors author="all" onAuthor={() => {}} authors={[
+        { key: "7", label: "Tuấn", count: 3, isPartner: true },
+        { key: "8", label: "Sen", count: 2, isPartner: false },
+      ]} />,
+    );
+    expect(html.match(/lib-author-initial is-partner/g)).toHaveLength(1);
+    expect(html.match(/partner-badge/g)).toHaveLength(1);
+    expect(html.indexOf("partner-badge")).toBeLessThan(html.indexOf("Sen"));
   });
 });

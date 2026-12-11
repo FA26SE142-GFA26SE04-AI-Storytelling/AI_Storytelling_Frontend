@@ -23,7 +23,6 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'saved-reports': ['report.business.view'],
     payments: ['payment.manage'],
     plans: ['payment.manage'],
-    quota: ['quota.manage'],
   },
   Moderator: {
     events: [['event.manage', 'event.operate']],

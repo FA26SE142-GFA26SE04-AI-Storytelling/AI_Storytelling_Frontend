@@ -102,7 +102,7 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
           {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
           {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
           {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
-          {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} />}
+          {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} filters={revenue} />}
           {tab === 'creators' && <CreatorsStatsTab {...tabProps} filters={creators} onFilters={setCreators} />}
         </div>
       </div>

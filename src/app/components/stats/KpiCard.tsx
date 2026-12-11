@@ -85,6 +85,7 @@ type KpiCardProps = {
   unit?: string;
   showChange?: boolean;
   info?: string;
+  className?: string;
 };
 
 export default function KpiCard({
@@ -100,6 +101,7 @@ export default function KpiCard({
   unit,
   showChange = true,
   info,
+  className,
 }: KpiCardProps) {
   const displayValue = useCountUp(metric.value);
   const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
@@ -117,7 +119,7 @@ export default function KpiCard({
 
   return (
     <article
-      className={hero ? 'kpi-card kpi-card--hero' : 'kpi-card'}
+      className={['kpi-card', hero && 'kpi-card--hero', className].filter(Boolean).join(' ')}
       aria-label={description ? `${label} ${spokenValue}, ${description}` : `${label} ${spokenValue}`}
     >
       <span className="kpi-card-label">{label}{info && <> <InfoTip text={info} /></>}</span>
