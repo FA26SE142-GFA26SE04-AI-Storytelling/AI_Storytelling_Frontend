@@ -1,16 +1,17 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Puzzle, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Puzzle, Volume2, X } from 'lucide-react';
 import { useCountUp, useSwap } from '@/app/lib/motion';
 import { AuthedImage } from '@/app/components/AuthedMedia';
 import { childQuizService, childRewardsService } from '@/app/services/childReadingService';
 import type { ChildBadge, ReadingCompleted, ReadingScene } from '@/app/types/childReading';
 import KidQuiz from './KidQuiz';
 import KidReflection from './KidReflection';
-import KidSummary from './KidSummary';
+import KidSummary, { QUESTIONS_TITLE } from './KidSummary';
 import { useDialog } from './useDialog';
 import Frog from '@/app/components/brand/Frog';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
+import { useNarrator } from './useNarrator';
 
 /** Câu đố hiện trong cửa sổ nổi giữa màn hình: đóng bằng nút X, Esc hoặc bấm ra ngoài. */
 function QuizPopup({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
@@ -20,6 +21,14 @@ function QuizPopup({ onClose, children }: { onClose: () => void; children: React
       <button type="button" className="kid-btn3d is-pink kid-btn-icon kid-quiz-close" aria-label="Đóng câu đố" onClick={onClose}><X aria-hidden="true" /></button>
       {children}
     </div>
+  </div>;
+}
+
+/** Tiêu đề câu hỏi kèm nút loa: bé 6–7 tuổi chưa đọc thạo nên bấm loa để nghe câu hỏi (giọng tiếng Việt của trình duyệt). */
+function AskTitle({ text, onSay, speaking }: { text: string; onSay: (text: string) => void; speaking: boolean }) {
+  return <div className="kid-after-ask">
+    <h3 className="display">{text}</h3>
+    <button type="button" className={`kid-btn3d is-sky kid-btn-icon${speaking ? ' is-on' : ''}`} aria-label="Nghe câu hỏi" title="Nghe câu hỏi" onClick={() => onSay(text)}><Volume2 aria-hidden="true" /></button>
   </div>;
 }
 
@@ -89,6 +98,18 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     return () => controller.abort();
   }, [token, badgeCodes.length]);
 
+  // Mỗi lần sang trang có tiêu đề câu hỏi thì tự đọc to câu hỏi một lần; rời trang thì dừng đọc.
+  const { speak, stop, speaking } = useNarrator();
+  const say = useCallback((text: string) => speak(text, { rate: 0.85 }), [speak]);
+  // Trang thắc mắc chỉ có tiêu đề khi truyện có cảnh (KidSummary ẩn cả phần hỏi nếu không có tranh).
+  const askText = cur === 5 ? (scenes.length > 0 ? QUESTIONS_TITLE : null) : TITLES[cur];
+  useEffect(() => {
+    if (!askText) return;
+    const id = window.setTimeout(() => say(askText), 400);
+    return () => { window.clearTimeout(id); stop(); };
+  }, [askText, say, stop]);
+  useEffect(() => { if (quiz) stop(); }, [quiz, stop]);
+
   const newBadges = badgeCodes.map(code => badges.find(b => b.code === code)?.name ?? code);
 
   useEffect(() => {
@@ -113,7 +134,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     <div className="kid-after-page" ref={swap}>
       {/* Trang cảm nhận đứng đầu danh sách nên vị trí 0–3 (và 4 = trang kế tiếp khi resume) trùng bước của KidReflection. */}
       {reflectionOn && <div hidden={cur > 3}>
-        <h3 className="display">{TITLES[Math.min(cur, 3)]}</h3>
+        <AskTitle text={TITLES[Math.min(cur, 3)]} onSay={say} speaking={speaking} />
         <KidReflection
           token={token}
           sessionId={completed.sessionId}
@@ -125,14 +146,14 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
         />
       </div>}
       {voiceOn && <div hidden={cur !== 4}>
-        <h3 className="display">{TITLES[4]}</h3>
+        <AskTitle text={TITLES[4]} onSay={say} speaking={speaking} />
         <KidSummary part="voice" token={token} sessionId={completed.sessionId} scenes={scenes} />
       </div>}
       <div hidden={cur !== 5}>
-        <KidSummary part="questions" token={token} sessionId={completed.sessionId} scenes={scenes} />
+        <KidSummary part="questions" token={token} sessionId={completed.sessionId} scenes={scenes} onSay={say} saying={speaking} />
       </div>
       {quizOn && hasQuiz && <div hidden={cur !== 6}>
-        <h3 className="display">{TITLES[6]}</h3>
+        <AskTitle text={TITLES[6]} onSay={say} speaking={speaking} />
         <button type="button" className="kid-btn3d is-gold kid-quiz-open" onClick={() => setQuiz(true)}><Puzzle aria-hidden="true" />Làm câu đố về truyện</button>
       </div>}
     </div>

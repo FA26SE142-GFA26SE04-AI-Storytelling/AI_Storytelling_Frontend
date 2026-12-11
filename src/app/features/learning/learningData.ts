@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parentReadingFeedbackService, parentStorySummaryService } from "@/app/services/childReadingService";
-import type { PagedParentSummaries, PagedReadingFeedback, ParentReadingOverview, ReadingFeedbackFilter, StoryEmotionCode } from "@/app/types/childReading";
+import type { ChildBadge, PagedParentSummaries, PagedReadingFeedback, ParentReadingOverview, ReadingFeedbackFilter, StoryEmotionCode } from "@/app/types/childReading";
+import { subscribeNotifications } from "@/app/services/notificationRealtime";
 import type { ApiResponse } from "@/app/types/auth";
 import { showToast } from "@/app/lib/toast";
 import type { RoadmapItem } from "@/app/types/progress";
@@ -118,6 +119,39 @@ export function useReadingOverview(childId: number, range: ReadingFeedbackFilter
 }
 
 /** Phần bé kể lại cuối truyện (GET /ParentStorySummary). */
+/** Huy hiệu đã nhận (mới nhất trước) và chưa nhận (giữ thứ tự hiển thị của Moderator). */
+export function badgeShelf(badges: ChildBadge[] | null): { earned: ChildBadge[]; locked: ChildBadge[]; total: number } {
+  if (!badges) return { earned: [], locked: [], total: 0 };
+  const time = (b: ChildBadge) => (b.earnedAt ? Date.parse(b.earnedAt) : 0);
+  return {
+    earned: badges.filter((b) => b.earned).sort((a, b) => time(b) - time(a)),
+    locked: badges.filter((b) => !b.earned),
+    total: badges.length,
+  };
+}
+
+/** Huy hiệu của bé cho phụ huynh; tải lại khi có thông báo mới (VD: "bé vừa nhận huy hiệu"). */
+export function useChildBadges(childId: number, enabled = true): { data: ChildBadge[] | null; error: string } {
+  const [data, setData] = useState<ChildBadge[] | null>(null);
+  const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    return subscribeNotifications(() => setTick((t) => t + 1));
+  }, [enabled]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    void parentReadingFeedbackService.badges(childId, controller.signal).then((r) => {
+      if (controller.signal.aborted) return;
+      setData(r.success ? r.data : null);
+      setError(r.success ? "" : r.message);
+    });
+    return () => controller.abort();
+  }, [childId, enabled, tick]);
+  return { data, error };
+}
+
 export function useStorySummaries(childId: number, page: number, pageSize: number, enabled = true): Paged<PagedParentSummaries> {
   const [data, setData] = useState<PagedParentSummaries | null>(null);
   const [error, setError] = useState("");

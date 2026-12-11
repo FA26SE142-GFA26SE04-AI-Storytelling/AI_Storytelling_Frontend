@@ -199,7 +199,7 @@ export interface QuizAnswerResult { quizItemId:number; isCorrect:boolean; feedba
 export interface ChildQuizResult { sessionId:number; totalQuestions:number; answered:number; correct:number; currentPercent:number; bestPercent:number|null; runCompleted:boolean }
 
 // ---------- Phần thưởng (/child/rewards) ----------
-export interface ChildBadge { code:string; name:string; description:string; earned:boolean; earnedAt:string|null }
+export interface ChildBadge { code:string; name:string; description:string; howToEarn?:string; iconUrl?:string|null; earned:boolean; earnedAt:string|null }
 /** expToWater: EXP chưa tưới, bé bấm "Tưới cây" để dùng. nextStageAt = null khi cây đã ra hoa. */
 export interface KnowledgeTree { stage:string; stageName:string; currentTreeExp:number; nextStageAt:number|null; flowerAt:number; floweredTreeCount:number; expToWater:number }
 export interface ChildRewards { expTotal:number; streakDays:number; badges:ChildBadge[]; knowledgeTree:KnowledgeTree }

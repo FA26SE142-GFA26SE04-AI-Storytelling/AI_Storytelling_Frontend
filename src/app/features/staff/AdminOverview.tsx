@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, MailWarning, ReceiptText, TriangleAlert, UserRoundCheck, Wallet, type LucideIcon } from "lucide-react";
+import { Award, ChevronRight, MailWarning, ReceiptText, TriangleAlert, UserRoundCheck, Wallet, type LucideIcon } from "lucide-react";
 import type { AdminPaymentTransactionDto } from "@/app/types/backendContracts";
 import { adminPaymentService } from "@/app/services/paymentService";
 import StatCard from "@/app/components/stats/StatCard";
@@ -23,6 +23,7 @@ const TODOS: TodoDef[] = [
   { key: "openReconciliations", label: "Giao dịch chờ áp gói", hint: "Đã nhận tiền nhưng gói chưa được áp", page: "payments", tone: "flag", icon: TriangleAlert },
   { key: "payoutsDue", label: "Creator đến hạn chi trả", page: "creators", tone: "ai", icon: Wallet },
   { key: "pendingInvites", label: "Lời mời nhân viên chưa nhận", page: "staff", tone: "ok", icon: MailWarning },
+  { key: "pendingBadges", label: "Huy hiệu chờ duyệt", page: "badges", tone: "wait", icon: Award },
 ];
 
 /** undefined: đang tải; null: lỗi. */
