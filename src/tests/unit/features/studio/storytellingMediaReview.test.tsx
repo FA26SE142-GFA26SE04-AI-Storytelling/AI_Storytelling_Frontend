@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import StorytellingMediaReview, {
-  groupStorytellingItems, isDeletableStorytellingItem, storytellingReviewRules,
-} from "@/app/features/studio/StorytellingMediaReview";
+import StorytellingMediaReview from "@/app/features/studio/StorytellingMediaReview";
+import { groupStorytellingItems, isDeletableStorytellingItem, storytellingReviewRules } from "@/app/features/studio/useStorytellingPackage";
 import StorytellingFactsSection, { factCategoryLabel } from "@/app/features/studio/StorytellingFactsSection";
 import type { StorytellingFactDto, StorytellingPackageDto } from "@/app/types/aiStory";
 
@@ -22,7 +21,7 @@ const fact = (over: Partial<StorytellingFactDto> = {}): StorytellingFactDto => (
 });
 
 const item = (over: Partial<StorytellingPackageDto["items"][number]> = {}): StorytellingPackageDto["items"][number] => ({
-  itemId: "s0-invite", sceneIndex: 0, partKey: "st:invite", kind: "Invitation", text: "Em có muốn nghe tiếp không?",
+  itemId: "s0-invite", sceneId: 1, sceneIndex: 0, partKey: "st:invite", kind: "Invitation", text: "Em có muốn nghe tiếp không?",
   triggerRatio: 0.55, timeoutMs: 7000, audioStatus: "Ready", audioUrl: "https://media.test/a.wav", sourceMatches: true, ...over,
 });
 const pack = (over: Partial<StorytellingPackageDto> = {}): StorytellingPackageDto => ({
@@ -121,16 +120,18 @@ describe("StorytellingMediaReview rules (người tạo truyện duyệt gói h�
         isConfirmed={false}
         editable={true}
         onSuggest={() => {}}
-        onAdd={() => {}}
-        onUpdate={() => {}}
-        onApprove={() => {}}
+        onAdd={async () => true}
+        onUpdate={async () => true}
+        onApprove={async () => true}
         onDelete={() => {}}
+        confirmLeave={async () => true}
+        onDirtyChange={() => {}}
       />,
     );
     expect(html).toContain("Đề xuất dữ kiện bằng AI");
-    expect(html).toContain("[Nguyên nhân] Vì sao Miu buồn");
-    expect(html).toContain("Cảnh 1 · Đoạn 1: «Miu làm gãy cây bút màu vàng nên buồn.»");
-    expect(html).toContain("Cần duyệt lại (nội dung đã đổi)");
-    expect(html).toContain("data-inline-notice");
+    expect(html).toContain("<small>Nguyên nhân</small><b>Vì sao Miu buồn</b>");
+    expect(html).toContain("<blockquote><b>Cảnh 1 · Đoạn 1</b>Miu làm gãy cây bút màu vàng nên buồn.</blockquote>");
+    expect(html).not.toContain("<blockquote><b>Cảnh 2 · Đoạn 1</b>");
+    expect(html).toContain("Cần duyệt lại");
   });
 });

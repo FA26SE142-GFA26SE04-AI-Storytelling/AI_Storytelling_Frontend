@@ -10,7 +10,8 @@ import { useStudioCompletion } from "@/app/features/story-workflow/useStudioComp
 import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
 import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
-import StorytellingMediaReview from "@/app/features/studio/StorytellingMediaReview";
+import StorytellingWorkspace, { StorytellingSummary, StorytellingTabs, type StorytellingView } from "@/app/features/studio/StorytellingWorkspace";
+import { useStorytellingPackage } from "@/app/features/studio/useStorytellingPackage";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
 import { audioBranchDisplay, mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
@@ -37,6 +38,11 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   const m = media.data?.storyId === storyId ? media.data : null;
   const preview = useStudioMediaPreview(storyId, versionId ?? m?.approvedStoryVersionId ?? null, m);
   const scenes = useMemo(() => preview.pack?.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex) ?? [], [preview.pack]);
+  // Hội thoại với người kể: dữ liệu dùng chung cho tab giữa và phần tóm tắt cột phải.
+  const canTalk = !!preview.pack?.canPrepareStorytelling;
+  const conversation = useStorytellingPackage({ storyId, scope: preview.pack?.storyVersionId, disabled: locked, autoLoad: canTalk });
+  const [view, setView] = useState<StorytellingView>("media");
+  const talking = canTalk && view === "conversation";
   const sceneList = mediaSceneList(scenes, m);
   const [active, setActive] = useState(0);
   /** Ngăn cuối khung giữa để phần Phát hành vẽ khung Ảnh bìa và Nhãn nội dung vào đó. */
@@ -81,7 +87,9 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
     <>
       <div className="center">
         {m && mediaCanRetry(m) && <button className="btn btn-p studio-retry-corner" disabled={busy || locked} onClick={onRetry}><RefreshCw className="ic" />Thử lại</button>}
-        <div className="board">
+        {canTalk && <StorytellingTabs value={view} onChange={setView} conversation={conversation} />}
+        {/* Ẩn chứ không gỡ: phần Phát hành vẽ Ảnh bìa và Nhãn nội dung vào center-dock bên trong. */}
+        <div className="board" hidden={talking}>
           <div className="board-stack">
           {scenes.length > 0 ? (
             <div className="artwrap">
@@ -102,10 +110,10 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="center-dock" ref={setDock} />
           </div>
         </div>
+        {canTalk && <StorytellingWorkspace conversation={conversation} hidden={!talking} />}
       </div>
 
       <AsidePane title="Chuẩn bị media" icon={Images} bodyRef={sideRef}>
-        {preview.pack?.canPrepareStorytelling && <StorytellingMediaReview key={`${storyId}:${preview.pack.storyVersionId}`} storyId={storyId} disabled={locked} />}
         <div className="studio-actions">
           {statusText && <p role="status">{statusText}</p>}
           {/* Mất kết nối khi theo dõi: trạng thái trên màn hình có thể đã cũ, cho người dùng chủ động lấy lại. */}
@@ -138,15 +146,17 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           } : undefined} onSelectScene={(id, i) => {
             const byId = sceneList.findIndex((s) => s.id === id);
             const position = byId >= 0 ? byId : sceneList.findIndex((s) => s.index === i);
+            setView("media");
             if (position >= 0) setActive(position);
           }} />
         </section>
+        {canTalk && <StorytellingSummary conversation={conversation} onOpen={() => setView("conversation")} />}
         <section className="prep-group" aria-label="Cảnh trong truyện">
           <div className="sec-h"><span>Cảnh trong truyện</span>{sceneList.length > 0 && <span className="pill ai">{sceneList.length} cảnh</span>}</div>
           {sceneList.length === 0 ? <p className="sub">{preview.loading ? "Đang tải danh sách cảnh…" : "Chưa có thông tin về các cảnh."}</p> : (
             <div className="prep-scenes">
               {sceneList.map((s, i) => (
-                <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : ""}`} onClick={() => setActive(i)}>
+                <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : ""}`} onClick={() => { setActive(i); setView("media"); }}>
                   <span className="num">{i + 1}</span>
                   <span className="txt">{s.text || `Cảnh ${i + 1}`}</span>
                   {s.flagged && <CircleAlert className="flag" aria-hidden="true" />}

@@ -23,7 +23,7 @@ export function ParentManualConversation({ storyId, ready, disabled }: { storyId
     <div className="pa-head"><h3><MessageCircle className="ic" aria-hidden />Hội thoại với người kể</h3></div>
     <div className="pa-step">
       <p className="sub">Câu người kể hỏi và trả lời bé. Bạn nghe thử và xác nhận trước khi giao truyện cho bé.</p>
-      <StorytellingMediaReview storyId={storyId} disabled={disabled} hideHeading />
+      <StorytellingMediaReview storyId={storyId} disabled={disabled} />
     </div>
   </section>;
 }

@@ -1,0 +1,96 @@
+/* Tab Hội thoại ở bước chuẩn bị truyện (StorytellingWorkspace). Bố cục theo bề rộng khung chứa vì còn dùng trong trang truyện tự viết. */
+.stw-tabs { flex: none; display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.stw-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-bottom: 3px solid transparent; margin-bottom: -1px; font-size: var(--fs-md); font-weight: 700; color: var(--muted); white-space: nowrap; }
+.stw-tabs button.on { color: var(--text); border-color: var(--primary); }
+.center:has(> .stw-tabs) > .studio-retry-corner { top: 60px; }
+.center > .board[hidden] { display: none; }
+
+.stw { flex: 1; min-height: 0; container-type: inline-size; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; font-size: var(--fs-md); }
+.stw[hidden], .stw [hidden] { display: none; }
+.stw p { margin: 0; }
+.stw .sub { font-size: var(--fs-sm); color: var(--muted); }
+.stw .btn { white-space: nowrap; }
+.stw > .notice { flex: none; }
+.stw-empty { margin: auto; max-width: 460px; padding: 32px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--muted); }
+
+.stw-top, .stw-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.stw-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stw-steps { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+.stw-steps li { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+.stw-steps .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: var(--fs-xs); font-weight: 800; }
+.stw-steps .num svg { width: 14px; height: 14px; stroke-width: 3; }
+.stw-steps .now { color: var(--text); }
+.stw-steps .now .num { background: var(--primary-strong); color: var(--on-primary); }
+.stw-steps .done .num { background: color-mix(in srgb, var(--mint) 20%, transparent); color: var(--ok-ink); }
+.stw-steps small { font-size: var(--fs-sm); }
+
+.stw-switch { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.stw-switch button { min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-weight: 700; color: var(--muted); }
+.stw-switch button.on { border-color: var(--primary); background: var(--surface-2); color: var(--text); }
+.stw-switch span { margin-left: 4px; font-size: var(--fs-sm); color: var(--muted); }
+.stw-filter { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.stw-filter .inp { width: auto; padding-right: 30px; }
+.stw-bar .seg button { padding: 6px 14px; font-size: var(--fs-sm); white-space: nowrap; }
+
+.stw-body, .stw-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.stw-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; }
+.stw-list, .stw-detail { min-height: 0; margin: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.stw-list { padding: 8px; list-style: none; }
+.stw-list h4 { position: sticky; top: -8px; z-index: 1; margin: 0; padding: 8px 10px 6px; background: var(--panel); font-size: var(--fs-sm); color: var(--muted); }
+.stw-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 9px 10px; border-radius: 11px; text-align: left; }
+.stw-row small { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--muted); }
+.stw-row b { font-weight: 700; overflow-wrap: anywhere; }
+.stw-row:hover { background: var(--surface); }
+.stw-row.on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--primary); }
+.stw-none { padding: 16px; color: var(--muted); }
+
+.stw-detail { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 0; }
+.stw-detail > :last-child:not(.stw-actions) { margin-bottom: 16px; }
+.stw-detail > * { flex: none; }
+.stw-detail h5 { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.stw-detail audio { width: 100%; max-width: 460px; }
+.stw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.stw-head h4 { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.stw-head small { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
+.stw-fields { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; }
+.stw-field { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.stw-field .inp { width: 100%; font-size: var(--fs-md); font-weight: 400; color: var(--text); }
+.stw-evidence { display: flex; flex-direction: column; gap: 8px; }
+.stw-evidence blockquote { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); line-height: 1.6; white-space: pre-line; }
+.stw-evidence blockquote b { display: block; margin-bottom: 4px; font-size: var(--fs-sm); color: var(--link); }
+.stw-evidence summary { width: fit-content; padding: 4px 0; font-size: var(--fs-sm); font-weight: 700; color: var(--link); cursor: pointer; }
+.stw-pick { display: flex; align-items: flex-start; gap: 9px; padding: 8px 4px; border-top: 1px solid var(--line); line-height: 1.5; }
+.stw-pick input { flex: none; margin-top: 5px; }
+.stw-unanswered { flex: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.stw-unanswered summary { font-weight: 700; cursor: pointer; }
+.stw-unanswered ul { max-height: 180px; overflow-y: auto; margin: 6px 0 0; padding: 0; list-style: none; }
+.stw-unanswered li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.stw-phrases { display: flex; flex-direction: column; gap: 6px; }
+.stw-phrases ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stw-phrases li { padding: 4px 10px; border-radius: 10px; background: var(--surface); }
+/* Hàng nút luôn nằm trong tầm mắt khi nội dung dài. */
+.stw-actions { position: sticky; bottom: 0; margin: auto -18px 0; padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.stw-actions > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.stw-delete { margin-left: auto; }
+
+/* Dồn sang phải để ô tích đứng cạnh nút xác nhận, không nằm dưới huy hiệu Next.js ở góc trái khi chạy dev. */
+.stw-confirm { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stw-confirm label { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-weight: 700; cursor: pointer; }
+.stw-confirm input { flex: none; width: 18px; height: 18px; }
+.stw-confirm .notice { flex: 1; }
+
+/* Nằm trong luồng trang: khung không có chiều cao cố định nên danh sách tự giới hạn. */
+.dlg.stw-dlg { width: min(1080px, 100%); }
+.stw-inline .stw { padding: 0; }
+.stw-inline .stw-list, .stw-inline .stw-detail { max-height: 620px; }
+
+@container (max-width: 640px) {
+  .stw-split { display: flex; flex-direction: column; overflow-y: auto; }
+  .stw-list, .stw-inline .stw-list { flex: none; max-height: 240px; }
+  .stw-detail, .stw-inline .stw-detail { flex: none; max-height: none; overflow: visible; }
+  .stw-fields { grid-template-columns: minmax(0, 1fr); }
+  .stw-confirm .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 900px) {
+  .center > .stw { min-height: 640px; }
+}

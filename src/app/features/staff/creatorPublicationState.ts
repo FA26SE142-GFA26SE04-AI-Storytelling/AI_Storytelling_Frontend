@@ -76,6 +76,11 @@ export function canReviewRevisionMissingListening(
     publication.trashedAt == null && !isStoryLockedByModeration(publication);
 }
 
+/** Truyện đã công khai thì khóa bước chuẩn bị, nhưng gói hội thoại vẫn cần tác giả duyệt thì bé mới trò chuyện được. */
+export function canPrepareConversationAfterPublishing(pub: Partial<CreatorPublicationStatus> | null | undefined): boolean {
+  return !!pub && pub.isPublished === true && !pub.openItemId && pub.trashedAt == null && !isStoryLockedByModeration(pub);
+}
+
 /** Publication and media readiness are separate; never infer removal history from Ready. */
 export function creatorPublicationState(s: State) {
   if (s.isTrashed === true || s.trashedAt != null) {

@@ -359,8 +359,11 @@ export interface StorytellingPackageDto {
   packageRevision: number;
   isConfirmed: boolean;
   canConfirm: boolean;
+  /** Bé vẫn dùng bản đã xác nhận trước trong lúc gói này đang được bổ sung. */
+  hasLiveVersion?: boolean;
   items: {
     itemId: string;
+    sceneId: number;
     sceneIndex: number;
     /** st:invite, st:recap, st:explain, st:qa1.., st:char1.., st:agree/decline/afraid/fallback */
     partKey: string;
@@ -373,12 +376,14 @@ export interface StorytellingPackageDto {
     sourceMatches: boolean;
     /** Các cách bé có thể hỏi (hỏi–đáp) hoặc tên + tên gọi khác (nhân vật). */
     matchPhrases?: string[] | null;
-    /** "ai" = do AI soạn, "template" = câu mẫu. */
+    /** "ai" = do AI soạn, "template" = câu mẫu, "manual" = người tạo tự viết. */
     origin?: string | null;
   }[];
   facts?: StorytellingFactDto[] | null;
   segments?: StorytellingEvidenceSegmentDto[] | null;
 }
+export interface AddStorytellingQuestionRequest { sceneId: number; phrases: string[]; answer: string }
+export interface StorytellingUnansweredDto { sceneId: number; sceneIndex: number; questionKind: string; count: number }
 export type ReviewArtifact = 'story' | 'vocabulary' | 'quiz';
 export interface CreateProposalResponseDto { proposalId: string; message: string }
 export interface ApplyDiscardResponseDto { success: boolean; message: string }

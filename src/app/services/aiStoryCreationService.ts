@@ -174,14 +174,22 @@ export const aiStoryCreationService = {
   getMediaProgress: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/progress`, 'GET', undefined, signal),
   getStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling`, 'GET'),
   generateStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/generate`, 'POST'),
-  updateStorytellingItem: (id: number, itemId: string, text: string) =>
-    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}`, 'PUT', {text}),
+  updateStorytellingItem: (id: number, itemId: string, text: string, matchPhrases?: string[]) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}`, 'PUT', {text, matchPhrases}),
   deleteStorytellingItem: (id: number, itemId: string) =>
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}`, 'DELETE'),
   regenerateStorytellingItem: (id: number, itemId: string) =>
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/items/${encodeURIComponent(itemId)}/regenerate`, 'POST'),
   confirmStorytellingPackage: (id: number, storyVersionId: number, packageRevision: number) =>
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/confirm`, 'POST', {storyVersionId, packageRevision}),
+  reopenStorytellingPackage: (id: number) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/reopen`, 'POST'),
+  addStorytellingQuestion: (id: number, body: D.AddStorytellingQuestionRequest) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/questions`, 'POST', body),
+  suggestStorytellingQuestions: (id: number) =>
+    request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/questions/suggest`, 'POST'),
+  getUnansweredStorytellingQuestions: (id: number) =>
+    request<D.StorytellingUnansweredDto[]>(`${story(id)}/media/storytelling/unanswered`, 'GET'),
   suggestStorytellingFacts: (id: number) =>
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/suggest`, 'POST'),
   addStorytellingFact: (id: number, body: D.UpsertStorytellingFactRequest) =>
