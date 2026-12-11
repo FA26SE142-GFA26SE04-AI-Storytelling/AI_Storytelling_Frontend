@@ -72,10 +72,19 @@ function playedFullSegment(audio: HTMLAudioElement) {
   return hasPlayedFullSegmentRanges(playedRanges(audio), audio.duration);
 }
 
+/** Đoạn chứa vị trí chữ `offset` và khoảng cách từ đầu đoạn tới đó. */
+function openingAt(starts:number[],offset:number):{part:number;rel:number} {
+  let part=0;
+  starts.forEach((start,i)=>{if(start<=offset)part=i;});
+  return {part,rel:Math.max(0,offset-(starts[part]??0))};
+}
+
 export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,paused,onSegmentChange,range,autoStart,onPartEnd,onPlayingChange,onWord,onNoHighlight,onProgress,onTextProgress,controlsRef,playbackRate=1}:{scene:ReadingScene;disabled:boolean;onListen:()=>Promise<boolean>;onEvent:(type:ReadingEvent,payload?:string)=>Promise<void>;onSceneEnd?:()=>void;paused:boolean;onSegmentChange?:(part:number)=>void;range:{start:number;end:number};autoStart?:boolean;onPartEnd?:()=>void;onPlayingChange?:(playing:boolean)=>void;onWord?:(word:{start:number;end:number}|null)=>void;onNoHighlight?:()=>void;onProgress?:(ratio:number)=>void;onTextProgress?:(offset:number)=>void;controlsRef?:Ref<NarratorControls>;playbackRate?:number}) {
   const segments=scene.segments.slice().sort((a,b)=>a.segmentOrder-b.segmentOrder);
   const clampedRate=Math.min(1.2,Math.max(0.8,playbackRate));
-  const [part,setPart]=useState(0),[playing,setPlaying]=useState(false),[busy,setBusy]=useState(false);
+  // Mở ra ở giữa cảnh (trang thứ hai trở đi của cảnh nhiều tranh) thì kể từ đầu trang đó, không từ đầu cảnh.
+  const [opening]=useState(()=>openingAt(segmentStarts(scene),range.start));
+  const [part,setPart]=useState(opening.part),[playing,setPlaying]=useState(false),[busy,setBusy]=useState(false);
   const [failed,setFailed]=useState(false);
   const audio=useRef<HTMLAudioElement>(null),auto=useRef(!!autoStart),generation=useRef(0),lock=useRef(false);
   const pauseGate=useRef(disabled||paused);
@@ -84,7 +93,7 @@ export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,
   const rangeRef=useRef(range);
   useEffect(()=>{rangeRef.current=range;});
   const held=useRef(false);
-  const pendingSeek=useRef<number|null>(null),pendingRel=useRef(0);
+  const pendingSeek=useRef<number|null>(opening.rel>0?0:null),pendingRel=useRef(opening.rel);
   const current=segments[part];
   // Tải src audio qua hook (hỗ trợ URL proxy cần token; trả blob URL hoặc URL gốc)
   const media=useAuthedMediaUrl(current?.audioUrl);
@@ -255,9 +264,10 @@ export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,
     if(!audio.current||disabled||lock.current||paused||conversationHold.current)return;
     if(!audio.current.paused){audio.current.pause();return;}
     lock.current=true;setBusy(true);const run=generation.current;
-    const allowed=await onListen();
+    // Đổi đoạn hay đổi trang giữa chừng vẫn phải nhả khoá, nếu không nút loa tắt luôn cho tới khi mở lại truyện.
+    let allowed=false;
+    try{allowed=await onListen();}finally{lock.current=false;setBusy(false);}
     if(run!==generation.current)return;
-    lock.current=false;setBusy(false);
     if(allowed&&!pauseGate.current&&!conversationHold.current)void audio.current?.play().catch(()=>setFailed(true));
   };
   // Nút không dùng được khi đang tải media, lỗi, hoặc không có audio

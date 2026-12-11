@@ -2,6 +2,7 @@
 
 import { MessageCircle, Mic, MicOff, SkipForward, Sparkles, X } from 'lucide-react';
 import type { StorytellingIntent, StorytellingInteractResponse } from '@/app/types/childReading';
+import { LISTENING_CLIP } from './wakeCalls';
 import type { RecorderState } from './useRecorder';
 import type { StorytellingPhase, StorytellingResponse, StorytellingTurnInitiator } from './useStorytellingTurn';
 
@@ -9,7 +10,23 @@ export function toStorytellingTurnResponse(
   data: StorytellingInteractResponse | null,
   onPlaybackRate?: (rate: number) => void,
 ): StorytellingResponse {
+  const response = turnResponseOf(data, onPlaybackRate);
+  return data?.listenAgain ? { ...response, listenAgain: true } : response;
+}
+
+function turnResponseOf(
+  data: StorytellingInteractResponse | null,
+  onPlaybackRate?: (rate: number) => void,
+): StorytellingResponse {
   if (!data) return { action: 'resume', text: 'Mình quay lại nghe tiếp câu chuyện nhé.' };
+  if (data.replyKey && /^[a-z-]+$/.test(data.replyKey)) {
+    // Câu đáp định sẵn đã thu giọng; lời về an toàn và nhu cầu nói xong thì dừng truyện chờ bé.
+    const text = data.responseText ?? undefined;
+    return { action: data.action === 'PAUSE' ? 'pause' : 'resume', text, clip: { url: data.replyKey === 'listening' ? LISTENING_CLIP.url : `/audio/tale/${data.replyKey}.wav`, text } };
+  }
+  if (data.action === 'REPLAY_SEGMENT' && data.replayPages?.length) {
+    return { action: 'pause', text: data.responseText ?? undefined, replayPages: data.replayPages };
+  }
   if (data.action === 'REPLAY_SEGMENT') return { action: 'replay', text: data.responseText ?? undefined };
   if (data.action === 'SET_PLAYBACK_RATE') {
     if (typeof data.playbackRate === 'number') onPlaybackRate?.(data.playbackRate);
@@ -40,6 +57,8 @@ export interface KidStorytellingBarProps {
   skippable?: boolean;
   recorderState: RecorderState;
   recorderSeconds: number;
+  /** Rảnh tay: micro đã mở sẵn, bé nói luôn, không cần bấm nút Nói. */
+  handsFreeListening?: boolean;
   hasVocabulary: boolean;
   playbackRate: number;
   onSelectIntent: (intent: StorytellingIntent) => void;
@@ -76,6 +95,7 @@ export default function KidStorytellingBar({
   skippable = true,
   recorderState,
   recorderSeconds,
+  handsFreeListening = false,
   hasVocabulary,
   playbackRate,
   onSelectIntent,
@@ -127,6 +147,12 @@ export default function KidStorytellingBar({
           <MessageCircle aria-hidden="true" />
           <strong>{phase === 'responding' && responseText ? responseText : promptText || PHASE_LABELS[phase]}</strong>
         </span>
+        {handsFreeListening && !recording && (
+          <span className="kid-storytelling-mic-pill" role="status">
+            <Mic aria-hidden="true" />
+            Đang nghe em
+          </span>
+        )}
         {recording && (
           <span className="kid-storytelling-mic-pill" role="status">
             <Mic aria-hidden="true" />
@@ -142,7 +168,7 @@ export default function KidStorytellingBar({
         </p>
       )}
 
-      {voiceOn && listening && (
+      {voiceOn && listening && !handsFreeListening && (
         <div className="kid-storytelling-voice-row">
           {recording ? (
             <button type="button" className="kid-btn3d is-gold" onClick={onStopVoice}>

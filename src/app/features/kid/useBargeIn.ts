@@ -3,14 +3,20 @@ import { useEffect, useRef, useState } from 'react';
 import { encodeMonoWav, WAV_SAMPLE_RATE } from '@/app/lib/wav';
 
 /** Mức tối thiểu (RMS) để coi là tiếng nói, dù tiếng nền rất nhỏ. */
-const MIN_SPEECH_LEVEL = 0.02;
+const MIN_SPEECH_LEVEL = 0.01;
 /** Tiếng nói phải to hơn tiếng nền đã học bao nhiêu lần. */
-const FLOOR_RATIO = 4;
-/** Phải kéo dài liên tục bấy nhiêu ms mới tính (bỏ tiếng ho, lật trang). */
-const ONSET_MS = 300;
+const FLOOR_RATIO = 2.5;
+/**
+ * Đủ bấy nhiêu ms có tiếng mới tính (bỏ tiếng ho, lật trang). Cho phép ngắt ngắn giữa hai tiếng của "Tale ơi": lúc ngắt chỉ
+ * trừ bớt chứ không tính lại từ đầu. Đặt nhạy được vì phát hiện nhầm không dừng truyện, chỉ thêm một lần kiểm tra tên gọi.
+ */
+const ONSET_MS = 200;
+/** Một khối âm thanh tính tối đa bấy nhiêu ms, để lúc máy khựng không bị cộng dồn. */
+const MAX_STEP_MS = 100;
+/** Đang ghi mà nhỏ hơn ngưỡng nhân số này thì coi là im lặng. */
+const SILENCE_RATIO = 0.7;
 /** Thời gian đầu chỉ học tiếng nền (tiếng kể còn vọng lại sau khử vọng, tiếng phòng). */
 const WARMUP_MS = 800;
-const SAMPLE_MS = 50;
 /** Giữ lại bấy nhiêu ms trước lúc phát hiện để không mất đầu câu (chỉ trong bộ nhớ, không gửi khi chưa phát hiện). */
 const PREROLL_MS = 800;
 /** Im lặng bấy nhiêu ms thì coi như bé nói xong. */
@@ -19,28 +25,34 @@ const END_SILENCE_MS = 700;
 const MAX_UTTERANCE_MS = 7000;
 
 /**
- * Hands-free (thử nghiệm, ST-TC-35): nhận mức âm thanh theo thời gian, báo true một lần khi có tiếng nói kéo dài
- * rõ hơn tiếng nền. Chạy hoàn toàn trên máy; không giữ hay gửi âm thanh.
+ * Hands-free (thử nghiệm, ST-TC-35): nhận mức âm thanh theo thời gian, báo true một lần khi có tiếng nói đủ lâu
+ * rõ hơn tiếng nền. Chạy hoàn toàn trên máy; không giữ hay gửi âm thanh. Đã biết tiếng nền (`knownFloor`) thì nghe được
+ * ngay, không cần thời gian học.
  */
-export function createSpeechDetector() {
+export function createSpeechDetector(knownFloor: number | null = null) {
+  const warmupMs = knownFloor === null ? WARMUP_MS : 0;
   let startedAt: number | null = null;
-  let floor: number | null = null;
-  let speechSince: number | null = null;
+  let floor: number | null = knownFloor;
+  let lastAt: number | null = null;
+  let voicedMs = 0;
   let fired = false;
   return {
     /** Ngưỡng đang dùng để coi là tiếng nói. */
+    floor: () => floor,
     threshold: () => Math.max(MIN_SPEECH_LEVEL, (floor ?? 0) * FLOOR_RATIO),
     push(level: number, now: number): boolean {
       if (fired) return false;
       startedAt ??= now;
+      const step = Math.min(MAX_STEP_MS, now - (lastAt ?? now));
+      lastAt = now;
       const threshold = Math.max(MIN_SPEECH_LEVEL, (floor ?? level) * FLOOR_RATIO);
-      if (now - startedAt < WARMUP_MS || level < threshold) {
+      if (now - startedAt < warmupMs || level < threshold) {
         floor = floor === null ? level : floor * 0.95 + level * 0.05;
-        speechSince = null;
+        voicedMs = Math.max(0, voicedMs - step / 2);
         return false;
       }
-      speechSince ??= now;
-      if (now - speechSince + SAMPLE_MS < ONSET_MS) return false;
+      voicedMs += step;
+      if (voicedMs < ONSET_MS) return false;
       fired = true;
       return true;
     },
@@ -76,17 +88,35 @@ export function createUtteranceCapture(sampleRate: number) {
   let recording: Float32Array[] | null = null;
   let recordedSamples = 0;
   let lastVoiceAt = 0;
+  let lastFloor: number | null = null;
+  let relearnAfterRecording = false;
   const maxSamples = Math.round(sampleRate * MAX_UTTERANCE_MS / 1000);
   const prerollMax = Math.round(sampleRate * PREROLL_MS / 1000);
-  const resetIdle = () => { detector = createSpeechDetector(); preroll = []; prerollSamples = 0; };
+  const resetIdle = () => { lastFloor = detector.floor() ?? lastFloor; detector = createSpeechDetector(); preroll = []; prerollSamples = 0; };
   return {
-    setArmed(value: boolean) { if (armed !== value && !value && !recording) resetIdle(); armed = value; },
+    /**
+     * `keepFloor`: truyện vừa dừng để chờ bé hỏi thì dùng luôn tiếng nền đã học, bé nói ngay cũng không mất câu. Khi kể
+     * tiếp thì phải học lại, vì có tiếng kể vọng vào micro.
+     */
+    setArmed(value: boolean, keepFloor = false) {
+      if (armed !== value && !recording) {
+        if (!value) resetIdle();
+        else if (keepFloor) detector = createSpeechDetector(lastFloor);
+      }
+      armed = value;
+    },
+    /** Truyện bắt đầu phát: tiếng kể vọng vào micro là tiếng nền mới, phải học lại. Đang ghi dở thì học lại sau khi ghi xong. */
+    relearn() {
+      if (recording) relearnAfterRecording = true;
+      else resetIdle();
+    },
     capturing: () => recording !== null,
     push(chunk: Float32Array, level: number, now: number): CaptureResult {
       if (recording) {
         recording.push(chunk); recordedSamples += chunk.length;
-        if (level >= detector.threshold() * 0.5) lastVoiceAt = now;
-        if (now - lastVoiceAt < END_SILENCE_MS && recordedSamples < maxSamples) return {};
+        if (level >= detector.threshold() * SILENCE_RATIO) lastVoiceAt = now;
+        const ended = now - lastVoiceAt >= END_SILENCE_MS;
+        if (!ended && recordedSamples < maxSamples) return {};
         const samples = new Float32Array(Math.min(recordedSamples, maxSamples));
         let offset = 0;
         for (const part of recording) {
@@ -95,6 +125,9 @@ export function createUtteranceCapture(sampleRate: number) {
           samples.set(take, offset); offset += take.length;
         }
         recording = null; recordedSamples = 0; resetIdle();
+        // Im lặng thật thì tiếng nền cũ vẫn đúng: nghe tiếp ngay. Ồn liên tục tới hết giờ (tivi) thì phải học lại.
+        if (ended && !relearnAfterRecording) detector = createSpeechDetector(lastFloor);
+        relearnAfterRecording = false;
         return { event: 'done', samples };
       }
       if (!armed) return {};
@@ -110,54 +143,70 @@ export function createUtteranceCapture(sampleRate: number) {
 
 /**
  * Nghe rảnh tay (thử nghiệm): khi `enabled`, mở micro (khử tiếng vọng) và giữ mở trong phiên; chỉ phát hiện khi `armed`
- * (người kể đang kể). Phát hiện bé nói thì gọi `onSpeech` (dừng truyện, mở lượt bé hỏi); bé nói xong thì gọi
- * `onUtterance` với đúng đoạn đã ghi (có cả đầu câu). Âm thanh chỉ rời máy qua `onUtterance`.
+ * (bé đang ở trang truyện, hoặc đang chờ bé hỏi: `waitingForChild`). `narrating`: giọng kể đang phát ra loa. Có người nói
+ * xong thì gọi `onUtterance` với đúng đoạn đã ghi (có cả đầu câu); không tự dừng truyện. Âm thanh chỉ rời máy qua `onUtterance`.
  */
-export function useBargeIn({ enabled, armed, onSpeech, onUtterance }: {
-  enabled: boolean; armed: boolean; onSpeech: () => void; onUtterance: (audio: Blob) => void;
+export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtterance }: {
+  enabled: boolean; armed: boolean; narrating: boolean; waitingForChild: boolean; onUtterance: (audio: Blob) => void;
 }) {
   const [listening, setListening] = useState(false);
-  const callbacks = useRef({ onSpeech, onUtterance });
-  const armedRef = useRef(armed);
-  useEffect(() => { callbacks.current = { onSpeech, onUtterance }; armedRef.current = armed; });
+  const [hearing, setHearing] = useState(false);
+  const [micFailed, setMicFailed] = useState(false);
+  const latest = useRef({ armed, narrating, waitingForChild, onUtterance });
+  useEffect(() => { latest.current = { armed, narrating, waitingForChild, onUtterance }; });
 
   useEffect(() => {
     if (!enabled || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
     let cancelled = false;
     let stream: MediaStream | null = null;
     let context: AudioContext | null = null;
+    // Tải lại trang rồi vào thẳng truyện: trình duyệt có thể treo bộ nghe cho tới lần chạm đầu tiên.
+    const wake = () => { void (context as AudioContext | null)?.resume(); };
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('keydown', wake);
     void navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     }).then((value) => {
       if (cancelled) { value.getTracks().forEach((track) => track.stop()); return; }
       stream = value;
-      context = new AudioContext();
-      const rate = context.sampleRate;
+      const opened = new AudioContext();
+      context = opened;
+      // Chỉ báo "đang nghe" khi bộ nghe thật sự chạy.
+      opened.onstatechange = () => { if (!cancelled) setListening(opened.state === 'running'); };
+      void opened.resume();
+      const rate = opened.sampleRate;
       const capture = createUtteranceCapture(rate);
       // ScriptProcessor cho thẳng từng khối mẫu liên tục (AnalyserNode chỉ cho ảnh chụp, không ghi liền mạch được).
-      const processor = context.createScriptProcessor(2048, 1, 1);
-      const silent = context.createGain();
+      const processor = opened.createScriptProcessor(2048, 1, 1);
+      const silent = opened.createGain();
       silent.gain.value = 0;
-      context.createMediaStreamSource(value).connect(processor);
-      processor.connect(silent).connect(context.destination);
+      opened.createMediaStreamSource(value).connect(processor);
+      processor.connect(silent).connect(opened.destination);
+      let wasNarrating = false;
       processor.onaudioprocess = (event) => {
         const input = new Float32Array(event.inputBuffer.getChannelData(0));
         let sum = 0;
         for (const sample of input) sum += sample * sample;
-        capture.setArmed(armedRef.current);
+        capture.setArmed(latest.current.armed, latest.current.waitingForChild);
+        if (latest.current.narrating && !wasNarrating) capture.relearn();
+        wasNarrating = latest.current.narrating;
         const result = capture.push(input, Math.sqrt(sum / input.length), performance.now());
-        if (result.event === 'speech') callbacks.current.onSpeech();
-        if (result.samples) callbacks.current.onUtterance(encodeMonoWav(resampleMono(result.samples, rate, WAV_SAMPLE_RATE)));
+        if (result.event) setHearing(result.event === 'speech');
+        if (result.samples) latest.current.onUtterance(encodeMonoWav(resampleMono(result.samples, rate, WAV_SAMPLE_RATE)));
       };
-      setListening(true);
-    }).catch(() => { /* Không có quyền micro: giữ nút "Hỏi người kể". */ });
+      setListening(opened.state === 'running');
+    }).catch(() => { if (!cancelled) setMicFailed(true); /* Không có quyền micro: vẫn còn nút "Hỏi người kể". */ });
     return () => {
       cancelled = true;
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
       (stream as MediaStream | null)?.getTracks().forEach((track) => track.stop());
       void (context as AudioContext | null)?.close();
       setListening(false);
+      setHearing(false);
+      setMicFailed(false);
     };
   }, [enabled]);
 
-  return { listening };
+  return { listening, hearing, micFailed };
 }

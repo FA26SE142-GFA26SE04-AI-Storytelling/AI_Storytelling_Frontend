@@ -38,8 +38,10 @@ export const childReadingService = {
   storytellingPreferences: (token:string, sessionId:number, body:D.StorytellingPreferencesUpdate) => apiRequest<D.StorytellingPreferences>(`/child/reading/sessions/${sessionId}/storytelling/preferences`,'Chưa lưu được lựa chọn của em.',{method:'PATCH',body,token,session:'child'}),
   /** Hội thoại ngữ nghĩa trong lúc kể (nút/ý định có sẵn). */
   storytellingInteract: (token:string, sessionId:number, body:D.StorytellingInteractRequest, signal?:AbortSignal) => apiRequest<D.StorytellingInteractResponse>(`/child/reading/sessions/${sessionId}/storytelling/interact`,'Mình quay lại nghe tiếp câu chuyện nhé.',{method:'POST',body,token,session:'child',signal}),
+  /** Rảnh tay: đoạn vừa nghe có gọi "Tale ơi" không. Máy chủ không lưu đoạn ghi và không trả chữ nghe được. */
+  storytellingWakeCheck: (token:string, sessionId:number, audio:Blob, signal?:AbortSignal) => { const form=new FormData(); form.append('Audio',audio,'call.wav'); return apiRequest<D.StorytellingWakeCheck>(`/child/reading/sessions/${sessionId}/storytelling/wake-check`,'Chưa nghe được em gọi.',{method:'POST',form,token,session:'child',signal}); },
   /** Hội thoại ngữ nghĩa bằng giọng nói của trẻ (khi bật quyền Voice). */
-  storytellingInteractVoice: (token:string, sessionId:number, payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number}, signal?:AbortSignal) => {
+  storytellingInteractVoice: (token:string, sessionId:number, payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number; calledByName?:boolean; pagesPerScene?:number[]; currentPage?:number}, signal?:AbortSignal) => {
     const form=new FormData();
     form.append('Audio',payload.audio,payload.audio.type==='audio/wav'?'turn.wav':'turn');
     form.append('ClientEventId',payload.clientEventId);
@@ -52,6 +54,9 @@ export const childReadingService = {
     form.append('PlaybackTimeMs',String(Math.max(0,Math.round(payload.playbackTimeMs))));
     if(payload.heardTextRatio!=null)form.append('HeardTextRatio',String(payload.heardTextRatio));
     if(payload.currentPlaybackRate!=null)form.append('CurrentPlaybackRate',String(payload.currentPlaybackRate));
+    if(payload.calledByName)form.append('CalledByName','true');
+    payload.pagesPerScene?.forEach(count=>form.append('PagesPerScene',String(count)));
+    if(payload.currentPage!=null)form.append('CurrentPage',String(payload.currentPage));
     return apiRequest<D.StorytellingInteractResponse>(`/child/reading/sessions/${sessionId}/storytelling/interact-voice`,'Mình quay lại nghe tiếp câu chuyện nhé.',{method:'POST',form,token,session:'child',signal});
   },
 };

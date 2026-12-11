@@ -37,6 +37,19 @@ function contentSceneSegments(scene: D.ReadingScene, audio: Record<number, strin
   return scene.segments.map(g => ({ ...g, audioUrl: audio[g.segmentOrder] ?? g.audioUrl }));
 }
 
+/**
+ * Người duyệt xác nhận lại bộ câu đáp khi bé đang đọc: máy chủ từ chối bản cũ (409). Tải bản mới rồi gửi lại đúng một lần,
+ * nếu không bé hỏi gì cũng im lặng cho tới khi mở lại truyện. `reload` trả null khi không tải được.
+ */
+export async function sendWithFreshPackage<T>(
+  send:(revision:number|null|undefined)=>Promise<ApiResponse<T>>, revision:number|null|undefined, reload:()=>Promise<number|null|undefined>,
+): Promise<ApiResponse<T>> {
+  const first=await send(revision);
+  if (first.success || first.status!==409) return first;
+  const fresh=await reload();
+  return fresh==null||fresh===revision ? first : send(fresh);
+}
+
 /** onTimeBlocked: gọi khi backend chặn mở truyện vì giờ đọc (READING_TIME_*), để trang của bé hỏi lại trạng thái ngay. */
 export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:()=>void) {
   const [session,setSession] = useState<D.ReadingStarted|null>(null);
@@ -247,18 +260,31 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     setSession({sessionId:-1,storyId:local.storyId,resumed:false,lastPage:1,lastReadingMode:null,isBookmarked:false,isFavorited:false});
     setContent(local);
   };
+  const reloadStorytellingPackage = async () => {
+    if (!session) return null;
+    const run=scope.current; const loaded=await api.content(token,session.sessionId);
+    const fresh=loaded.data;
+    if (run!==scope.current || !loaded.success || !fresh || fresh.sessionId!==session.sessionId) return null;
+    setContent(c=>c?{...c,storytellingPackageRevision:fresh.storytellingPackageRevision,
+      scenes:c.scenes.map(s=>({...s,storytellingCue:fresh.scenes.find(f=>f.sceneId===s.sceneId)?.storytellingCue}))}:c);
+    return fresh.storytellingPackageRevision;
+  };
   const storytellingInteract = async (body:D.StorytellingInteractRequest, signal?:AbortSignal) => {
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
-    return api.storytellingInteract(token, session.sessionId, body, signal);
+    return sendWithFreshPackage(packageRevision=>api.storytellingInteract(token, session.sessionId, {...body,packageRevision}, signal), body.packageRevision, reloadStorytellingPackage);
   };
   const storytellingPreferences = async (body:D.StorytellingPreferencesUpdate) => {
     if (!token || !session) return null;
     return api.storytellingPreferences(token, session.sessionId, body);
   };
-  const storytellingInteractVoice = async (payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number}, signal?:AbortSignal) => {
+  const storytellingInteractVoice = async (payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number; calledByName?:boolean; pagesPerScene?:number[]; currentPage?:number}, signal?:AbortSignal) => {
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
-    return api.storytellingInteractVoice(token, session.sessionId, payload, signal);
+    return sendWithFreshPackage(packageRevision=>api.storytellingInteractVoice(token, session.sessionId, {...payload,packageRevision}, signal), payload.packageRevision, reloadStorytellingPackage);
+  };
+  const storytellingWakeCheck = async (audio:Blob, signal?:AbortSignal) => {
+    if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
+    return api.storytellingWakeCheck(token, session.sessionId, audio, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingPreferences};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
 }

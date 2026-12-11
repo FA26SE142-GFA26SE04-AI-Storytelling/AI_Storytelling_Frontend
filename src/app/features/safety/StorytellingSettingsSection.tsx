@@ -36,8 +36,8 @@ export default function StorytellingSettingsSection({ value, voiceOn, disabled, 
             onChange={(e) => {
               const voiceInputMode = e.target.value as StorytellingSettings["voiceInputMode"];
               if (voiceInputMode !== "HandsFree") { onChange({ ...value, voiceInputMode }); return; }
-              // Rảnh tay cần đồng ý riêng (ST-BR-15): micro mở cả lúc người kể đang kể.
-              void confirmDialog("Bật nghe rảnh tay cho bé? Trong lúc kể, micro luôn mở để phát hiện bé nói chen vào. Việc phát hiện chạy trên máy; chỉ đoạn bé nói sau khi phát hiện mới được gửi đi để hiểu câu hỏi. Đây là tính năng thử nghiệm.")
+              // Rảnh tay cần đồng ý riêng (ST-BR-15): micro tự mở suốt lúc bé đọc truyện, bé không phải bấm nút.
+              void confirmDialog("Bật nghe rảnh tay cho bé? Mỗi khi bé vào đọc truyện, micro tự mở để bé gọi “Tale ơi” hoặc “Kể chuyện ơi” rồi hỏi, cho tới khi bé tắt hoặc rời truyện. Khi có tiếng nói, kể cả của người ở gần, đoạn đó được gửi đến Google để xem có gọi người kể không. Không gọi thì đoạn ghi bị bỏ, không lưu. Đây là tính năng thử nghiệm.")
                 .then((ok) => { if (ok) onChange({ ...value, voiceInputMode }); });
             }}>
             {VOICE_INPUT_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}

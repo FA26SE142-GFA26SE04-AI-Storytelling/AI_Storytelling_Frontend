@@ -14,6 +14,10 @@ export type StorytellingResponse = {
   action: 'resume' | 'replay' | 'pause' | 'stop';
   clip?: Clip;
   text?: string;
+  /** Các trang bé xin nghe lại: đóng lượt xong thì màn đọc mở các trang này. */
+  replayPages?: number[];
+  /** Phát xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
+  listenAgain?: boolean;
 };
 
 export type StorytellingTurnMeta = {
@@ -81,10 +85,12 @@ function createTurnId(): string {
     : `turn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = voiceAllowed }: {
-  blocked: boolean; voiceAllowed: boolean; autoVoiceWindow?: boolean;
+export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = voiceAllowed, onReplayPages }: {
+  blocked: boolean; voiceAllowed: boolean; autoVoiceWindow?: boolean; onReplayPages?: (pages: number[]) => void;
 }) {
   const controlsRef = useRef<NarratorControls>(null);
+  const replayPagesRef = useRef(onReplayPages);
+  useEffect(() => { replayPagesRef.current = onReplayPages; });
   const turn = useRef<ActiveTurn | null>(null);
   const [phase, setPhase] = useState<StorytellingPhase>('narrating');
   const [turnId, setTurnId] = useState<string | null>(null);
@@ -168,7 +174,8 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       armTimeout(active, TURN_STEP_TIMEOUT_MS);
       const played = await player.play([invitation]);
       if (turn.current !== active) return false;
-      if (!played) {
+      // Bé đã gọi tên thì vẫn nghe bé hỏi dù câu đáp không phát được (chữ vẫn hiện trên màn).
+      if (!played && turnInitiator !== 'CHILD') {
         finish();
         return false;
       }
@@ -176,8 +183,12 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       setPhase(active.phase);
     }
     if (active.autoVoiceWindow) void recorder.start();
-    const windowMs = turnInitiator === 'CHILD' ? CHILD_LISTENING_WINDOW_MS
-      : Math.min(Math.max(meta?.timeoutMs ?? 7000, 1000), LISTENING_WINDOW_SECONDS * 1000);
+    openListeningWindow(active, turnInitiator === 'CHILD' ? CHILD_LISTENING_WINDOW_MS
+      : Math.min(Math.max(meta?.timeoutMs ?? 7000, 1000), LISTENING_WINDOW_SECONDS * 1000));
+    return true;
+  }
+
+  function openListeningWindow(active: ActiveTurn, windowMs: number) {
     armTimeout(active, windowMs, () => {
       // End capture at the listening deadline, then give the browser time to deliver the WAV.
       if (recorder.stop()) {
@@ -186,7 +197,6 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
         finish();
       }
     });
-    return true;
   }
 
   function startVoiceCapture() {
@@ -196,7 +206,8 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     void recorder.start();
   }
 
-  async function respond(resolve: (signal: AbortSignal) => Promise<StorytellingResponse>) {
+  /** `acknowledgement`: câu báo đã nghe, phát trong lúc chờ; câu trả lời đợi câu này nói xong. */
+  async function respond(resolve: (signal: AbortSignal) => Promise<StorytellingResponse>, acknowledgement?: Clip) {
     const active = turn.current;
     if (!active || active.phase !== 'listening') return;
 
@@ -205,7 +216,9 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     active.phase = 'resolving';
     setPhase(active.phase);
     try {
+      const acknowledged = acknowledgement ? player.play([acknowledgement]) : null;
       const response = await resolve(active.abort.signal);
+      await acknowledged;
       if (turn.current !== active) return;
       const text = response.text ?? response.clip?.text ?? '';
       if (text) setResponseText(text);
@@ -216,7 +229,20 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
         const played = await player.play([response.clip]);
         if (turn.current === active && !played) setResponseAudioFailed(true);
       }
-      if (turn.current === active) finish(response.action);
+      if (turn.current !== active) return;
+      if (response.listenAgain && active.initiator === 'CHILD') {
+        // Máy chủ chỉ nhận mỗi lượt một câu: giữ truyện đứng yên và mở lượt mới.
+        active.id = createTurnId();
+        active.phase = 'listening';
+        setTurnId(active.id);
+        setPromptText(text);
+        setResponseText('');
+        setPhase(active.phase);
+        openListeningWindow(active, CHILD_LISTENING_WINDOW_MS);
+        return;
+      }
+      finish(response.action);
+      if (response.replayPages?.length) replayPagesRef.current?.(response.replayPages);
     } catch {
       if (turn.current === active) finish();
     }

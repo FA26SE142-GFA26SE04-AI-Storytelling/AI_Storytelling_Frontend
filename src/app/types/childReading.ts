@@ -195,7 +195,7 @@ export interface ReadingScene {
   attemptedInSession:boolean;
 }
 /** readAloudPractice: trang luyện đọc to sau cảnh cuối; null khi truyện không có. */
-export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string}[]; readAloudPractice?:ReadAloudPractice|null }
+export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string}[]; readAloudPractice?:ReadAloudPractice|null }
 export type ReadingMode = 'ReadFirst'|'ListenFirst';
 export interface ReadingProgress { sessionId:number; page:number; readingMode:string|null; timeSpentSeconds:number }
 /** expGained = 0 khi đọc lại hoặc gọi lần hai; newBadges là mã huy hiệu vừa mở. */
@@ -336,6 +336,8 @@ export interface StorytellingInteractRequest {
   heardTextRatio?:number|null;
   currentPlaybackRate?:number;
 }
+/** Rảnh tay: có gọi "Tale ơi" không; hasQuestion = bé hỏi luôn trong cùng câu; câu nhắc chỉ có khi gói đã duyệt có mục đó. */
+export interface StorytellingWakeCheck { addressed:boolean; hasQuestion:boolean; promptText:string|null; promptAudioUrl:string|null }
 export interface StorytellingInteractResponse {
   turnId:string;
   resolvedIntent:string;
@@ -350,8 +352,14 @@ export interface StorytellingInteractResponse {
   approvedItemId?:string|null;
   /** true khi audio/chữ trả về là lời đã được người tạo truyện duyệt trong gói kể chuyện. */
   isApprovedResponse?:boolean;
-  /** Nguồn lời đáp: approved_bank | grounded_ai | fallback. */
+  /** Nguồn lời đáp: approved_bank | grounded_ai | fixed_reply | story_data | fallback. */
   answerSource?:string|null;
   /** Danh sách mã dữ kiện đã duyệt làm căn cứ cho lời đáp Gemini. */
   citedFactIds?:string[]|null;
+  /** Số trang bé xin nghe lại, theo thứ tự; chỉ gồm trang đã tới. */
+  replayPages?:number[]|null;
+  /** Câu đáp định sẵn: tên file giọng đọc trong /audio/tale/. */
+  replyKey?:string|null;
+  /** Nói xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
+  listenAgain?:boolean;
 }

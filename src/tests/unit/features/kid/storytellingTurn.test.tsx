@@ -153,6 +153,52 @@ describe("useStorytellingTurn orchestration", () => {
     expect(hold).toHaveBeenCalledTimes(1);
   });
 
+  it("says it heard the child while looking for the answer, and never cuts itself off", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    const ack = { url: "/heard.wav", text: "Tale nghe rồi" };
+    const clip = { url: "/answer.wav", text: "Cua muốn dọn biển." };
+    let ackEnded!: (played: boolean) => void;
+    player.play.mockImplementationOnce(() => new Promise(resolve => { ackEnded = resolve; }));
+    const resolve = vi.fn(async () => ({ action: "resume" as const, clip }));
+
+    await act(async () => { void turn.respond(resolve, ack); });
+    // Câu hỏi được gửi ngay, không đợi nói xong; câu trả lời đến sớm thì chờ câu báo nói hết.
+    expect(resolve).toHaveBeenCalledOnce();
+    expect(player.play.mock.calls).toEqual([[[ack]]]);
+
+    await act(async () => { ackEnded(true); });
+    expect(player.play).toHaveBeenLastCalledWith([clip]);
+    expect(hold).toHaveBeenCalledWith("resume");
+  });
+
+  it("keeps listening to the child who called even when the greeting cannot play", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    player.play.mockResolvedValueOnce(false);
+    let begun = false;
+    await act(async () => { begun = await turn.begin(invitation, { initiator: "CHILD" }); });
+    expect(begun).toBe(true);
+    expect(turn.phase).toBe("listening");
+  });
+
+  it("still answers when the acknowledgement cannot play, and stays silent once the turn is closed", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    const ack = { url: "/heard.wav", text: "Tale nghe rồi" };
+    const clip = { url: "/answer.wav", text: "Cua muốn dọn biển." };
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    player.play.mockResolvedValueOnce(false);
+    await act(async () => { await turn.respond(async () => ({ action: "resume", clip }), ack); });
+    expect(player.play).toHaveBeenLastCalledWith([clip]);
+
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    player.play.mockClear();
+    let ackEnded!: (played: boolean) => void;
+    player.play.mockImplementationOnce(() => new Promise(resolve => { ackEnded = resolve; }));
+    await act(async () => { void turn.respond(async () => ({ action: "resume", clip }), ack); });
+    await act(async () => { turn.finish(); ackEnded(false); });
+    expect(player.play).toHaveBeenCalledOnce();
+  });
+
   it("keeps a single audio/mic owner: no turn while blocked and no second turn while one is open (ST-TC-39)", async () => {
     await render({ blocked: true, voiceAllowed: true });
     let begun = true;
@@ -185,6 +231,34 @@ describe("useStorytellingTurn orchestration", () => {
     expect(player.play).toHaveBeenLastCalledWith([clip]);
     expect(turn.responseText).toBe(clip.text);
     expect(hold).toHaveBeenCalledWith("resume");
+    expect(turn.phase).toBe("narrating");
+  });
+
+  it("keeps listening after the reply when the child is asked to speak again", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    const firstTurn = turn.turnId;
+
+    const clip = { url: "/unheard.wav", text: "Em thử nói lại nhé." };
+    await act(async () => { await turn.respond(async () => ({ action: "resume", clip, listenAgain: true })); });
+
+    expect(player.play).toHaveBeenLastCalledWith([clip]);
+    expect(turn.phase).toBe("listening");
+    expect(turn.promptText).toBe(clip.text);
+    // Máy chủ chỉ nhận mỗi lượt một câu nên nghe lại phải là lượt mới.
+    expect(turn.turnId).not.toBe(firstTurn);
+    expect(hold).not.toHaveBeenCalled();
+
+    await act(async () => { await turn.respond(async () => ({ action: "resume" })); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+  });
+
+  it("goes back to the story when the child stays silent after being asked again", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { await turn.respond(async () => ({ action: "resume", listenAgain: true })); });
+    await act(async () => { vi.advanceTimersByTime(15_000); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
     expect(turn.phase).toBe("narrating");
   });
 

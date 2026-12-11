@@ -23,6 +23,14 @@ describe("createSpeechDetector (hands-free, ST-TC-35)", () => {
     expect(at!).toBeLessThanOrEqual(1000 + 400);
   });
 
+  it("hears a short, quiet \"Tale ơi\" over the storyteller's echo", () => {
+    // Đường bao độ to của một câu "Tale ơi" thật: ngắn, có khoảng nhỏ giữa hai tiếng.
+    const call = [0.33, 0.57, 0.39, 0.48, 0.44, 0.33, 0.12, 0.1, 0.31, 0.45, 0.4, 0.29, 0.21, 0.15].map(v => v * 0.07);
+    const echo = Array.from({ length: 40 }, (_, i) => [0.003, 0.007, 0.011, 0.005][i % 4]);
+    expect(run([...echo, ...call])).not.toBeNull();
+    expect(run([...echo, ...echo, ...echo])).toBeNull();
+  });
+
   it("does not trigger during warm-up while the floor is still unknown", () => {
     expect(run(repeat(0.08, 500))).toBeNull();
   });
@@ -36,8 +44,8 @@ describe("createSpeechDetector (hands-free, ST-TC-35)", () => {
 
 /** Khối 50 ms ở 1 kHz (50 mẫu) mang một giá trị đánh dấu để biết khối nào lọt vào bản ghi. */
 const chunk = (marker: number) => new Float32Array(50).fill(marker);
-function feed(capture: ReturnType<typeof createUtteranceCapture>, parts: { level: number; marker: number; ms: number }[]) {
-  const events: string[] = []; let now = 0; let samples: Float32Array | null = null;
+function feed(capture: ReturnType<typeof createUtteranceCapture>, parts: { level: number; marker: number; ms: number }[], startAt = 0) {
+  const events: string[] = []; let now = startAt; let samples: Float32Array | null = null;
   for (const part of parts) for (let t = 0; t < part.ms; t += 50) {
     const result = capture.push(chunk(part.marker), part.level, now);
     if (result.event) events.push(`${result.event}@${now}`);
@@ -76,6 +84,58 @@ describe("createUtteranceCapture (hands-free giữ đầu câu)", () => {
     capture.setArmed(false);
     const { events } = feed(capture, [{ level: 0.004, marker: 0, ms: 1000 }, { level: 0.08, marker: 0.5, ms: 600 }]);
     expect(events).toEqual([]);
+  });
+
+  it("still hears someone who speaks again right after a short pause", () => {
+    const { events } = feed(createUtteranceCapture(1000), [
+      { level: 0.004, marker: 0, ms: 1000 },
+      { level: 0.08, marker: 0.5, ms: 600 },
+      { level: 0.004, marker: 0, ms: 900 },
+      { level: 0.08, marker: 0.5, ms: 600 },
+      { level: 0.004, marker: 0, ms: 900 },
+    ]);
+    expect(events.filter(event => event.startsWith("done"))).toHaveLength(2);
+  });
+
+  it("learns a constant loud noise instead of recording it again and again", () => {
+    const { events } = feed(createUtteranceCapture(1000), [
+      { level: 0.004, marker: 0, ms: 1000 },
+      { level: 0.08, marker: 0.5, ms: 30_000 },
+    ]);
+    expect(events.filter(event => event.startsWith("done"))).toHaveLength(1);
+  });
+
+  it("hears a question spoken right after the story pauses, using the noise floor it already learned", () => {
+    const question = (keepFloor: boolean) => {
+      const capture = createUtteranceCapture(1000);
+      feed(capture, [{ level: 0.004, marker: 0, ms: 1000 }]);
+      capture.setArmed(false);
+      capture.setArmed(true, keepFloor);
+      return feed(capture, [{ level: 0.08, marker: 0.5, ms: 600 }, { level: 0.004, marker: 0, ms: 1000 }]).samples;
+    };
+    expect(question(true)).not.toBeNull();
+    expect(question(false)).toBeNull(); // kể tiếp: phải học lại tiếng nền vì có tiếng kể vọng lại
+  });
+
+  it("does not take the storyteller for the child when the story starts after a quiet wait", () => {
+    const startStory = (relearn: boolean) => {
+      const capture = createUtteranceCapture(1000);
+      feed(capture, [{ level: 0.002, marker: 0, ms: 1000 }]);
+      if (relearn) capture.relearn();
+      return feed(capture, [{ level: 0.015, marker: 0.5, ms: 3000 }], 1000).events;
+    };
+    expect(startStory(false)).not.toEqual([]);
+    expect(startStory(true)).toEqual([]);
+  });
+
+  it("relearns the noise after the current question when the story starts while the child is speaking", () => {
+    const capture = createUtteranceCapture(1000);
+    feed(capture, [{ level: 0.002, marker: 0, ms: 1000 }, { level: 0.08, marker: 0.5, ms: 600 }]);
+    expect(capture.capturing()).toBe(true);
+    capture.relearn();
+    expect(capture.capturing()).toBe(true);
+    const { events } = feed(capture, [{ level: 0.002, marker: 0, ms: 800 }, { level: 0.015, marker: 0.5, ms: 3000 }], 1600);
+    expect(events.map(event => event.split("@")[0])).toEqual(["done"]);
   });
 });
 

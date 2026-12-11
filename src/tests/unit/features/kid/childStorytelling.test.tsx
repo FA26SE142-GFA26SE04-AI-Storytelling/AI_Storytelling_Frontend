@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import KidStorytellingBar, { toStorytellingTurnResponse, type KidStorytellingBarProps } from "@/app/features/kid/KidStorytellingBar";
@@ -127,6 +128,13 @@ describe("KidStorytellingBar & turn response mapping", () => {
       isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 0 },
     }, onRate)).toEqual({ action: "replay", text: "Nghe lại nhé." });
 
+    // Bé xin đúng đoạn: dừng đoạn đang kể để màn đọc mở các trang đó.
+    expect(toStorytellingTurnResponse({
+      turnId: "t1b", resolvedIntent: "REPEAT", action: "REPLAY_SEGMENT",
+      responseText: "Mình cùng nghe lại đoạn 1 và đoạn 2 nhé.", responseAudioUrl: null, playbackRate: null, replayPages: [1, 2],
+      isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 0 },
+    }, onRate)).toEqual({ action: "pause", text: "Mình cùng nghe lại đoạn 1 và đoạn 2 nhé.", replayPages: [1, 2] });
+
     expect(toStorytellingTurnResponse({
       turnId: "t2", resolvedIntent: "SLOW_DOWN", action: "SET_PLAYBACK_RATE",
       responseText: "Chậm lại nhé.", responseAudioUrl: null, playbackRate: 0.85,
@@ -149,6 +157,29 @@ describe("KidStorytellingBar & turn response mapping", () => {
       responseText: "Tạm dừng.", responseAudioUrl: null, playbackRate: null,
       isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 5000 },
     }, onRate)).toEqual({ action: "pause", text: "Tạm dừng." });
+  });
+
+  it("plays the recorded reply for what the child says about themselves", () => {
+    const base = { turnId: "t5", resolvedIntent: "FIXED_REPLY", responseAudioUrl: null, playbackRate: null, isFallback: false,
+      duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 0 } };
+    // Bé cần người lớn: nói lời đáp rồi dừng truyện.
+    expect(toStorytellingTurnResponse({ ...base, action: "PAUSE", responseText: "Em nhờ ba mẹ giúp nhé, mình đợi em.", replyKey: "need-help" }))
+      .toEqual({ action: "pause", text: "Em nhờ ba mẹ giúp nhé, mình đợi em.", clip: { url: "/audio/tale/need-help.wav", text: "Em nhờ ba mẹ giúp nhé, mình đợi em." } });
+    expect(toStorytellingTurnResponse({ ...base, action: "PLAY_APPROVED_RESPONSE", responseText: "Chào em!", replyKey: "hello" }))
+      .toEqual({ action: "resume", text: "Chào em!", clip: { url: "/audio/tale/hello.wav", text: "Chào em!" } });
+    // Gọi tên lần nữa khi người kể đang chờ: dùng bản thu "nghe đây" sẵn có rồi nghe tiếp.
+    expect(toStorytellingTurnResponse({ ...base, action: "PLAY_APPROVED_RESPONSE", responseText: "Tale nghe đây, em hỏi đi!", replyKey: "listening", listenAgain: true }))
+      .toEqual({ action: "resume", text: "Tale nghe đây, em hỏi đi!", clip: { url: "/audio/tale-listening.wav", text: "Tale nghe đây, em hỏi đi!" }, listenAgain: true });
+    // Mã lạ không được ghép thành đường dẫn.
+    expect(toStorytellingTurnResponse({ ...base, action: "PLAY_APPROVED_RESPONSE", responseText: "Chào em!", replyKey: "../x" }))
+      .toEqual({ action: "resume", text: "Chào em!", clip: undefined });
+  });
+
+  it("has a recording for every fixed reply", () => {
+    const keys = ["safe-tell", "safe-urgent", "need-help", "need-pain", "feel-sad", "feel-bored", "feel-tired", "feel-angry", "feel-happy",
+      "tale-who", "tale-age", "tale-help", "tale-fine", "hello", "thanks", "love", "bye", "off-topic", "other-story", "volume", "private",
+      "word-unknown", "not-told", "section-unfinished", "not-heard-again"];
+    expect(readdirSync("public/audio/tale").sort()).toEqual(keys.map((key) => `${key}.wav`).sort());
   });
 
   it("exposes childReadingService storytelling client methods", () => {

@@ -11,7 +11,7 @@ export const VOICE_INPUT_MODES: { id: StorytellingVoiceInputMode; label: string;
   { id: "WindowAndPushToTalk", label: "Trả lời lời mời và tự hỏi", hint: "Micro mở ngắn sau lời mời của người kể; bé cũng bấm được nút để hỏi" },
   { id: "WindowOnly", label: "Chỉ trả lời lời mời", hint: "Micro chỉ mở ngắn sau khi người kể mời bé nói" },
   { id: "PushToTalk", label: "Chỉ khi bé bấm nút", hint: "Micro chỉ mở khi bé tự bấm nút để hỏi" },
-  { id: "HandsFree", label: "Rảnh tay (thử nghiệm)", hint: "Micro mở trong lúc kể để bé nói chen vào không cần bấm nút; chỉ phát hiện tiếng trên máy, chỉ gửi đoạn bé nói" },
+  { id: "HandsFree", label: "Rảnh tay (thử nghiệm)", hint: "Bé gọi “Tale ơi” hoặc “Kể chuyện ơi” rồi hỏi, không cần bấm nút. Micro tự mở khi bé vào đọc truyện; tiếng nói nghe được, kể cả của người ở gần, được gửi đến Google để nhận ra tên gọi rồi bỏ, không lưu" },
   { id: "Off", label: "Không dùng micro", hint: "Bé chỉ dùng các nút có sẵn để nói chuyện với người kể" },
 ];
 

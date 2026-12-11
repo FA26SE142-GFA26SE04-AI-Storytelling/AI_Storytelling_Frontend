@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { manualReadingTarget } from '@/app/features/kid/ConnectedKidHome';
-import { isProxyMediaUrl, reuseMedia } from '@/app/features/kid/useChildReader';
+import { isProxyMediaUrl, reuseMedia, sendWithFreshPackage } from '@/app/features/kid/useChildReader';
 import type { ParentFamilyConfirmationDto } from '@/app/types/backendContracts';
 import type { ReadingContent } from '@/app/types/childReading';
 
@@ -33,6 +33,28 @@ function contentWith(sceneId: number, illustrationUrl: string | null, audioUrl: 
     vocabulary: [],
   };
 }
+
+describe("sendWithFreshPackage", () => {
+  const ok = { success: true, status: 200, message: "", data: "ok" };
+  const stale = { success: false, status: 409, message: "", data: null };
+
+  it("asks again with the new revision when the creator confirmed new answers mid-story", async () => {
+    const send = vi.fn().mockResolvedValueOnce(stale).mockResolvedValueOnce(ok);
+    await expect(sendWithFreshPackage(send, 3, async () => 5)).resolves.toBe(ok);
+    expect(send.mock.calls).toEqual([[3], [5]]);
+  });
+
+  it("keeps the first answer when nothing changed, the reload failed or the error is another one", async () => {
+    const send = vi.fn().mockResolvedValue(stale);
+    await expect(sendWithFreshPackage(send, 3, async () => 3)).resolves.toBe(stale);
+    await expect(sendWithFreshPackage(send, 3, async () => null)).resolves.toBe(stale);
+    const reload = vi.fn();
+    await sendWithFreshPackage(async () => ({ ...stale, status: 500 }), 3, reload);
+    await sendWithFreshPackage(async () => ok, 3, reload);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
 
 describe('manual reading target & proxy media guard', () => {
   it('identifies child manual-story proxy URLs', () => {
