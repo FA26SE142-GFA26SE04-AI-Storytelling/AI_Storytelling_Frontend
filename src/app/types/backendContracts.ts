@@ -3391,6 +3391,7 @@ export interface CreatorRevenueStatisticsDto {
   'validReadsPerFamilyPerMonth': number;
   'myValidReads': number; 'estimatedEarningsVnd': number;
   'closedEarningsVnd'?: number; 'unclosedEstimatedEarningsVnd'?: number; 'closedThrough'?: string | null;
+  'forfeitedValidReads'?: number; 'forfeitedEarningsVnd'?: number;
   'stories': CreatorStoryRevenueDto[];
 }
 
@@ -3455,7 +3456,7 @@ export interface ModerationDecisionCountDto {
   rejected: number;
   changesRequested: number;
 }
-export interface CreatorStoryRevenueDto { 'storyId': number; 'title': string; 'validReads': number; 'estimatedEarningsVnd': number; }
+export interface CreatorStoryRevenueDto { 'storyId': number; 'title': string; 'validReads': number; 'estimatedEarningsVnd': number; 'forfeitedValidReads'?: number; 'forfeitedEarningsVnd'?: number; 'removedForViolationAt'?: string | null; 'archivedReason'?: ArchivedReasonName | null; }
 
 
 

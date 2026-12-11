@@ -189,3 +189,24 @@
     flex-wrap: wrap;
   }
 }
+
+.crs-forfeit-notice {
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  padding: 12px 16px;
+  font-size: var(--fs-sm);
+}
+
+.crs-removed-badge {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-radius: 999px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
