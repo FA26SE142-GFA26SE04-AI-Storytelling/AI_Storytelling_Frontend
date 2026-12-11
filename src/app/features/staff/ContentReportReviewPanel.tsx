@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Headphones, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { useRiseIn } from '@/app/lib/motion';
@@ -19,7 +19,7 @@ import { moderationStatusLabel } from './moderationConfig';
 import { formatSubmittedAt } from './moderationQueueDisplay';
 import { useReviewItem } from './useReviewItem';
 
-const REPORT_REASON: Record<string, string> = {
+export const REPORT_REASON: Record<string, string> = {
   SafetyConcern: 'Không an toàn',
   Inappropriate: 'Không phù hợp',
   WrongAgeBand: 'Không đúng độ tuổi',
@@ -65,6 +65,8 @@ export default function ContentReportReviewPanel({
   const [validationError, setValidationError] = useState('');
   const [savedInputOpen, setSavedInputOpen] = useState(false);
   const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
+  const [readComplete, setReadComplete] = useState(false);
+  const onAllViewedChange = useCallback((v: boolean) => setReadComplete(v), []);
 
   useEffect(() => {
     setReason('');
@@ -76,6 +78,7 @@ export default function ContentReportReviewPanel({
     setValidationError('');
     setSavedInputOpen(false);
     setHeard(new Set());
+    setReadComplete(false);
   }, [id]);
 
   const loadedVersionId = item?.kind === 'ContentReport' ? (item.data.version?.versionId ?? null) : null;
@@ -109,7 +112,7 @@ export default function ContentReportReviewPanel({
     : [];
 
   const submitDismiss = async () => {
-    if (!usableReason) return;
+    if (!usableReason || !readComplete) return;
     if (!(await confirmDialog('Bác báo cáo này? Truyện giữ nguyên trạng thái hiện tại và hồ sơ chuyển sang Đã bác báo cáo.'))) return;
     const trimmed = reason.trim();
     const ok = await act(
@@ -153,7 +156,8 @@ export default function ContentReportReviewPanel({
       header={
         <ReviewPanelHeader item={item} queueItem={queueItem} message={message} sourceTag="Báo cáo nội dung" />
       }
-      left={<ReportedContentSection key={d.reportId} detail={d} heard={heard} onHeard={k => setHeard(prev => new Set(prev).add(k))} />}
+      left={<ReportedContentSection key={d.reportId} detail={d} disabled={claimBlocked} onAllViewedChange={onAllViewedChange}
+        heard={heard} onHeard={k => setHeard(prev => new Set(prev).add(k))} />}
       right={
         <>
           <div id="cr-sec-report" className="st-group mod-anchor-target">
@@ -225,8 +229,11 @@ export default function ContentReportReviewPanel({
                 <Headphones className="ic" />Nghe hết âm thanh để mở nút quyết định (đã nghe {audioKeys.length - audioLeft}/{audioKeys.length})
               </div>
             )}
+            {!readComplete && (
+              <p className="sub">Bấm Xác nhận đã xem ở từng cảnh bên trái để mở nút Bỏ qua báo cáo.</p>
+            )}
             <div className="row st-wrap">
-              <button type="button" className="btn btn-ok" disabled={decideLocked || !usableReason} onClick={() => void submitDismiss()}>
+              <button type="button" className="btn btn-ok" disabled={decideLocked || !usableReason || !readComplete} onClick={() => void submitDismiss()}>
                 <Check className="ic" />Bỏ qua báo cáo
               </button>
               <button

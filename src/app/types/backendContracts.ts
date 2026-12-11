@@ -2775,6 +2775,8 @@ export interface CreatorPublicationStatus {
   'targetVersionId'?: number | null;
   'targetVersionNo'?: number | null;
   'isLocked'?: boolean;
+  /** Truyện đang có báo cáo nội dung chờ Moderator xử lý: chưa được yêu cầu gỡ hay tạo bản sửa. */
+  'hasOpenContentReport'?: boolean;
   'isTrashed'?: boolean;
   'trashedAt'?: string | null;
   'restoreDeadlineAt'?: string | null;
@@ -3396,6 +3398,7 @@ export interface CreatorRevenueStatisticsDto {
   'validReadsPerFamilyPerMonth': number;
   'myValidReads': number; 'estimatedEarningsVnd': number;
   'closedEarningsVnd'?: number; 'unclosedEstimatedEarningsVnd'?: number; 'closedThrough'?: string | null;
+  'forfeitedValidReads'?: number; 'forfeitedEarningsVnd'?: number;
   'stories': CreatorStoryRevenueDto[];
 }
 
@@ -3460,7 +3463,7 @@ export interface ModerationDecisionCountDto {
   rejected: number;
   changesRequested: number;
 }
-export interface CreatorStoryRevenueDto { 'storyId': number; 'title': string; 'validReads': number; 'estimatedEarningsVnd': number; }
+export interface CreatorStoryRevenueDto { 'storyId': number; 'title': string; 'validReads': number; 'estimatedEarningsVnd': number; 'forfeitedValidReads'?: number; 'forfeitedEarningsVnd'?: number; 'removedForViolationAt'?: string | null; 'archivedReason'?: ArchivedReasonName | null; }
 
 
 
@@ -3506,4 +3509,25 @@ export interface ParentPackageCheck {
   'warnings'?: ParentPackageAssessmentWarning[] | null;
   'requiresParentAcknowledgement'?: boolean;
   'acknowledgement'?: ParentPackageAssessmentAcknowledgement | null;
+}
+
+/** Trạng thái báo cáo nội dung phía Creator (`GET /creator/content-reports`). */
+export type CreatorContentReportState = 'UnderReview' | 'Dismissed' | 'ChangesRequested' | 'RemovedAndLocked' | 'Closed';
+
+/** Báo cáo về truyện của Creator; người báo cáo, mô tả và minh chứng luôn ẩn. */
+export interface CreatorContentReportDto {
+  'reportId': number;
+  'storyId': number;
+  'storyTitle': string | null;
+  'versionId': number | null;
+  'versionNo': number | null;
+  'reason': string;
+  'isInternalReview': boolean;
+  'state': CreatorContentReportState | string;
+  'reportedAt': string;
+  'decidedAt': string | null;
+  'decisionReason': string | null;
+  'violatedParts': string[];
+  'archivedReason': string | null;
+  'storyLocked': boolean;
 }

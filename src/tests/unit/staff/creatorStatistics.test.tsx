@@ -495,6 +495,70 @@ describe('Creator Statistics Tabs', () => {
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
     });
 
+    it('shows forfeited reads and estimated earnings in the notice and story table', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          forfeitedValidReads: 4,
+          forfeitedEarningsVnd: 12000,
+          stories: [{ ...revenueFixture.stories[0], forfeitedValidReads: 4, forfeitedEarningsVnd: 12000 }],
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('12.000 đ');
+      expect(allText(tree)).toContain('4');
+      expect(allText(tree)).toContain('~12.000 đ');
+    });
+
+    it('keeps the forfeiture notice hidden and shows a dash for legacy revenue data', async () => {
+      const { forfeitedValidReads: _reads, forfeitedEarningsVnd: _earnings, ...legacy } = revenueFixture;
+      host.revenue.mockResolvedValue({ success: true, data: legacy });
+
+      const tree = await loadIncome();
+      expect(nodes(tree, (node) => node.props.role === 'status')).toHaveLength(0);
+      expect(nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Bị trừ do vi phạm').map(allText)).toEqual(['—', '—']);
+    });
+
+    it('shows the violation removal badge with the archived reason label', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          stories: [{ ...revenueFixture.stories[0], removedForViolationAt: '2026-11-12T00:00:00Z', archivedReason: 'SafetyConcern' }],
+        },
+      });
+
+      const tree = await loadIncome();
+      expect(allText(tree)).toContain('Đã gỡ & khóa');
+      expect(allText(tree)).toContain('Không an toàn');
+
+      host.reset();
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          stories: [{ ...revenueFixture.stories[0], removedForViolationAt: '2026-11-12T00:00:00Z', archivedReason: null }],
+        },
+      });
+      const noReasonTree = await loadIncome();
+      const [badge] = nodes(noReasonTree, (node) => node.props.className === 'crs-removed-badge');
+      expect(allText(badge).trim()).toBe('Đã gỡ & khóa');
+    });
+
+    it('shows the forfeiture notice when all other income metrics are zero', async () => {
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: { ...revenueFixture, myValidReads: 0, estimatedEarningsVnd: 0, forfeitedValidReads: 2, forfeitedEarningsVnd: 0, stories: [] },
+      });
+
+      const tree = await loadIncome();
+      expect(nodes(tree, (node) => String(node.props?.className).includes('crs-forfeit-notice'))).toHaveLength(1);
+      expect(allText(tree)).toContain('2');
+      expect(allText(tree)).toContain('0 đ');
+    });
+
     it('shows StatsEmpty when creator has no valid reads even if fund > 0', async () => {
       host.revenue.mockResolvedValue({
         success: true,

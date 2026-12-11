@@ -89,6 +89,7 @@ const EXACT: Record<string, string> = {
   "Story không ở trạng thái outline_review.": "Truyện không ở bước duyệt dàn ý.",
   "StoryVersion không còn là current version.": "Dữ liệu vừa được cập nhật ở nơi khác. Bạn tải lại trang rồi thử lại nhé.",
   "StoryVersion này đã được approve bằng một approval key khác.": "Phiên bản truyện này đã được duyệt trước đó. Bạn tải lại trang nhé.",
+  "CONTENT_REPORT_UNDER_REVIEW": "Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.",
   "STORY_REMOVED_AND_LOCKED": "Truyện đã bị gỡ và khóa sau kiểm duyệt, không thể chỉnh sửa hoặc gửi duyệt lại.",
   "EDIT_LOCKED_BY_MODERATION": "Truyện đang bị khóa chỉnh sửa theo quyết định kiểm duyệt.",
   "MODERATION_DECISION_INVALID": "Quyết định kiểm duyệt không hợp lệ. Vui lòng kiểm tra phần vi phạm, phiên bản và lý do.",

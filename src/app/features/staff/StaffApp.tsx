@@ -35,6 +35,7 @@ import AuthoringGuideManagement from "./AuthoringGuideManagement";
 import { CreatorCreateAi, CreatorCreateManual, type CreatorPageProps } from "./CreatorStories";
 import CreatorCommunityLibrary from "./CreatorCommunityLibrary";
 import { CreatorMyStories } from "./CreatorMyStories";
+import { CreatorContentReports } from "./CreatorContentReports";
 import { CreatorStatistics } from "./CreatorStatistics";
 import ModeratorStatistics from "./ModeratorStatistics";
 import { AdminStaff } from "./AdminPeople";
@@ -124,6 +125,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "create-ai", label: "Viết truyện bằng AI", menuLabel: "Viết bằng AI", short: "Viết bằng AI", icon: WandSparkles, view: CreatorCreateAi },
     { id: "create-manual", label: "Tự viết truyện", menuLabel: "Tự viết", short: "Tự viết", icon: PencilLine, view: CreatorCreateManual },
     { id: "my-stories", label: "Truyện của tôi", short: "Truyện của tôi", icon: FolderOpen, view: CreatorMyStories },
+    { id: "content-reports", label: "Báo cáo nội dung", short: "Báo cáo", icon: Flag, view: CreatorContentReports },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: CreatorStatistics },
     ...CREATOR_ACCOUNT_PAGES,
   ],
@@ -149,7 +151,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   // Sự kiện tạm ẩn với Creator.
-  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "stats"],
+  ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "content-reports", "stats"],
 };
 
 const MODERATOR_QUEUE_NAV_MAP: Record<string, string> = {
