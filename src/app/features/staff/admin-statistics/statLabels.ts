@@ -50,14 +50,15 @@ export const STORY_SOURCE_LABEL: Record<string, string> = { Ai: 'AI', Manual: 'T
 export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh', Creator: 'Nhà sáng tạo' };
 export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
+/** Nguồn cấp lượt AI: ghi rõ ai nhận và vì sao, để "Gói nhà sáng tạo" không bị đọc nhầm với "Gói Sáng tạo" của phụ huynh. */
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   Trial: 'Cấp dùng thử (tài khoản mới)',
-  Cycle: 'Chu kỳ gói',
-  AddOn: 'Gói bổ sung',
+  Cycle: 'Chu kỳ gói tháng của phụ huynh',
+  AddOn: 'Phụ huynh mua Gói bổ sung',
   Legacy: 'Gói cũ',
   AdminAdjust: 'Admin cấp thêm',
-  CreatorMonthly: 'Hạn mức nhà sáng tạo',
-  CreatorPack: 'Gói nhà sáng tạo',
+  CreatorMonthly: 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
+  CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
 };
