@@ -51,11 +51,11 @@ export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh'
 export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
-  Trial: 'Dùng thử',
+  Trial: 'Cấp dùng thử (tài khoản mới)',
   Cycle: 'Chu kỳ gói',
   AddOn: 'Gói bổ sung',
   Legacy: 'Gói cũ',
-  AdminAdjust: 'Quản trị viên cấp',
+  AdminAdjust: 'Admin cấp thêm',
   CreatorMonthly: 'Hạn mức nhà sáng tạo',
   CreatorPack: 'Gói nhà sáng tạo',
   EventGrant: 'Sự kiện cấp',

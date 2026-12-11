@@ -20,7 +20,7 @@ const revenue: RevenueStatisticsDto = {
 
 it('hiện giao dịch theo trạng thái, lượt AI theo nguồn, mua lại và tỷ lệ trích quỹ', () => {
   const html = renderToStaticMarkup(<RevenueFacts revenue={revenue} />);
-  for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt AI cấp và dùng',
+  for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt tạo truyện AI', 'Lượt AI đã cấp', 'Lượt AI đã dùng', 'Lượt đã cấp theo nguồn',
     'Chu kỳ gói', 'Gói bổ sung', 'Phụ huynh mua lại', '12,5%', '20%']) {
     expect(html).toContain(text);
   }
