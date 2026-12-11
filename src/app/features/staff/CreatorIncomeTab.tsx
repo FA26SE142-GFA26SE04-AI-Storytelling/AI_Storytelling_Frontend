@@ -6,7 +6,9 @@ import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import MonthBars from '@/app/components/stats/MonthBars';
 import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { money, shortMoney, count, pct } from '@/app/components/stats/statFormat';
+import { ARCHIVE_REASON_OPTIONS } from '@/app/features/staff/ModerationStoryOutcomeFields';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
+import type { ArchivedReasonName } from '@/app/types/backendContracts';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import { earningsPerRead, earningsSubline, topEarningStories } from './creator-statistics/creatorStatsMetrics';
 import { metric } from './creator-statistics/creatorStatsPeriods';
@@ -41,7 +43,8 @@ export function CreatorIncomeTab({
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
     + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`
-    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính nếu chốt ngay hôm nay.`;
+    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính nếu chốt ngay hôm nay.`
+    + ' Truyện bị gỡ & khóa vì vi phạm mất toàn bộ lượt hợp lệ của tháng bị gỡ; truyện được yêu cầu chỉnh sửa vẫn giữ lượt đọc trước lúc bị ẩn.';
 
   const earningsSub = earningsSubline(data, period.end);
 
@@ -53,6 +56,8 @@ export function CreatorIncomeTab({
   const previousIncomePerRead = previous ? earningsPerRead(previous.estimatedEarningsVnd, previous.myValidReads) : null;
   const comparisonProps = { previousLabel: previousLabel ?? '', showChange: Boolean(previousLabel) };
   const empty = [data.estimatedEarningsVnd, data.myValidReads, incomePerRead].every((value) => value === 0);
+  const forfeitedValidReads = data.forfeitedValidReads ?? 0;
+  const archiveReasonLabels = new Map<ArchivedReasonName, string>(ARCHIVE_REASON_OPTIONS.map(({ value, label }) => [value, label]));
   const rankedStories = topEarningStories(data.stories ?? []);
 
   return (
@@ -97,6 +102,11 @@ export function CreatorIncomeTab({
           </div>
         </>
       )}
+      {forfeitedValidReads > 0 && (
+        <div className="st-card crs-forfeit-notice" role="status">
+          Bị trừ do vi phạm: {count(forfeitedValidReads)} lượt hợp lệ (ước tính {money(data.forfeitedEarningsVnd ?? 0)}). Truyện bị gỡ & khóa vì vi phạm không được tính thu nhập trong tháng bị gỡ.
+        </div>
+      )}
       <h3 className="sec-h">Theo từng truyện</h3>
       {sortedStories.length === 0 ? (
         <p className="empty-line">Chưa có truyện nào phát sinh thu nhập trong kỳ này.</p>
@@ -108,14 +118,23 @@ export function CreatorIncomeTab({
               <th>Truyện</th>
               <th>Lượt hợp lệ</th>
               <th>Thu nhập</th>
+              <th>Bị trừ do vi phạm</th>
             </tr>
           </thead>
           <tbody>
             {sortedStories.map((story) => (
               <tr key={story.storyId}>
-                <td data-label="Truyện">{story.title}</td>
+                <td data-label="Truyện">
+                  {story.title}
+                  {story.removedForViolationAt && (
+                    <span className="crs-removed-badge">
+                      Đã gỡ & khóa{story.archivedReason && archiveReasonLabels.get(story.archivedReason) ? ` · ${archiveReasonLabels.get(story.archivedReason)}` : ''}
+                    </span>
+                  )}
+                </td>
                 <td data-label="Lượt hợp lệ">{count(story.validReads)}</td>
                 <td data-label="Thu nhập">{money(story.estimatedEarningsVnd)}</td>
+                <td data-label="Bị trừ do vi phạm">{(story.forfeitedValidReads ?? 0) > 0 ? `${count(story.forfeitedValidReads!)} lượt · ~${money(story.forfeitedEarningsVnd ?? 0)}` : '—'}</td>
               </tr>
             ))}
           </tbody>
