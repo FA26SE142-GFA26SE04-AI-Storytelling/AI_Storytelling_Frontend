@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationText } from "@/app/lib/notifications";
+import { notificationQuery, notificationTarget, notificationText } from "@/app/lib/notifications";
 
 const holdUntil = "2026-12-06T08:00:00Z";
 const accountChanged = { change: "PayoutAccountChanged", bankName: "Ngân hàng A", accountNumber: "****1234" };
@@ -33,5 +33,26 @@ describe("security notification text", () => {
 
   it("keeps the generic text for password changes", () => {
     expect(securityText({ change: "PasswordChanged" })).toBe("Bảo mật tài khoản vừa thay đổi");
+  });
+});
+
+describe("bé nhận huy hiệu (gửi phụ huynh)", () => {
+  const badge = (payload: Record<string, unknown>) => ({
+    id: 9, type: "ChildBadgeEarned", group: "children", childProfileId: 12,
+    payload: JSON.stringify(payload), status: "Unread", readAt: null, createdAt: "2026-12-12T08:00:00Z",
+  });
+  const earned = badge({ childProfileId: 12, nickname: "Bé Bình", badgeCode: "BOOKWORM", badgeName: "Mọt sách" });
+
+  it("nêu tên bé và tên huy hiệu", () => {
+    expect(notificationText(earned)).toBe("Bé Bình vừa nhận huy hiệu “Mọt sách”");
+  });
+
+  it("thiếu tên vẫn đọc được", () => {
+    expect(notificationText(badge({ childProfileId: 12 }))).toBe("Bé vừa nhận một huy hiệu mới");
+  });
+
+  it("mở trang Học tập đúng bé, tab Tổng quan", () => {
+    expect(notificationTarget(earned)).toBe("roadmap");
+    expect(notificationQuery(earned)).toEqual({ childId: "12" });
   });
 });

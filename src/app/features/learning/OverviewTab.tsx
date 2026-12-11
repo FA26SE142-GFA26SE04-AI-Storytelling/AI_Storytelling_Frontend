@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, BookOpenCheck, ChevronRight, Mic, Route } from "lucide-react";
+import { Award, BookOpen, BookOpenCheck, ChevronRight, Mic, Route } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import Meter from "@/app/components/Meter";
 import { fmtDate } from "@/app/lib/guardian";
@@ -8,7 +8,7 @@ import type { ChildProfile } from "@/app/types/childProfile";
 import type { RoadmapItem } from "@/app/types/progress";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { useStoryCovers } from "@/app/features/roadmap/roadmapData";
-import { shortDate, splitRoadmap, useReadingFeedback, useStorySummaries } from "./learningData";
+import { badgeShelf, shortDate, splitRoadmap, useChildBadges, useReadingFeedback, useStorySummaries } from "./learningData";
 import { feelingPill, quizPill } from "./resultPills";
 import type { LearningTabId } from "./LearningWorkspace";
 
@@ -23,6 +23,8 @@ export default function OverviewTab({ child, items, counts, onTab }: {
   const canFeedback = useAccessLookup()("parent.feedback.manage").state !== "Hidden";
   const feedback = useReadingFeedback(child.id, 1, 3, undefined, canFeedback);
   const summaries = useStorySummaries(child.id, 1, 1, canFeedback);
+  const badges = useChildBadges(child.id, canFeedback);
+  const shelf = badgeShelf(badges.data);
   const next = queued.slice(0, 3);
   const cover = useStoryCovers([...(open ? [open] : []), ...next].map((i) => i.storyId));
 
@@ -80,6 +82,29 @@ export default function OverviewTab({ child, items, counts, onTab }: {
           </div>
         )}
       </section>
+
+      {canFeedback && <section className="lr-card" aria-labelledby="lr-badges-h">
+        <div className="lr-card-h">
+          <h3 id="lr-badges-h" className="display"><Award className="ic lr-h-ic" aria-hidden />Huy hiệu</h3>
+          {shelf.earned.length > 0 && <span className="pill ok">{shelf.earned.length} huy hiệu</span>}
+        </div>
+        {/* Chỉ hiện huy hiệu bé đã đạt, mới nhận trước. */}
+        {!badges.data ? <p className="sub">{badges.error || "Đang tải…"}</p>
+          : shelf.earned.length === 0 ? <p className="rm-empty">{child.nickname} chưa nhận huy hiệu nào. Đọc thêm truyện để nhận nhé!</p>
+          : (
+            <ul className="lr-medals">
+              {shelf.earned.map((b) => (
+                <li key={b.code} className="lr-medal" title={b.description}>
+                  <span className="lr-medal-icon" aria-hidden>{b.iconUrl ? <img src={b.iconUrl} alt="" /> : <Award />}</span>
+                  <span className="lr-medal-text">
+                    <b>{b.name}</b>
+                    <small>Nhận ngày {fmtDate(b.earnedAt)}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>}
 
       {canFeedback && <section className="lr-card">
         <div className="lr-card-h">

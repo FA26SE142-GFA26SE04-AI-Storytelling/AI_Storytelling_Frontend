@@ -4,7 +4,7 @@ import "@/app/styles/features/staff/staff.css";
 import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
-  Activity, Archive, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
+  Activity, Archive, Award, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
   Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
@@ -44,6 +44,7 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
+import BadgeManagement from "./BadgeManagement";
 import { AdminPayments, AdminPlans } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
@@ -100,6 +101,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
     { id: "plans", label: "Gói dịch vụ", icon: Package, view: AdminPlans },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace /> },
+    { id: "badges", label: "Duyệt huy hiệu", short: "Huy hiệu", icon: Award, view: () => <BadgeManagement role="Administrator" />, hint: "Duyệt, từ chối hoặc ngừng huy hiệu cho bé" },
     ...ACCOUNT_PAGES,
   ],
   Moderator: [
@@ -114,6 +116,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "rubrics", label: "Tiêu chí vùng xám", short: "Tiêu chí vùng xám", icon: ListChecks, view: RubricWorkspace },
     { id: "authoring-guides", label: "Hướng dẫn sáng tác", short: "Hướng dẫn sáng tác", icon: BookOpenText, view: AuthoringGuideManagement },
     { id: "templates", label: "Lộ trình mẫu", icon: Route, view: RoadmapTemplates },
+    { id: "badges", label: "Huy hiệu cho bé", short: "Huy hiệu", icon: Award, view: () => <BadgeManagement role="Moderator" />, hint: "Soạn huy hiệu và gửi Admin duyệt" },
     { id: "catalog", label: "Danh mục nội dung", short: "Danh mục", icon: ListChecks, view: AdminCatalog, hint: "Tạo, sửa, ẩn hoặc xoá danh mục nội dung dùng chung" },
     { id: "stats", label: "Thống kê", short: "Thống kê", icon: ChartColumn, view: ModeratorStatistics, hint: "Hàng đợi, SLA và quyết định của bạn" },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace /> },
@@ -140,13 +143,13 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
     { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans"] },
-    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
+    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events", "badges"] },
   ],
   Moderator: [
     "overview",
     { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
-    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog"] },
+    { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog", "badges"] },
     { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
   ],
   // Sự kiện tạm ẩn với Creator.
