@@ -276,7 +276,6 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
                   <div className="pa-head"><h3><span className="pa-num">1</span>Soạn nội dung</h3></div>
                   <fieldset className="pa-fieldset" disabled={editorLocked || busy}>
                     <div className="pa-import-bar">
-                      <span className="pa-import-label">Nhập nhanh hoặc dùng tệp mẫu:</span>
                       <div className="pa-actions">
                         <button type="button" className="btn btn-g pa-import-btn" disabled={busy} onClick={() => setImporting("file")}><FileUp className="ic" />Nhập từ tệp</button>
                         <button type="button" className="btn btn-g pa-import-btn" disabled={busy} onClick={() => setImporting("paste")}><ClipboardPaste className="ic" />Dán văn bản</button>

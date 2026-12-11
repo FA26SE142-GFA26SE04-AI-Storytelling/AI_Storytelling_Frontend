@@ -144,7 +144,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
         </div>
         <div className="topic-selected-box">
           {value.favorites.length === 0 ? (
-            <p className="sub">Chưa chọn chủ đề nào — bấm chọn nhanh từ gợi ý bên dưới.</p>
+            <p className="sub">Chưa chọn chủ đề nào.</p>
           ) : (
             <div className="chips">
               {value.favorites.map((t) => (

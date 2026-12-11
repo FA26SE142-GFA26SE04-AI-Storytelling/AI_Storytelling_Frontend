@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Award, Check, RefreshCw, X } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
+import { count, pct } from "@/app/components/stats/statFormat";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { creatorAdminService } from "@/app/services/creatorAdminService";
 import type { CreatorTierOverview, PartnerCriterion } from "@/app/types/creatorAdmin";
-import { Notice, fmtDay, type Note } from "./ui";
+import { fmtDay } from "./ui";
 
 const CRITERIA: Record<string, string> = {
   published_stories: "Truyện đang công khai",
@@ -30,23 +31,26 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { month
  */
 export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: number; fullName: string }; onClose: () => void }) {
   const [tier, setTier] = useState<CreatorTierOverview | null>(null);
-  const [note, setNote] = useState<Note>(null);
+  const [loading, setLoading] = useState(true);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await creatorAdminService.partnerTier(creator.id);
-    if (r.success) setTier(r.data);
-    else setNote({ ok: false, text: r.message });
+  useEffect(() => {
+    let alive = true;
+    void creatorAdminService.partnerTier(creator.id).then((r) => {
+      if (!alive) return;
+      if (r.success) setTier(r.data); else showToast(r.message, "err");
+      setLoading(false);
+    });
+    return () => { alive = false; };
   }, [creator.id]);
-  useEffect(() => { void load(); }, [load]);
 
   const revoke = async () => {
     if (!(await confirmDialog(`Thu hồi cấp đối tác của ${creator.fullName}? Nhà sáng tạo về cấp thường ngay và nhận thông báo.`))) return;
     setBusy(true);
     const r = await creatorAdminService.revokePartner(creator.id, reason.trim());
     setBusy(false);
-    setNote({ ok: r.success, text: r.success ? "Đã thu hồi cấp đối tác; nhà sáng tạo về cấp thường ngay." : r.message });
+    showToast(r.success ? "Đã thu hồi cấp đối tác; nhà sáng tạo về cấp thường ngay." : r.message, r.success ? "ok" : "err");
     if (r.success && r.data) { setTier(r.data); setReason(""); }
   };
 
@@ -57,18 +61,16 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
     setBusy(false);
     if (r.success && r.data) {
       setTier(r.data);
-      setNote(null);
       showToast("Đã xét lại cấp nhà sáng tạo.");
     } else {
-      setNote({ ok: false, text: r.message });
+      showToast(r.message, "err");
     }
   };
 
   const partner = tier?.tier === "Partner";
   return (
-    <Dialog title={`Cấp đối tác · ${creator.fullName}`} onClose={onClose}>
-      <Notice note={note} />
-      {!tier && !note && <p className="sub">Đang tải…</p>}
+    <Dialog title={`Cấp đối tác · ${creator.fullName}`} onClose={onClose} wide>
+      {loading && <p className="sub">Đang tải…</p>}
       {tier && <>
         <div className="kv">
           <div><small>Cấp hiện tại</small><b><Award className="ic" />{partner ? "Nhà sáng tạo đối tác" : "Nhà sáng tạo thường"}</b></div>
@@ -92,14 +94,18 @@ export function CreatorPartnerTierDialog({ creator, onClose }: { creator: { id: 
           <button className="btn btn-s" disabled={busy} onClick={() => void reevaluate()}><RefreshCw className="ic" />Xét lại ngay</button>
         </div>
         {tier.evaluations.length === 0 ? <p className="sub">Chưa được xét lần nào.</p> : (
-          <table className="st-table">
-            <thead><tr><th>Tháng</th><th>Kết quả</th><th>Cấp</th></tr></thead>
+          <table className="st-table stack-table">
+            <thead><tr><th>Tháng</th><th>Kết quả</th><th>Cấp</th><th>Truyện công khai</th><th>Tỷ lệ đọc hết</th><th>Lượt đọc hợp lệ</th><th>Truyện bị gỡ</th></tr></thead>
             <tbody>
               {tier.evaluations.map((e) => (
                 <tr key={e.periodMonth}>
-                  <td>{month(e.periodMonth)}</td>
-                  <td>{e.eligible ? "Đạt cả 4 tiêu chí" : "Chưa đạt"}</td>
-                  <td>{e.tierBefore === e.tierAfter ? (e.tierAfter === "Partner" ? "Giữ đối tác" : "Giữ cấp thường") : e.tierAfter === "Partner" ? "Lên đối tác" : "Về cấp thường"}</td>
+                  <td data-label="Tháng">{month(e.periodMonth)}</td>
+                  <td data-label="Kết quả">{e.eligible ? "Đạt cả 4 tiêu chí" : "Chưa đạt"}</td>
+                  <td data-label="Cấp">{e.tierBefore === e.tierAfter ? (e.tierAfter === "Partner" ? "Giữ đối tác" : "Giữ cấp thường") : e.tierAfter === "Partner" ? "Lên đối tác" : "Về cấp thường"}</td>
+                  <td data-label="Truyện công khai">{count(e.publishedStories)}</td>
+                  <td data-label="Tỷ lệ đọc hết">{pct(e.completionRate)}</td>
+                  <td data-label="Lượt đọc hợp lệ">{count(e.validReads)}</td>
+                  <td data-label="Truyện bị gỡ">{count(e.violationRemovals)}</td>
                 </tr>
               ))}
             </tbody>

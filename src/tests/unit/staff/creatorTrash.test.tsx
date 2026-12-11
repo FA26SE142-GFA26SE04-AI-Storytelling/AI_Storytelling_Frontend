@@ -124,7 +124,7 @@ describe('Wave 3 Creator 15-Day Trash', () => {
         onRestore={vi.fn()}
       />,
     );
-    expect(html).toContain('15 ngày (theo giờ UTC)');
+    expect(html).toContain('15 ngày');
     expect(html).toContain('Bản nháp chưa gửi');
     expect(html).toContain('Bản nháp');
     expect(html).toContain('Còn 6 ngày 0 giờ');

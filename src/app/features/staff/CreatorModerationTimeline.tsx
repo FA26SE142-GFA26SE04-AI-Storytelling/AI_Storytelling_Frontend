@@ -70,15 +70,8 @@ export default function CreatorModerationTimeline({
     })),
   ].sort((a, b) => a.atMs - b.atMs);
 
-  const hadPriorApprovalBeforeRemoval = approvals.length > 0 && removals.length > 0;
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 10, marginTop: compact ? 6 : 0 }}>
-      {hadPriorApprovalBeforeRemoval && (
-        <small style={{ opacity: 0.9 }}>
-          Truyện từng được duyệt công khai ở phiên bản trước, sau đó bị xử lý ở quyết định kiểm duyệt tiếp theo.
-        </small>
-      )}
       <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8 }}>
         {entries.map((entry) => {
           if (entry.kind === 'approval') {

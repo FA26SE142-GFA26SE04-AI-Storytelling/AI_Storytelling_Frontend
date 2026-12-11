@@ -50,7 +50,6 @@ export default function Landing({ onStart, onKidCode }: {
       <main id="top">
         <section ref={heroRef} className="ld-hero ld-hero-centered" aria-labelledby="ld-title">
           <div className="ld-hero-text">
-            <span className="ld-eyebrow ld-rise">LỜI KỂ NHỎ · THẾ GIỚI LỚN</span>
             <h1 id="ld-title" className="display ld-rise">Mỗi câu chuyện,<br />một khoảnh khắc <em>bên con.</em></h1>
             <p className="ld-lead ld-rise">Nền tảng kể chuyện để bố mẹ tự viết hoặc cùng AI sáng tạo câu chuyện từ đời sống. Biến một tình huống quen thuộc thành lời kể gần gũi, giúp con hiểu và biết cách ứng xử.</p>
             <button type="button" className="ld-text-action ld-explore ld-rise" onClick={() => onStart("register")}>
@@ -61,7 +60,6 @@ export default function Landing({ onStart, onKidCode }: {
             <span className="ld-pond-glow" />
 
             <SafeImage className="ld-hero-books" src="/landing-storybooks.png" alt="" width={1536} height={1024} loading="eager" />
-            <span className="ld-art-caption">Một lời kể, ngàn điều diệu kỳ.</span>
           </div>
 
         </section>
@@ -71,7 +69,6 @@ export default function Landing({ onStart, onKidCode }: {
             <span className="ld-water-ring" /><Lotus size={180} /><Lotus size={78} />
           </div>
           <div className="ld-editorial-text">
-            <span className="ld-eyebrow">TỪ ĐỜI SỐNG, THÀNH CÂU CHUYỆN CỦA CON</span>
             <h2 id="ld-imagine-title" className="display">Chuyện mỗi ngày,<br />bài học con hiểu.</h2>
             <p>Con chưa muốn chia sẻ đồ chơi, lo lắng ngày đầu đến lớp hay vừa làm một người bạn buồn? Bố mẹ có thể kể lại tình huống ấy qua những nhân vật và lời kể phù hợp với con.</p>
             <p className="ld-life-note">Tự viết bằng lời của bố mẹ hoặc nhờ AI hỗ trợ; bố mẹ xem lại và chọn câu chuyện muốn dành cho con.</p>
@@ -83,7 +80,6 @@ export default function Landing({ onStart, onKidCode }: {
             <span className="ld-together-pad" />
           </div>
           <div className="ld-editorial-text">
-            <span className="ld-eyebrow">CHẬM LẠI MỘT CHÚT, GẦN NHAU THÊM MỘT CHÚT</span>
             <h2 id="ld-together-title" className="display">Giữ lại những<br />phút giây bên nhau.</h2>
             <p>Một câu chuyện trước giờ ngủ, một tiếng cười khi cùng lật trang. Đôi khi, điều con nhớ nhất là có bố mẹ ở bên.</p>
           </div>
@@ -92,7 +88,6 @@ export default function Landing({ onStart, onKidCode }: {
       <footer className="ld-foot">
         <div className="ld-foot-brand">
           <a className="ld-brand" href="#top"><Frog size={30} variant="face" animated={false} /><b className="display">Taletale</b></a>
-          <p>Những câu chuyện nhỏ, nuôi dưỡng yêu thương.</p>
         </div>
         <nav className="ld-foot-links" aria-label="Thông tin nền tảng">
           <h2 className="display">Thông tin nền tảng</h2>

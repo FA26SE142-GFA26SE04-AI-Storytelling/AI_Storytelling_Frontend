@@ -1028,8 +1028,6 @@ export default function ParentAuthoringWorkspace({
                               form={form}
                               onChange={(p) => setForm((f) => ({ ...f, ...p }))}
                               showDeclarations={false}
-                              rightsLabel="Cam kết quyền sử dụng"
-                              rightsPlaceholder="VD: Tôi là tác giả hoặc có quyền dùng nội dung này"
                             />
                             <SentenceEndHint
                               content={form.content}
@@ -1509,10 +1507,6 @@ export default function ParentAuthoringWorkspace({
                       {grant && (
                         <div className="pa-step">
                           <StepDone label={`Đã giao cho ${kidName}`} />
-                          <p className="notice">
-                            Muốn sửa nội dung hoặc ngừng cho bé đọc, hãy thu hồi
-                            quyền đọc.
-                          </p>
                           {preparation && (
                             <div className="pa-actions">
                               <button

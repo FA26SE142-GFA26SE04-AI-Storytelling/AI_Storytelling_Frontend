@@ -162,7 +162,6 @@ export default function RoadmapPublishedView({
                 <button type="button" key={item.id} className={`st-item rt-item${pubDetail?.roadmapId === item.id ? ' on' : ''}`} onClick={() => void openPublished(item.id)}>
                   <b>{item.title}</b>
                   <span className="rt-pills">
-                    <span className="pill ok">Đang công khai</span>
                     <span className="pill draft">{AGE_LABELS[item.ageBand] ?? item.ageBand}</span>
                     {item.storyCount != null && <span className="pill draft">{item.storyCount} truyện</span>}
                     {item.needsUpdate && <span className="pill wait">Cần cập nhật</span>}
@@ -180,12 +179,11 @@ export default function RoadmapPublishedView({
             </>
           ) : (
             <>
-              {archList && archList.items.length === 0 && <p className="empty-line">Chưa có lộ trình nào trong kho lưu trữ (Archived).</p>}
+              {archList && archList.items.length === 0 && <p className="empty-line">Chưa có lộ trình nào trong kho lưu trữ.</p>}
               {archList?.items.map(item => (
                 <button type="button" key={item.id} className={`st-item rt-item${archDetail?.id === item.id ? ' on' : ''}`} onClick={() => void openArchived(item.id)}>
                   <b>{item.name}</b>
                   <span className="rt-pills">
-                    <span className="pill draft">Đã lưu trữ</span>
                     <span className="pill draft">{item.storyCount} truyện</span>
                     {item.needsUpdate && <span className="pill wait">Có truyện đã rút/ẩn</span>}
                   </span>
@@ -207,7 +205,6 @@ export default function RoadmapPublishedView({
           <section className="st-card rt-editor">
             <header className="rt-head">
               <h3 className="display">{pubDetail.name}</h3>
-              <span className="pill ok">Đang phát hành</span>
               {pubDetail.needsUpdate && <span className="pill wait">Cần cập nhật</span>}
             </header>
             {pubDetail.needsUpdate && (
@@ -254,11 +251,8 @@ export default function RoadmapPublishedView({
           <section className="st-card rt-editor">
             <header className="rt-head">
               <h3 className="display">{archDetail.name}</h3>
-              <span className="pill draft">Đã lưu trữ (Archived)</span>
+              <span className="pill draft">Đã lưu trữ</span>
             </header>
-            <p className="notice" role="status" data-inline-notice>
-              Đây là các lộ trình mẫu đã chuyển sang trạng thái Archived (lấy trực tiếp từ group=Archived, tách biệt với hồ sơ bị từ chối ở hàng đợi).
-            </p>
             <div className="st-facts">
               <div><small>Mã lộ trình</small><b>#{archDetail.id}</b></div>
               <div><small>Độ tuổi</small><b>{AGE_LABELS[archDetail.ageBand] ?? archDetail.ageBand}</b></div>

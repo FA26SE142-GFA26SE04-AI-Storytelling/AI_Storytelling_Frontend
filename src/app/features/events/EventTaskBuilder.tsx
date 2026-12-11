@@ -86,7 +86,7 @@ export default function EventTaskBuilder({
   return (
     <div className="ev-card">
       <div className="ev-card-head">
-        <h3 className="display">Thể lệ &amp; Bộ nhiệm vụ động ({tasks.length} nhiệm vụ)</h3>
+        <h3 className="display">Thể lệ &amp; nhiệm vụ ({tasks.length})</h3>
         <button type="button" className="btn btn-s" onClick={addTask}>
           <Plus className="ic" aria-hidden="true" />
           Thêm nhiệm vụ
@@ -100,7 +100,6 @@ export default function EventTaskBuilder({
           rows={2}
           value={rulesText}
           onChange={(e) => onRulesTextChange(e.target.value)}
-          placeholder="Nhập thể lệ tham gia, điều kiện hợp lệ và quy tắc nhận giải..."
         />
       </label>
 
@@ -191,7 +190,6 @@ export default function EventTaskBuilder({
                 value={task.targetValue}
                 aria-label={`Chỉ tiêu ${idx + 1}`}
                 onChange={(e) => updateTask(idx, { targetValue: Math.max(1, Number(e.target.value) || 1) })}
-                title="Chỉ tiêu cần đạt"
               />
               <div className="row" style={{ gap: 6 }}>
                 <label className="row" style={{ gap: 4, fontSize: "var(--fs-xs)", whiteSpace: "nowrap" }}>
@@ -231,7 +229,7 @@ export default function EventTaskBuilder({
       {!hideSaveButton && onSave && (
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-p" disabled={busy || tasks.length === 0} onClick={onSave}>
-            Lưu phiên bản thể lệ &amp; nhiệm vụ
+            Lưu thể lệ &amp; nhiệm vụ
           </button>
         </div>
       )}

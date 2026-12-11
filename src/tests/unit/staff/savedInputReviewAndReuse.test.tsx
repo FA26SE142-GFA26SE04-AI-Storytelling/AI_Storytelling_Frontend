@@ -106,7 +106,7 @@ describe('Wave 2 SavedInputReviewCard & Idea Reuse', () => {
       <SavedInputReviewCard storyId={44} initialDetail={baseDetail({ hasSavedInput: false, savedInput: null })} />,
     );
     expect(missingHtml).toContain('Truyện gốc đã gỡ &amp; khóa');
-    expect(missingHtml).toContain('không có dữ liệu đầu vào AI đã lưu');
+    expect(missingHtml).toContain('không có đầu vào AI đã lưu');
     expect(missingHtml).not.toContain('Cho phép Creator dùng lại ý tưởng');
 
     const legacyHtml = renderToStaticMarkup(
@@ -149,7 +149,7 @@ describe('Wave 2 SavedInputReviewCard & Idea Reuse', () => {
     expect(legacyHtml).toContain('Không chứa nội dung nhạy cảm bị chặn');
     expect(legacyHtml).toContain('Cho phép Creator dùng lại ý tưởng');
     expect(legacyHtml).toContain('Mod Lan');
-    expect(legacyHtml).toContain('Truyện gốc vẫn giữ nguyên trạng thái Đã gỡ &amp; khóa');
+    expect(legacyHtml).not.toContain('Truyện gốc vẫn giữ nguyên trạng thái');
 
     const inputBlockedHtml = renderToStaticMarkup(
       <SavedInputReviewCard storyId={44} initialDetail={baseDetail({ violatedParts: ['input'] })} />,

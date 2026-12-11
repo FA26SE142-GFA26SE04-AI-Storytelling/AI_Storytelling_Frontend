@@ -27,18 +27,20 @@ export const minimumPayoutText = (minimum: number | null | undefined) =>
   minimum && minimum > 0 ? formatVnd(minimum) : "Không có";
 
 /** Số dư, lịch sử nhận tiền và thu nhập các kỳ đã chốt (5h); dùng chung cho Admin và cho Creator xem của chính mình. */
-export function CreatorPayoutTables({ data, renderPayoutAction }: {
+export function CreatorPayoutTables({ data, renderPayoutAction, hideSummary }: {
   data: CreatorPayoutOverview;
   renderPayoutAction?: (payout: CreatorPayout) => ReactNode;
+  /** Khung số liệu đầu bảng do nơi gọi tự dựng (popup Thu nhập của Admin). */
+  hideSummary?: boolean;
 }) {
   return (
     <>
-      <div className="kv">
+      {!hideSummary && <div className="kv">
         <div><small>Số dư hiện tại (trước thuế)</small><b>{formatVnd(data.balanceVnd)}</b></div>
         <div><small>Mức chi tối thiểu</small><b>{minimumPayoutText(data.minimumPayoutVnd)}</b></div>
         {data.periodCloseDay > 0 && <div><small>Ngày chốt kỳ</small><b>Ngày {data.periodCloseDay} hằng tháng</b></div>}
         {data.payoutAccount?.holdUntil != null && <div><small>Tạm giữ chi trả đến</small><b>{fmt(data.payoutAccount.holdUntil)}</b></div>}
-      </div>
+      </div>}
 
       <h4 className="sec-h">Lịch sử nhận tiền</h4>
       {data.payouts.length === 0 ? <p className="sub">Chưa có lần chi nào.</p> : (

@@ -8,7 +8,7 @@ import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import { hasMissingLearning } from "@/app/features/story-workflow/storyReviewLearning";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
-import { countWords, normalizeSelection, type StorySelection } from "@/app/features/story-workflow/storySelection";
+import { countWords, type StorySelection } from "@/app/features/story-workflow/storySelection";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { formatFlagCriterion, formatFlagName, formatFlagReason } from "@/app/features/staff/moderationFlagDisplay";
 import Frog from "@/app/components/brand/Frog";
@@ -22,27 +22,9 @@ import RevisionPanel from "./RevisionPanel";
 import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import AutoPublishAction from './AutoPublishAction';
+import ValidationChecks, { viIssues } from './ValidationChecks';
 
 type Tab = "story" | "listening" | ArtifactKind;
-/** Lý do chưa duyệt được do backend trả về bằng tiếng Anh, nối bằng " • ": dịch các câu đã biết, câu lạ giữ nguyên. */
-const ISSUE_VI: [RegExp, (m: RegExpMatchArray) => string][] = [
-  [/^Quiz needs at least 3 valid questions/, () => 'Câu hỏi đọc hiểu cần ít nhất 3 câu hợp lệ, có đủ mọi loại câu hỏi và đáp án đúng.'],
-  [/^Listening interactions must be confirmed/, () => 'Cần xác nhận các tương tác khi nghe.'],
-  [/^Listening interactions must match the plan/, () => 'Các tương tác khi nghe chưa khớp kế hoạch, hãy tạo lại loại bị lỗi thời.'],
-  [/^Vocabulary needs at least 5 unique.*(current: (d+))/, (m) => `Từ vựng cần ít nhất 5 từ không trùng và đều xuất hiện trong truyện (hiện có ${m[1]}).`],
-  [/^Artifacts must be bound to the current story version/, () => 'Học liệu chưa gắn với bản truyện hiện tại.'],
-  [/^READABILITY_POLICY_CHANGED$/, () => 'Tiêu chí độ dễ đọc vừa thay đổi. Hãy tải lại trang rồi kiểm tra lại.'],
-  [/^SAFETY_MODERATION_REQUIRED$/, () => 'Truyện đang chờ kiểm duyệt an toàn. Đợi kiểm duyệt viên xử lý xong rồi kiểm tra lại.'],
-];
-/** Tên bước kiểm tra trước khi duyệt (backend trả mã) đổi sang tiếng Việt. */
-const CHECK_VI: Record<string, string> = {
-  story_exists: 'Truyện tồn tại', story_complete: 'Đủ tiêu đề, nội dung, bài học', creator_audience_policy: 'Phù hợp độc giả',
-  readability_context_current: 'Tiêu chí độ dễ đọc', readability_valid: 'Độ dễ đọc', safety_passed: 'An toàn',
-  profile_decision_resolved: 'Phù hợp hồ sơ bé', vocabulary_valid: 'Từ vựng', quiz_valid: 'Câu hỏi đọc hiểu',
-  artifact_bindings_valid: 'Học liệu khớp bản truyện', listening_valid: 'Tương tác khi nghe', listening_reviewed: 'Xác nhận tương tác khi nghe',
-  review_complete: 'Hoàn tất duyệt',
-};
-const viIssues = (text: string) => text.split(' • ').map((s) => { for (const [re, fn] of ISSUE_VI) { const m = s.match(re); if (m) return fn(m); } return s; }).join(' • ');
 const ARTIFACTS: ArtifactKind[] = ["vocabulary", "quiz"];
 
 type Props = {
@@ -60,7 +42,7 @@ type Props = {
  */
 export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'parent', locked = false }: Props) {
   const r = useStoryReview(storyId, actor);
-  const { bundle, busy, aiTask, learningFeedback, error, validation, proposal } = r;
+  const { bundle, busy, aiTask, learningFeedback, error, validation, validating, proposal } = r;
   const generatingLearning = learningFeedback?.tone === 'pending';
   const [tab, setTab] = useState<Tab>("story");
   const tabActions = useTabActions();
@@ -81,6 +63,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
     : hasMissingLearning(bundle) ? "Còn thiếu học liệu cho bản thảo này."
     : bundle.listening?.required && !bundle.listening.reviewed ? "Hãy xem và xác nhận các tương tác khi nghe (tab \"Khi nghe\") trước khi duyệt."
     : !(actor === 'creator' ? bundle.summary.canConfirmContent : bundle.summary.canApprove) ? "Bạn chưa thể duyệt truyện này."
+    : validation && !validating && !(actor === 'creator' ? validation.canConfirmContent : validation.canApprove) ? "Nội dung chưa đạt phần Kiểm tra nội dung."
     : null;
   // Trong Studio, nút duyệt nằm trên thanh tiến trình (cạnh nút huỷ); ở màn "Duyệt nội dung" thì tự vẽ trong cột phải.
   const approveInBar = useRegisterApprove({
@@ -111,8 +94,6 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
   const learning = !isReadingOnly(summary.outputMode);
   const artifacts = learning ? ARTIFACTS : [];
   const canEdit = !locked && summary.canEdit && !proposal && !editing;
-  const whole = normalizeSelection(content, 0, content.length);
-  const wholeStory = !!selection && !!whole && selection.start === whole.start && selection.endExclusive === whole.endExclusive;
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
 
   const tabButton = (t: Tab, label: string, n?: number) => (
@@ -160,7 +141,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
                         <AlertTriangle className="ic" aria-hidden />
                         <b>Lưu ý an toàn (tham khảo)</b>
                       </div>
-                      <p className="sub">Một số phần dưới đây được đánh dấu để bạn cân nhắc thêm trước khi duyệt cho bé. Cảnh báo này chỉ để tham khảo và không chặn bạn chỉnh sửa hay duyệt truyện.</p>
+                      <p className="sub">Cảnh báo này chỉ để tham khảo, không chặn chỉnh sửa hay duyệt truyện.</p>
                       <ul className="safety-advisory-list">
                         {story.safetyWarnings!.map((w, idx) => {
                           const location = formatFlagName(w.name, w.kind);
@@ -221,15 +202,11 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
                 Khi nghe<small>{listening.reviewed ? "Đã xác nhận" : `${listening.items.length} tương tác · chờ xác nhận`}</small>
               </button>
             )}
-            {validation?.checks.map((c) => (
-              <div key={c.name} className="ck"><span className={`st ${c.passed ? "ok" : "warn"}`}>{c.passed ? <Check /> : <CircleAlert />}</span>{CHECK_VI[c.name] ?? c.name}<small>{c.name === 'readability_valid' ? '' : c.message ?? ""}</small></div>
-            ))}
           </div>
 
           {!locked && summary.canEdit && tab === "story" && (
             <>
-              <RevisionPanel selection={selection} wholeStory={wholeStory} disabled={busy || !canEdit}
-                onSelectAll={() => setSelection(whole)} onClear={() => setSelection(null)}
+              <RevisionPanel selection={selection} disabled={busy || !canEdit}
                 onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
               <div className="sec">
                 <button className="btn btn-s btn-c" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
@@ -240,6 +217,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
           )}
 
           {error && !dialog && <div className="notice err" role="status">{viIssues(error)}</div>}
+          {validation && <ValidationChecks validation={validation} />}
 
           <div className="sec">
             <div className="sec-h">Quyết định</div>
@@ -260,7 +238,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
               )}
             </div>
             {!approveInBar && (
-              <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} onClick={() => void r.approve(onApproved)}>
+              <button className="btn btn-ok btn-c" disabled={busy || locked || approveBlock !== null} title={approveBlock ?? undefined} onClick={() => void r.approve(onApproved)}>
                 <Check className="ic" />{actor === 'creator' ? 'Xác nhận nội dung và tạo media' : 'Duyệt và tạo minh hoạ'}
               </button>
             )}

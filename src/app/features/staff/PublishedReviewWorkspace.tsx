@@ -307,11 +307,11 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
               </div>
               <label className="field">
                 <span className="lbl">Ghi chú rà soát</span>
-                <textarea className="inp" rows={4} placeholder="Mô tả vấn đề bạn thấy ở nội dung này (không bắt buộc)" maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="inp" rows={4} placeholder="Không bắt buộc" maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} />
               </label>
               <label className="field">
                 <span className="lbl">Nguồn đính kèm</span>
-                <input className="inp" type="url" placeholder="Đường dẫn minh chứng, bắt đầu bằng https:// (không bắt buộc)" maxLength={500} value={attachmentUrl} onChange={e => setAttachmentUrl(e.target.value)} />
+                <input className="inp" type="url" placeholder="https:// (không bắt buộc)" maxLength={500} value={attachmentUrl} onChange={e => setAttachmentUrl(e.target.value)} />
               </label>
               <div className="row">
                 <button type="button" className="btn btn-g" disabled={busy} onClick={() => setReportOpen(false)}>Huỷ</button>

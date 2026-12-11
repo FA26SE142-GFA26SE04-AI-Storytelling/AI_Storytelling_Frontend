@@ -65,7 +65,7 @@ export default function AuthoringWorkspace({ go, resumeStoryId }: Pick<Workspace
         <div className="pane"><div className="empty">
           <Frog size={100} mood="think" />
           <b className="display">Soạn truyện cho bé nào?</b>
-          <span>{childrenLoading ? "Đang tải hồ sơ bé…" : "Chọn bé để bắt đầu soạn nội dung."}</span>
+          {childrenLoading && <span>Đang tải hồ sơ bé…</span>}
           {!childrenLoading && <button className="btn btn-p" style={{ marginTop: 6 }} onClick={() => void pickKid()}>Chọn bé</button>}
         </div></div>
       </section>

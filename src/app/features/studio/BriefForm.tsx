@@ -300,7 +300,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
         </span>
       </div>
 
-      {prefilled && <div className="notice ok">Đã điền sẵn ý tưởng bạn nhập ở trang giới thiệu. Bạn có thể chỉnh trước khi tạo.</div>}
+      {prefilled && <div className="notice ok">Đã điền sẵn ý tưởng bạn nhập ở trang giới thiệu.</div>}
 
       <div className="brief-flow">
           <fieldset className="brief-group">
@@ -338,7 +338,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
           </fieldset>
 
           {copyright.length > 0 && (
-            <div className="notice err" role="status"><CircleAlert className="ic" /> “{copyright.join(", ")}” là nhân vật có bản quyền. AI sẽ không tái tạo nhân vật này — hãy dùng nhân vật của riêng bạn, ví dụ “chú mèo máy” thay cho tên cụ thể.</div>
+            <div className="notice err" role="status"><CircleAlert className="ic" /> “{copyright.join(", ")}” là nhân vật có bản quyền. AI sẽ không tái tạo nhân vật này. Hãy dùng nhân vật của riêng bạn, ví dụ “chú mèo máy” thay cho tên cụ thể.</div>
           )}
           {pii && <div className="notice warn" role="status"><ShieldAlert className="ic" />{pii}</div>}
 

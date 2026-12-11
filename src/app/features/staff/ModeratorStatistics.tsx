@@ -23,10 +23,18 @@ import { showToast } from '@/app/lib/toast';
 import { moderationStatisticsService } from '@/app/services/moderationStatisticsService';
 import type * as B from '@/app/types/backendContracts';
 import { MODERATION_TYPE_LABELS } from './moderationConfig';
+import StatTabs from '@/app/components/stats/StatTabs';
+import '@/app/styles/features/staff/admin-statistics/AdminStatistics.css';
+import { DEFAULT_LEARNING_FILTERS, LearningStatsFilters, LearningStatsTab } from './admin-statistics/LearningStatsTab';
+
+type Tab = 'queue' | 'reading';
+const TABS = [{ id: 'queue', label: 'Kiểm duyệt' }, { id: 'reading', label: 'Bé đọc' }];
 
 export default function ModeratorStatistics(_props: CreatorPageProps) {
   const [period, setPeriod] = useState<Period>(() => defaultPeriod());
   const [data, setData] = useState<B.ModerationStatisticsDto | null>(null);
+  const [tab, setTab] = useState<Tab>('queue');
+  const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
 
   useEffect(() => {
     let alive = true;
@@ -97,36 +105,55 @@ export default function ModeratorStatistics(_props: CreatorPageProps) {
   return (
     <Page title="Thống kê">
       <PeriodPicker value={period} onChange={setPeriod} dropdown />
+      <StatTabs label="Thống kê" items={TABS} value={tab} onChange={(id) => setTab(id as Tab)} />
 
-      {!data ? (
+      {tab === 'reading' ? (
+        <div role="tabpanel" aria-label="Bé đọc" className="admin-stats-page">
+          <div className="row st-wrap"><LearningStatsFilters filters={learning} onFilters={setLearning} /></div>
+          <LearningStatsTab
+            filter={{ range: { preset: period.preset === 'last3Months' ? 'custom' : period.preset, from: period.start, to: period.end }, groupBy: 'auto' }}
+            filters={learning}
+            load={moderationStatisticsService.getLearning}
+          />
+        </div>
+      ) : !data ? (
         <p className="sub">Đang tải…</p>
       ) : (
         <div className="mst-tab">
-          <h3 className="sec-h">
-            Hàng đợi lúc này <InfoTip text="Toàn bộ hàng đợi tại thời điểm xem, không tính theo kỳ" />
-          </h3>
-          <div className="ce-stats mst-three">
-            <StatCard icon={Inbox} label="Chờ nhận" value={count(data.pending)} />
-            <StatCard icon={Hand} label="Đang xử lý" value={count(data.claimed)} />
-            <StatCard
-              icon={AlarmClock}
-              label="Quá hạn SLA"
-              value={count(data.overdue)}
-              tone={data.overdue > 0 ? 'gold' : 'default'}
-            />
-          </div>
+          <div className="st-card mst-summary">
+            <section className="mst-group">
+              <h3 className="sec-h">
+                Hàng đợi lúc này <InfoTip text="Toàn bộ hàng đợi tại thời điểm xem, không tính theo kỳ" />
+              </h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={Inbox} label="Chờ nhận" value={count(data.pending)} />
+                <StatCard plain icon={Hand} label="Đang xử lý" value={count(data.claimed)} />
+                <StatCard
+                  plain
+                  icon={AlarmClock}
+                  label="Quá hạn SLA"
+                  value={count(data.overdue)}
+                  tone={data.overdue > 0 ? 'gold' : 'default'}
+                />
+              </div>
+            </section>
 
-          <h3 className="sec-h">Quyết định của tôi trong kỳ</h3>
-          <div className="ce-stats mst-three">
-            <StatCard icon={CircleCheck} label="Đã duyệt" value={count(data.myApproved)} />
-            <StatCard icon={PencilLine} label="Yêu cầu sửa" value={count(data.myChangesRequested)} />
-            <StatCard icon={CircleX} label="Từ chối" value={count(data.myRejected)} />
-          </div>
+            <section className="mst-group">
+              <h3 className="sec-h">Quyết định của tôi trong kỳ</h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={CircleCheck} label="Đã duyệt" value={count(data.myApproved)} />
+                <StatCard plain icon={PencilLine} label="Yêu cầu sửa" value={count(data.myChangesRequested)} />
+                <StatCard plain icon={CircleX} label="Từ chối" value={count(data.myRejected)} />
+              </div>
+            </section>
 
-          <h3 className="sec-h">Khác trong kỳ</h3>
-          <div className="ce-stats mst-two">
-            <StatCard icon={RotateCcw} label="Lượt gửi lại" value={count(data.resubmissionCount)} />
-            <StatCard icon={ShieldAlert} label="Vùng xám" value={count(data.grayZoneCount)} />
+            <section className="mst-group">
+              <h3 className="sec-h">Khác trong kỳ</h3>
+              <div className="mst-metrics">
+                <StatCard plain icon={RotateCcw} label="Lượt gửi lại" value={count(data.resubmissionCount)} />
+                <StatCard plain icon={ShieldAlert} label="Vùng xám" value={count(data.grayZoneCount)} />
+              </div>
+            </section>
           </div>
 
           <h3 className="sec-h">Theo loại mục</h3>

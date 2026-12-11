@@ -3,11 +3,12 @@
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
@@ -16,7 +17,7 @@ import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
-import { violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
@@ -93,14 +94,15 @@ const PART_LABELS: Record<string, string> = {
 
 type ParsedFeedback = {
   generalNote: string | null;
+  rejectionReasons: string[];
   parts: Array<{ label: string; note: string }>;
 };
 
 function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
-  if (!raw) return { generalNote: null, parts: [] };
+  if (!raw) return { generalNote: null, rejectionReasons: [], parts: [] };
   try {
     const doc: unknown = JSON.parse(raw);
-    if (!doc || typeof doc !== "object") return { generalNote: null, parts: [] };
+    if (!doc || typeof doc !== "object") return { generalNote: null, rejectionReasons: [], parts: [] };
     const obj = doc as Record<string, unknown>;
     const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
       : typeof obj.reason === "string" ? obj.reason.trim() : "";
@@ -118,9 +120,11 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
         : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
       parts.push({ label, note });
     }
-    return { generalNote: generalRaw || null, parts };
+    const rejectionReasons = Array.isArray(obj.rejectionReasons)
+      ? obj.rejectionReasons.filter((r): r is string => typeof r === "string") : [];
+    return { generalNote: generalRaw || null, rejectionReasons, parts };
   } catch {
-    return { generalNote: null, parts: [] };
+    return { generalNote: null, rejectionReasons: [], parts: [] };
   }
 }
 
@@ -204,6 +208,14 @@ export function CreatorModerationNotice({
           ))}
         </div>
       )}
+      {feedback.rejectionReasons.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <span>Lý do từ chối:</span>
+          {feedback.rejectionReasons.map((code) => (
+            <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>
+          ))}
+        </div>
+      )}
       {mainReason && <span>{reasonTitle}: {mainReason}</span>}
       {feedback.parts.length > 0 && (
         <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
@@ -269,7 +281,9 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [revising, setRevising] = useState(false);
   const [reusing, setReusing] = useState(false);
-  const [tab, setTab] = useState<"active" | "trash">("active");
+  const [query, setQuery] = useUrlQuery();
+  const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
+  const setTab = (t: "active" | "trash") => setQuery({ tab: t === "active" ? null : t });
   const [trashItems, setTrashItems] = useState<CreatorTrashedStoryDto[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashError, setTrashError] = useState("");
@@ -425,7 +439,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     return () => c.abort();
   }, [selected, pubTick, list]);
   const lockedByModeration = isStoryLockedByModeration(sel);
-  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration;
+  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration && !pub.hasOpenContentReport;
   const activeReviewStatus = pub?.reviewStatus ?? sel?.reviewStatus;
   const currentVersionId = pub?.versionId ?? sel?.selectedVersionId ?? null;
   const targetVerId = pub?.targetVersionId ?? sel?.targetVersionId ?? null;
@@ -490,7 +504,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày (theo giờ UTC) để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
+    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);
@@ -629,6 +643,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorModerationNotice story={sel} pub={pub} />
+              {pub?.hasOpenContentReport && (
+                <div className="notice" role="status" data-inline-notice>
+                  <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>
+                  <button type="button" className="btn btn-s" onClick={() => go("content-reports")}><Flag className="ic" />Xem báo cáo</button>
+                </div>
+              )}
               <CreatorStoryDetailMeta story={sel} pub={pub} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}

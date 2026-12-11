@@ -23,7 +23,10 @@
 .kid-focus { background: var(--bg); }
 .kid-focus .khome { max-width: 1160px; padding-top: 18px; }
 .kid-theater { color: var(--text); padding: 18px 28px 36px; border-radius: 28px; background: var(--panel); }
-.kid-theater-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 3px solid var(--line); padding-bottom: 10px; }
+.kid-theater-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 3px solid var(--line); padding-bottom: 10px; }
+/* Nút "Về" bên trái, các nút điều khiển gom thành một cụm bên phải thay vì dàn đều cả thanh */
+.kid-theater-top > :first-child { margin-right: auto; }
+.kid-theater-top .kid-btn-icon { width: 64px; height: 64px; min-width: 64px; min-height: 64px; }
 .kid-theater-brand { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); }
 .kid-theater-title { text-align: center; max-width: 760px; margin: 26px auto 20px; }
 .kid-theater-title h1 { font-size: clamp(24px,3vw,34px); line-height: 1.25; margin: 10px 0; }

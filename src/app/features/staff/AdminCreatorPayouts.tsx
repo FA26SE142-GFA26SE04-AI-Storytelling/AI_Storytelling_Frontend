@@ -71,7 +71,7 @@ export function AdminCreatorPayouts() {
           }).then((ok) => { if (ok && text) setNote({ ok: true, text }); });
         }}><CalendarCheck className="ic" />Chốt kỳ ngay</button>
       </div>
-      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt trong Cài đặt gói (mặc định ngày 8 hằng tháng). Chỉ hiện nhà sáng tạo có số dư đạt mức chi tối thiểu đặt trong Cài đặt gói (trang Gói dịch vụ); số dư thấp hơn được cộng dồn sang kỳ sau. Bấm Chốt kỳ ngay để chốt thu nhập đến hết hôm nay mà không chờ ngày chốt (dùng khi demo).</p>
+      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt trong Cài đặt gói (mặc định ngày 8 hằng tháng). Chỉ hiện nhà sáng tạo có số dư đạt mức chi tối thiểu đặt trong Cài đặt gói (trang Gói dịch vụ); số dư thấp hơn được cộng dồn sang kỳ sau.</p>
 
       {payment && paying && <Dialog title={`Đã chi cho ${paying.fullName}`} onClose={() => setPayment(null)}>
         {payment.accountChanged && <div className="notice" data-inline-notice role="status">Thông tin nhận tiền vừa thay đổi. Kiểm tra tài khoản dưới đây trước khi xác nhận; nếu đã chuyển vào tài khoản cũ, hãy liên hệ nhà sáng tạo.</div>}

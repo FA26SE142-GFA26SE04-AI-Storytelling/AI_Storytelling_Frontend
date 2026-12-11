@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import type * as B from "@/app/types/backendContracts";
 import type { QueueItem } from "@/app/types/staff";
-import { defaultPeriod, PRESET_LABEL, type Period } from "@/app/lib/monthPeriods";
+import { defaultPeriod, type Period } from "@/app/lib/monthPeriods";
 import { useRiseIn } from "@/app/lib/motion";
 import { moderationStatisticsService } from "@/app/services/moderationStatisticsService";
 import { staffService } from "@/app/services/staffService";
@@ -41,7 +41,7 @@ type QueueLane = {
   itemType: string;
   pageId: string;
   label: string;
-  hint: string;
+  hint?: string;
   tone: "wait" | "flag" | "ai" | "ok";
   icon: LucideIcon;
 };
@@ -51,7 +51,6 @@ const QUEUE_LANES: QueueLane[] = [
     itemType: "PublicStoryReview",
     pageId: "queue",
     label: "Duyệt truyện công khai",
-    hint: "Truyện nhà sáng tạo gửi lên thư viện cộng đồng",
     tone: "wait",
     icon: Inbox,
   },
@@ -59,7 +58,6 @@ const QUEUE_LANES: QueueLane[] = [
     itemType: "GrayZoneStory",
     pageId: "gray-zone",
     label: "Kiểm tra vùng xám",
-    hint: "Nội dung cần đánh giá theo tiêu chí an toàn",
     tone: "flag",
     icon: ShieldAlert,
   },
@@ -67,7 +65,6 @@ const QUEUE_LANES: QueueLane[] = [
     itemType: "ContentReport",
     pageId: "content-reports",
     label: "Báo cáo nội dung",
-    hint: "Phản ánh vi phạm từ người dùng",
     tone: "flag",
     icon: Flag,
   },
@@ -83,7 +80,6 @@ const QUEUE_LANES: QueueLane[] = [
     itemType: "PublicStoryRemoval",
     pageId: "removal-requests",
     label: "Yêu cầu gỡ truyện",
-    hint: "Đề nghị gỡ truyện công khai từ nhà sáng tạo",
     tone: "ok",
     icon: Archive,
   },
@@ -91,7 +87,6 @@ const QUEUE_LANES: QueueLane[] = [
     itemType: "RoadmapTemplateReview",
     pageId: "templates",
     label: "Lộ trình mẫu",
-    hint: "Kiểm duyệt lộ trình học mẫu",
     tone: "ai",
     icon: Route,
   },
@@ -185,9 +180,6 @@ export default function ModeratorOverview({ go }: CreatorPageProps) {
     <Page title="Tổng quan">
       <div ref={animRef} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         <div className="adm-head">
-          <p className="sub">
-            Toàn cảnh hàng đợi kiểm duyệt hiện tại và quyết định của bạn trong {PRESET_LABEL[period.preset].toLowerCase()}.
-          </p>
           <div className="mod-dash-actions">
             <PeriodPicker value={period} onChange={setPeriod} dropdown />
             <button
@@ -209,13 +201,11 @@ export default function ModeratorOverview({ go }: CreatorPageProps) {
             tone={stats && stats.pending > 0 ? "gold" : "default"}
             label="Chờ tiếp nhận"
             value={show(stats === undefined ? undefined : stats?.pending ?? null)}
-            sub="Hồ sơ mới đang chờ nhận duyệt"
           />
           <StatCard
             icon={Hand}
             label="Đang giữ xử lý"
             value={show(stats === undefined ? undefined : stats?.claimed ?? null)}
-            sub="Hồ sơ đang được kiểm duyệt"
           />
           <StatCard
             icon={AlarmClock}
@@ -260,7 +250,7 @@ export default function ModeratorOverview({ go }: CreatorPageProps) {
                     <span className={`adm-todo-ic ${tone}`}><Icon aria-hidden /></span>
                     <span className="adm-todo-txt">
                       <b>{label}</b>
-                      <small>{hint}</small>
+                      {hint && <small>{hint}</small>}
                       {stats && (pending > 0 || claimed > 0 || overdue > 0) && (
                         <span className="mod-queue-meta">
                           <span className="mod-queue-chip">{count(pending)} chờ nhận</span>

@@ -1,6 +1,7 @@
 'use client';
 import '@/app/styles/features/staff/moderator-workspaces.css';
 import { useState } from 'react';
+import { useUrlQuery } from '@/app/lib/urlQuery';
 import Select from '@/app/components/Select';
 import { REMOVAL_RECORD_SOURCES, type RemovalRecordSourceDef } from './moderationConfig';
 import { ModerationQueueFrame, QueueSummaryCard } from './ModerationQueuePrimitives';
@@ -17,7 +18,9 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
 
 /** Tài liệu 04 — Hồ sơ gỡ truyện: 3 danh sách tóm tắt độc lập theo nguồn, không gộp hay khử trùng storyId. */
 export default function RemovalRecordsWorkspace() {
-  const [viewMode, setViewMode] = useState<'queue' | 'reuse'>('queue');
+  const [query, setQuery] = useUrlQuery();
+  const viewMode: 'queue' | 'reuse' = query.get('view') === 'reuse' ? 'reuse' : 'queue';
+  const setViewMode = (v: 'queue' | 'reuse') => setQuery({ view: v === 'queue' ? null : v });
   const [sourceId, setSourceId] = useState<RemovalRecordSourceDef['id']>(REMOVAL_RECORD_SOURCES[0].id);
   const activeSource = REMOVAL_RECORD_SOURCES.find(s => s.id === sourceId) ?? REMOVAL_RECORD_SOURCES[0];
 
@@ -95,18 +98,8 @@ function RemovalRecordSourceView({
         onChange={q.setPriority}
       />
       <button type="button" className="btn btn-s" onClick={onOpenReuseView}>
-        Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)
+        Truyện đã gỡ &amp; khóa (tất cả)
       </button>
-    </div>
-  );
-
-  const banner = (
-    <div className="notice mod-banner" role="status" data-inline-notice>
-      <span>
-        Hiển thị 2 danh sách hồ sơ kết thúc độc lập trên hàng đợi ({source.itemType}/{source.status}), không gộp theo{' '}
-        <code>storyId</code> và chưa phản ánh trạng thái công khai hiện tại. API tóm tắt chưa trả về ngày ra quyết định,
-        người ra quyết định hoặc lý do gỡ chi tiết.
-      </span>
     </div>
   );
 
@@ -154,7 +147,6 @@ function RemovalRecordSourceView({
       hasNextPage={q.hasNextPage}
       onPageChange={q.setPageIndex}
       onReload={q.reload}
-      banner={banner}
       detail={detail}
       renderCard={renderCard}
     />

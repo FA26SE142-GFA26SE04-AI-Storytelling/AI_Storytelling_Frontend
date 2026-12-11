@@ -159,7 +159,7 @@ export default function EventResultsView({
         {!isPublished ? (
           <div className="ev-results-pending">
             <p style={{ margin: 0 }}>
-              <strong>Ban tổ chức đang xét kết quả</strong> — bạn sẽ nhận thông báo ngay khi danh sách được công bố.
+              <strong>Ban tổ chức đang xét kết quả.</strong> Bạn sẽ nhận thông báo khi danh sách được công bố.
             </p>
             {recap && (
               <dl className="ev-kpi-grid">
@@ -246,9 +246,6 @@ export default function EventResultsView({
                   <MessageSquareWarning className="ic" aria-hidden="true" />
                   Khiếu nại
                 </button>
-                {myResult.appealDeadlineAt && (
-                  <span className="sub">Hạn gửi khiếu nại đến {formatVnDateTime(myResult.appealDeadlineAt)}</span>
-                )}
               </div>
             )}
           </div>
@@ -329,7 +326,6 @@ export default function EventResultsView({
               <textarea
                 className="inp"
                 rows={4}
-                placeholder="Trình bày cụ thể nội dung cần Ban tổ chức rà soát…"
                 value={appealReason}
                 onChange={(e) => setAppealReason(e.target.value)}
               />

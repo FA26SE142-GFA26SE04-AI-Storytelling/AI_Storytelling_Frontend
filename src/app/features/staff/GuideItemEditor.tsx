@@ -116,7 +116,7 @@ export default function GuideItemEditor({ item, disabled, makeId, orderFor, coun
         <label className="field">Nhóm<select className="inp" value={form.supportGroup} onChange={e => set({supportGroup:e.target.value})}>{Object.entries(GUIDE_GROUPS).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <label className="field">Loại<select className="inp" value={form.itemType} onChange={e => set({itemType:e.target.value})}><option value="question">Câu hỏi gợi ý</option><option value="template">Mẫu điền</option></select></label>
       </div>
-      {!item && countIn && <p className="sub">Mục mới sẽ nằm cuối nhóm {GUIDE_GROUPS[form.supportGroup as keyof typeof GUIDE_GROUPS]}, ở vị trí thứ {countIn(form.supportGroup) + 1}. Đổi chỗ sau bằng nút Lên/Xuống.</p>}
+      {!item && countIn && <p className="sub">Mục mới sẽ nằm cuối nhóm {GUIDE_GROUPS[form.supportGroup as keyof typeof GUIDE_GROUPS]}, ở vị trí thứ {countIn(form.supportGroup) + 1}.</p>}
       <div className="gd-purposes" role="group" aria-label="Dùng cho mục đích">{Object.entries(GUIDE_PURPOSES).map(([id,label]) => <label key={id} className="gd-check"><input type="checkbox" checked={form.purposes.includes(id)} onChange={e => set({purposes:e.target.checked ? [...form.purposes,id] : form.purposes.filter(p => p !== id)})}/>{label}</label>)}</div>
       {!form.purposes.length && <p className="notice warn">Chọn ít nhất một mục đích.</p>}
     </section>

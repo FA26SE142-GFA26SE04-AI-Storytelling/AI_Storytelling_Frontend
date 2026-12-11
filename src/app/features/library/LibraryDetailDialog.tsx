@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Eye,
   Flag,
+  FlagOff,
   Heart,
   PencilLine,
   Route,
@@ -37,6 +38,8 @@ export type LibraryDetailDialogProps = {
   /** Chỉ truyện Creator có đánh giá; `rating` là số liệu mới nhất (ghi đè sau khi phụ huynh gửi/xoá). */
   onRate: () => void;
   rating: { averageRating: number | null; ratingCount: number };
+  /** Bạn đã báo cáo truyện này và báo cáo còn đang xử lý: khoá nút để không gửi trùng. */
+  reported?: boolean;
 };
 
 /**
@@ -201,6 +204,7 @@ export default function LibraryDetailDialog({
   onReport,
   onRate,
   rating,
+  reported = false,
 }: LibraryDetailDialogProps) {
   const storyStatus = statusOf(story);
   const access = useAccessLookup();
@@ -278,9 +282,10 @@ export default function LibraryDetailDialog({
                   Đánh giá
                 </button>
               )}
-              {can("content.report.submit") && <button type="button" className="btn btn-g lib-report-btn" onClick={onReport}>
-                <Flag className="ic" aria-hidden="true" />
-                Báo cáo nội dung
+              {can("content.report.submit") && <button type="button" className="btn btn-g lib-report-btn" disabled={reported} onClick={onReport}
+                title={reported ? "Báo cáo của bạn đang chờ kiểm duyệt viên xử lý" : undefined}>
+                {reported ? <FlagOff className="ic" aria-hidden="true" /> : <Flag className="ic" aria-hidden="true" />}
+                {reported ? "Đã báo cáo" : "Báo cáo nội dung"}
               </button>}
             </div>
           )}

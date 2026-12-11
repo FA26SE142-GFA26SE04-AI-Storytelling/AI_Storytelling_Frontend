@@ -180,7 +180,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
             </select>
             {levelAboveAge(form.ageBand, form.readingLevel) && (
               <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
-                Lưu ý: Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
+                Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
               </small>
             )}
           </label>

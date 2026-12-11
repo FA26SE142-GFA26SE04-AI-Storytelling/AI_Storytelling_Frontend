@@ -85,11 +85,6 @@ export default function GrayZoneReviewPanel({
         <>
           <div id="gz-sec-source" className="st-group mod-anchor-target">
             <b className="st-group-title">Ngữ cảnh nguồn</b>
-            <div className="notice" role="status" data-inline-notice>
-              <span>
-                Đây là cổng kiểm tra vùng xám trước khi quy trình nguồn tiếp tục — KHÔNG phải hồ sơ duyệt xuất bản công khai.
-              </span>
-            </div>
             <div className="st-facts">
               <div><small>Hồ sơ vùng xám</small><b>#{d.itemId}</b></div>
               <div><small>Phiên bản</small><b>Bản {d.versionNo} (#{d.storyVersionId})</b></div>
@@ -150,7 +145,7 @@ export default function GrayZoneReviewPanel({
               </div>
             ) : !parsed.plainNote && !parsed.metadata.reason ? (
               <p className="sub">
-                Gói hồ sơ không có mục evidence AI chi tiết (điểm rủi ro/tên mô hình và dữ liệu nội bộ không được trả ra). Hãy đối chiếu trực tiếp toàn văn bên trái.
+                Gói hồ sơ không có mục evidence AI chi tiết. Hãy đối chiếu trực tiếp toàn văn bên trái.
               </p>
             ) : null}
           </div>
@@ -160,7 +155,7 @@ export default function GrayZoneReviewPanel({
             {claimBlocked && (
               <div className="notice err" role="alert" data-inline-notice>
                 <span>
-                  Phiên giữ hoặc trạng thái hồ sơ vừa thay đổi (403/409). Nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ bên dưới.
+                  Phiên giữ hoặc trạng thái hồ sơ vừa thay đổi. Nút quyết định đã bị khóa; ghi chú của bạn vẫn được giữ bên dưới.
                 </span>
               </div>
             )}

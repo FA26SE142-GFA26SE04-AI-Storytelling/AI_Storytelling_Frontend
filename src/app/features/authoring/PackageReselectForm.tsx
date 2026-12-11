@@ -108,7 +108,7 @@ export default function PackageReselectForm({
             <div className="row fp-card-h">
               <b className="grow">{kidName(pkg.childProfileId)}</b>
               {grant ? (
-                <span className="pill ok">Đã giao — chỉ xem</span>
+                <span className="pill ok">Đã giao, chỉ xem</span>
               ) : isStaleOrOld ? (
                 <span className="pill wait">Tạo gói mới theo nội dung hiện tại</span>
               ) : changed ? (

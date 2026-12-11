@@ -157,7 +157,7 @@ export default function LibraryStoriesView({
         emptyState ?? <div className="lib-empty-panel">
           <Frog size={96} mood="idle" />
           <h3 className="display">Thư viện chưa có truyện nào</h3>
-          <p>{audience === "creator" ? "Khám phá các tác phẩm được duyệt tại đây. Bạn có thể bắt đầu sáng tác và gửi tác phẩm của mình tới cộng đồng." : "Bắt đầu tạo truyện mới bằng AI hoặc tự viết câu chuyện riêng cho gia đình bạn."}</p>
+          <p>{audience === "creator" ? "Bạn có thể bắt đầu sáng tác và gửi tác phẩm tới cộng đồng." : "Bắt đầu tạo truyện mới bằng AI hoặc tự viết câu chuyện riêng cho gia đình bạn."}</p>
           <div className="row lib-empty-actions">
             <button type="button" className="btn btn-gold" onClick={() => go?.("studio")}>
               <WandSparkles className="ic" aria-hidden="true" />
@@ -180,7 +180,6 @@ export default function LibraryStoriesView({
                     ? "Được yêu thích nhất"
                     : "Kết quả tìm kiếm"}
               </h3>
-              <span className="lib-sec-meta lib-num">{results.length} truyện</span>
             </div>
             <div ref={gridRef} className="lib-grid">
               {results.map((story, idx) => (
@@ -257,7 +256,6 @@ export default function LibraryStoriesView({
                     <Sparkles className="ic lib-sec-ic" aria-hidden="true" />
                     {pickKidName ? `Đề xuất cho ${pickKidName}` : "Đề xuất cho bé"}
                   </h3>
-                  <span className="lib-sec-meta">Truyện sẵn sàng hợp độ tuổi của bé</span>
                 </div>
               </div>
               <ShelfRow>

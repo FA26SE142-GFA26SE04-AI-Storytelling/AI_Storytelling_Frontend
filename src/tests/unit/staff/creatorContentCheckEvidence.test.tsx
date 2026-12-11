@@ -65,6 +65,6 @@ describe('CreatorCheckResultPanel', () => {
     );
 
     expect(html).toContain('data-inline-notice');
-    expect(html).toContain('mô hình chưa trả trích dẫn cụ thể');
+    expect(html).toContain('chưa có đoạn trích cụ thể');
   });
 });

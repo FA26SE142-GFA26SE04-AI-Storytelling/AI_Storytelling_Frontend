@@ -87,6 +87,15 @@ describe('CreatorPartnerTierDialog reevaluation', () => {
     render(); await flush();
     await find(render(), (type, props) => type === 'button' && text(props.children) === 'Xét lại ngay')!.props.onClick!();
     await flush();
-    expect(host.writes.map(write => [write.index, (write.value as { text?: string })?.text])).toContainEqual([1, 'Không có quyền xét lại.']);
+    expect(host.showToast).toHaveBeenCalledWith('Không có quyền xét lại.', 'err');
+  });
+
+  it('lists the numbers behind each evaluation: public stories, completion rate, valid reads, removals', async () => {
+    host.partnerTier.mockResolvedValue(ok(overview('Standard')));
+    render(); await flush();
+    const html = text(render());
+    expect(html).toContain('Truyện công khai');
+    expect(html).toContain('80%');
+    expect(html).toContain('50');
   });
 });

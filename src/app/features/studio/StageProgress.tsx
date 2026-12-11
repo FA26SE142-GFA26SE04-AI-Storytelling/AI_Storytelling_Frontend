@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Frog from "@/app/components/brand/Frog";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
-import { STUDIO_STEPS, studioProgress } from "./studioProgress";
+import { studioProgress } from "./studioProgress";
 import { generationFailureMessage, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 import { useRiseIn } from "@/app/lib/motion";
 
@@ -33,7 +33,6 @@ export default function StageProgress({ stage, snapshot, message, errorCode, tim
     if (!r.success) setRetryError(r.message || "Chưa thử lại được.");
   };
   const progress = studioProgress(stage, snapshot, null, errorCode ?? null, outputMode);
-  const steps = progress.steps ?? STUDIO_STEPS;
   const providerError = providerFailureMessage(errorCode);
   // Khung thẻ và chú ếch đứng yên; chỉ phần chữ đổi theo bước mới hiện dần, nên không nháy cả thẻ.
   const textRef = useRiseIn<HTMLDivElement>(".pipe-text > *", [progress.current, progress.mode], { delay: 40, distance: 8 });
@@ -74,11 +73,10 @@ export default function StageProgress({ stage, snapshot, message, errorCode, tim
       <div className="pipe-card pipe-now" aria-busy={progress.mode === 'run'}>
         <Frog size={96} mood={waitingUser ? "happy" : "think"} />
         <div ref={textRef} className="pipe-text">
-          <small className="hint">Bước {progress.current + 1}/{steps.length} · {steps[progress.current]}</small>
           <h3 className="display">{waitingUser ? "Dàn ý đã sẵn sàng" : progress.caption}</h3>
           <p className="sub">{waitingUser ? "Mở tab Dàn ý để xem và duyệt, rồi AI sẽ viết truyện." : errorCode
             ? generationFailureMessage(errorCode)
-            : 'Đang chờ kết quả từ máy chủ. Các thao tác chuyển bước sẽ mở khi xử lý hoàn tất; bạn có thể rời màn hình rồi quay lại kiểm tra.'}</p>
+            : 'Đang chờ kết quả. Bạn có thể rời màn hình rồi quay lại kiểm tra.'}</p>
         </div>
         {errorCode && (
           <div className="notice err row" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>

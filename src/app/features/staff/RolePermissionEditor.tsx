@@ -84,7 +84,7 @@ export default function RolePermissionEditor({ catalog, roles, roleCode, data, o
         </div>
         {note && <div className={`notice ${note.ok ? "ok" : "err"}`} role="status">{note.text}</div>}
         <p className="sub">
-          {roleName} có {draft.length}/{editable.size} quyền đang bật. {catalog.length - editable.size} quyền khác không dành cho role này nên không hiện ở đây.
+          {roleName} có {draft.length}/{editable.size} quyền đang bật.
         </p>
       </div>
       {sections.map(({ section, items }) => (

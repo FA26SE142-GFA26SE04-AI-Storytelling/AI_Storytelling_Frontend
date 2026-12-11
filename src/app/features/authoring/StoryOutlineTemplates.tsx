@@ -55,7 +55,7 @@ export default function StoryOutlineTemplates({ purpose, ageBand, onInsert }: {
 
   return <section className="pa-outline-templates" aria-label="Mẫu hỗ trợ lên dàn ý">
     <h3>Mẫu hỗ trợ lên dàn ý</h3>
-    <p className="sub">Chọn một khung truyện, điền ý ngắn rồi xem trước. Chỉ chèn vào bài khi bạn xác nhận.</p>
+    <p className="sub">Chỉ chèn vào bài khi bạn xác nhận.</p>
     {error && <p className="notice err" role="alert" data-inline-notice>{error}</p>}
     <div className="pa-wrap" role="group" aria-label="Chọn mẫu dàn ý">
       {templates.map(template => <button type="button" key={template.id}

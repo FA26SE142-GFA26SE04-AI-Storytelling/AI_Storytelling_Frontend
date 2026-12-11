@@ -10,9 +10,9 @@ import { confirmDialog } from '@/app/lib/confirm';
 
 /** Ba cách nhờ AI; giá trị gửi backend giữ nguyên. */
 const MODES = [
-  { id: 'ContinueWriting', label: 'Viết tiếp', hint: 'AI gợi ý đoạn viết tiếp cuối bản đang sửa.', Icon: PenLine },
+  { id: 'ContinueWriting', label: 'Viết tiếp', hint: '', Icon: PenLine },
   { id: 'SupportSelection', label: 'Sửa đoạn đã chọn', hint: 'Bôi đen một đoạn trong ô nội dung để AI tập trung vào đoạn đó.', Icon: TextSelect },
-  { id: 'ReviewDraft', label: 'Nhận xét bản thảo', hint: 'AI đọc cả bản và chỉ ra chỗ nên sửa.', Icon: MessageSquareText },
+  { id: 'ReviewDraft', label: 'Nhận xét bản thảo', hint: '', Icon: MessageSquareText },
 ] as const;
 const MODE_LABEL: Record<string, string> = Object.fromEntries(MODES.map((m) => [m.id, m.label]));
 /** Trạng thái tác vụ, loại bước và trạng thái bước của backend là chuỗi tiếng Anh; dịch các giá trị đã biết. */
@@ -110,7 +110,7 @@ export default function AssistancePanel({ actor, story, snapshot, selection, dis
       <div className="as-modes" role="radiogroup" aria-label="Kiểu hỗ trợ">
         {MODES.map((m) => <button type="button" key={m.id} role="radio" aria-checked={entry === m.id} className={`as-mode${entry === m.id ? ' on' : ''}`} onClick={() => setEntry(m.id)}><m.Icon className="ic" aria-hidden />{m.label}</button>)}
       </div>
-      <p className="sub">{mode.hint}</p>
+      {mode.hint && <p className="sub">{mode.hint}</p>}
       {entry === 'SupportSelection' && (target
         ? <blockquote className="as-quote">{snapshot.content.slice(target.start, target.start + target.length)}</blockquote>
         : <p className="notice warn" role="status">Chưa có đoạn nào được bôi đen.</p>)}

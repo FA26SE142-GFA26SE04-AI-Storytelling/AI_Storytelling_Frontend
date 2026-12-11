@@ -132,9 +132,8 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(html).toContain('Yêu cầu gỡ đã chấp thuận');
     expect(html).toContain('aria-label="Lọc theo nguồn hồ sơ"');
     expect(html).not.toContain('Truyện chia sẻ đã gỡ');
-    expect(html).toContain('không gộp theo');
-    expect(html).toContain('chưa trả về ngày ra quyết định');
-    expect(html).toContain('Đánh giá lại ý tưởng · Truyện đã gỡ &amp; khóa (tất cả)');
+    expect(html).not.toContain('không gộp theo');
+    expect(html).toContain('Truyện đã gỡ &amp; khóa (tất cả)');
 
     const recordA: QueueItem = { ...grayZoneClaimedOther, id: 801, itemType: 'PublicStoryRemoval', status: 'Approved', storyId: 900 };
     const recordB: QueueItem = { ...grayZoneClaimedOther, id: 802, itemType: 'ContentReport', status: 'Archived', storyId: 900 };
@@ -397,6 +396,18 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
       <ContentReportReviewPanel id={401} queueItem={contentReportPending} onDecision={() => {}} />,
     );
     expect(adminPanelHtml).not.toContain('Chuyển Administrator');
+
+    // Truyện có âm thanh: phải nghe hết mới mở được nút quyết định.
+    testState.reviewHookState = {
+      ...testState.reviewHookState,
+      item: { kind: 'ContentReport', data: { ...pkgBase.data, scenes: [{ sceneIndex: 0, text: 'Cảnh một', imageUrls: [], audioUrls: ['a.mp3', 'b.mp3'] }] } },
+    };
+    const audioHtml = renderToStaticMarkup(
+      <ContentReportReviewPanel id={401} queueItem={contentReportPending} onDecision={() => {}} />,
+    );
+    expect(audioHtml).toContain('Nghe hết âm thanh để mở nút quyết định (đã nghe 0/2)');
+    expect(audioHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*Bỏ qua báo cáo/);
+    expect(modPanelHtml).not.toContain('Nghe hết âm thanh');
   });
 
   it('wires Phase 2 routes in StaffApp, retires OtherModerationQueue after 6 types complete, updates Published redirect, and avoids future endpoints', () => {

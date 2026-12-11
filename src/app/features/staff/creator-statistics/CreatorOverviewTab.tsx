@@ -78,7 +78,6 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
               metric={metric(stories.published, null)}
               previousLabel=""
               showChange={false}
-              sub="Số hiện tại"
             />
           </div>
 

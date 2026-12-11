@@ -7,6 +7,7 @@ import RevenueCreatorPayouts from './RevenueCreatorPayouts';
 import RevenuePlanTable from './RevenuePlanTable';
 import RevenueTransactionHealth from './RevenueTransactionHealth';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
+import { RevenueFactsBlock } from './FinanceFacts';
 import StatsMultiSelect from './StatsMultiSelect';
 import { optionsOf, PLAN_TYPE_LABEL } from './statLabels';
 
@@ -103,6 +104,7 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
           {data.creatorPayouts !== undefined && <RevenueCreatorPayouts data={data.creatorPayouts} />}
         </>
       )}
+      <RevenueFactsBlock range={props.filter.range} />
     </StatsTabResults>
   );
 }

@@ -15,6 +15,8 @@ import type { RoadmapTemplate } from "@/app/types/progress";
 import type * as B from "@/app/types/backendContracts";
 import LibraryDetailDialog from "./LibraryDetailDialog";
 import { ReportDialog } from "./ModerationDialogs";
+import { useAccessLookup } from "@/app/features/staff/staffAccess";
+import { isOpenReport, useMyReports } from "@/app/features/report/useMyReports";
 
 export type LibraryDialogKind = "preview" | "roadmap" | "report" | "rating" | null;
 
@@ -59,6 +61,8 @@ export default function LibraryDialogs({
   // Số sao trong danh sách truyện bị cache tới 1 phút ở backend: giữ số mới nhất sau khi phụ huynh gửi/xoá đánh giá.
   const [ratingOverride, setRatingOverride] = useState<Record<number, RatingStat>>({});
   const { children: kids, childrenLoading } = useWorkspaceData();
+  const reports = useMyReports(useAccessLookup()("content.report.submit").state !== "Hidden");
+  const reported = !!selectedStory && reports.items.some((r) => r.storyId === selectedStory.id && isOpenReport(r));
   // Chưa có bé đang hoạt động thì không mở form thêm lộ trình (đã chọn sẵn bé thì xét riêng bé đó).
   const canAddRoadmap = () => ensureChild(pickKid ? [pickKid] : kids, childrenLoading);
   const rating: RatingStat | null = selectedStory
@@ -80,6 +84,7 @@ export default function LibraryDialogs({
           onReport={() => onDialogChange("report")}
           onRate={() => onDialogChange("rating")}
           rating={rating}
+          reported={reported}
         />
       )}
       {selectedStory && dialog === "rating" && (
@@ -137,6 +142,7 @@ export default function LibraryDialogs({
           onClose={() => onDialogChange(null)}
           onDone={(message) => {
             onDialogChange(null);
+            reports.reload();
             showToast(message, "ok");
           }}
         />

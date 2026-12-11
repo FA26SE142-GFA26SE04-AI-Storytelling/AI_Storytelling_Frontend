@@ -118,9 +118,10 @@
         "service": "creatorAdminService",
         "operation": "auditLogs",
         "file": "app/services/creatorAdminService.ts",
-        "line": 38,
+        "line": 40,
         "callers": [
           "app/features/staff/AdminAuditLog.tsx",
+          "app/features/staff/CreatorDeactivationDialog.tsx",
           "app/features/staff/PermissionHistory.tsx"
         ]
       }
@@ -140,7 +141,7 @@
         "service": "creatorAdminService",
         "operation": "auditFilters",
         "file": "app/services/creatorAdminService.ts",
-        "line": 40,
+        "line": 42,
         "callers": [
           "app/features/staff/AdminAuditLog.tsx"
         ]
@@ -161,7 +162,7 @@
         "service": "creatorAdminService",
         "operation": "auditLog",
         "file": "app/services/creatorAdminService.ts",
-        "line": 39,
+        "line": 41,
         "callers": []
       }
     ],
@@ -371,7 +372,8 @@
         "file": "app/services/adminStatisticsService.ts",
         "line": 32,
         "callers": [
-          "app/features/staff/admin-statistics/CreatorsStatsTab.tsx"
+          "app/features/staff/admin-statistics/CreatorsStatsTab.tsx",
+          "app/features/staff/creatorMonthEarnings.ts"
         ]
       }
     ],
@@ -1238,10 +1240,12 @@
         "operation": "revenueStats",
         "file": "app/services/staffService.ts",
         "line": 38,
-        "callers": []
+        "callers": [
+          "app/features/staff/admin-statistics/FinanceFacts.tsx"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1257,10 +1261,12 @@
         "operation": "accountStats",
         "file": "app/services/staffService.ts",
         "line": 39,
-        "callers": []
+        "callers": [
+          "app/features/staff/admin-statistics/FinanceFacts.tsx"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1275,7 +1281,7 @@
         "service": "creatorAdminService",
         "operation": "creatorStats",
         "file": "app/services/creatorAdminService.ts",
-        "line": 33,
+        "line": 35,
         "callers": []
       }
     ],
@@ -1977,7 +1983,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SearchStories",
-    "controllerLine": 68,
+    "controllerLine": 67,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/stories",
@@ -1999,7 +2005,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "Start",
-    "controllerLine": 76,
+    "controllerLine": 75,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions",
@@ -2020,7 +2026,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetContent",
-    "controllerLine": 84,
+    "controllerLine": 83,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/content",
@@ -2041,7 +2047,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveProgress",
-    "controllerLine": 91,
+    "controllerLine": 90,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/progress",
@@ -2062,7 +2068,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "Complete",
-    "controllerLine": 99,
+    "controllerLine": 98,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/complete",
@@ -2083,7 +2089,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetBookmark",
-    "controllerLine": 106,
+    "controllerLine": 105,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/bookmark",
@@ -2104,7 +2110,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetFavorite",
-    "controllerLine": 114,
+    "controllerLine": 113,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/favorite",
@@ -2125,7 +2131,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetListenOnly",
-    "controllerLine": 124,
+    "controllerLine": 123,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/listen-only",
@@ -2146,7 +2152,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SubmitListeningAttempt",
-    "controllerLine": 133,
+    "controllerLine": 132,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/interactions/{}/attempts",
@@ -2167,7 +2173,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReplayListening",
-    "controllerLine": 142,
+    "controllerLine": 141,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/listening/{}/replay",
@@ -2188,7 +2194,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveListeningSteps",
-    "controllerLine": 150,
+    "controllerLine": 149,
     "evidence": [
       {
         "key": "PATCH /api/v1/child/reading/sessions/{}/listening/{}/steps",
@@ -2209,7 +2215,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetFeeling",
-    "controllerLine": 159,
+    "controllerLine": 158,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/feeling",
@@ -2230,7 +2236,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetSignal",
-    "controllerLine": 168,
+    "controllerLine": 167,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/signal",
@@ -2251,7 +2257,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "LogEvent",
-    "controllerLine": 174,
+    "controllerLine": 173,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/events",
@@ -2272,7 +2278,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetDefinition",
-    "controllerLine": 182,
+    "controllerLine": 181,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/vocabulary/{}",
@@ -2293,7 +2299,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloud",
-    "controllerLine": 192,
+    "controllerLine": 191,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/segments/{}/read-aloud",
@@ -2314,7 +2320,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloudPractice",
-    "controllerLine": 206,
+    "controllerLine": 205,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/read-aloud-practice/{}",
@@ -2335,7 +2341,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveFreeAnswer",
-    "controllerLine": 218,
+    "controllerLine": 217,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/free-answer/{}",
@@ -2952,6 +2958,27 @@
         "line": 54,
         "callers": [
           "app/features/library/ModerationDialogs.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ContentReport/mine",
+    "authorization": "Permission = Permissions.Parent.ContentReportSubmit",
+    "controller": "ContentReportController.cs",
+    "action": "GetMine",
+    "controllerLine": 37,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ContentReport/mine",
+        "service": "guardianService",
+        "operation": "myReports",
+        "file": "app/services/guardianService.ts",
+        "line": 57,
+        "callers": [
+          "app/features/report/useMyReports.ts"
         ]
       }
     ],
@@ -3653,6 +3680,27 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/creator/content-reports",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListContentReports",
+    "controllerLine": 18,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/content-reports",
+        "service": "creatorPublicationService",
+        "operation": "contentReports",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 28,
+        "callers": [
+          "app/features/staff/CreatorContentReports.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/creator/stories",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
@@ -4103,7 +4151,7 @@
         "service": "creatorSelfService",
         "operation": "payouts",
         "file": "app/services/creatorAdminService.ts",
-        "line": 45,
+        "line": 47,
         "callers": [
           "app/features/staff/CreatorPayoutsTab.tsx"
         ]
@@ -4124,7 +4172,7 @@
         "service": "creatorSelfService",
         "operation": "updatePayoutAccount",
         "file": "app/services/creatorAdminService.ts",
-        "line": 47,
+        "line": 49,
         "callers": [
           "app/features/staff/CreatorPayoutsTab.tsx"
         ]
@@ -4145,7 +4193,7 @@
         "service": "creatorAdminService",
         "operation": "payoutsDue",
         "file": "app/services/creatorAdminService.ts",
-        "line": 20,
+        "line": 22,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx",
           "app/features/staff/adminTodo.ts"
@@ -4167,7 +4215,7 @@
         "service": "creatorAdminService",
         "operation": "payoutOverview",
         "file": "app/services/creatorAdminService.ts",
-        "line": 22,
+        "line": 24,
         "callers": [
           "app/features/staff/CreatorPayoutHistoryDialog.tsx"
         ]
@@ -4188,7 +4236,7 @@
         "service": "creatorAdminService",
         "operation": "markPaid",
         "file": "app/services/creatorAdminService.ts",
-        "line": 24,
+        "line": 26,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx"
         ]
@@ -4209,7 +4257,7 @@
         "service": "creatorAdminService",
         "operation": "closePeriodNow",
         "file": "app/services/creatorAdminService.ts",
-        "line": 29,
+        "line": 31,
         "callers": [
           "app/features/staff/AdminCreatorPayouts.tsx"
         ]
@@ -4230,7 +4278,7 @@
         "service": "creatorAdminService",
         "operation": "cancelPayout",
         "file": "app/services/creatorAdminService.ts",
-        "line": 26,
+        "line": 28,
         "callers": [
           "app/features/staff/CreatorPayoutHistoryDialog.tsx"
         ]
@@ -4590,8 +4638,7 @@
         "line": 113,
         "callers": [
           "app/features/events/EventHighlightBanner.tsx",
-          "app/features/events/EventsWorkspace.tsx",
-          "app/features/library/LibraryWorkspace.tsx"
+          "app/features/events/EventsWorkspace.tsx"
         ]
       }
     ],
@@ -6248,6 +6295,27 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/ModerationQueue/statistics/learning",
+    "authorization": "Permission = Permissions.Moderation.QueueProcess; Permission = Permissions.Moderation.StatisticsView",
+    "controller": "ModerationQueueController.cs",
+    "action": "GetLearningStatistics",
+    "controllerLine": 50,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ModerationQueue/statistics/learning",
+        "service": "moderationStatisticsService",
+        "operation": "getLearning",
+        "file": "app/services/moderationStatisticsService.ts",
+        "line": 14,
+        "callers": [
+          "app/features/staff/ModeratorStatistics.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/ModerationQueue/review-views",
     "authorization": "Permission = Permissions.Moderation.QueueProcess; Permission = Permissions.Moderation.StatisticsView",
@@ -6641,7 +6709,7 @@
     "authorization": "Policy = \"ChildSession\"",
     "controller": "MyRoadmapController.cs",
     "action": "Get",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "GET /api/v1/MyRoadmap",
@@ -6949,7 +7017,8 @@
         "file": "app/services/adminParentService.ts",
         "line": 11,
         "callers": [
-          "app/features/staff/AdminParents.tsx"
+          "app/features/staff/AdminParents.tsx",
+          "app/features/staff/ParentPicker.tsx"
         ]
       }
     ],
@@ -7290,6 +7359,7 @@
         "line": 11,
         "callers": [
           "app/features/authoring/AuthoringWorkspace.tsx",
+          "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts",
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/authoring/useParentAuthoring.ts",
@@ -7635,7 +7705,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Create",
-    "controllerLine": 24,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions",
@@ -7656,7 +7726,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Draft",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
@@ -7677,7 +7747,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Get",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
@@ -7698,7 +7768,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Cancel",
-    "controllerLine": 41,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
@@ -7719,7 +7789,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Close",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
@@ -8244,7 +8314,9 @@
         "operation": "moveToTrash",
         "file": "app/services/parentAuthoringService.ts",
         "line": 9,
-        "callers": []
+        "callers": [
+          "app/features/authoring/ParentAuthoringWorkspace.tsx"
+        ]
       },
       {
         "key": "POST /api/v1/parent/stories/{}/trash",
@@ -8367,7 +8439,7 @@
         "service": "paymentService",
         "operation": "plans",
         "file": "app/services/paymentService.ts",
-        "line": 7,
+        "line": 8,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8388,7 +8460,7 @@
         "service": "paymentService",
         "operation": "myTransactions",
         "file": "app/services/paymentService.ts",
-        "line": 11,
+        "line": 12,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8409,7 +8481,7 @@
         "service": "paymentService",
         "operation": "create",
         "file": "app/services/paymentService.ts",
-        "line": 8,
+        "line": 9,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -8450,7 +8522,7 @@
         "service": "adminPaymentService",
         "operation": "markPaid",
         "file": "app/services/paymentService.ts",
-        "line": 23,
+        "line": 24,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8471,7 +8543,7 @@
         "service": "adminPaymentService",
         "operation": "transactions",
         "file": "app/services/paymentService.ts",
-        "line": 21,
+        "line": 22,
         "callers": [
           "app/features/staff/AdminOverview.tsx",
           "app/features/staff/AdminSystem.tsx",
@@ -8494,7 +8566,7 @@
         "service": "adminPaymentService",
         "operation": "plans",
         "file": "app/services/paymentService.ts",
-        "line": 27,
+        "line": 28,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8515,7 +8587,7 @@
         "service": "adminPaymentService",
         "operation": "createPlan",
         "file": "app/services/paymentService.ts",
-        "line": 29,
+        "line": 30,
         "callers": [
           "app/features/staff/CreatePlanDialog.tsx"
         ]
@@ -8536,7 +8608,7 @@
         "service": "adminPaymentService",
         "operation": "updatePlan",
         "file": "app/services/paymentService.ts",
-        "line": 28,
+        "line": 29,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8557,7 +8629,7 @@
         "service": "adminPaymentService",
         "operation": "settings",
         "file": "app/services/paymentService.ts",
-        "line": 30,
+        "line": 31,
         "callers": [
           "app/features/staff/PlanSettingsDialog.tsx"
         ]
@@ -8578,7 +8650,7 @@
         "service": "adminPaymentService",
         "operation": "updateSettings",
         "file": "app/services/paymentService.ts",
-        "line": 31,
+        "line": 32,
         "callers": [
           "app/features/staff/PlanSettingsDialog.tsx"
         ]
@@ -8599,7 +8671,7 @@
         "service": "adminPaymentService",
         "operation": "reconciliation",
         "file": "app/services/paymentService.ts",
-        "line": 25,
+        "line": 26,
         "callers": [
           "app/features/staff/AdminSystem.tsx",
           "app/features/staff/adminTodo.ts"
@@ -8621,7 +8693,7 @@
         "service": "adminPaymentService",
         "operation": "resolve",
         "file": "app/services/paymentService.ts",
-        "line": 26,
+        "line": 27,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -8934,7 +9006,7 @@
     "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetReadingSchedule",
-    "controllerLine": 25,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/{}",
@@ -8952,10 +9024,10 @@
   {
     "method": "GET",
     "route": "/api/v1/ReadingSchedule/suggestion",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetSuggestion",
-    "controllerLine": 35,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/suggestion",
@@ -8973,10 +9045,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/ReadingSchedule/{childProfileId}",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "SetReadingSchedule",
-    "controllerLine": 44,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "PUT /api/v1/ReadingSchedule/{}",
@@ -9410,10 +9482,12 @@
         "operation": "validateReview",
         "file": "app/services/aiStoryCreationService.ts",
         "line": 164,
-        "callers": []
+        "callers": [
+          "app/features/story-workflow/useStoryReview.ts"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -10583,7 +10657,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Get",
-    "controllerLine": 14,
+    "controllerLine": 13,
     "evidence": [
       {
         "key": "GET /api/v1/story-outline-templates",
@@ -10604,7 +10678,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "GetById",
-    "controllerLine": 17,
+    "controllerLine": 16,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -10614,7 +10688,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Render",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "POST /api/v1/story-outline-templates/{}/render",
@@ -10832,7 +10906,7 @@
         "service": "paymentService",
         "operation": "myQuota",
         "file": "app/services/paymentService.ts",
-        "line": 13,
+        "line": 14,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -10853,7 +10927,7 @@
         "service": "paymentService",
         "operation": "creatorQuota",
         "file": "app/services/paymentService.ts",
-        "line": 15,
+        "line": 16,
         "callers": [
           "app/features/account/PaymentSection.tsx",
           "app/features/staff/CreatorQuotaChip.tsx"
@@ -10896,9 +10970,9 @@
         "service": "adminPaymentService",
         "operation": "adjust",
         "file": "app/services/paymentService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
-          "app/features/staff/AdminSystem.tsx"
+          "app/features/staff/QuotaAdjustDialog.tsx"
         ]
       }
     ],
@@ -10917,7 +10991,7 @@
         "service": "adminPaymentService",
         "operation": "adjustments",
         "file": "app/services/paymentService.ts",
-        "line": 35,
+        "line": 36,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -10938,9 +11012,10 @@
         "service": "adminPaymentService",
         "operation": "userQuota",
         "file": "app/services/paymentService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
-          "app/features/staff/AdminSystem.tsx"
+          "app/features/staff/AdminSystem.tsx",
+          "app/features/staff/ParentQuotaDialog.tsx"
         ]
       }
     ],

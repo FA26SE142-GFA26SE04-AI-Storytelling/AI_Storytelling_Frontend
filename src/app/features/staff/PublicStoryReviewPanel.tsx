@@ -12,7 +12,7 @@ import type { ApiResponse } from '@/app/types/auth';
 import type { QueueItem } from '@/app/types/staff';
 import ChangeRequestDialog from './ChangeRequestDialog';
 import LearningMaterials from './LearningMaterials';
-import ModerationStoryOutcomeFields, { validateModerationStoryOutcome } from './ModerationStoryOutcomeFields';
+import { RejectionReasonFields, validateRejection } from './ModerationStoryOutcomeFields';
 import {
   EditorialReviewSplit,
   InspectionSnapshotBar,
@@ -91,7 +91,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'scenes',
       label: 'Cảnh đã xem',
       value: totalScenes === 0 ? 'Văn bản' : `${viewedScenes}/${totalScenes}`,
-      hint: totalScenes === 0 ? 'Bản không chia cảnh' : viewedScenes === totalScenes ? 'Đủ các cảnh' : 'Cần bấm Đã xem',
+      hint: totalScenes === 0 ? 'Bản không chia cảnh' : viewedScenes === totalScenes ? undefined : 'Cần bấm Đã xem',
       tone: totalScenes === 0 || viewedScenes === totalScenes ? 'ok' : 'wait',
       targetId: 'creator-sec-media',
     },
@@ -99,7 +99,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'audio',
       label: 'Âm thanh đã nghe',
       value: audioTotal === 0 ? 'Không có' : `${audioHeard}/${audioTotal}`,
-      hint: audioTotal === 0 ? 'Chưa có tệp audio' : audioHeard >= audioTotal ? 'Đã nghe hết' : 'Nghe đoạn cảnh báo',
+      hint: audioTotal === 0 ? 'Chưa có tệp audio' : audioHeard >= audioTotal ? undefined : 'Nghe đoạn cảnh báo',
       tone: audioTotal === 0 || audioHeard >= audioTotal ? 'ok' : 'wait',
       targetId: 'creator-sec-media',
     },
@@ -115,7 +115,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'checks',
       label: 'Checklist',
       value: `${checkedDone}/${checkKeys.length}`,
-      hint: checkedDone === checkKeys.length ? 'Đã chấm đủ' : `Còn ${checkKeys.length - checkedDone} mục`,
+      hint: checkedDone === checkKeys.length ? undefined : `Còn ${checkKeys.length - checkedDone} mục`,
       tone: checkedDone === checkKeys.length ? 'ok' : 'wait',
       targetId: 'creator-sec-checklist',
     },
@@ -123,7 +123,7 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       id: 'blockers',
       label: 'Chặn duyệt',
       value: d.approveBlockers.length === 0 ? 'Sẵn sàng' : `${d.approveBlockers.length} mục`,
-      hint: d.approveBlockers.length === 0 ? 'Đủ điều kiện duyệt' : 'Xem mục cần gỡ',
+      hint: d.approveBlockers.length === 0 ? undefined : 'Xem mục cần gỡ',
       tone: d.approveBlockers.length === 0 ? 'ok' : 'flag',
       targetId: 'creator-sec-decision',
     },
@@ -155,9 +155,8 @@ export default function PublicStoryReviewPanel({
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeFailed, setChangeFailed] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [rejectParts, setRejectParts] = useState<B.ViolatedPart[]>([]);
+  const [rejectReasons, setRejectReasons] = useState<string[]>([]);
   const [rejectScopeVerified, setRejectScopeVerified] = useState(false);
-  const [rejectArchiveReason, setRejectArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('Inappropriate');
   const [rejectError, setRejectError] = useState('');
   const [rejectFailed, setRejectFailed] = useState(false);
   const [flagDialog, setFlagDialog] = useState<{ flagId: string; name: string } | null>(null);
@@ -172,8 +171,7 @@ export default function PublicStoryReviewPanel({
     setChangeOpen(false);
     setChangeFailed(false);
     setRejectOpen(false);
-    setRejectParts([]);
-    setRejectArchiveReason('Inappropriate');
+    setRejectReasons([]);
     setRejectError('');
     setRejectFailed(false);
     setFlagDialog(null);
@@ -198,6 +196,11 @@ export default function PublicStoryReviewPanel({
   const blockers = d.approveBlockers;
   const has = (code: string) => blockers.some(b => b.code === code);
   const locked = busy || claimBlocked;
+  // Từ chối / Yêu cầu sửa cũng phải xem đủ scene và audio bắt buộc như Duyệt (backend kiểm lại).
+  const viewsIncomplete = d.progress.requiredViewsComplete === false;
+  const viewsBlockedTitle = viewsIncomplete
+    ? blockers.find(b => b.code === 'views_incomplete')?.message ?? 'Chưa xem đủ scene và audio bắt buộc.'
+    : undefined;
   const jumpPublic = (targetId: string) => {
     if (targetId === 'creator-sec-checklist') { setChecklistOpen(true); return; }
     if (targetId === 'creator-sec-media' || targetId === 'creator-sec-learning') setReadTab('all');
@@ -418,7 +421,7 @@ export default function PublicStoryReviewPanel({
 
       <div id="creator-sec-checklist" className="st-group mod-anchor-target">
         <b className="st-group-title">
-          Danh sách tiêu chí chấm điểm của kiểm duyệt viên
+          Tiêu chí chấm điểm
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
         {!checklistOpen && checklistFields}
@@ -427,7 +430,7 @@ export default function PublicStoryReviewPanel({
 
       <div id="creator-sec-labels" className="st-group mod-anchor-target">
         <b className="st-group-title">
-          Nhãn nội dung nhà sáng tạo đề xuất
+          Nhãn đề xuất
           {has('no_labels') && <Warn why="Nhà sáng tạo chưa đề xuất nhãn nào" />}
         </b>
         {d.proposedLabels.length > 0 ? (
@@ -436,8 +439,7 @@ export default function PublicStoryReviewPanel({
           </div>
         ) : (
           <div className="st-quote">
-            <small>Chưa có nhãn</small>
-            <p>Chưa duyệt được khi chưa có nhãn. Dùng &ldquo;Yêu cầu sửa&rdquo; (phần Thông tin chung) để nhà sáng tạo bổ sung.</p>
+            <p>Chưa duyệt được khi chưa có nhãn. Dùng &ldquo;Yêu cầu sửa&rdquo; (khối Quyết định) để nhà sáng tạo bổ sung.</p>
           </div>
         )}
       </div>
@@ -472,7 +474,6 @@ export default function PublicStoryReviewPanel({
             rows={3}
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Ghi rõ lý do nếu từ chối hoặc yêu cầu nhà sáng tạo chỉnh sửa…"
           />
         </label>
         <div className="row st-wrap">
@@ -488,7 +489,8 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-s"
-            disabled={locked}
+            disabled={locked || viewsIncomplete}
+            title={viewsBlockedTitle}
             onClick={() => { setChangeFailed(false); setChangeOpen(true); }}
           >
             <Pencil className="ic" />Yêu cầu sửa
@@ -496,7 +498,8 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-no"
-            disabled={locked}
+            disabled={locked || viewsIncomplete}
+            title={viewsBlockedTitle}
             onClick={() => { setRejectError(''); setRejectFailed(false); setRejectScopeVerified(false); setRejectOpen(true); }}
           >
             <X className="ic" />Từ chối
@@ -548,7 +551,7 @@ export default function PublicStoryReviewPanel({
       {checklistOpen && (
         <Dialog title="Checklist chấm điểm của kiểm duyệt viên" className="st-dlg" onClose={() => setChecklistOpen(false)}>
           <p className="sub">
-            Chấm từng tiêu chí là Đạt hoặc Không đạt (bấm biểu tượng ⓘ để xem bằng chứng). Đã chấm {checklistKeys.filter(k => d.checklist[k] !== null).length}/{checklistKeys.length} mục.
+            Đã chấm {checklistKeys.filter(k => d.checklist[k] !== null).length}/{checklistKeys.length} mục.
           </p>
           {checklistFields}
           <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>
@@ -563,19 +566,11 @@ export default function PublicStoryReviewPanel({
             <p className="notice warn" role="status" data-inline-notice>
               Từ chối ở bước duyệt công khai sẽ gỡ và khóa truyện (không thể chỉnh sửa hoặc gửi duyệt lại). Nếu chỉ cần nhà sáng tạo sửa lại, hãy dùng &ldquo;Yêu cầu sửa&rdquo;.
             </p>
-            <ModerationStoryOutcomeFields
-              outcome="RemoveAndLock"
-              hideOutcomeSelector
-              showArchiveReason
-              violatedParts={rejectParts}
-              onViolatedPartsChange={(parts) => { setRejectParts(parts); setRejectError(''); setRejectScopeVerified(false); }}
-              versionOptions={[{ versionId: d.storyVersionId, versionNo: d.versionNo }]}
-              targetVersionId={d.storyVersionId}
-              archiveReason={rejectArchiveReason}
-              onArchiveReasonChange={(value) => { setRejectArchiveReason(value); setRejectScopeVerified(false); }}
+            <RejectionReasonFields
+              reasons={rejectReasons}
+              onReasonsChange={(next) => { setRejectReasons(next); setRejectError(''); setRejectScopeVerified(false); }}
               reason={reason}
               onReasonChange={(val) => { setReason(val); setRejectError(''); setRejectScopeVerified(false); }}
-              reasonLabel="Lý do từ chối & khóa"
               disabled={locked}
               readingMediaOnlyVerification={d.readingMediaOnly ? { verified: rejectScopeVerified, onChange: setRejectScopeVerified } : undefined}
             />
@@ -587,9 +582,9 @@ export default function PublicStoryReviewPanel({
               <button
                 type="button"
                 className="btn btn-no"
-                disabled={locked || rejectParts.length === 0 || !reason.trim() || (!!d.readingMediaOnly && !rejectScopeVerified)}
+                disabled={locked || rejectReasons.length === 0 || !reason.trim() || (!!d.readingMediaOnly && !rejectScopeVerified)}
                 onClick={async () => {
-                  const err = validateModerationStoryOutcome({ violatedParts: rejectParts, reason });
+                  const err = validateRejection({ reasons: rejectReasons, reason });
                   if (err) { setRejectError(err); return; }
                   const confirmed = await confirmDialog('Từ chối và khóa truyện này? Truyện sẽ ngừng hiển thị và bị khóa vĩnh viễn.');
                   if (!confirmed) return;
@@ -597,9 +592,8 @@ export default function PublicStoryReviewPanel({
                   const ok = await act(
                     () => moderationService.reject('PublicStoryReview', id, {
                       reason: reason.trim(),
-                      violatedParts: rejectParts,
+                      rejectionReasons: rejectReasons,
                       targetVersionId: d.storyVersionId,
-                      archiveReason: rejectArchiveReason,
                       ...(d.readingMediaOnly && { readingMediaOnlyVerified: rejectScopeVerified }),
                     }),
                     false,

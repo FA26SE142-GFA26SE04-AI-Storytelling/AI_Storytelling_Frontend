@@ -326,7 +326,7 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
 
   return (
     <Dialog
-      title={isEditing ? "Chỉnh sửa bản nháp sự kiện" : "Tạo sự kiện & Chiến dịch mới"}
+      title={isEditing ? "Chỉnh sửa bản nháp sự kiện" : "Tạo sự kiện mới"}
       wide
       closeOnBackdrop={false}
       onClose={onClose}
@@ -366,7 +366,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
             id="ev-create-desc"
             className="inp"
             rows={2}
-            placeholder="Nhập mô tả mục tiêu, thể lệ tóm tắt hoặc chủ đề sự kiện"
             maxLength={4000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -462,13 +461,12 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
             </label>
           </div>
           {!enableCreator && !enableParent && <p className="sub ev-warn-text" role="alert">Chọn ít nhất một nhóm tham gia.</p>}
-          <p className="sub">Các nhóm có thể tham gia cùng ngày hoặc theo lịch riêng. Ngày kết thúc được tính trọn ngày theo giờ Việt Nam (UTC+7).</p>
+          <p className="sub">Ngày kết thúc được tính trọn ngày theo giờ Việt Nam (UTC+7).</p>
         </div>
         <div className="ev-grid-2">
           {enableCreator && (
           <div className="ev-task-row">
             <b className="ev-field-label">Lịch tham gia Creator</b>
-            <span className="sub">Dành cho Tác giả viết và nộp truyện dự thi theo chủ đề để tạo nguồn truyện sự kiện.</span>
             <div className="ev-grid-2">
               <div className="ev-field">
                 <label htmlFor="ev-cr-reg-start" className="sub">
@@ -509,7 +507,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
           {enableParent && (
           <div className="ev-task-row">
             <b className="ev-field-label">Lịch tham gia Parent</b>
-            <span className="sub">Dành cho phụ huynh cùng bé đọc truyện và làm nhiệm vụ.</span>
             <div className="ev-grid-2">
               <div className="ev-field">
                 <label htmlFor="ev-pa-reg-start" className="sub">
@@ -706,7 +703,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
                       type="text"
                       inputMode="numeric"
                       className="inp"
-                      placeholder="Số suất"
                       value={aw.slotCount}
                       onChange={(e) => updateAward(idx, { slotCount: onlyDigits(e.target.value) })}
                     />
@@ -719,7 +715,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
                         type="text"
                         inputMode="numeric"
                         className="inp"
-                        placeholder="Số lượt AI"
                         value={aw.creditGrantAmount}
                         onChange={(e) => updateAward(idx, { creditGrantAmount: onlyDigits(e.target.value) })}
                       />
@@ -732,7 +727,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
                         type="text"
                         inputMode="numeric"
                         className="inp"
-                        placeholder="VNĐ / suất"
                         value={aw.unitValueVnd}
                         onChange={(e) => updateAward(idx, { unitValueVnd: onlyDigits(e.target.value) })}
                       />
@@ -759,7 +753,6 @@ export default function CreateEventModal({ open, initialDetail, onClose, onCreat
                           type="text"
                           inputMode="numeric"
                           className="inp"
-                          placeholder="VNĐ / suất"
                           value={aw.unitValueVnd}
                           onChange={(e) => updateAward(idx, { unitValueVnd: onlyDigits(e.target.value) })}
                         />

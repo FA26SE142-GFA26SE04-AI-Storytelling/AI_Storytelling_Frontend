@@ -1,0 +1,15 @@
+/* Một khung chung cho các số thu nhập; mỗi số một cột, tự xuống hàng khi màn hẹp. */
+.ced-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 24px;
+  padding: 16px 22px;
+}
+
+/* Nhãn cấp đối tác nằm cạnh họ tên trong bảng tài khoản. */
+.ced-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}

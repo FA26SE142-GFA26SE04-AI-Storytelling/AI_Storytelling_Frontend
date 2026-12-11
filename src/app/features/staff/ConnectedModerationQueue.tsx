@@ -241,7 +241,7 @@ export default function ConnectedModerationQueue({
           </button>
         )}
         <span className="sub" role="status">
-          {loading ? 'Đang tải hàng đợi…' : !error ? `${totalCount} mục · Trang ${pageIndex}/${Math.max(1, totalPages)}` : ''}
+          {loading ? 'Đang tải hàng đợi…' : !error ? `${totalCount} mục` : ''}
         </span>
       </div>
       <div className="st-split fill">
@@ -298,13 +298,13 @@ export default function ConnectedModerationQueue({
           <div className="st-card st-empty">
             <Frog size={120} mood="think" />
             <b className="display">Chọn một mục để xem</b>
-            <span className="sub">
-              {items.length
-                ? 'Bấm vào một mục bên trái để xem chi tiết và nhận xử lý.'
-                : error
+            {!items.length && (
+              <span className="sub">
+                {error
                   ? 'Chưa tải được hàng đợi. Bấm nút tải lại để thử lại.'
                   : 'Hiện chưa có mục nào cần xử lý.'}
-            </span>
+              </span>
+            )}
           </div>
         )}
       </div>

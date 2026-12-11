@@ -90,7 +90,7 @@ function TopicGroups({ codes, cats, icon: Icon, open }: { codes: string[]; cats:
 }
 
 /** Sở thích, chủ đề được phép và bị chặn của bé, hiện ở cột phải khi tạo truyện. */
-function ChildTopicRules({ kidName, interests, allowed, blocked }: { kidName: string; interests: string[]; allowed: string[]; blocked: string[] }) {
+function ChildTopicRules({ interests, allowed, blocked }: { interests: string[]; allowed: string[]; blocked: string[] }) {
   const cats = useCategories();
   return (
     <>
@@ -103,14 +103,12 @@ function ChildTopicRules({ kidName, interests, allowed, blocked }: { kidName: st
       {allowed.length > 0 && (
         <section className="ctx-block is-allow" aria-label="Chỉ viết trong các chủ đề">
           <div className="ctx-head"><span className="ctx-ic" aria-hidden><Check className="ic" /></span><b>Chỉ viết trong các chủ đề</b><span className="ctx-count">{allowed.length}</span></div>
-          <p className="ctx-note">Bấm vào từng nhóm để xem chủ đề.</p>
           <TopicGroups codes={allowed} cats={cats} icon={Check} open={false} />
         </section>
       )}
       {blocked.length > 0 && (
         <section className="ctx-block is-block" aria-label="Chủ đề bị chặn">
           <div className="ctx-head"><span className="ctx-ic" aria-hidden><ShieldBan className="ic" /></span><b>Chủ đề bị chặn</b><span className="ctx-count">{blocked.length}</span></div>
-          <p className="ctx-note">AI sẽ tránh các chủ đề này khi viết truyện cho {kidName}.</p>
           <TopicGroups codes={blocked} cats={cats} icon={Ban} open />
         </section>
       )}
@@ -207,7 +205,6 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
                 <div><small>Ngôn ngữ</small><b>Tiếng Việt</b></div>
               </div>
               <ChildTopicRules
-                kidName={kidName}
                 interests={flow.context.interests}
                 allowed={flow.context.allowedCategoryCodes}
                 blocked={flow.context.blockedCategoryCodes}
