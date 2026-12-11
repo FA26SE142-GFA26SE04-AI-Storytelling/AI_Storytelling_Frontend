@@ -14,6 +14,11 @@ import { staffService } from "@/app/services/staffService";
 import type { AdminBusinessReportDto, PagedResult } from "@/app/types/backendContracts";
 import AdminReportDetail, { ReportStatusPill, periodLabel } from "./AdminReportDetail";
 
+/** Báo cáo trong danh sách chồng lên kỳ [start, end] (ngày yyyy-MM-dd, tính cả hai đầu), giống điều kiện chặn trùng kỳ của backend. */
+export function findOverlappingReport<T extends Pick<AdminBusinessReportDto, "periodStart" | "periodEnd">>(items: T[], start: string, end: string): T | null {
+  return items.find((item) => item.periodStart.slice(0, 10) <= end && item.periodEnd.slice(0, 10) >= start) ?? null;
+}
+
 /** Báo cáo đã lưu: chọn kỳ và tổng hợp ở thanh trên, danh sách kỳ bên trái, chi tiết kỳ đang chọn bên phải. */
 export function AdminSavedReports() {
   const [period, setPeriod] = useState(defaultPeriod);
@@ -35,6 +40,13 @@ export function AdminSavedReports() {
   const selected = items[index] ?? null;
 
   const generate = async () => {
+    // Backend không cho hai báo cáo chồng kỳ: nếu đã thấy báo cáo đó trong danh sách thì mở luôn, khỏi gọi API.
+    const existing = findOverlappingReport(items, period.start, period.end);
+    if (existing) {
+      setSelectedId(existing.id);
+      showToast(`Kỳ này đã có báo cáo (${periodLabel(existing)}), đang mở báo cáo đó.`, "info");
+      return;
+    }
     setBusy(true);
     const r = await staffService.generateReport(period.start, period.end);
     setBusy(false);
@@ -42,6 +54,9 @@ export function AdminSavedReports() {
       showToast("Đã tổng hợp báo cáo kỳ này.");
       setSelectedId(r.data.id);
       if (pageIndex === 1) await loadReports(); else setPageIndex(1);
+    } else if (r.status === 409) {
+      // Báo cáo trùng kỳ nằm ở trang khác của danh sách: đây là chặn có chủ đích, không phải lỗi.
+      showToast(r.message || "Kỳ này đã có báo cáo.", "warn");
     } else {
       showToast(r.message || "Không tổng hợp được báo cáo.", "err");
     }
