@@ -2965,6 +2965,27 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/ContentReport/mine",
+    "authorization": "Permission = Permissions.Parent.ContentReportSubmit",
+    "controller": "ContentReportController.cs",
+    "action": "GetMine",
+    "controllerLine": 37,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ContentReport/mine",
+        "service": "guardianService",
+        "operation": "myReports",
+        "file": "app/services/guardianService.ts",
+        "line": 57,
+        "callers": [
+          "app/features/report/useMyReports.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/ContentReportReview/{itemId}",
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ContentReportReviewController.cs",
@@ -6268,6 +6289,27 @@
           "app/features/staff/ModeratorOverview.tsx",
           "app/features/staff/ModeratorStatistics.tsx",
           "app/features/staff/StaffApp.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/ModerationQueue/statistics/learning",
+    "authorization": "Permission = Permissions.Moderation.QueueProcess; Permission = Permissions.Moderation.StatisticsView",
+    "controller": "ModerationQueueController.cs",
+    "action": "GetLearningStatistics",
+    "controllerLine": 50,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ModerationQueue/statistics/learning",
+        "service": "moderationStatisticsService",
+        "operation": "getLearning",
+        "file": "app/services/moderationStatisticsService.ts",
+        "line": 14,
+        "callers": [
+          "app/features/staff/ModeratorStatistics.tsx"
         ]
       }
     ],

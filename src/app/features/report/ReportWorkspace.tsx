@@ -4,6 +4,8 @@ import "@/app/styles/features/report/report.css";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { ageLabel } from "@/app/lib/storyView";
 import { useRiseIn, useDrawDonut } from "@/app/lib/motion";
+import { useAccessLookup } from "@/app/features/staff/staffAccess";
+import { REPORT_REASON_LABEL, REPORT_STATUS, useMyReports } from "./useMyReports";
 
 const SLICES = [
   { key: "ok", label: "Đã duyệt / sẵn sàng", color: "var(--mint)" },
@@ -13,7 +15,9 @@ const SLICES = [
 
 export default function ReportWorkspace() {
   const { stories, error } = useWorkspaceData();
-  const rootRef = useRiseIn<HTMLElement>(".kpi, tbody tr", [stories.length], { delay: 35, distance: 10 });
+  const canReport = useAccessLookup()("content.report.submit").state !== "Hidden";
+  const reports = useMyReports(canReport);
+  const rootRef = useRiseIn<HTMLElement>(".kpi, tbody tr", [stories.length, reports.items.length], { delay: 35, distance: 10 });
   const donutRef = useDrawDonut<SVGSVGElement>([stories.length]);
   const ai = stories.filter((s) => s.fromAi);
   const count = (tone: string) => stories.filter((s) => s.tone === tone).length;
@@ -80,6 +84,33 @@ export default function ReportWorkspace() {
           </table>
         </div>
       </div>
+
+      {canReport && (
+        <div className="pane" style={{ gridColumn: "1/-1" }}>
+          <div className="sec-h"><span>Nội dung đã báo cáo</span></div>
+          {reports.error && <div className="notice err" role="alert">{reports.error}</div>}
+          <div style={{ overflowX: "auto" }}>
+            <table className="stack-table">
+              <thead><tr><th>Ngày báo cáo</th><th>Tên truyện</th><th>Lý do</th><th>Nội dung báo cáo</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                {reports.items.map((r) => {
+                  const [tone, label] = REPORT_STATUS[r.status] ?? ["draft", r.status];
+                  return (
+                    <tr key={r.reportId}>
+                      <td data-label="Ngày báo cáo">{new Date(r.createdAt).toLocaleDateString("vi-VN")}</td>
+                      <td data-label="Tên truyện">{r.storyTitle || "—"}</td>
+                      <td data-label="Lý do">{REPORT_REASON_LABEL[r.reason] ?? r.reason}</td>
+                      <td data-label="Nội dung báo cáo">{r.description?.trim() || "—"}</td>
+                      <td data-label="Trạng thái"><span className={`pill ${tone}`}>{label}</span></td>
+                    </tr>
+                  );
+                })}
+                {reports.items.length === 0 && <tr><td colSpan={5} className="sub">Bạn chưa báo cáo nội dung nào.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

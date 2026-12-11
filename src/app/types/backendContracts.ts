@@ -643,6 +643,11 @@ export interface ContentReportResultDto {
   'createdAt': string;
 }
 
+export interface MyContentReportDto extends ContentReportResultDto {
+  'storyTitle': string;
+  'description': string | null;
+}
+
 export interface CreateAssistanceTaskRequest {
   'operationId': string;
   'entryPoint': string;

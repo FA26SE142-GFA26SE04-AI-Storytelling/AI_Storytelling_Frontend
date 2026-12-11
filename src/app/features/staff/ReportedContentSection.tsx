@@ -6,6 +6,10 @@ import LearningMaterials from './LearningMaterials';
 import { ManuscriptCard, SceneCardShell, countWords } from './ModerationInspectionPrimitives';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
 import { ListeningList, Warn } from './PublicReviewEvidence';
+import SegmentAudio from './SegmentAudio';
+
+/** Khoá một tệp âm thanh theo vị trí (URL có chữ ký đổi mỗi lần tải lại). */
+export const audioKey = (sceneIndex: number, idx: number) => `${sceneIndex}-${idx}`;
 
 const SCOPE_LABELS: Record<string, string> = {
   Parent: 'Truyện gia đình (ẩn danh)',
@@ -20,9 +24,14 @@ export default function ReportedContentSection({
   detail: d,
   disabled,
   onAllViewedChange,
+  heard,
+  onHeard,
 }: {
   detail: B.ContentReportDetailDto;
   disabled?: boolean;
+  /** Các đoạn âm thanh đã phát hết (khoá `audioKey`); panel dùng để khoá nút quyết định. */
+  heard: ReadonlySet<string>;
+  onHeard: (key: string) => void;
   /** Báo cho panel quyết định khi mọi cảnh (hoặc toàn văn nếu không chia cảnh) đã được xác nhận đã xem. */
   onAllViewedChange: (allViewed: boolean) => void;
 }) {
@@ -107,7 +116,7 @@ export default function ReportedContentSection({
                         <b className="st-scene-label">Âm thanh</b>
                         {sc.audioUrls.map((url, idx) => (
                           <div key={idx} className="st-seg">
-                            <audio controls preload="none" src={url} />
+                            <SegmentAudio url={url} heard={heard.has(audioKey(sc.sceneIndex, idx))} onHeard={() => onHeard(audioKey(sc.sceneIndex, idx))} />
                           </div>
                         ))}
                       </div>

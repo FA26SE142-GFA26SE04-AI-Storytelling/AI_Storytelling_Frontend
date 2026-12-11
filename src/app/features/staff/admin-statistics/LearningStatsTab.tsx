@@ -36,8 +36,12 @@ export function LearningStatsFilters({ filters, onFilters }: {
   );
 }
 
-export function LearningStatsTab({ filters, ...props }: StatsTabProps & { filters: LearningFilters }) {
-  const result = useAdminStats(adminStatisticsService.getLearning, { ...toCommonQuery(props.filter), ...filters }, props.filter.range.preset);
+export function LearningStatsTab({ filters, load = adminStatisticsService.getLearning, ...props }: StatsTabProps & {
+  filters: LearningFilters;
+  /** Moderator dùng API riêng của hàng đợi kiểm duyệt; mặc định là API thống kê của Administrator. */
+  load?: typeof adminStatisticsService.getLearning;
+}) {
+  const result = useAdminStats(load,{ ...toCommonQuery(props.filter), ...filters }, props.filter.range.preset);
   const { data } = result;
   const activeChildren = data?.summary.activeChildren;
   return (

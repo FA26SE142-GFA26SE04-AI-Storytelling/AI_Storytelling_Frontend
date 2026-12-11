@@ -398,6 +398,18 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
       <ContentReportReviewPanel id={401} queueItem={contentReportPending} onDecision={() => {}} />,
     );
     expect(adminPanelHtml).not.toContain('Chuyển Administrator');
+
+    // Truyện có âm thanh: phải nghe hết mới mở được nút quyết định.
+    testState.reviewHookState = {
+      ...testState.reviewHookState,
+      item: { kind: 'ContentReport', data: { ...pkgBase.data, scenes: [{ sceneIndex: 0, text: 'Cảnh một', imageUrls: [], audioUrls: ['a.mp3', 'b.mp3'] }] } },
+    };
+    const audioHtml = renderToStaticMarkup(
+      <ContentReportReviewPanel id={401} queueItem={contentReportPending} onDecision={() => {}} />,
+    );
+    expect(audioHtml).toContain('Nghe hết âm thanh để mở nút quyết định (đã nghe 0/2)');
+    expect(audioHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*Bỏ qua báo cáo/);
+    expect(modPanelHtml).not.toContain('Nghe hết âm thanh');
   });
 
   it('wires Phase 2 routes in StaffApp, retires OtherModerationQueue after 6 types complete, updates Published redirect, and avoids future endpoints', () => {

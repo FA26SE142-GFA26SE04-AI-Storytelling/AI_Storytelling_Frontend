@@ -15,15 +15,12 @@ const ICON: Record<RevisionIntent, LucideIcon> = {
 
 type Props = {
   selection: StorySelection | null;
-  wholeStory: boolean;
   disabled: boolean;
-  onSelectAll: () => void;
-  onClear: () => void;
   onSubmit: (instruction: string) => void;
 };
 
 /** Chỉnh sửa theo chủ đích (Luồng 2 mục 5.8): chọn phạm vi, chọn mục đích, AI tạo đề xuất để xem trước. */
-export default function RevisionPanel({ selection, wholeStory, disabled, onSelectAll, onClear, onSubmit }: Props) {
+export default function RevisionPanel({ selection, disabled, onSubmit }: Props) {
   const [intent, setIntent] = useState<RevisionIntent | null>(null);
   const [note, setNote] = useState("");
   const instruction = intent ? buildRevisionInstruction(intent, note) : null;
@@ -32,13 +29,9 @@ export default function RevisionPanel({ selection, wholeStory, disabled, onSelec
   return (
     <div className="sec revise">
       <div className="sec-h">Chỉnh sửa theo chủ đích</div>
-      <div className="seg">
-        <button className={selection && !wholeStory ? "on" : ""} onClick={onClear} disabled={disabled}>Một đoạn</button>
-        <button className={wholeStory ? "on" : ""} onClick={onSelectAll} disabled={disabled}>Cả truyện</button>
-      </div>
-      {excerpt && !wholeStory
+      {excerpt
         ? <blockquote className="excerpt">“{excerpt}”</blockquote>
-        : !wholeStory && <p className="hint">Bôi đen một đoạn trong bản thảo, hoặc chạm vào một đoạn văn để chọn.</p>}
+        : <p className="hint">Bôi đen một đoạn trong bản thảo, hoặc chạm vào một đoạn văn để chọn.</p>}
 
       <div className="intents" role="radiogroup" aria-label="Mục đích chỉnh sửa">
         {REVISION_INTENTS.map((o) => {
