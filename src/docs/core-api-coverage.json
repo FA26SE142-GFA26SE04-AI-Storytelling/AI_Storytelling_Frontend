@@ -6274,6 +6274,27 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/ModerationQueue/statistics/learning",
+    "authorization": "Permission = Permissions.Moderation.QueueProcess; Permission = Permissions.Moderation.StatisticsView",
+    "controller": "ModerationQueueController.cs",
+    "action": "GetLearningStatistics",
+    "controllerLine": 50,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ModerationQueue/statistics/learning",
+        "service": "moderationStatisticsService",
+        "operation": "getLearning",
+        "file": "app/services/moderationStatisticsService.ts",
+        "line": 14,
+        "callers": [
+          "app/features/staff/ModeratorStatistics.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/ModerationQueue/review-views",
     "authorization": "Permission = Permissions.Moderation.QueueProcess; Permission = Permissions.Moderation.StatisticsView",
