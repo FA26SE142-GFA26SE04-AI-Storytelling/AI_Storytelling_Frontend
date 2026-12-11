@@ -4,6 +4,7 @@ import PasswordInput from "@/app/components/PasswordInput";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Mail, Save, Trash2, X } from "lucide-react";
+import PartnerBadge from "@/app/components/PartnerBadge";
 import { showToast } from "@/app/lib/toast";
 import { useAuth } from "@/app/context/AuthContext";
 import { accountService } from "@/app/services/accountService";
@@ -28,6 +29,8 @@ export default function ProfileSection() {
   const canSelf = useAccessLookup()("account.self.manage").state !== "Hidden";
   const isParent = user?.role === "User" && canSelf;
   const dirty = fullName.trim() !== (user?.fullName ?? "");
+  // Nhà sáng tạo đối tác: ảnh đại diện viền vàng, ô "Loại tài khoản" có huy hiệu.
+  const avatarBorder = user?.isPartner ? "2px solid var(--gold-deep)" : "2px solid var(--line)";
 
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,7 +95,7 @@ export default function ProfileSection() {
         <div className="kv">
           <div><small>Tên đăng nhập</small><b>{user?.username || "—"}</b></div>
           <div><small>Email</small><b>{user?.email || "—"}</b></div>
-          <div><small>Loại tài khoản</small><b>{ROLE[user?.role ?? ""] ?? user?.role}</b></div>
+          <div><small>Loại tài khoản</small><b>{ROLE[user?.role ?? ""] ?? user?.role}{user?.isPartner && <> <PartnerBadge /></>}</b></div>
         </div>
         <label className="field"><span className="lbl">Họ và tên</span>
           <input className="inp" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" /></label>
@@ -101,8 +104,8 @@ export default function ProfileSection() {
           <div className="row" style={{ gap: 14, alignItems: "center" }}>
             {user?.avatarUrl
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={user.avatarUrl} alt="Ảnh đại diện" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--line)" }} />
-              : <span aria-hidden="true" className="display" style={{ width: 72, height: 72, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--surface-2)", border: "2px solid var(--line)", fontSize: "var(--fs-2xl)" }}>{(user?.fullName ?? user?.username ?? "?").trim().charAt(0).toUpperCase()}</span>}
+              ? <img src={user.avatarUrl} alt="Ảnh đại diện" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover", border: avatarBorder }} />
+              : <span aria-hidden="true" className="display" style={{ width: 72, height: 72, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--surface-2)", border: avatarBorder, fontSize: "var(--fs-2xl)" }}>{(user?.fullName ?? user?.username ?? "?").trim().charAt(0).toUpperCase()}</span>}
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Chọn ảnh đại diện" onChange={(e) => void pickAvatar(e)} />
             <button type="button" className="btn btn-s" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus className="ic" />Chọn ảnh</button>
             {user?.avatarUrl && <button type="button" className="btn btn-g" disabled={busy} onClick={() => void removeAvatar()}><Trash2 className="ic" />Gỡ ảnh</button>}

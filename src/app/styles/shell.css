@@ -15,6 +15,19 @@
 .doc .c { color: var(--faint); white-space: nowrap; }
 .child-pick { width: auto; min-width: 190px; font-weight: 700; }
 .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-xs); flex: none; background: var(--primary); color: #fff; }
+/* Nhà sáng tạo đối tác: viền vàng (box-shadow, không đổi kích thước ô) và chấm huy chương ở góc dưới phải. */
+.av.me.is-partner { position: relative; box-shadow: 0 0 0 2px var(--gold-deep); }
+.av.me.is-partner::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--surface);
+}
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; border-radius: 28px; }
 .rail button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); position: relative; transition: background .15s, color .15s; }
