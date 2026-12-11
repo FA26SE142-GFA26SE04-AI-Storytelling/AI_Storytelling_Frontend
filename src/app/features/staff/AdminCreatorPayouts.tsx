@@ -5,6 +5,7 @@ import { Banknote, CalendarCheck, History } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { confirmDialog } from "@/app/lib/confirm";
 import { creatorAdminService, formatVnd } from "@/app/services/creatorAdminService";
+import { subscribeActivity } from "@/app/services/notificationRealtime";
 import type { CreatorPayoutDue } from "@/app/types/creatorAdmin";
 import { CreatorPayoutHistoryDialog } from "./CreatorPayoutHistoryDialog";
 import { fmt, fmtDay, Notice, useAction } from "./ui";
@@ -34,6 +35,8 @@ export function AdminCreatorPayouts() {
     return r.success ? nextRows : null;
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // Kỳ vừa chốt ở tab/thiết bị khác hoặc do worker: tải ngầm lại danh sách chi.
+  useEffect(() => subscribeActivity(["creator_payouts"], () => { void load(); }), [load]);
   const { note, setNote, busy, run } = useAction(async () => {
     const nextRows = await load();
     if (!payment || !nextRows) return;
