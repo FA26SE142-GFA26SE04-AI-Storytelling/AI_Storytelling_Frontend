@@ -12,6 +12,9 @@ export default function AccountMenu<Id extends string>({ ws, onWs, groups }: { w
   const boxRef = useRef<HTMLDivElement>(null);
   const name = user?.fullName || user?.username || "Tài khoản";
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+  // Nhà sáng tạo đối tác: khung vàng quanh avatar (nút và dòng tên trong menu).
+  const avClass = `av me${user?.isPartner ? " is-partner" : ""}`;
+  const hint = user?.isPartner ? `${user.email} · Nhà sáng tạo đối tác` : user?.email;
   const inAccount = groups.some((g) => g.some((w) => w.id === ws));
 
   useEffect(() => {
@@ -25,13 +28,13 @@ export default function AccountMenu<Id extends string>({ ws, onWs, groups }: { w
 
   return (
     <div className="acc-pick" ref={boxRef}>
-      <button className={`me-btn${inAccount ? " on" : ""}`} onClick={() => setOpen((v) => !v)} aria-label="Mở menu tài khoản" aria-haspopup="menu" aria-expanded={open} title={user?.email}>
-        <span className="av me">{initial}</span>
+      <button className={`me-btn${inAccount ? " on" : ""}`} onClick={() => setOpen((v) => !v)} aria-label="Mở menu tài khoản" aria-haspopup="menu" aria-expanded={open} title={hint}>
+        <span className={avClass}>{initial}</span>
       </button>
       {open && (
         <div className="acc-menu" role="menu" aria-label="Menu tài khoản">
           <div className="acc-who">
-            <span className="av me">{initial}</span>
+            <span className={avClass}>{initial}</span>
             <span className="grow"><b>{name}</b><small>{user?.email}</small></span>
           </div>
           {groups.filter((g) => g.length > 0).map((group, i) => (

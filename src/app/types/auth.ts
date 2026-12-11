@@ -7,6 +7,8 @@ export interface UserProfile {
   avatarUrl?: string | null;
   role: string;
   status: string;
+  /** Nhà sáng tạo đối tác (backend tính theo cấp hiện tại); thiếu trường coi như không. */
+  isPartner?: boolean;
 }
 
 export interface AuthResponseData {
