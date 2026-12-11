@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CircleCheck, Clock3, FolderOpen, Lock, Pencil, RefreshCw } from 'lucide-react';
+import { ChevronDown, CircleCheck, Clock3, FolderOpen, Lock, Pencil, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import Pager from '@/app/components/Pager';
 import Select from '@/app/components/Select';
@@ -158,35 +158,34 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 320px', minWidth: 0 }}>
                     <div className="row st-wrap" style={{ gap: 6, alignItems: 'center' }}>
-                      <b>{it.storyTitle || `Truyện #${it.storyId}`}</b>
+                      <b className="creator-report-title">{it.storyTitle || `Truyện #${it.storyId}`}</b>
                       <span className={`pill ${view.tone}`}><Icon className="ic" aria-hidden="true" />{view.label}</span>
                     </div>
-                    <small className="sub">
-                      {`Báo cáo #${it.reportId}`}
-                      {` · Lý do: ${REPORT_REASON[it.reason] ?? it.reason}`}
+                    <small className="creator-report-meta">
+                      {`Lý do: ${REPORT_REASON[it.reason] ?? it.reason}`}
                       {it.versionNo != null ? ` · Phiên bản V${it.versionNo}` : ''}
                       {` · ${it.isInternalReview ? 'Rà soát nội bộ' : 'Báo cáo từ cộng đồng'}`}
                       {` · Gửi lúc ${fmt(it.reportedAt)}`}
                       {it.decidedAt ? ` · Quyết định lúc ${fmt(it.decidedAt)}` : ''}
                     </small>
-                    <p className="sub" style={{ margin: 0 }}>{view.note}</p>
+                    <p className="creator-report-text">{view.note}</p>
                     {(archiveLabel || it.violatedParts.length > 0) && (
                       <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
-                        {archiveLabel && <small className="sub">Nhóm vi phạm: <b>{archiveLabel}</b></small>}
+                        {archiveLabel && <small className="creator-report-meta">Nhóm vi phạm: <b>{archiveLabel}</b></small>}
                         {it.violatedParts.map((p) => <span key={p} className="pill flag">{violatedPartLabel(p)}</span>)}
                       </div>
                     )}
                     {(it.rejectionReasons?.length ?? 0) > 0 && (
                       <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
-                        <small className="sub">Lý do gỡ:</small>
+                        <small className="creator-report-meta">Lý do gỡ:</small>
                         {it.rejectionReasons!.map((code) => <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>)}
                       </div>
                     )}
                     {it.decisionReason && (
-                      <div className="st-quote">
-                        <small>Ghi chú của kiểm duyệt viên</small>
-                        <p className="mod-pre" style={{ margin: 0 }}>{it.decisionReason}</p>
-                      </div>
+                      <details className="creator-report-note" open={focusId === it.reportId || undefined}>
+                        <summary className="btn btn-g btn-s"><ChevronDown className="ic" aria-hidden="true" />Xem ghi chú của kiểm duyệt viên</summary>
+                        <p className="mod-pre">{it.decisionReason}</p>
+                      </details>
                     )}
                   </div>
                   <div className="row st-wrap">

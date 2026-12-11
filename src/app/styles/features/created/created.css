@@ -34,7 +34,18 @@
 .creator-reports-bar { justify-content: space-between; margin-bottom: 0; }
 /* Thẻ và ghi chú không viền, chỉ dùng nền để tách khối. */
 .creator-reports-list .story-trash-card { border: 0; }
-.creator-reports-list .st-quote { border-left: 0; border-radius: 14px; }
+.creator-report-title { font-size: var(--fs-md); }
+/* Dòng thông tin và lời nhắc: chữ to, đậm, rõ hơn chữ phụ mặc định. */
+.creator-report-meta { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.creator-report-text { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); line-height: 1.5; }
+/* Ghi chú của kiểm duyệt viên: nút xổ xuống, mở ra là khối nền nhạt không viền. */
+.creator-report-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.creator-report-note > summary { list-style: none; width: fit-content; font-weight: 700; }
+.creator-report-note > summary::-webkit-details-marker { display: none; }
+.creator-report-note > summary .ic { transition: transform .2s ease; }
+.creator-report-note[open] > summary .ic { transform: rotate(180deg); }
+.creator-report-note > p { margin: 0; width: 100%; padding: 12px 16px; border-radius: 14px; font-size: var(--fs-md); font-weight: 600; color: var(--text); line-height: 1.6;
+  background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .created-bar .created-pills { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .created-bar .created-actions { flex: none; flex-wrap: nowrap; }
 .created-actions .sel { flex: none; width: auto; min-width: 140px; }
