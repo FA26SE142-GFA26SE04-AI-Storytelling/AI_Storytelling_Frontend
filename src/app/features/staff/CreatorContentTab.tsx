@@ -11,7 +11,7 @@ import type { Period } from '@/app/lib/monthPeriods';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import type * as B from '@/app/types/backendContracts';
 import type { CreatorPageProps } from './CreatorStories';
-import { submissionOutcomes } from './creator-statistics/creatorStatsMetrics';
+import { isPartnerTier, submissionOutcomes } from './creator-statistics/creatorStatsMetrics';
 import { metric } from './creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
 
@@ -134,7 +134,7 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
               : 'Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.'} />
           </h3>
           <span className="pill cct-tier">
-            <Star aria-hidden /> {data.tier === 'Partner' ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}
+            <Star aria-hidden /> {isPartnerTier(data.tier) ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}
           </span>
           {data.partnerProgress.isEligible && (
             <span className="pill cct-eligible">Đủ điều kiện</span>
