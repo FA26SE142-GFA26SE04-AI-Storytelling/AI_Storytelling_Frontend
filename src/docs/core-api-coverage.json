@@ -1564,7 +1564,7 @@
         "service": "childNotebookService",
         "operation": "collect",
         "file": "app/services/childReadingService.ts",
-        "line": 74,
+        "line": 99,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -1585,7 +1585,7 @@
         "service": "childNotebookService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 73,
+        "line": 98,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx",
           "app/features/kid/KidLobbySide.tsx"
@@ -1607,7 +1607,7 @@
         "service": "childNotebookService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 75,
+        "line": 100,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx"
         ]
@@ -1905,7 +1905,7 @@
         "service": "childQuizService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 48,
+        "line": 73,
         "callers": [
           "app/features/kid/KidAfterReading.tsx",
           "app/features/kid/KidQuiz.tsx"
@@ -1927,7 +1927,7 @@
         "service": "childQuizService",
         "operation": "answer",
         "file": "app/services/childReadingService.ts",
-        "line": 49,
+        "line": 74,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -1948,7 +1948,7 @@
         "service": "childQuizService",
         "operation": "transcribe",
         "file": "app/services/childReadingService.ts",
-        "line": 51,
+        "line": 76,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -1969,7 +1969,7 @@
         "service": "childQuizService",
         "operation": "result",
         "file": "app/services/childReadingService.ts",
-        "line": 52,
+        "line": 77,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -1983,7 +1983,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SearchStories",
-    "controllerLine": 67,
+    "controllerLine": 70,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/stories",
@@ -2005,7 +2005,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "Start",
-    "controllerLine": 75,
+    "controllerLine": 78,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions",
@@ -2026,7 +2026,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetContent",
-    "controllerLine": 83,
+    "controllerLine": 86,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/content",
@@ -2047,7 +2047,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveProgress",
-    "controllerLine": 90,
+    "controllerLine": 93,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/progress",
@@ -2068,7 +2068,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "Complete",
-    "controllerLine": 98,
+    "controllerLine": 101,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/complete",
@@ -2089,7 +2089,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetBookmark",
-    "controllerLine": 105,
+    "controllerLine": 108,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/bookmark",
@@ -2110,7 +2110,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetFavorite",
-    "controllerLine": 113,
+    "controllerLine": 116,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/favorite",
@@ -2131,7 +2131,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetListenOnly",
-    "controllerLine": 123,
+    "controllerLine": 126,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/listen-only",
@@ -2152,7 +2152,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SubmitListeningAttempt",
-    "controllerLine": 132,
+    "controllerLine": 135,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/interactions/{}/attempts",
@@ -2173,7 +2173,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReplayListening",
-    "controllerLine": 141,
+    "controllerLine": 144,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/listening/{}/replay",
@@ -2194,7 +2194,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveListeningSteps",
-    "controllerLine": 149,
+    "controllerLine": 152,
     "evidence": [
       {
         "key": "PATCH /api/v1/child/reading/sessions/{}/listening/{}/steps",
@@ -2215,7 +2215,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SetFeeling",
-    "controllerLine": 158,
+    "controllerLine": 161,
     "evidence": [
       {
         "key": "PUT /api/v1/child/reading/sessions/{}/feeling",
@@ -2236,7 +2236,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetSignal",
-    "controllerLine": 167,
+    "controllerLine": 170,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/signal",
@@ -2257,7 +2257,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "LogEvent",
-    "controllerLine": 173,
+    "controllerLine": 176,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/events",
@@ -2278,7 +2278,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "GetDefinition",
-    "controllerLine": 181,
+    "controllerLine": 184,
     "evidence": [
       {
         "key": "GET /api/v1/child/reading/sessions/{}/vocabulary/{}",
@@ -2299,7 +2299,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloud",
-    "controllerLine": 191,
+    "controllerLine": 194,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/segments/{}/read-aloud",
@@ -2320,7 +2320,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloudPractice",
-    "controllerLine": 205,
+    "controllerLine": 208,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/read-aloud-practice/{}",
@@ -2341,7 +2341,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveFreeAnswer",
-    "controllerLine": 217,
+    "controllerLine": 220,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/free-answer/{}",
@@ -2349,6 +2349,90 @@
         "operation": "freeAnswer",
         "file": "app/services/childReadingService.ts",
         "line": 36,
+        "callers": [
+          "app/features/kid/useChildReader.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/storytelling/interact",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "InteractStorytelling",
+    "controllerLine": 235,
+    "evidence": [
+      {
+        "key": "POST /api/v1/child/reading/sessions/{}/storytelling/interact",
+        "service": "childReadingService",
+        "operation": "storytellingInteract",
+        "file": "app/services/childReadingService.ts",
+        "line": 40,
+        "callers": [
+          "app/features/kid/useChildReader.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PATCH",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/storytelling/preferences",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "UpdateStorytellingPreferences",
+    "controllerLine": 244,
+    "evidence": [
+      {
+        "key": "PATCH /api/v1/child/reading/sessions/{}/storytelling/preferences",
+        "service": "childReadingService",
+        "operation": "storytellingPreferences",
+        "file": "app/services/childReadingService.ts",
+        "line": 38,
+        "callers": [
+          "app/features/kid/useChildReader.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/storytelling/interact-voice",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "InteractStorytellingVoice",
+    "controllerLine": 253,
+    "evidence": [
+      {
+        "key": "POST /api/v1/child/reading/sessions/{}/storytelling/interact-voice",
+        "service": "childReadingService",
+        "operation": "storytellingInteractVoice",
+        "file": "app/services/childReadingService.ts",
+        "line": 60,
+        "callers": [
+          "app/features/kid/useChildReader.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/storytelling/wake-check",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "CheckStorytellingWakeWord",
+    "controllerLine": 268,
+    "evidence": [
+      {
+        "key": "POST /api/v1/child/reading/sessions/{}/storytelling/wake-check",
+        "service": "childReadingService",
+        "operation": "storytellingWakeCheck",
+        "file": "app/services/childReadingService.ts",
+        "line": 42,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2369,7 +2453,7 @@
         "service": "childRewardsService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 55,
+        "line": 80,
         "callers": [
           "app/features/kid/KidAfterReading.tsx",
           "app/features/kid/KidHud.tsx",
@@ -2392,7 +2476,7 @@
         "service": "childRewardsService",
         "operation": "water",
         "file": "app/services/childReadingService.ts",
-        "line": 57,
+        "line": 82,
         "callers": [
           "app/features/kid/KidRewards.tsx"
         ]
@@ -2651,7 +2735,7 @@
         "service": "childReflectionService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 40,
+        "line": 65,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2672,7 +2756,7 @@
         "service": "childReflectionService",
         "operation": "emotions",
         "file": "app/services/childReadingService.ts",
-        "line": 41,
+        "line": 66,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2693,7 +2777,7 @@
         "service": "childReflectionService",
         "operation": "favoriteScene",
         "file": "app/services/childReadingService.ts",
-        "line": 42,
+        "line": 67,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2714,7 +2798,7 @@
         "service": "childReflectionService",
         "operation": "note",
         "file": "app/services/childReadingService.ts",
-        "line": 44,
+        "line": 69,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -6077,7 +6161,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetProgress",
-    "controllerLine": 20,
+    "controllerLine": 26,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/progress",
@@ -6103,14 +6187,14 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetPackage",
-    "controllerLine": 30,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/package",
         "service": "aiStoryCreationService",
         "operation": "getMediaPackage",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 175,
+        "line": 203,
         "callers": [
           "app/features/created/CoverPickerDialog.tsx",
           "app/features/library/usePreviewPages.ts",
@@ -6127,14 +6211,14 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateIllustrationBeat",
-    "controllerLine": 40,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/illustration-beats/{}/regenerate",
         "service": "aiStoryCreationService",
         "operation": "regenerateIllustration",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 177,
+        "line": 205,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6148,14 +6232,14 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "Confirm",
-    "controllerLine": 55,
+    "controllerLine": 61,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/confirm",
         "service": "aiStoryCreationService",
         "operation": "confirmMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 179,
+        "line": 207,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts",
           "app/features/story-workflow/useStudioCompletion.ts"
@@ -6170,14 +6254,14 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateSegmentAudio",
-    "controllerLine": 67,
+    "controllerLine": 73,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/segments/{}/regenerate",
         "service": "aiStoryCreationService",
         "operation": "regenerateAudio",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 178,
+        "line": 206,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -6191,14 +6275,14 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "Retry",
-    "controllerLine": 80,
+    "controllerLine": 86,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/retry",
         "service": "aiStoryCreationService",
         "operation": "retryMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 176,
+        "line": 204,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx",
           "app/features/studio/MediaProgress.tsx",
@@ -6214,16 +6298,334 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "KeepCurrent",
-    "controllerLine": 96,
+    "controllerLine": 102,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/replacements/{}/keep-current",
         "service": "aiStoryCreationService",
         "operation": "keepCurrentMedia",
         "file": "app/services/aiStoryCreationService.ts",
-        "line": 180,
+        "line": 208,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/stories/{storyId}/media/storytelling",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetStorytellingPackage",
+    "controllerLine": 113,
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/media/storytelling",
+        "service": "aiStoryCreationService",
+        "operation": "getStorytellingPackage",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 175,
+        "callers": [
+          "app/features/authoring/FamilyConversationSection.tsx",
+          "app/features/studio/StorytellingMediaReview.tsx",
+          "app/features/studio/StorytellingWorkspace.tsx",
+          "app/features/studio/useStorytellingPackage.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/generate",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GenerateStorytellingPackage",
+    "controllerLine": 122,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/generate",
+        "service": "aiStoryCreationService",
+        "operation": "generateStorytellingPackage",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 176,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/items/{itemId}",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "UpdateStorytellingItem",
+    "controllerLine": 132,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/stories/{}/media/storytelling/items/{}",
+        "service": "aiStoryCreationService",
+        "operation": "updateStorytellingItem",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 178,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/items/{itemId}",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "DeleteStorytellingItem",
+    "controllerLine": 143,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/stories/{}/media/storytelling/items/{}",
+        "service": "aiStoryCreationService",
+        "operation": "deleteStorytellingItem",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 180,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/items/{itemId}/regenerate",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "RegenerateStorytellingItem",
+    "controllerLine": 151,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/items/{}/regenerate",
+        "service": "aiStoryCreationService",
+        "operation": "regenerateStorytellingItem",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 182,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/confirm",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "ConfirmStorytellingPackage",
+    "controllerLine": 161,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/confirm",
+        "service": "aiStoryCreationService",
+        "operation": "confirmStorytellingPackage",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 184,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/reopen",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "ReopenStorytellingPackage",
+    "controllerLine": 172,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/reopen",
+        "service": "aiStoryCreationService",
+        "operation": "reopenStorytellingPackage",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 186,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/questions",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "AddStorytellingQuestion",
+    "controllerLine": 181,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/questions",
+        "service": "aiStoryCreationService",
+        "operation": "addStorytellingQuestion",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 188,
+        "callers": [
+          "app/features/studio/StorytellingQuestions.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/questions/suggest",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "SuggestStorytellingQuestions",
+    "controllerLine": 190,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/questions/suggest",
+        "service": "aiStoryCreationService",
+        "operation": "suggestStorytellingQuestions",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 190,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/unanswered",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetUnansweredStorytellingQuestions",
+    "controllerLine": 201,
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/media/storytelling/unanswered",
+        "service": "aiStoryCreationService",
+        "operation": "getUnansweredStorytellingQuestions",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 192,
+        "callers": [
+          "app/features/studio/StorytellingQuestions.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/facts/suggest",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "SuggestStorytellingFacts",
+    "controllerLine": 209,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/facts/suggest",
+        "service": "aiStoryCreationService",
+        "operation": "suggestStorytellingFacts",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 194,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/facts",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "AddStorytellingFact",
+    "controllerLine": 219,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/facts",
+        "service": "aiStoryCreationService",
+        "operation": "addStorytellingFact",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 196,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/facts/{factId}",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "UpdateStorytellingFact",
+    "controllerLine": 228,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/stories/{}/media/storytelling/facts/{}",
+        "service": "aiStoryCreationService",
+        "operation": "updateStorytellingFact",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 198,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/facts/{factId}/approve",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "ApproveStorytellingFact",
+    "controllerLine": 237,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/storytelling/facts/{}/approve",
+        "service": "aiStoryCreationService",
+        "operation": "approveStorytellingFact",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 200,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "DELETE",
+    "route": "/api/v1/stories/{storyId}/media/storytelling/facts/{factId}",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "DeleteStorytellingFact",
+    "controllerLine": 246,
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/stories/{}/media/storytelling/facts/{}",
+        "service": "aiStoryCreationService",
+        "operation": "deleteStorytellingFact",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 202,
+        "callers": [
+          "app/features/studio/StorytellingWorkspace.tsx"
         ]
       }
     ],
@@ -6345,7 +6747,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "GetRemovalRecords",
-    "controllerLine": 16,
+    "controllerLine": 17,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/removal-records",
@@ -6366,7 +6768,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "GetSavedInputReview",
-    "controllerLine": 28,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/stories/{}/saved-input-review",
@@ -6387,7 +6789,7 @@
     "authorization": "Permission = Permissions.Moderation.ReportReview",
     "controller": "ModerationRemovalRecordsController.cs",
     "action": "ReviewSavedInput",
-    "controllerLine": 38,
+    "controllerLine": 39,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/stories/{}/saved-input-review",
@@ -7762,7 +8164,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 61,
+        "line": 86,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7783,7 +8185,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "quiz",
         "file": "app/services/childReadingService.ts",
-        "line": 62,
+        "line": 87,
         "callers": [
           "app/features/learning/QuizDetailDialog.tsx"
         ]
@@ -7804,7 +8206,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 63,
+        "line": 88,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7814,7 +8216,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 63,
+        "line": 88,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -7835,7 +8237,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 65,
+        "line": 90,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -7856,7 +8258,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReadAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 66,
+        "line": 91,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -7877,7 +8279,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "reflection",
         "file": "app/services/childReadingService.ts",
-        "line": 68,
+        "line": 93,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -7898,7 +8300,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReflectionNote",
         "file": "app/services/childReadingService.ts",
-        "line": 70,
+        "line": 95,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -7919,7 +8321,7 @@
         "service": "parentPackageService",
         "operation": "finalize",
         "file": "app/services/parentPackageService.ts",
-        "line": 79,
+        "line": 80,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -7941,7 +8343,7 @@
         "service": "parentPackageService",
         "operation": "reopen",
         "file": "app/services/parentPackageService.ts",
-        "line": 80,
+        "line": 81,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -7962,7 +8364,7 @@
         "service": "parentPackageService",
         "operation": "create",
         "file": "app/services/parentPackageService.ts",
-        "line": 82,
+        "line": 83,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -7984,7 +8386,7 @@
         "service": "parentPackageService",
         "operation": "list",
         "file": "app/services/parentPackageService.ts",
-        "line": 83,
+        "line": 84,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
@@ -8007,7 +8409,7 @@
         "service": "parentPackageService",
         "operation": "get",
         "file": "app/services/parentPackageService.ts",
-        "line": 84,
+        "line": 85,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -8029,7 +8431,7 @@
         "service": "parentPackageService",
         "operation": "generate",
         "file": "app/services/parentPackageService.ts",
-        "line": 85,
+        "line": 86,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -8050,7 +8452,7 @@
         "service": "parentPackageService",
         "operation": "retry",
         "file": "app/services/parentPackageService.ts",
-        "line": 87,
+        "line": 88,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -8071,7 +8473,7 @@
         "service": "parentPackageService",
         "operation": "revise",
         "file": "app/services/parentPackageService.ts",
-        "line": 89,
+        "line": 90,
         "callers": [
           "app/features/authoring/packageReselect.ts"
         ]
@@ -8092,7 +8494,7 @@
         "service": "parentPackageService",
         "operation": "preview",
         "file": "app/services/parentPackageService.ts",
-        "line": 90,
+        "line": 91,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -8113,7 +8515,7 @@
         "service": "parentPackageService",
         "operation": "confirm",
         "file": "app/services/parentPackageService.ts",
-        "line": 93,
+        "line": 94,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -8134,7 +8536,7 @@
         "service": "parentPackageService",
         "operation": "deliver",
         "file": "app/services/parentPackageService.ts",
-        "line": 98,
+        "line": 99,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -8155,7 +8557,7 @@
         "service": "parentStorySummaryService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 80,
+        "line": 105,
         "callers": [
           "app/features/learning/learningData.ts",
           "app/features/learning/SummaryPart.tsx"
@@ -8177,7 +8579,7 @@
         "service": "parentStorySummaryService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 83,
+        "line": 108,
         "callers": [
           "app/features/learning/SessionRetell.tsx"
         ]
@@ -8198,7 +8600,7 @@
         "service": "parentStorySummaryService",
         "operation": "answered",
         "file": "app/services/childReadingService.ts",
-        "line": 82,
+        "line": 107,
         "callers": [
           "app/features/learning/SummaryPart.tsx"
         ]

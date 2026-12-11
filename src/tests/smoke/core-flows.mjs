@@ -118,6 +118,13 @@ function api({ path, method, body, url, state }) {
         windows: body.windows.map((w) => ({ ...w, slot: ++slots[w.dayType] })) };
       return state.readingSchedule;
     }
+    case path === '/SafetyPolicy/10' && state.aiSafetyPolicy && method === 'PUT':
+      if (body.resetChildStorytellingPreferences) state.aiSafetyPolicy = { ...state.aiSafetyPolicy, childStorytellingPlaybackRate: null, childStorytellingConversationMuted: false };
+      state.aiSafetyPolicy = { ...state.aiSafetyPolicy, ...body,
+        effectiveAiIntentUnderstandingEnabled: body.voiceAnswersEnabled && (body.aiIntentUnderstandingEnabled ?? state.aiSafetyPolicy.effectiveAiIntentUnderstandingEnabled),
+        aiIntentConsentAt: body.aiIntentUnderstandingEnabled ? now : null };
+      return state.aiSafetyPolicy;
+    case path === '/SafetyPolicy/10' && !!state.aiSafetyPolicy: return state.aiSafetyPolicy;
     case path.startsWith('/SafetyPolicy/') && method === 'PUT': state.safetyPut = body; return { childProfileId: 12, ...body };
     case path.startsWith('/SafetyPolicy/'): return { childProfileId: 10, maxStoryLength: 2000, parentalGateEnabled: false, categories: [] };
     case path.startsWith('/LearningProfile/'): return { childProfileId: 10, readingLevel: 2, readingMode: 'ReadFirst', topics: state.libraryDiscovery && path === '/LearningProfile/10' ? [{ topic: 'Kham pha', relation: 'FavoriteTopic' }] : [] };
@@ -183,7 +190,8 @@ function api({ path, method, body, url, state }) {
     case path === '/ChildAccessCredential/easylogin/login': return { childProfileId: 10, avatarId: 'frog', accessToken: 'child-fixture', expiresInSeconds: 3600 };
     case path === '/ChildAccessCredential/me': return { childProfileId: 10, nickname: 'Bé Sen', ageBand: 'Age_6_8', avatarId: 'frog', language: 'vi', readingTime: state.readingTime ?? null, habit: state.habit ?? null };
     case path === '/MyRoadmap': return { openStories: [{ stage: 2, storyId: 7, title: 'Ếch con hôm nay', coverImageUrl: null, note: 'Mẹ chọn cho con', expectedBy: null, isLocked: false }], upcoming: [{ order: 2, storyId: 9, title: 'Truyện tiếp theo', coverImageUrl: null, isLocked: true }], done: [{ stage: 1, storyId: 6, title: 'Truyện đã đọc', coverImageUrl: null, completedAt: now }], completedCount: 1, totalCount: 3, isFinished: false };
-    case path === '/child/manual-stories': return [];
+    case path === '/child/manual-stories': return state.manualLibrary ?? [];
+    case /^\/child\/manual-stories\/\d+\/package$/.test(path): return state.manualPackage;
     case path === '/child/reading/stories': {
       // manyShelf: kệ dài hơn màn hình để thử kéo ngang bằng chuột.
       const items = state.manyShelf
@@ -192,10 +200,67 @@ function api({ path, method, body, url, state }) {
       return { isLocked: false, unlockStoryId: null, message: null, items, totalCount: items.length, pageIndex: 1, pageSize: 20 };
     }
     case path === '/child/notebook': return [];
-    case path === '/child/reading/sessions' && method === 'POST': state.reading = body; return { sessionId: 31, storyId: body.storyId, resumed: false, lastPage: 1, lastReadingMode: 'ListenFirst', isBookmarked: false, isFavorited: false };
+    case path === '/child/reading/sessions' && method === 'POST':
+      if (state.textOnlyManual && body?.storyId === 51) {
+        return { __httpStatus: 409, message: 'Truyện này chỉ có chữ, bé đọc ở trang truyện gia đình nhé.', errors: ['FAMILY_STORY_TEXT_ONLY'] };
+      }
+      state.reading = body;
+      return { sessionId: 31, storyId: body.storyId ?? state.manualLibrary?.find(row => row.confirmationId === body.familyConfirmationId)?.storyId ?? story.id, resumed: false, lastPage: 1, lastReadingMode: 'ListenFirst', isBookmarked: false, isFavorited: false };
     // Cảnh đầu có 3 tranh (mỗi tranh một đoạn chữ); ảnh là SVG nhúng để không cần tải từ ngoài.
     case path === '/child/reading/sessions/31/vocabulary/5': return { vocabularyId: 5, term: 'vườn', definition: 'Khoảng đất trồng rau, hoa hoặc cây quanh nhà.', isCollected: !!state.collected };
     case path === '/child/notebook/sessions/31/words' && method === 'POST': state.collected = body; return { vocabularyId: body.vocabularyId, term: 'vườn', definition: 'Khoảng đất trồng rau, hoa hoặc cây quanh nhà.' };
+    case path === '/child/reading/sessions/31/content' && state.withStorytelling: {
+      const storytellingText = 'Cáo Nhỏ và Sóc Đuôi Xù đi tìm bác Cú Mèo bên bờ suối. Chiếc đèn đom đóm bỗng tắt sáng trong khu rừng tối.';
+      return {
+        sessionId: 31, storyId: state.reading?.storyId ?? state.manualLibrary?.find(row => row.confirmationId === state.reading?.familyConfirmationId)?.storyId ?? 7, title: state.storytellingTitle ?? story.title, lesson: null, listenOnly: false, storytellingConversationEnabled: true,
+        storytellingPackageRevision: 3,
+        ...(state.storytellingContent ?? {}),
+        vocabulary: [{ id: 5, term: 'đom đóm' }],
+        scenes: state.storytellingScenes ?? [{
+          sceneId: 1, sceneIndex: 0, text: storytellingText, illustrationUrl: pictureUrl('#7cc'),
+          interaction: null, attemptedInSession: false,
+          storytellingCue: state.storytellingContent?.storytellingBedtimeMode || state.noCue ? null : {
+            cueId: 'scene-0-cue', segmentId: 1, trigger: 'AFTER_PROGRESS', progressRatio: 0.55,
+            promptText: 'Em muốn nghe tiếp không?', promptAudioUrl: silentWav(0.3), timeoutMs: 7000,
+          },
+          segments: [{ segmentId: 1, segmentOrder: 0, text: storytellingText, audioUrl: silentWav(8), wordTimingsJson: null }],
+        }],
+      };
+    }
+    case path === '/child/reading/sessions/31/storytelling/preferences' && method === 'PATCH':
+      state.preferenceCalls = [...(state.preferenceCalls ?? []), body];
+      return { playbackRate: body.playbackRate ?? null, conversationMuted: body.conversationMuted ?? false };
+    case path === '/child/reading/sessions/31/storytelling/wake-check' && method === 'POST':
+      state.wakeChecks = (state.wakeChecks ?? 0) + 1;
+      return state.wakeReplies?.[state.wakeChecks - 1] ?? { addressed: false, hasQuestion: false, promptText: null, promptAudioUrl: null };
+    case path === '/child/reading/sessions/31/storytelling/interact-voice' && method === 'POST':
+      state.voiceTurns = (state.voiceTurns ?? 0) + 1;
+      if (state.voiceReplies?.length) return { turnId: 'voice-turn', resolvedIntent: 'FIXED_REPLY', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 }, ...state.voiceReplies.shift() };
+      if (state.voiceReply) return { turnId: 'voice-turn', resolvedIntent: 'FIXED_REPLY', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 }, ...state.voiceReply };
+      if (state.replayPages) return { turnId: 'voice-turn', resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn 3 và đoạn 2 nhé.', responseAudioUrl: null, playbackRate: null, replayPages: state.replayPages, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 } };
+      return { turnId: 'voice-turn', resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn này nhé.', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 } };
+    case path === '/child/reading/sessions/31/storytelling/interact' && method === 'POST': {
+      state.storytellingCalls = [...(state.storytellingCalls ?? []), body];
+      const baseResume = { sceneId: body.sceneId, segmentId: body.segmentId, playbackTimeMs: body.playbackTimeMs ?? 0 };
+      if (body.intent === 'AFRAID') {
+        return { turnId: body.turnId, resolvedIntent: 'AFRAID', action: 'PLAY_APPROVED_RESPONSE', responseText: 'Đừng lo nhé, có người kể ở bên em rồi. Mình nghe tiếp thật êm ái nha.', responseAudioUrl: state.storytellingResponseAudioUrl ?? null, playbackRate: null, isFallback: false, duplicate: false, resume: baseResume };
+      }
+      if (body.intent === 'SLOW_DOWN') {
+        return { turnId: body.turnId, resolvedIntent: 'SLOW_DOWN', action: 'SET_PLAYBACK_RATE', responseText: 'Mình sẽ kể chậm lại một chút để em nghe rõ hơn nhé.', responseAudioUrl: null, playbackRate: 0.85, isFallback: false, duplicate: false, resume: baseResume };
+      }
+      if (body.intent === 'REPEAT') {
+        return { turnId: body.turnId, resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn này nhé.', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { ...baseResume, playbackTimeMs: 0 } };
+      }
+      return { turnId: body.turnId, resolvedIntent: 'RECAP', action: 'PLAY_APPROVED_RESPONSE', responseText: 'Trong đoạn em vừa nghe: Chiếc đèn đom đóm bỗng tắt sáng trong khu rừng tối.', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: baseResume };
+    }
+    case path === '/child/reading/sessions/31/content' && state.withCheckpoint: {
+      const scenes = ['Thỏ ra vườn.', 'Thỏ chia cà rốt cho bạn.'].map((text, sceneIndex) => ({
+        sceneId: sceneIndex + 1, sceneIndex, text, illustrationUrl: pictureUrl('#7cc'), attemptedInSession: false,
+        interaction: sceneIndex === 0 ? { id: 4, type: 'Checkpoint', prompt: 'Thỏ đi đâu?', audioUrls: {}, options: [] } : null,
+        segments: [{ segmentId: sceneIndex + 1, segmentOrder: 0, text, audioUrl: silentWav(sceneIndex === 0 ? 1 : 4), wordTimingsJson: null }],
+      }));
+      return { sessionId: 31, storyId: 7, title: story.title, lesson: null, listenOnly: state.listenOnly, vocabulary: [], scenes };
+    }
     case path === '/child/reading/sessions/31/content': return { sessionId: 31, storyId: 7, title: story.title, lesson: null, listenOnly: false, vocabulary: state.vocab ?? [],
       readAloudPractice: state.withPractice ? { interactionId: 9, text: part2, audioUrl: silentWav(1), praiseFeedback: null, praiseAudioUrl: null } : null,
       scenes: [{ sceneId: 1, sceneIndex: 0, text: 'Thỏ ra vườn. Thỏ thấy cà rốt. Thỏ chia cho bạn.', illustrationUrl: pictureUrl('#7cc'), interaction: null, attemptedInSession: false,
@@ -248,7 +313,11 @@ const results = [];
 
 async function smoke(label, role, run, initial = {}) {
   if (process.env.SMOKE_CASES && !process.env.SMOKE_CASES.split(',').includes(label)) return;
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+  // Trường hợp cần micro giả (hands-free) chạy trên một trình duyệt riêng có cờ media giả.
+  const ownBrowser = initial.launchArgs
+    ? await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', args: initial.launchArgs })
+    : null;
+  const context = await (ownBrowser ?? browser).newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', ...(initial.launchArgs ? { permissions: ['microphone'] } : {}) });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const state = { user: { id: 1, username: 'fixture', email: 'fixture@example.invalid', fullName: 'Người dùng kiểm thử', role, status: 'Active' }, ...initial };
@@ -266,6 +335,7 @@ async function smoke(label, role, run, initial = {}) {
     const data = api({ path, method, body, url, state });
     if (data === undefined && process.env.SMOKE_DEBUG) console.log('  404 fixture:', method, path);
     if (data === undefined) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Fixture: chức năng không nằm trong smoke test.', data: null }) });
+    if (data && typeof data === 'object' && '__httpStatus' in data) return route.fulfill({ status: data.__httpStatus, contentType: 'application/json', body: JSON.stringify({ success: false, message: data.message, data: null, errors: data.errors ?? null }) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, message: 'OK', data }) });
   });
   try {
@@ -283,6 +353,7 @@ async function smoke(label, role, run, initial = {}) {
   } finally {
     await page.screenshot({ path: new URL(`${label}.png`, output).pathname.replace(/^\/(\w:)/, '$1'), fullPage: true }).catch(() => {});
     await context.close();
+    await ownBrowser?.close();
   }
 }
 
@@ -315,8 +386,15 @@ try {
     state.libraryDiscovery = true;
     await page.goto(parent('#library'), { waitUntil: 'domcontentloaded' });
     const sidebar = page.getByRole('complementary', { name: 'Bộ lọc thư viện' });
-    await sidebar.waitFor();
-    const featured = page.getByRole('article', { name: 'Truyện thứ hai' });
+    const drawer = page.getByRole('button', { name: /^Mở bộ lọc/ });
+    const closeDrawer = () => sidebar.getByRole('button', { name: 'Thu gọn bộ lọc' }).click();
+    const clearFilters = async () => {
+      await drawer.click();
+      await sidebar.getByRole('button', { name: 'Xóa tất cả' }).click();
+      await closeDrawer();
+    };
+    const featured = page.getByRole('region', { name: 'Truyện nổi bật' });
+    await featured.getByRole('heading', { name: 'Truyện thứ hai' }).waitFor();
     const opener = featured.getByRole('button', { name: 'Xem truyện' });
     await opener.click();
     await page.getByRole('button', { name: 'Xem trước', exact: true }).waitFor();
@@ -327,27 +405,23 @@ try {
     const results = page.getByRole('region', { name: 'Kết quả tìm kiếm' });
     await results.getByRole('button', { name: /Truyện thứ hai/ }).waitFor();
     assert.equal(await results.getByRole('button', { name: /Ếch con khám phá/ }).count(), 0);
-    await sidebar.getByRole('button', { name: 'Xóa tất cả' }).click();
+    await clearFilters();
+    await drawer.click();
     await sidebar.getByRole('button', { name: /5 – dưới 10 phút/ }).click();
+    await closeDrawer();
     await results.getByRole('button', { name: /Truyện thứ hai/ }).waitFor();
     assert.equal(await results.locator('.lib-card').count(), 1);
-    await sidebar.getByRole('button', { name: 'Xóa tất cả' }).click();
-    await sidebar.getByRole('region', { name: 'Tác giả nổi bật' }).getByRole('button', { name: /Hoa Sen Nhỏ/ }).click();
+    await clearFilters();
+    await page.getByRole('region', { name: 'Tác giả nổi bật' }).getByRole('button', { name: /Hoa Sen Nhỏ/ }).click();
     await results.getByRole('button', { name: /Truyện thứ hai/ }).waitFor();
     assert.equal(await results.locator('.lib-card').count(), 1);
-    await sidebar.getByRole('button', { name: 'Xóa tất cả' }).click();
-    const shortcuts = page.getByRole('navigation', { name: 'Khám phá nhanh' });
-    await shortcuts.getByText('Truyện đã lưu', { exact: true }).waitFor();
-    await shortcuts.getByText('Chưa hỗ trợ lưu truyện cho gia đình', { exact: true }).waitFor();
-    await shortcuts.getByRole('button', { name: /Chủ đề phù hợp cho bé/ }).click();
-    const childTopics = page.getByRole('region', { name: 'Chủ đề phù hợp cho bé' });
-    const preferredTopic = childTopics.getByRole('button', { name: /Khám phá/ });
-    await preferredTopic.waitFor();
-    assert.equal(await childTopics.getByRole('button', { name: /Phiêu lưu|Tình bạn/ }).count(), 0);
-    await preferredTopic.click();
+    await clearFilters();
+    await drawer.click();
+    await sidebar.getByRole('group', { name: 'Độ tuổi' }).getByRole('button', { name: /6[–-]8 tuổi/ }).click();
+    await closeDrawer();
     await results.getByRole('button', { name: /Ếch con khám phá/ }).waitFor();
     await page.getByRole('button', { name: 'Bỏ Độ tuổi: 6–8 tuổi' }).waitFor();
-    await sidebar.getByRole('button', { name: 'Xóa tất cả' }).click();
+    await clearFilters();
     const recommendations = page.getByRole('region', { name: 'Đề xuất cho bé' });
     await recommendations.getByRole('button', { name: /Ếch con khám phá/ }).waitFor();
     assert.equal(await recommendations.getByRole('button', { name: /Khu vườn nhỏ/ }).count(), 0);
@@ -445,8 +519,11 @@ try {
   await smoke('LearningOverview', 'Parent', async ({ page }) => {
     await page.goto(parent('#roadmap'), { waitUntil: 'domcontentloaded' });
     await page.getByText('Ếch con trong lộ trình', { exact: true }).first().waitFor();
-    // Ô "Lộ trình" đếm theo danh sách truyện của bé: dữ liệu giả có 1 truyện đang đọc, chưa đọc xong truyện nào.
-    await page.locator('.lr-tile').filter({ hasText: 'Lộ trình' }).getByText('0/1', { exact: true }).waitFor();
+    // API chỉ trả chi tiết truyện đang đọc nhưng vẫn cung cấp hai truyện đã hoàn thành trong tổng số ba.
+    await page.locator('.lr-tile').filter({ hasText: 'Lộ trình' }).getByText('2/3', { exact: true }).waitFor();
+    const progress = page.getByRole('progressbar', { name: 'Tiến độ lộ trình' });
+    assert.equal(await progress.getAttribute('aria-valuenow'), '2');
+    assert.equal(await progress.getAttribute('aria-valuemax'), '3');
     await page.getByRole('tab', { name: /Điều ước/ }).getByText('1', { exact: true }).waitFor();
   });
 
@@ -459,7 +536,7 @@ try {
     await page.getByText('Mức đọc của bé nằm ngoài khoảng mức đọc của lộ trình này.', { exact: true }).first().waitFor();
     await page.getByRole('button', { name: 'Thêm 1 truyện', exact: true }).click();
     await page.getByRole('button', { name: 'Xong', exact: true }).waitFor();
-    assert.deepEqual(state.copied, { childProfileIds: [10], position: 'NextUp', daysPerStory: 3 });
+    assert.deepEqual(state.copied, { childProfileIds: [10], position: 'End', daysPerStory: 3 });
   });
 
   await smoke('LearningAddFromLibrary', 'Parent', async ({ page, state }) => {
@@ -622,24 +699,347 @@ try {
   await smoke('KidScenePictures', 'Parent', async ({ page }) => {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
-    const dots = page.getByRole('group', { name: 'Chọn tranh' }).getByRole('button');
-    await dots.first().waitFor();
-    assert.equal(await dots.count(), 3, 'Cảnh có 3 tranh thì phải có 3 chấm');
+    const navigation = page.getByRole('navigation', { name: 'Tiến độ truyện' });
+    await navigation.getByText(/^Trang 1\//).waitFor();
     const layers = page.locator('.kid-pic-layer');
     assert.equal(await layers.count(), 3, 'Cả 3 tranh được tải sẵn');
     const isOn = async (i) => (await layers.nth(i).getAttribute('class')).split(' ').includes('on');
     assert(await isOn(0), 'Mới vào cảnh thì hiện tranh đầu');
+    const fullPage = page.getByRole('button', { name: 'Cả trang', exact: true });
+    if (await fullPage.isVisible()) await fullPage.click();
     const caption = page.locator('.kid-story-caption p');
-    const bold = page.locator('.kid-pic-part');
-    assert.equal((await caption.textContent()).trim(), sceneText, 'Khung chữ vẫn hiện cả cảnh');
-    assert.equal((await bold.textContent()).trim(), 'Thỏ ra vườn.', 'In đậm đoạn của tranh 1');
-    await dots.nth(1).click();
-    assert(await isOn(1), 'Bấm chấm 2 thì hiện tranh 2');
+    assert.equal((await caption.textContent()).trim(), 'Thỏ ra vườn.', 'Trang đầu hiện đúng lời kể của tranh 1');
+    await navigation.getByRole('button', { name: 'Trang sau' }).click();
+    await navigation.getByText(/^Trang 2\//).waitFor();
+    assert(await isOn(1), 'Bấm Trang sau thì hiện tranh 2');
     assert(!(await isOn(0)), 'Tranh trước mờ đi');
-    await page.locator('.kid-pic-part', { hasText: 'Thỏ thấy cà rốt.' }).waitFor();
-    assert.equal((await caption.textContent()).trim(), sceneText, 'Đổi tranh vẫn hiện cả cảnh');
-    assert.equal(await bold.count(), 1, 'Chỉ in đậm đoạn của tranh đang hiện');
-    assert.equal(await dots.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.equal((await caption.textContent()).trim(), 'Thỏ thấy cà rốt.', 'Trang sau hiện đúng lời kể của tranh 2');
+    assert.equal(await layers.nth(1).getAttribute('aria-hidden'), 'false');
+  });
+
+  for (const listenOnly of [true, false]) {
+    const label = listenOnly ? 'KidListenOnlyNarration' : 'KidNarrationLearningCheckpoint';
+    await smoke(label, 'Parent', async ({ page, requests }) => {
+      await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+      await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+
+      const checkpoint = page.getByRole('dialog', { name: 'Cùng chơi nhé' });
+      if (!listenOnly) {
+        await checkpoint.getByRole('heading', { name: 'Thỏ đi đâu?' }).waitFor();
+        await checkpoint.getByRole('button', { name: 'Để sau' }).click();
+      }
+
+      await page.locator('.kid-story-caption').getByText('Thỏ chia cà rốt cho bạn.', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Tạm dừng', exact: true }).waitFor();
+      assert.equal(await checkpoint.count(), 0);
+      assert.equal(await page.locator('.kid-narrator-corner audio').evaluate(audio => audio.paused), false);
+      assert.equal(requests.some(request => /\/listening.*attempt/.test(request.path)), false);
+      // Máy chủ không bật hội thoại: không có nút hỏi, không tự mời, không gọi API hội thoại.
+      assert.equal(await page.getByRole('button', { name: 'Hỏi người kể', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0);
+      assert.equal(requests.some(request => /\/storytelling\//.test(request.path)), false);
+    }, { withCheckpoint: true, listenOnly });
+  }
+
+  // EP-07: màn đọc dùng tốc độ bé đã chọn và lưu lại khi bé đổi tốc độ hoặc tắt hội thoại.
+  await smoke('KidStorytellingPreferences', 'Parent', async ({ page, state }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    const audio = page.locator('.kid-narrator-corner audio');
+    await page.waitForFunction(() => Math.abs((document.querySelector('.kid-narrator-corner audio')?.playbackRate ?? 0) - 1.1) < 0.01);
+
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Hơi sợ một chút', exact: true }).click();
+    await page.getByRole('button', { name: 'Hỏi người kể', exact: true }).click();
+    await bar.getByRole('button', { name: 'Kể chậm lại', exact: true }).click();
+    await page.getByText('Tốc độ 0.85x', { exact: true }).waitFor();
+    assert.ok(Math.abs(await audio.evaluate((a) => a.playbackRate) - 0.85) < 0.01);
+    assert.deepEqual(state.preferenceCalls?.at(-1), { playbackRate: 0.85 });
+
+    await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
+    await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).waitFor();
+    assert.deepEqual(state.preferenceCalls.at(-1), { conversationMuted: true });
+  }, { withStorytelling: true, storytellingContent: { storytellingPlaybackRate: 1.1, storytellingConversationMuted: false } });
+
+  // EP-07: trước giờ ngủ ẩn "Chỉ nghe" (luôn coi như bật), không có lời mời, bé vẫn tự hỏi được; tốc độ theo máy chủ.
+  await smoke('KidStorytellingBedtime', 'Parent', async ({ page, state }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    await page.getByRole('button', { name: 'Hỏi người kể', exact: true }).waitFor();
+    await page.waitForFunction(() => Math.abs((document.querySelector('.kid-narrator-corner audio')?.playbackRate ?? 0) - 0.9) < 0.01);
+    assert.equal(await page.getByRole('button', { name: 'Chỉ nghe', exact: true }).count(), 0);
+    await page.waitForTimeout(5000);
+    assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0, 'Không có lời mời chủ động');
+    assert.equal(state.storytellingCalls, undefined);
+    await page.getByRole('button', { name: 'Hỏi người kể', exact: true }).click();
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Kể lại đoạn này', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).waitFor();
+    assert.equal(state.storytellingCalls.at(-1).initiator, 'CHILD');
+  }, { withStorytelling: true, storytellingContent: { storytellingBedtimeMode: true, storytellingPlaybackRate: 0.9 } });
+
+  // Hands-free (thử nghiệm, ST-TC-35): micro giả phát 1,5 giây im lặng rồi tiếng giống giọng nói; app hỏi
+  // wake-check xem có gọi "Tale ơi" không, có thì mới dừng truyện và gửi đoạn đó qua interact-voice như lượt bé tự hỏi.
+  const handsFreeWav = new URL('hands-free-speech.wav', output).pathname.replace(/^\/(\w:)/, '$1');
+  {
+    const rate = 16000, seconds = 6, n = rate * seconds, b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      const voiced = t >= 1.5 ? (0.55 + 0.45 * Math.sin(2 * Math.PI * 4 * t)) : 0;
+      const wave = Math.sin(2 * Math.PI * 180 * t) + 0.5 * Math.sin(2 * Math.PI * 360 * t) + 0.3 * Math.sin(2 * Math.PI * 720 * t);
+      b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, 0.4 * voiced * wave)) * 32767), 44 + i * 2);
+    }
+    await writeFile(handsFreeWav, b);
+  }
+  const quietWav = new URL('hands-free-quiet.wav', output).pathname.replace(/^\/(\w:)/, '$1');
+  {
+    const rate = 16000, n = rate * 6, b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    // Tiếng phòng rất nhỏ: không được làm dừng truyện.
+    for (let i = 0; i < n; i++) b.writeInt16LE(Math.round((Math.random() - 0.5) * 0.004 * 32767), 44 + i * 2);
+    await writeFile(quietWav, b);
+  }
+  await smoke('KidStorytellingHandsFreeQuiet', 'Parent', async ({ page, state }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    // Bố mẹ đã bật Rảnh tay thì vào truyện là micro tự nghe, bé không phải bấm nút.
+    await page.getByRole('button', { name: 'Micro đang nghe · Tắt', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    await page.waitForTimeout(4000);
+    assert.equal(state.voiceTurns, undefined, 'Im lặng thì không tự dừng truyện');
+    await page.getByRole('button', { name: 'Micro đang nghe · Tắt', exact: true }).click();
+    // Bé đã tắt thì cả lần đọc đó không tự bật lại, kể cả khi tắt rồi bật lại hội thoại.
+    const enable = page.getByRole('button', { name: 'Bật nghe rảnh tay', exact: true });
+    await enable.waitFor();
+    await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
+    await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).click();
+    await enable.waitFor();
+    await page.waitForTimeout(1000);
+    assert.equal(await enable.getAttribute('aria-pressed'), 'false');
+  }, { withStorytelling: true, storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
+    launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${quietWav}`] });
+
+  // Ghi lại các câu người kể thực sự phát xong, để chắc bé nghe được tiếng đáp chứ không chỉ thấy chữ.
+  const recordClips = (page) => page.addInitScript(() => {
+    window.__clips = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const path = new URL(this.src, location.href).pathname;
+      if (path.startsWith('/audio/')) this.addEventListener('ended', () => window.__clips.push(path), { once: true });
+      return play.call(this);
+    };
+  });
+  await smoke('KidStorytellingHandsFree', 'Parent', async ({ page, state, requests }) => {
+    await recordClips(page);
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    // Chưa bấm gì trong màn đọc (kể cả nút loa): bé gọi "Tale ơi" là hỏi được luôn.
+    await page.waitForResponse((r) => r.url().includes('/storytelling/interact-voice'), { timeout: 25000 });
+    assert.equal(state.voiceTurns, 1);
+    const voice = requests.find((r) => r.path === '/child/reading/sessions/31/storytelling/interact-voice');
+    assert.match(voice.raw ?? '', /name="Initiator"\s+CHILD/, 'Lượt rảnh tay là lượt bé tự hỏi');
+    assert.equal(requests.filter((r) => /\/storytelling\/interact$/.test(r.path)).length, 0, 'Không đi qua nút bấm');
+    await page.waitForFunction(() => window.__clips.length > 0, null, { timeout: 8000 });
+    assert.deepEqual(await page.evaluate(() => window.__clips), ['/audio/tale-heard.wav'], 'Người kể đáp "nghe rồi" bằng giọng nói');
+    await page.getByRole('button', { name: /Tắt nghe rảnh tay|Micro đang nghe/ }).click();
+    await page.getByRole('button', { name: 'Bật nghe rảnh tay', exact: true }).waitFor();
+  }, { withStorytelling: true, noCue: true, wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }], storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
+    launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${handsFreeWav}`] });
+
+  const handsFreeOptions = { withStorytelling: true, noCue: true, storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
+    launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${handsFreeWav}`] };
+  const startHandsFree = async (page) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+  };
+  // Nói chuyện khác (không gọi "Tale ơi"): truyện không dừng, không mở lượt hỏi.
+  await smoke('KidStorytellingHandsFreeOtherSpeech', 'Parent', async ({ page, state }) => {
+    await startHandsFree(page);
+    await page.getByText('Nghe thấy tiếng nói…', { exact: true }).waitFor({ timeout: 25000 });
+    await page.waitForResponse((r) => r.url().includes('/storytelling/wake-check'), { timeout: 25000 });
+    await page.waitForTimeout(1500);
+    assert.equal(state.voiceTurns, undefined, 'Không gọi tên thì không gửi câu hỏi');
+    assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0, 'Không gọi tên thì truyện không dừng');
+  }, handsFreeOptions);
+  // Chỉ gọi "Tale ơi": mở lượt hỏi, nghe câu kế tiếp mà không cần bấm nút.
+  await smoke('KidStorytellingHandsFreeNameOnly', 'Parent', async ({ page, state, requests }) => {
+    await recordClips(page);
+    await startHandsFree(page);
+    await page.getByText('Tale nghe đây, em hỏi đi!', { exact: true }).waitFor({ timeout: 25000 });
+    await page.waitForResponse((r) => r.url().includes('/storytelling/interact-voice'), { timeout: 20000 });
+    assert.equal(state.voiceTurns, 1);
+    const voice = requests.find((r) => r.path === '/child/reading/sessions/31/storytelling/interact-voice');
+    assert.match(voice.raw ?? '', /name="CalledByName"\s+true/);
+    assert.deepEqual(await page.evaluate(() => window.__clips), ['/audio/tale-listening.wav'], 'Đã báo "nghe đây" thì không báo thêm');
+  }, { ...handsFreeOptions, wakeReplies: [{ addressed: true, hasQuestion: false, promptText: null, promptAudioUrl: null }] });
+
+  // Gọi "Tale ơi" lần nữa khi người kể đang chờ: được đáp lại và vẫn nghe tiếp, truyện chưa kể.
+  await smoke('KidStorytellingHandsFreeCallAgain', 'Parent', async ({ page, state, requests }) => {
+    await recordClips(page);
+    await startHandsFree(page);
+    const turns = () => requests.filter((r) => r.path === '/child/reading/sessions/31/storytelling/interact-voice');
+    for (let i = 0; i < 80 && turns().length < 2; i++) await page.waitForTimeout(500);
+    assert.equal(state.voiceTurns, 2, 'Nghe lại mà không phải gọi từ đầu');
+    assert.equal(state.wakeChecks, 1);
+    const ids = turns().map((r) => /name="TurnId"\s+(\S+)/.exec(r.raw ?? '')?.[1]);
+    assert.notEqual(ids[0], ids[1], 'Mỗi lần nghe là một lượt riêng');
+    assert.deepEqual((await page.evaluate(() => window.__clips)).slice(0, 2), ['/audio/tale-listening.wav', '/audio/tale-listening.wav']);
+  }, { ...handsFreeOptions, voiceReplies: [{ action: 'PLAY_APPROVED_RESPONSE', responseText: 'Tale nghe đây, em hỏi đi!', replyKey: 'listening', listenAgain: true }],
+    wakeReplies: [{ addressed: true, hasQuestion: false, promptText: null, promptAudioUrl: null }] });
+
+  // "Tale ơi, con muốn đi vệ sinh": người kể đáp bằng giọng đã thu, nói hết câu rồi truyện đứng yên chờ bé.
+  await smoke('KidStorytellingFixedReply', 'Parent', async ({ page, requests }) => {
+    await recordClips(page);
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByText('Em nhờ ba mẹ giúp nhé, mình đợi em.').waitFor({ timeout: 25000 });
+    await page.waitForFunction(() => window.__clips.includes('/audio/tale/need-help.wav'), null, { timeout: 10000 });
+    assert.deepEqual(await page.evaluate(() => window.__clips), ['/audio/tale-heard.wav', '/audio/tale/need-help.wav']);
+    const voice = requests.find((r) => r.path === '/child/reading/sessions/31/storytelling/interact-voice');
+    assert.match(voice.raw ?? '', /name="CurrentPage"\s+1/);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => document.querySelector('audio')?.paused ?? true), true, 'Truyện dừng chờ bé');
+  }, { ...handsFreeOptions, voiceReply: { action: 'PAUSE', responseText: 'Em nhờ ba mẹ giúp nhé, mình đợi em.', replyKey: 'need-help' }, wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }] });
+
+  // "Tale ơi, nghe lại đoạn 3 đoạn 2": mở đúng trang, kể theo thứ tự bé xin. Cảnh đầu có hai tranh nên trang 2 nằm giữa cảnh đó.
+  const replayText = 'Thỏ con ra vườn hái cà rốt. Bạn Sóc chạy tới chào Thỏ con.';
+  const replayMiddle = replayText.indexOf('Bạn Sóc');
+  await smoke('KidStorytellingReplayPages', 'Parent', async ({ page, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByText('Trang 1/3', { exact: true }).waitFor();
+    await page.getByText('Trang 3/3', { exact: true }).waitFor({ timeout: 25000 });
+    await page.getByText('Mình cùng nghe lại đoạn 3 và đoạn 2 nhé.').waitFor();
+    const voice = requests.find((r) => r.path === '/child/reading/sessions/31/storytelling/interact-voice');
+    assert.deepEqual([...(voice.raw ?? '').matchAll(/name="PagesPerScene"\s+(\d+)/g)].map((m) => m[1]), ['2', '1']);
+    await page.waitForFunction(() => document.querySelector('audio') && !document.querySelector('audio').paused);
+    await page.getByText('Trang 2/3', { exact: true }).waitFor({ timeout: 10000 });
+    // Trang 2 bắt đầu ở giữa đoạn kể, không kể lại từ đầu cảnh.
+    await page.waitForFunction(() => { const a = document.querySelector('audio'); return a && !a.paused && a.currentTime > 1.2; }, null, { timeout: 800 });
+    // Hết các đoạn bé xin thì truyện kể tiếp bình thường.
+    await page.getByText('Trang 3/3', { exact: true }).waitFor({ timeout: 10000 });
+  }, { ...handsFreeOptions, replayPages: [3, 2], wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }],
+    storytellingScenes: [
+      { sceneId: 1, sceneIndex: 0, text: replayText, illustrationUrl: pictureUrl('#7cc'), interaction: null, attemptedInSession: false, storytellingCue: null,
+        illustrations: [{ url: pictureUrl('#7cc'), beatOrder: 0, startOffset: 0, endOffset: replayMiddle }, { url: pictureUrl('#cc7'), beatOrder: 1, startOffset: replayMiddle, endOffset: replayText.length }],
+        segments: [{ segmentId: 1, segmentOrder: 0, text: replayText, audioUrl: silentWav(4), wordTimingsJson: null }] },
+      { sceneId: 2, sceneIndex: 1, text: 'Cả hai cùng ăn cà rốt.', illustrationUrl: pictureUrl('#c7c'), interaction: null, attemptedInSession: false, storytellingCue: null,
+        segments: [{ segmentId: 2, segmentOrder: 0, text: 'Cả hai cùng ăn cà rốt.', audioUrl: silentWav(2), wordTimingsJson: null }] },
+    ] });
+
+  await smoke('KidStorytellingConversation', 'Parent', async ({ page, state, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Hơi sợ một chút', exact: true }).click();
+
+    await page.getByRole('status').getByText('Đừng lo nhé, có người kể ở bên em rồi. Mình nghe tiếp thật êm ái nha.', { exact: true }).waitFor();
+    assert.equal(state.storytellingCalls?.length, 1);
+    assert.equal(state.storytellingCalls[0].initiator, 'STORYTELLER');
+    assert.equal(state.storytellingCalls[0].intent, 'AFRAID');
+    assert.equal(state.storytellingCalls[0].cueId, 'scene-0-cue');
+    assert.equal(state.storytellingCalls[0].packageRevision, 3);
+
+    const askBtn = page.getByRole('button', { name: 'Hỏi người kể', exact: true });
+    await askBtn.click();
+    await bar.waitFor();
+    await bar.getByRole('button', { name: 'Kể chậm lại', exact: true }).click();
+    await page.getByText('Tốc độ 0.85x', { exact: true }).waitFor();
+    const slowedRate = await page.locator('.kid-narrator-corner audio').evaluate(audio => audio.playbackRate);
+    assert.ok(Math.abs(slowedRate - 0.85) < 0.01, `Expected playbackRate ~0.85, got ${slowedRate}`);
+
+    await askBtn.click();
+    await bar.waitFor();
+    await bar.getByRole('button', { name: 'Kể lại đoạn này', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).waitFor();
+    assert.equal(state.storytellingCalls.at(-1).initiator, 'CHILD');
+    assert.equal(state.storytellingCalls.at(-1).intent, 'REPEAT');
+    assert.equal(requests.some(request => /\/listening.*attempt/.test(request.path)), false);
+    await shots(page, 'KidStorytellingConversation', '.kid-theater');
+  }, { withStorytelling: true });
+
+  await smoke('KidStorytellingResponseAudioError', 'Parent', async ({ page }) => {
+    await page.route('**/fixture-storytelling-response.wav', route => route.fulfill({ status: 404 }));
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Hơi sợ một chút', exact: true }).click();
+    const response = page.getByRole('status').filter({ hasText: 'Chưa phát được tiếng trả lời.' });
+    await response.getByText(/Đừng lo nhé/).waitFor();
+    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).waitFor();
+  }, { withStorytelling: true, storytellingResponseAudioUrl: '/fixture-storytelling-response.wav' });
+
+  await smoke('KidFamilyPackageStorytelling', 'Parent', async ({ page, state }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('region', { name: 'Sân khấu của bé' }).getByRole('button', { name: 'Kho truyện', exact: true }).click();
+    await page.getByRole('button', { name: 'Đọc truyện Truyện gia đình #50', exact: true }).click();
+    await page.getByRole('article', { name: 'Sân khấu kể chuyện' }).waitFor();
+    assert.equal(state.reading?.familyConfirmationId, 701, 'Truyện gói gia đình phải mở phiên bằng familyConfirmationId');
+    assert.equal(state.reading?.storyId, undefined);
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Hơi sợ một chút', exact: true }).click();
+    await page.getByRole('status').getByText('Đừng lo nhé, có người kể ở bên em rồi. Mình nghe tiếp thật êm ái nha.', { exact: true }).waitFor();
+  }, {
+    withStorytelling: true,
+    manualLibrary: [{ confirmationId: 701, storyId: 50, storyVersionId: 500, childProfileId: 10, preparationId: 600, confirmedAt: now, parentStoryPackageId: 600 }],
+  });
+
+  await smoke('KidSingleChildManualStorytelling', 'Parent', async ({ page, state, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('region', { name: 'Sân khấu của bé' }).getByRole('button', { name: 'Kho truyện', exact: true }).click();
+    await page.getByRole('button', { name: 'Đọc truyện Truyện gia đình #51', exact: true }).click();
+    await page.getByText('Đây là đoạn truyện gia đình chỉ có chữ.', { exact: true }).waitFor();
+    assert.equal(requests.some(r => r.path === '/child/reading/sessions' && r.body?.storyId === 51), true);
+    assert.equal(state.reading, undefined, 'Truyện chỉ có chữ chuyển sang bài đọc tĩnh, không tạo phiên đọc');
+    assert.equal(await page.locator('.notice.err').count(), 0, 'Chuyển về bài đọc tĩnh không được hiện lỗi');
+
+    await page.getByRole('button', { name: 'Về danh sách đọc', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await page.getByRole('button', { name: 'Đọc truyện Truyện gia đình #52', exact: true }).click();
+    await page.getByRole('article', { name: 'Sân khấu kể chuyện' }).waitFor();
+    assert.equal(state.reading?.storyId, 52, 'Truyện một bé có cảnh mở màn đọc qua storyId');
+    await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    const bar = page.getByRole('region', { name: 'Trò chuyện cùng người kể' });
+    await bar.getByRole('button', { name: 'Hơi sợ một chút', exact: true }).click();
+    await page.getByRole('status').getByText('Đừng lo nhé, có người kể ở bên em rồi. Mình nghe tiếp thật êm ái nha.', { exact: true }).waitFor();
+  }, {
+    withStorytelling: true,
+    textOnlyManual: true,
+    manualLibrary: [
+      { confirmationId: 702, storyId: 51, storyVersionId: 501, childProfileId: 10, preparationId: 601, confirmedAt: now, parentStoryPackageId: null },
+      { confirmationId: 703, storyId: 52, storyVersionId: 502, childProfileId: 10, preparationId: 602, confirmedAt: now, parentStoryPackageId: null },
+    ],
+    manualPackage: {
+      preparationId: 601, storyId: 51, storyVersionId: 501, childProfileId: 10, audienceRevision: 1,
+      contextFingerprint: 'ctx', title: 'Truyện chỉ có chữ của mẹ', language: 'vi', experienceMode: 'reading',
+      segments: [{ order: 1, text: 'Đây là đoạn truyện gia đình chỉ có chữ.' }], isReady: true, missingRequirements: [], media: null,
+    },
+  });
+
+  await smoke('KidLegacyFamilyPackageRedirect', 'Parent', async ({ page, state, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc truyện gia đình #51', exact: true }).click();
+    await page.getByRole('article', { name: 'Sân khấu kể chuyện' }).waitFor();
+    const starts = requests.filter(r => r.path === '/child/reading/sessions' && r.method === 'POST');
+    assert.equal(starts.length, 2);
+    assert.equal(starts[0].body.storyId, 51);
+    assert.deepEqual(state.reading, { familyConfirmationId: 702 });
+  }, {
+    withStorytelling: true,
+    textOnlyManual: true,
+    manualLibrary: [{ confirmationId: 702, storyId: 51, storyVersionId: 501, childProfileId: 10, preparationId: 601, confirmedAt: now }],
+    manualPackage: { storyVersionId: 501, childProfileId: 10, isReady: true, parentStoryPackageId: 601 },
   });
 
   await smoke('KidVocabInline', 'Parent', async ({ page, state }) => {
@@ -1054,6 +1454,85 @@ try {
     await page.getByRole('button', { name: 'Đóng lời nhắc', exact: true }).click();
     assert.equal(await page.getByText('Đến giờ đọc truyện rồi, bé vào đọc nhé!', { exact: true }).count(), 0, 'Đóng rồi thì lời nhắc biến mất');
   });
+
+  // EP-07: phụ huynh đặt hội thoại, cách bé nói (kể cả Rảnh tay có xác nhận), trước giờ ngủ và đặt lại lựa chọn của bé.
+  await smoke('ParentStorytellingSettings', 'Parent', async ({ page, requests }) => {
+    await page.goto(parent('#children'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'An toàn', exact: true }).click();
+    const put = () => requests.filter((r) => r.path === '/SafetyPolicy/10' && r.method === 'PUT');
+    const section = page.locator('#s-story');
+    await section.scrollIntoViewIfNeeded();
+    await section.getByText('Bé đang chọn: tốc độ kể 0,85x, đang tắt hội thoại.').waitFor();
+
+    await section.getByRole('switch', { name: 'Chế độ trước giờ ngủ' }).click();
+    await page.getByRole('status').filter({ hasText: 'Đã lưu' }).waitFor();
+    assert.equal(put().at(-1)?.body.storytellingBedtimeMode, true);
+    assert.equal(put().at(-1)?.body.storytellingConversationEnabled, true);
+    assert.equal(put().at(-1)?.body.resetChildStorytellingPreferences, undefined);
+
+    const mode = section.getByRole('combobox', { name: 'Bé nói với người kể bằng cách nào' });
+    const saves = put().length;
+    await mode.selectOption('HandsFree');
+    await page.getByRole('button', { name: 'Huỷ', exact: true }).or(page.getByRole('button', { name: 'Hủy', exact: true })).click();
+    assert.equal(await mode.inputValue(), 'WindowAndPushToTalk', 'Huỷ xác nhận thì giữ cách cũ');
+    await page.waitForTimeout(900);
+    assert.equal(put().length, saves);
+    await mode.selectOption('HandsFree');
+    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await page.waitForResponse((r) => r.url().includes('/SafetyPolicy/10') && r.request().method() === 'PUT');
+    assert.equal(put().at(-1)?.body.storytellingVoiceInputMode, 'HandsFree');
+
+    await section.getByRole('button', { name: 'Đặt lại', exact: true }).click();
+    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await page.waitForResponse((r) => r.url().includes('/SafetyPolicy/10') && r.request().method() === 'PUT');
+    assert.equal(put().at(-1)?.body.resetChildStorytellingPreferences, true);
+    assert.equal(await section.getByText(/Bé đang chọn/).count(), 0, 'Đặt lại xong không còn lựa chọn của bé');
+    await shots(page, 'ParentStorytellingSettings', '#s-story');
+  }, { aiSafetyPolicy: {
+    id: 1, childProfileId: 10, maxStoryLength: 2000, requiredApprovalMode: 'AlwaysManual',
+    parentalGateEnabled: true, consentRecorded: true, consentRecordedAt: now, consentOutdated: false,
+    voiceAnswersEnabled: true, effectiveVoiceAnswersEnabled: true, voiceConsentAt: now,
+    aiIntentUnderstandingEnabled: false, effectiveAiIntentUnderstandingEnabled: false, categories: [],
+    storytellingConversationEnabled: true, storytellingVoiceInputMode: 'WindowAndPushToTalk', storytellingBedtimeMode: false,
+    childStorytellingPlaybackRate: 0.85, childStorytellingConversationMuted: true,
+  } });
+
+  await smoke('ParentStorytellingAiConsent', 'Parent', async ({ page, requests }) => {
+    await page.goto(parent('#children'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'An toàn', exact: true }).click();
+    const label = 'Cho phép AI giúp hiểu câu hỏi của bé';
+    const toggle = page.getByRole('switch', { name: label });
+    const dialog = page.getByRole('dialog', { name: label });
+    const put = () => requests.filter((r) => r.path === '/SafetyPolicy/10' && r.method === 'PUT');
+    await page.locator('#s-feature').scrollIntoViewIfNeeded();
+    await toggle.waitFor();
+    assert.equal(await toggle.isEnabled(), true, 'AI phải cho phép chủ hồ sơ bật sau khi đã đồng ý giọng nói');
+    await toggle.click();
+    await dialog.getByText(/Google Vertex AI/).waitFor();
+    await dialog.getByText(/2 lượt/).waitFor();
+    await dialog.getByRole('button', { name: 'Hủy' }).click();
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+    assert.equal(put().length, 0);
+
+    await toggle.click();
+    await dialog.getByRole('button', { name: 'Đồng ý và bật' }).click();
+    await page.getByRole('status').filter({ hasText: 'Đã lưu' }).waitFor();
+    assert.equal(put().at(-1)?.body.aiIntentUnderstandingEnabled, true);
+    assert.equal(put().at(-1)?.body.aiIntentConsentAccepted, true);
+    assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+
+    const disabled = page.waitForResponse((response) =>
+      response.url().includes('/SafetyPolicy/10') && response.request().method() === 'PUT');
+    await toggle.click();
+    await disabled;
+    assert.equal(put().at(-1)?.body.aiIntentUnderstandingEnabled, false);
+    assert.equal(put().at(-1)?.body.aiIntentConsentAccepted, false);
+  }, { aiSafetyPolicy: {
+    id: 1, childProfileId: 10, maxStoryLength: 2000, requiredApprovalMode: 'AlwaysManual',
+    parentalGateEnabled: true, consentRecorded: true, consentRecordedAt: now, consentOutdated: false,
+    voiceAnswersEnabled: true, effectiveVoiceAnswersEnabled: true, voiceConsentAt: now,
+    aiIntentUnderstandingEnabled: false, effectiveAiIntentUnderstandingEnabled: false, categories: [],
+  } });
 
   // Tab "Thời gian & thói quen" của hồ sơ bé: hiện gợi ý theo tuổi khi chưa lưu, sửa rồi PUT đủ mọi trường, hiện tiến độ sau khi lưu.
   await smoke('ParentTimeHabits', 'Parent', async ({ page, state, requests }) => {
