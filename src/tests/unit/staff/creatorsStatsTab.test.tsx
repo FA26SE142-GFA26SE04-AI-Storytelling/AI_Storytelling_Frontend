@@ -190,7 +190,7 @@ describe('CreatorsStatsTab', () => {
     expect(cards.map((card) => elements(card).some((node) => node.type === 'svg' && node.props.className === 'kpi-sparkline')))
       .toEqual([true, false, false, true]);
     expect(textOf(tree)).toContain('Theo cấp');
-    expect(textOf(tree)).toContain('Dùng thử');
+    expect(textOf(tree)).toContain('Cấp dùng thử (tài khoản mới)');
     const detail = elements(tree).find((node) => node.props.className?.includes('admin-stats-creators-table'));
     const detailElements = elements(detail);
     const tableIndex = detailElements.findIndex((node) => node.type === 'table');

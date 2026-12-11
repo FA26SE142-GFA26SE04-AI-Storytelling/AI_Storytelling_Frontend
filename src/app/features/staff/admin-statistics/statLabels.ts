@@ -19,6 +19,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   averageOrderValue: 'Giá trị TB / giao dịch',
   buyingParents: 'Phụ huynh trả phí',
   creatorFund: 'Quỹ chi trả',
+  platformProfit: 'Lợi nhuận nền tảng',
   storiesCreated: 'Truyện được tạo',
   approvalRate: 'Tỉ lệ duyệt',
   publishedStories: 'Truyện đã xuất bản',
@@ -27,7 +28,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   aiCreditsUsed: 'Lượt AI đã dùng',
 };
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund']);
+const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund', 'platformProfit']);
 
 export const PLAN_TYPE_LABEL: Record<string, string> = {
   Reading: 'Gói Đọc',
@@ -50,11 +51,11 @@ export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh'
 export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
-  Trial: 'Dùng thử',
+  Trial: 'Cấp dùng thử (tài khoản mới)',
   Cycle: 'Chu kỳ gói',
   AddOn: 'Gói bổ sung',
   Legacy: 'Gói cũ',
-  AdminAdjust: 'Quản trị viên cấp',
+  AdminAdjust: 'Admin cấp thêm',
   CreatorMonthly: 'Hạn mức nhà sáng tạo',
   CreatorPack: 'Gói nhà sáng tạo',
   EventGrant: 'Sự kiện cấp',

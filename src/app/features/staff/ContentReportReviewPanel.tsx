@@ -7,8 +7,8 @@ import { moderationService } from '@/app/services/moderationService';
 import type * as B from '@/app/types/backendContracts';
 import type { QueueItem } from '@/app/types/staff';
 import ModerationStoryOutcomeFields, {
-  ARCHIVE_REASON_OPTIONS,
   validateModerationStoryOutcome,
+  validateRejection,
   type ModerationStoryDecisionOutcome,
 } from './ModerationStoryOutcomeFields';
 import { EditorialReviewSplit, ModerationCallout } from './ModerationInspectionPrimitives';
@@ -61,7 +61,7 @@ export default function ContentReportReviewPanel({
   const [violatedParts, setViolatedParts] = useState<B.ViolatedPart[]>([]);
   const [scopeVerified, setScopeVerified] = useState(false);
   const [targetVersionId, setTargetVersionId] = useState<number | null>(null);
-  const [archiveReason, setArchiveReason] = useState<'SafetyConcern' | 'Copyright' | 'Inappropriate'>('SafetyConcern');
+  const [rejectReasons, setRejectReasons] = useState<string[]>([]);
   const [validationError, setValidationError] = useState('');
   const [savedInputOpen, setSavedInputOpen] = useState(false);
   const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
@@ -74,7 +74,7 @@ export default function ContentReportReviewPanel({
     setViolatedParts([]);
     setScopeVerified(false);
     setTargetVersionId(null);
-    setArchiveReason('SafetyConcern');
+    setRejectReasons([]);
     setValidationError('');
     setSavedInputOpen(false);
     setHeard(new Set());
@@ -101,7 +101,10 @@ export default function ContentReportReviewPanel({
   const story = d.story;
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
-  const canSubmitStoryOutcome = usableReason && violatedParts.length > 0 && (!d.readingMediaOnly || scopeVerified);
+  const isRemove = outcome === 'RemoveAndLock';
+  const canSubmitStoryOutcome = usableReason
+    && (isRemove ? rejectReasons.length > 0 : violatedParts.length > 0)
+    && (!d.readingMediaOnly || scopeVerified);
   // Phải nghe hết mọi đoạn âm thanh của truyện bị báo cáo rồi mới được quyết định.
   const audioKeys = d.scenes.flatMap(sc => sc.audioUrls.map((_, idx) => audioKey(sc.sceneIndex, idx)));
   const audioLeft = audioKeys.filter(k => !heard.has(k)).length;
@@ -124,24 +127,26 @@ export default function ContentReportReviewPanel({
 
   const submitStoryOutcome = async () => {
     if (d.readingMediaOnly && !scopeVerified) return;
-    const err = validateModerationStoryOutcome({ violatedParts, reason });
+    const err = isRemove
+      ? validateRejection({ reasons: rejectReasons, reason })
+      : validateModerationStoryOutcome({ violatedParts, reason });
     if (err) {
       setValidationError(err);
       return;
     }
     setValidationError('');
-    const selectedLabel = ARCHIVE_REASON_OPTIONS.find(opt => opt.value === archiveReason)?.label ?? archiveReason;
     const prompt = outcome === 'RequestEditAndResubmit'
       ? 'Yêu cầu nhà sáng tạo chỉnh sửa & gửi lại? Truyện sẽ tạm ngừng hiển thị công khai (nếu đang đăng) cho tới khi bản chỉnh sửa được duyệt lại.'
-      : `Gỡ truyện vi phạm & khóa (${selectedLabel})? Thao tác sẽ gỡ khỏi thư viện công khai, khóa chỉnh sửa vĩnh viễn và đóng hồ sơ liên quan.`;
+      : 'Gỡ và khóa truyện này? Truyện sẽ ngừng hiển thị, bị khóa vĩnh viễn và hồ sơ liên quan được đóng.';
     if (!(await confirmDialog(prompt))) return;
     const trimmed = reason.trim();
     const ok = await act(
       () => moderationService.reportStoryDecision(id, {
         outcome,
-        violatedParts,
+        violatedParts: isRemove ? [] : violatedParts,
         targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
-        archiveReason: outcome === 'RemoveAndLock' ? archiveReason : null,
+        archiveReason: null,
+        ...(isRemove && { rejectionReasons: rejectReasons }),
         reason: trimmed,
         ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
       }),
@@ -209,14 +214,12 @@ export default function ContentReportReviewPanel({
             <ModerationStoryOutcomeFields
               outcome={outcome}
               onOutcomeChange={(next) => { setOutcome(next); setValidationError(''); setScopeVerified(false); }}
-              showArchiveReason
               violatedParts={violatedParts}
               onViolatedPartsChange={(parts) => { setViolatedParts(parts); setValidationError(''); setScopeVerified(false); }}
               versionOptions={versionOptions}
               targetVersionId={targetVersionId}
               onTargetVersionIdChange={(value) => { setTargetVersionId(value); setScopeVerified(false); }}
-              archiveReason={archiveReason}
-              onArchiveReasonChange={(value) => { setArchiveReason(value); setScopeVerified(false); }}
+              rejectionReasons={{ value: rejectReasons, onChange: (next) => { setRejectReasons(next); setValidationError(''); setScopeVerified(false); } }}
               reason={reason}
               onReasonChange={(val) => { setReason(val); setValidationError(''); setScopeVerified(false); }}
               readOnlyReason={claimBlocked}

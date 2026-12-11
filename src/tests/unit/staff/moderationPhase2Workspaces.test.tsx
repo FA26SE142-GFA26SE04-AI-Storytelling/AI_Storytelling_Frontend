@@ -372,8 +372,10 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(modPanelHtml).toContain('Gỡ truyện vi phạm');
     expect(modPanelHtml).toContain('Yêu cầu chỉnh sửa &amp; gửi lại');
     expect(modPanelHtml).toContain('Gỡ &amp; khóa truyện');
-    expect(modPanelHtml).toContain('Phần vi phạm');
-    expect(modPanelHtml).toContain('Phiên bản V1');
+    // Gỡ & khóa (mặc định) dùng danh sách lý do giống Từ chối & khóa ở Duyệt truyện.
+    expect(modPanelHtml).toContain('Lý do từ chối (chọn ít nhất 1)');
+    expect(modPanelHtml).toContain('Xâm phạm quyền riêng tư và lợi dụng trẻ em');
+    expect(modPanelHtml).not.toContain('Phân loại lý do gỡ');
     expect(modPanelHtml).not.toContain('Chuyển Administrator');
     expect(modPanelHtml).toContain('Người yêu cầu rà soát');
     expect(modPanelHtml).toContain('Moderator An');
