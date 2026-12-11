@@ -582,6 +582,8 @@ export interface ContentReportStoryDecisionRequestDto {
   'violatedParts': (ViolatedPart)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
+  /** Gỡ & khóa theo danh sách lý do (giống Từ chối & khóa); có thì không cần violatedParts / archiveReason. */
+  'rejectionReasons'?: string[];
   'reason': string;
 }
 
@@ -3530,4 +3532,6 @@ export interface CreatorContentReportDto {
   'violatedParts': string[];
   'archivedReason': string | null;
   'storyLocked': boolean;
+  /** Mã lý do gỡ & khóa Moderator đã chọn. */
+  'rejectionReasons'?: string[];
 }

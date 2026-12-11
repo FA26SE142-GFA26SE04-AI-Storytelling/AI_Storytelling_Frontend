@@ -111,6 +111,11 @@ export interface ModerationStoryOutcomeFieldsProps {
   readOnlyReason?: boolean;
   disabled?: boolean;
   readingMediaOnlyVerification?: { verified: boolean; onChange: (verified: boolean) => void };
+  /**
+   * Có giá trị: khi chọn Gỡ &amp; khóa sẽ hiện danh sách lý do giống Từ chối &amp; khóa ở Duyệt truyện
+   * (thay cho Phần vi phạm, Phiên bản và Phân loại lý do gỡ).
+   */
+  rejectionReasons?: { value: string[]; onChange: (reasons: string[]) => void };
 }
 
 /** Khối nhập quyết định kiểm duyệt theo phần vi phạm & phiên bản mục tiêu (dùng chung cho Báo cáo nội dung & Duyệt truyện công khai). */
@@ -134,7 +139,9 @@ export default function ModerationStoryOutcomeFields({
   readOnlyReason = false,
   disabled = false,
   readingMediaOnlyVerification,
+  rejectionReasons,
 }: ModerationStoryOutcomeFieldsProps) {
+  const useRejectionList = outcome === 'RemoveAndLock' && !!rejectionReasons && !!onReasonChange;
   const selectedVersion = versionOptions.find((v) => v.versionId === targetVersionId) ?? versionOptions[0] ?? null;
 
   return (
@@ -172,6 +179,16 @@ export default function ModerationStoryOutcomeFields({
         </div>
       )}
 
+      {useRejectionList ? (
+        <RejectionReasonFields
+          reasons={rejectionReasons.value}
+          onReasonsChange={rejectionReasons.onChange}
+          reason={reason}
+          onReasonChange={onReasonChange}
+          disabled={disabled}
+          readingMediaOnlyVerification={readingMediaOnlyVerification}
+        />
+      ) : (<>
       <div className="field" role="group" aria-label="Phần vi phạm">
         <span className="lbl">
           Phần vi phạm (chọn ít nhất 1)
@@ -266,6 +283,7 @@ export default function ModerationStoryOutcomeFields({
           </label>
         </div>
       )}
+      </>)}
     </div>
   );
 }
