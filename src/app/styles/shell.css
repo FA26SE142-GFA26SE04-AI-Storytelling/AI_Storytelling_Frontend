@@ -15,19 +15,6 @@
 .doc .c { color: var(--faint); white-space: nowrap; }
 .child-pick { width: auto; min-width: 190px; font-weight: 700; }
 .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-xs); flex: none; background: var(--primary); color: #fff; }
-/* Nhà sáng tạo đối tác: viền vàng (box-shadow, không đổi kích thước ô) và chấm huy chương ở góc dưới phải. */
-.av.me.is-partner { position: relative; box-shadow: 0 0 0 2px var(--gold-deep); }
-.av.me.is-partner::after {
-  content: "";
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 2px var(--surface);
-}
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; border-radius: 28px; }
 .rail button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); position: relative; transition: background .15s, color .15s; }
@@ -86,7 +73,7 @@
 .me-btn { border-radius: 50%; padding: 2px; display: grid; place-items: center; transition: box-shadow .15s; }
 .me-btn:hover, .me-btn.on, .me-btn[aria-expanded="true"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent); }
 .me-btn .av { width: 30px; height: 30px; font-size: var(--fs-xs); }
-.acc-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 260px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--shadow) 60%, transparent); }
+.acc-menu { --partner-gap: var(--panel); position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 260px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--shadow) 60%, transparent); }
 .acc-who { display: flex; align-items: center; gap: 10px; padding: 6px 8px; min-width: 0; }
 .acc-who .av { width: 36px; height: 36px; font-size: var(--fs-md); }
 .acc-who .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); }
