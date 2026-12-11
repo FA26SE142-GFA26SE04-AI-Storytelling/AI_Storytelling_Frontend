@@ -985,6 +985,9 @@
 }
 .lib-report-btn { font-size: var(--fs-xs); }
 .lib-report-btn:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+/* Đã báo cáo: cờ đỏ tô đặc, rõ ràng thay vì nút xám mờ. */
+.lib-report-btn.reported, .lib-report-btn.reported:disabled { opacity: 1; cursor: default; color: var(--danger); font-weight: 800;
+  background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 
 /* Tôn trọng giảm chuyển động và thiết bị cảm ứng */
 @media (hover: none) {
