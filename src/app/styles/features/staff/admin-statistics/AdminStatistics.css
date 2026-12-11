@@ -150,6 +150,14 @@
   grid-column: span 3;
 }
 
+.admin-stats-revenue-grid > .kpi-card {
+  grid-column: span 4;
+}
+
+.kpi-card--negative .kpi-card-value {
+  color: var(--danger);
+}
+
 .admin-stats-grid > .admin-stats-series {
   grid-column: span 8;
 }
@@ -241,6 +249,90 @@
   opacity: .5;
 }
 
-.admin-stats-fund strong {
-  font-size: var(--fs-xl);
+.admin-revenue-detail {
+  gap: 12px;
+}
+
+.admin-revenue-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-revenue-metrics--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-revenue-metric {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.admin-revenue-metric dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.admin-revenue-metric dd {
+  margin: 4px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.admin-revenue-metric small,
+.admin-revenue-note {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.admin-revenue-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.admin-revenue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.admin-revenue-table caption {
+  padding-block-end: 8px;
+  color: var(--muted);
+  text-align: start;
+}
+
+.admin-revenue-table th,
+.admin-revenue-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+}
+
+.admin-revenue-table th:first-child,
+.admin-revenue-table td:first-child {
+  text-align: start;
+}
+
+.admin-revenue-table thead th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.admin-revenue-table .admin-stats-negative {
+  color: var(--danger);
+}
+
+@media (max-width: 600px) {
+  .admin-revenue-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

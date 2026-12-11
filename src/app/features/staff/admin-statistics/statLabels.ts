@@ -19,6 +19,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   averageOrderValue: 'Giá trị TB / giao dịch',
   buyingParents: 'Phụ huynh trả phí',
   creatorFund: 'Quỹ chi trả',
+  platformProfit: 'Lợi nhuận nền tảng',
   storiesCreated: 'Truyện được tạo',
   approvalRate: 'Tỉ lệ duyệt',
   publishedStories: 'Truyện đã xuất bản',
@@ -27,7 +28,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   aiCreditsUsed: 'Lượt AI đã dùng',
 };
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund']);
+const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund', 'platformProfit']);
 
 export const PLAN_TYPE_LABEL: Record<string, string> = {
   Reading: 'Gói Đọc',
