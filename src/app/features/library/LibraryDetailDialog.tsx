@@ -18,6 +18,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
+import PartnerBadge from "@/app/components/PartnerBadge";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
@@ -161,6 +162,7 @@ export function LibraryDetailShell({
             <User className="ic" aria-hidden="true" />
             <span>Người tạo:</span>
             <b>{displayAuthorOf(story)}</b>
+            {story.raw.authorIsPartner && <PartnerBadge />}
           </p>
 
           {story.raw?.publishedAt && (

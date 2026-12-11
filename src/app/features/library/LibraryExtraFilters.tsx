@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, Clock, Crown, type LucideIcon } from "lucide-react";
+import PartnerBadge from "@/app/components/PartnerBadge";
 
 type FilterOption = { key: string; label: string; count: number };
 
@@ -9,7 +10,7 @@ export type LibraryExtraFilterProps = {
   durations: FilterOption[];
   duration: string;
   onDuration: (value: string) => void;
-  authors: FilterOption[];
+  authors: (FilterOption & { isPartner?: boolean })[];
   author: string;
   onAuthor: (value: string) => void;
 };
@@ -57,11 +58,11 @@ export function LibraryTopAuthors({ authors, author, onAuthor, row = false }: Pi
       <h4 className="display"><Crown className="ic" aria-hidden="true" />Tác giả nổi bật</h4>
       {authors.length === 0 ? <p className="sub">Chưa có thông tin tác giả cộng đồng.</p> : (
         <ul>
-          {visibleAuthors.map(({ key, label, count }) => (
+          {visibleAuthors.map(({ key, label, count, isPartner }) => (
             <li key={key}>
               <button type="button" aria-pressed={author === key} onClick={() => onAuthor(author === key ? "all" : key)}>
-                <span className="lib-author-initial" aria-hidden="true">{Array.from(label)[0]?.toLocaleUpperCase("vi")}</span>
-                <span><strong>{label}</strong><small>{count} truyện</small></span>
+                <span className={`lib-author-initial${isPartner ? " is-partner" : ""}`} aria-hidden="true">{Array.from(label)[0]?.toLocaleUpperCase("vi")}</span>
+                <span><strong>{label}</strong>{isPartner && <PartnerBadge />}<small>{count} truyện</small></span>
               </button>
             </li>
           ))}

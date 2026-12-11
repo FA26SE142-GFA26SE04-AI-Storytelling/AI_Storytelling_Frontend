@@ -1,0 +1,22 @@
+/* Nhãn "Đối tác" cạnh tên tác giả: không co, không cắt chữ để tên dài vẫn cắt "…" còn nhãn giữ nguyên. */
+.partner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  color: var(--warn-ink);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* svg.ic: thắng các luật `.<khung> .ic` cùng độ ưu tiên (vd. dòng tác giả ở popup chi tiết). */
+.partner-badge svg.ic {
+  width: 1em;
+  height: 1em;
+}

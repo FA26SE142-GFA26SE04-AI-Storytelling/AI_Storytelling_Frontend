@@ -2180,6 +2180,7 @@ export interface StoryDto {
   'isPublished': boolean;
   'authorUserId': number;
   'authorName': string | null;
+  'authorIsPartner'?: boolean;
   'createdAt': string;
   'updatedAt': string | null;
   'publishedAt': string | null;

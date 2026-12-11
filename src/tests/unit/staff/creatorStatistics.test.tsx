@@ -752,6 +752,18 @@ describe('Creator Statistics Tabs', () => {
       expect(text).toContain('Đủ điều kiện');
     });
 
+    it.each([['PartnerCreator', 'Nhà sáng tạo đối tác'], ['Creator', 'Nhà sáng tạo thường']])(
+      'shows the tier pill for tier %s from the creator API', async (tier, label) => {
+        host.content.mockResolvedValue({ success: true, message: '', data: { ...contentFixture, tier } });
+
+        renderContent();
+        await tick();
+        const tree = renderContent();
+        const [pill] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'pill cct-tier');
+
+        expect(allText(pill)).toContain(label);
+      });
+
     it('shows the configured violation removal limit and current count', async () => {
       host.content.mockResolvedValue({
         success: true,
