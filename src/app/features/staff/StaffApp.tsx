@@ -4,7 +4,7 @@ import "@/app/styles/features/staff/staff.css";
 import "@/app/styles/features/children/children.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
-  Activity, Archive, BookOpenText, ChartColumn, Coins, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
+  Activity, Archive, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
   Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
@@ -44,7 +44,7 @@ import { AdminParents } from "./AdminParents";
 import { AdminAuditLog } from "./AdminAuditLog";
 import AdminPermissions from "./AdminPermissions";
 import AdminCatalog from "./AdminCatalog";
-import { AdminPayments, AdminPlans, AdminQuota } from "./AdminSystem";
+import { AdminPayments, AdminPlans } from "./AdminSystem";
 import { AdminStatistics } from "./admin-statistics/AdminStatistics";
 import { AdminSavedReports } from "./AdminSavedReportsTab";
 import EventsWorkspace from "@/app/features/events/EventsWorkspace";
@@ -99,7 +99,6 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports },
     { id: "payments", label: "Thanh toán", icon: Receipt, view: AdminPayments },
     { id: "plans", label: "Gói dịch vụ", icon: Package, view: AdminPlans },
-    { id: "quota", label: "Lượt tạo truyện", icon: Coins, view: AdminQuota },
     { id: "events", label: "Sự kiện & Quà", short: "Sự kiện", icon: Trophy, view: () => <EventsWorkspace /> },
     ...ACCOUNT_PAGES,
   ],
@@ -140,7 +139,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
-    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans", "quota"] },
+    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans"] },
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events"] },
   ],
   Moderator: [
