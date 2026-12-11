@@ -24,6 +24,8 @@ import { moderationStatisticsService } from '@/app/services/moderationStatistics
 import type * as B from '@/app/types/backendContracts';
 import { MODERATION_TYPE_LABELS } from './moderationConfig';
 import StatTabs from '@/app/components/stats/StatTabs';
+import StatsFilterBar, { type StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
+import { DEFAULT_PRESET, presetRange } from '@/app/lib/statPeriods';
 import '@/app/styles/features/staff/admin-statistics/AdminStatistics.css';
 import { DEFAULT_LEARNING_FILTERS, LearningStatsFilters, LearningStatsTab } from './admin-statistics/LearningStatsTab';
 
@@ -35,6 +37,7 @@ export default function ModeratorStatistics(_props: CreatorPageProps) {
   const [data, setData] = useState<B.ModerationStatisticsDto | null>(null);
   const [tab, setTab] = useState<Tab>('queue');
   const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
+  const [learningFilter, setLearningFilter] = useState<StatsFilterValue>(() => ({ range: presetRange(DEFAULT_PRESET), groupBy: 'auto' }));
 
   useEffect(() => {
     let alive = true;
@@ -104,14 +107,27 @@ export default function ModeratorStatistics(_props: CreatorPageProps) {
 
   return (
     <Page title="Thống kê">
-      <PeriodPicker value={period} onChange={setPeriod} dropdown />
+      {tab === 'reading' ? (
+        <div className="admin-stats-page">
+          <StatsFilterBar
+            value={learningFilter}
+            onChange={setLearningFilter}
+            meta={null}
+            filters={<LearningStatsFilters filters={learning} onFilters={setLearning} />}
+            activeFilterCount={learning.ageBands.length + learning.storySources.length}
+            onClearFilters={() => setLearning(DEFAULT_LEARNING_FILTERS)}
+          />
+        </div>
+      ) : (
+        <PeriodPicker value={period} onChange={setPeriod} dropdown />
+      )}
       <StatTabs label="Thống kê" items={TABS} value={tab} onChange={(id) => setTab(id as Tab)} />
 
       {tab === 'reading' ? (
         <div role="tabpanel" aria-label="Bé đọc" className="admin-stats-page">
-          <div className="row st-wrap"><LearningStatsFilters filters={learning} onFilters={setLearning} /></div>
           <LearningStatsTab
-            filter={{ range: { preset: period.preset === 'last3Months' ? 'custom' : period.preset, from: period.start, to: period.end }, groupBy: 'auto' }}
+            filter={learningFilter}
+            meta={null}
             filters={learning}
             load={moderationStatisticsService.getLearning}
           />

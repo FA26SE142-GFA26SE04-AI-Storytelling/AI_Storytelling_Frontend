@@ -73,7 +73,7 @@ export function LearningStatsTab({ filters, load = adminStatisticsService.getLea
               labelOf={(key, label) => FEELING_LABEL[key] ?? label} />
           </section>
           <section className="pane admin-stats-section admin-stats-full">
-            <h3 className="sec-h">Theo độ tuổi</h3>
+            <h3 className="sec-h">Lượt đọc hoàn thành theo độ tuổi</h3>
             <ul className="admin-stats-age-bands">
               {data.byAgeBand.map(({ key, label, value }) => <li key={key}>{AGE_BAND_CHIP(label)} · {count(value)}</li>)}
             </ul>
