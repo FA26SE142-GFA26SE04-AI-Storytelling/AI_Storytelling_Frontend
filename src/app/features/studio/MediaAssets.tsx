@@ -1,10 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Check, Download, RefreshCw, Sparkles, Upload } from 'lucide-react';
+import { Check, Crop, Download, RefreshCw, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
+import CoverCropper from '@/app/features/created/CoverCropper';
 import { useMediaPackage } from '@/app/features/story-workflow/useMediaPackage';
+import type { CoverCrop } from '@/app/lib/storyView';
 import { showToast } from '@/app/lib/toast';
 import SafeImage from "@/app/components/SafeImage";
+import '@/app/styles/features/created/created.css';
 import '@/app/styles/features/studio/media-assets.css';
 
 /** Trạng thái từng tranh / đoạn âm thanh của backend: [tông pill, chữ]. */
@@ -14,13 +17,63 @@ const ASSET: Record<string, [string, string]> = {
 };
 const AssetPill = ({ status }: { status: string }) => { const [tone, label] = ASSET[status] ?? ['draft', status]; return <span className={`pill ${tone}`}>{label}</span>; };
 
-/** Giới hạn tệp Creator tải lên theo Backend: ảnh JPEG/PNG/WebP ≤ 10 MiB, âm thanh MP3/WAV ≤ 25 MiB. */
+/**
+ * Giới hạn tệp Creator tải lên theo Backend: ảnh JPEG/PNG/WebP ≤ 10 MiB (Backend so loại tệp khai báo với nội dung thật), âm thanh MP3/WAV ≤ 25 MiB.
+ * Ảnh luôn qua bước căn chỉnh rồi được vẽ lại thành JPEG/PNG/WebP ≤ 10 MiB, nên nhận mọi ảnh trình duyệt mở được và tệp gốc lớn hơn.
+ */
 const UPLOAD = {
-  image: { accept: '.jpg,.jpeg,.png,.webp', max: 10 * 1024 * 1024, label: 'ảnh JPEG, PNG hoặc WebP, tối đa 10 MB' },
+  image: { accept: 'image/*', max: 40 * 1024 * 1024, label: 'ảnh tối đa 40 MB' },
   audio: { accept: '.mp3,.wav', max: 25 * 1024 * 1024, label: 'âm thanh MP3 hoặc WAV, tối đa 25 MB' },
 } as const;
+const IMAGE_MAX = 10 * 1024 * 1024;
+/** Tranh truyện AI tạo theo 16:9 (Backend `ImageGeneration:AspectRatio`) và trang đọc của bé hiển thị khung 16:9. */
+const SCENE_RATIO = 16 / 9;
+/** Cạnh dài nhất của ảnh sau khi cắt: đủ nét cho trang đọc, giữ tệp dưới giới hạn. */
+const MAX_EDGE = 2048;
 type Kind = keyof typeof UPLOAD;
 type Target = { kind: Kind; id: number; name: string };
+/**
+ * Tệp đang chờ tải lên. Ảnh: `src` để căn chỉnh, `crop` vùng đã chọn.
+ * `sent` + `operationId`: tệp (đã căn chỉnh) đã gửi đi; khi lỗi, "Tải lên lại" gửi đúng tệp và mã đó, không phải chọn lại.
+ */
+type Pending = Target & { file: File; src?: string; crop: CoverCrop | null; sent?: File; sentSrc?: string; operationId?: string; error?: string };
+
+const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
+  const img = new Image();
+  img.onload = () => resolve(img); img.onerror = () => reject(new Error('IMAGE_DECODE_FAILED'));
+  img.src = src;
+});
+const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+/**
+ * Cắt ảnh theo vùng đã chọn (chưa chỉnh thì lấy vùng giữa lớn nhất đúng tỉ lệ), thu nhỏ nếu quá lớn rồi xuất lại.
+ * Loại tệp lấy theo dữ liệu thật trình duyệt xuất ra, nên luôn khớp nội dung khi Backend kiểm tra.
+ */
+async function cropImage(file: File, src: string, crop: CoverCrop | null, ratio: number): Promise<File> {
+  const img = await loadImage(src);
+  const nw = img.naturalWidth, nh = img.naturalHeight, a = nw / nh;
+  const mw = Math.min(1, ratio / a), mh = (mw * a) / ratio;
+  const c = crop ?? { x: (1 - mw) / 2, y: (1 - mh) / 2, w: mw, h: mh };
+  const sw = c.w * nw, sh = c.h * nh, scale = Math.min(1, MAX_EDGE / Math.max(sw, sh));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(sw * scale)); canvas.height = Math.max(1, Math.round(sh * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('CANVAS_UNAVAILABLE');
+  const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+  if (!keepAlpha) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.drawImage(img, c.x * nw, c.y * nh, sw, sh, 0, 0, canvas.width, canvas.height);
+  let blob = await toBlob(canvas, keepAlpha ? file.type : 'image/jpeg', 0.92);
+  if (blob && blob.size > IMAGE_MAX) {
+    // Ảnh PNG quá lớn: xuất JPEG (nền trắng) để vừa giới hạn.
+    ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await toBlob(canvas, 'image/jpeg', 0.85);
+  }
+  if (!blob || !['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error('IMAGE_ENCODE_FAILED');
+  if (blob.size > IMAGE_MAX) throw new Error('IMAGE_TOO_LARGE');
+  const ext = blob.type === 'image/png' ? '.png' : blob.type === 'image/webp' ? '.webp' : '.jpg';
+  return new File([blob], `${file.name.replace(/\.[^.]*$/, '') || 'tranh'}${ext}`, { type: blob.type });
+}
 
 /**
  * Xem, tạo lại từng tranh / đoạn giọng đọc và xác nhận gói media.
@@ -37,7 +90,10 @@ export default function MediaAssets({ storyId, versionId, onChanged, disabled = 
   // Mở sẵn thì tự tải gói khi chưa có (kể cả sau mỗi lần chọn / tạo lại); có lỗi thì dừng, chờ người dùng bấm tải lại.
   useEffect(() => { if (autoOpen && !pack && !busy && !note) void load(); }, [autoOpen, pack, busy, note, load]);
   // Tệp đang chờ khai báo nguồn / quyền trước khi tải lên; khai báo giữ lại cho các lần tải sau.
-  const [upload, setUpload] = useState<(Target & { file: File }) | null>(null);
+  const [upload, setUpload] = useState<Pending | null>(null);
+  // Giải phóng ảnh xem trước khi đóng hộp thoại hoặc chọn ảnh khác.
+  useEffect(() => () => { if (upload?.src) URL.revokeObjectURL(upload.src); }, [upload?.src]);
+  useEffect(() => () => { if (upload?.sentSrc) URL.revokeObjectURL(upload.sentSrc); }, [upload?.sentSrc]);
   const [decl, setDecl] = useState({ sourceDeclaration: 'Tự sáng tác', rightsDeclaration: 'Tôi có quyền sử dụng tệp này' });
   const fileRef = useRef<HTMLInputElement>(null);
   const pickFor = useRef<Target | null>(null);
@@ -46,10 +102,32 @@ export default function MediaAssets({ storyId, versionId, onChanged, disabled = 
     const t = pickFor.current;
     if (!file || !t) return;
     if (file.size > UPLOAD[t.kind].max) { showToast(`Tệp quá lớn. Chỉ nhận ${UPLOAD[t.kind].label}.`, 'err'); return; }
-    setUpload({ ...t, file });
+    if (t.kind === 'image' && file.type && !file.type.startsWith('image/')) { showToast('Tệp này không phải ảnh. Hãy chọn ảnh JPEG, PNG hoặc WebP.', 'err'); return; }
+    setUpload({ ...t, file, crop: null, src: t.kind === 'image' ? URL.createObjectURL(file) : undefined });
   };
   const runChoose = async (t: Target, file: File | null) => {
-    if (await choose(t.kind, t.id, file, file ? decl : undefined)) { setUpload(null); void load(); }
+    const r = await choose(t.kind, t.id, file, file ? decl : undefined);
+    if (r.ok) void load(); else if (r.message) showToast(r.message, 'err');
+  };
+  /** Tải lên lần đầu: căn chỉnh ảnh thành tệp mới. Đã gửi mà lỗi: gửi lại đúng tệp và mã lệnh cũ. */
+  const send = async (p: Pending) => {
+    let sent = p.sent, sentSrc = p.sentSrc;
+    if (!sent) {
+      if (p.kind !== 'image' || !p.src) sent = p.file;
+      else {
+        try { sent = await cropImage(p.file, p.src, p.crop, SCENE_RATIO); sentSrc = URL.createObjectURL(sent); }
+        catch (e) {
+          setUpload({ ...p, error: e instanceof Error && e.message === 'IMAGE_TOO_LARGE' ? 'Ảnh sau khi căn chỉnh vẫn lớn hơn 10 MB. Hãy phóng to vùng chọn hoặc chọn ảnh nhỏ hơn.' : 'Không đọc được ảnh này. Hãy chọn ảnh JPEG, PNG hoặc WebP khác.' });
+          return;
+        }
+      }
+    }
+    const operationId = p.operationId ?? crypto.randomUUID();
+    const next = { ...p, sent, sentSrc, operationId, error: undefined };
+    setUpload(next);
+    const r = await choose(p.kind, p.id, sent, decl, operationId);
+    if (r.ok) { setUpload(null); void load(); return; }
+    setUpload({ ...next, error: r.message || 'Chưa tải được tệp lên.' });
   };
   const waiting = (status: string) => selectable && status === 'AwaitingSelection';
   /** Hai nút chọn nguồn cho một tranh / đoạn đang chờ chọn. */
@@ -98,13 +176,31 @@ export default function MediaAssets({ storyId, versionId, onChanged, disabled = 
     </div>}
     {pack?.isConfirmed && <p className="ma-done"><Check className="ic" aria-hidden />Đã xác nhận gói media</p>}
     <input ref={fileRef} type="file" hidden aria-label="Chọn tệp media" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-    {upload && <Dialog title={`Tải lên: ${upload.name}`} onClose={() => setUpload(null)}>
+    {upload && <Dialog title={`Tải lên: ${upload.name}`} wide={upload.kind === 'image'} onClose={() => { if (!busy) setUpload(null); }} closeOnBackdrop={!busy}>
       <div className="st-form">
         <p className="notice">Tệp <b>{upload.file.name}</b> được kiểm tra an toàn{upload.kind === 'image' ? ' và độ khớp với nội dung cảnh' : ''} trước khi dùng. Kiểm duyệt viên sẽ nghe lại mọi giọng đọc bạn tải lên.</p>
-        <label className="field"><span className="lbl">Nguồn của tệp</span><input className="inp" maxLength={2000} value={decl.sourceDeclaration} onChange={(e) => setDecl({ ...decl, sourceDeclaration: e.target.value })} /></label>
-        <label className="field"><span className="lbl">Cam kết quyền sử dụng</span><input className="inp" maxLength={2000} value={decl.rightsDeclaration} onChange={(e) => setDecl({ ...decl, rightsDeclaration: e.target.value })} /></label>
-        <div className="row"><button className="btn btn-g" onClick={() => setUpload(null)}>Huỷ</button><span className="grow" />
-          <button className="btn btn-p" disabled={busy || !decl.sourceDeclaration.trim() || !decl.rightsDeclaration.trim()} onClick={() => void runChoose(upload, upload.file)}><Upload className="ic" />Tải lên</button></div>
+        {upload.kind === 'image' && upload.src && (upload.sent
+          ? <figure className="ma-crop-result">
+              {/* Ảnh vừa căn chỉnh là blob cục bộ, không đi qua trình tối ưu ảnh của Next. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={upload.sentSrc} alt="Ảnh đã căn chỉnh sẽ được tải lên" />
+              <figcaption className="sub">Ảnh đã căn chỉnh. Bấm <b>Tải lên lại</b> để gửi lại đúng ảnh này.</figcaption>
+            </figure>
+          : <div className="ma-crop">
+              <span className="lbl">Căn chỉnh ảnh theo khung tranh 16:9: kéo khung tới phần muốn giữ, kéo thanh để phóng to.</span>
+              <CoverCropper key={upload.src} src={upload.src} value={upload.crop} ratio={SCENE_RATIO} alt="Ảnh bạn chọn" label="Vùng ảnh dùng làm tranh"
+                onChange={(crop) => setUpload((u) => u && { ...u, crop })}
+                onBroken={() => setUpload((u) => u && { ...u, src: undefined, error: 'Không đọc được ảnh này. Hãy chọn ảnh JPEG, PNG hoặc WebP khác.' })} />
+            </div>)}
+        <label className="field"><span className="lbl">Nguồn của tệp</span><input className="inp" maxLength={2000} disabled={!!upload.sent} value={decl.sourceDeclaration} onChange={(e) => setDecl({ ...decl, sourceDeclaration: e.target.value })} /></label>
+        <label className="field"><span className="lbl">Cam kết quyền sử dụng</span><input className="inp" maxLength={2000} disabled={!!upload.sent} value={decl.rightsDeclaration} onChange={(e) => setDecl({ ...decl, rightsDeclaration: e.target.value })} /></label>
+        {upload.error && <p className="notice err" role="alert">{upload.error}</p>}
+        <div className="row"><button className="btn btn-g" disabled={busy} onClick={() => setUpload(null)}>Huỷ</button>
+          {upload.sent && upload.kind === 'image' && <button className="btn btn-s" disabled={busy} onClick={() => setUpload({ ...upload, sent: undefined, sentSrc: undefined, operationId: undefined, error: undefined })}><Crop className="ic" />Căn chỉnh lại</button>}
+          <span className="grow" />
+          {upload.sent
+            ? <button className="btn btn-p" disabled={busy} onClick={() => void send(upload)}><RotateCcw className="ic" />{busy ? 'Đang tải lên…' : 'Tải lên lại'}</button>
+            : <button className="btn btn-p" disabled={busy || (upload.kind === 'image' && !upload.src) || !decl.sourceDeclaration.trim() || !decl.rightsDeclaration.trim()} onClick={() => void send(upload)}><Upload className="ic" />{busy ? 'Đang tải lên…' : 'Tải lên'}</button>}</div>
       </div>
     </Dialog>}
   </details>;

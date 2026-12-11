@@ -206,7 +206,7 @@ describe('Wave 2 SavedInputReviewCard & Idea Reuse', () => {
       topic: 'Rùa Bông đi hội đèn lồng',
       lesson: 'Biết chia sẻ',
       genre: 'Tình bạn',
-      charactersText: 'Rùa Bông, Cáo Nhỏ',
+      charactersText: 'Rùa Bông\nCáo Nhỏ',
       setting: 'Làng ven sông',
     });
 

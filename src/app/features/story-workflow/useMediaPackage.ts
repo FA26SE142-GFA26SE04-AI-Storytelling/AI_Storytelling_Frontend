@@ -79,22 +79,27 @@ export function useMediaPackage({ storyId, versionId, onChanged, disabled = fals
     setNote(r.success?'Đã giữ media trước đó. Tải lại gói để kiểm tra và xác nhận.':r.message);
     onChanged();
   };
-  /** Creator chế độ tự chọn: tải tệp lên (có `file`) hoặc nhờ AI tạo cho một tranh / đoạn đang chờ chọn. */
-  const choose = async (kind: 'image' | 'audio', targetId: number, file: File | null, decl?: { sourceDeclaration: string; rightsDeclaration: string }) => {
-    if (lock.current || disabled || uncertain || !pack) return false;
+  /**
+   * Creator chế độ tự chọn: tải tệp lên (có `file`) hoặc nhờ AI tạo cho một tranh / đoạn đang chờ chọn.
+   * `operationId`: gửi lại đúng lệnh trước (cùng tệp, cùng mã) sau khi lỗi; server tự nhận ra nếu lần trước đã ghi,
+   * nên được phép gửi lại cả khi chưa rõ kết quả lần trước.
+   */
+  const choose = async (kind: 'image' | 'audio', targetId: number, file: File | null, decl?: { sourceDeclaration: string; rightsDeclaration: string }, operationId?: string): Promise<{ ok: boolean; message: string }> => {
+    const stop = { ok: false, message: '' };
+    if (lock.current || disabled || (uncertain && !operationId) || !pack) return stop;
     const body = mediaMutationSnapshot(pack, versionId);
-    if (!body) return false;
+    if (!body) return stop;
     const run = scope.current; lock.current = true; setBusy(true);
-    const command = { ...body, operationId: crypto.randomUUID() };
+    const command = { ...body, operationId: operationId ?? crypto.randomUUID() };
     const r = file && decl
       ? await creatorPublicationService.uploadMedia(storyId, kind, targetId, file, command, decl)
       : await creatorPublicationService.generateMedia(storyId, kind, targetId, command);
-    if (run !== scope.current) return false;
+    if (run !== scope.current) return stop;
     lock.current = false; setBusy(false);
     setUncertain(r.status === 0 || (r.status ?? 0) >= 500);
     setNote(r.success ? (file ? 'Đã tải lên, đang kiểm tra tệp. Trang tự cập nhật khi xong.' : 'Đã nhờ AI tạo. Trang tự cập nhật khi xong.') : r.message);
     if (r.success) { setPack(null); onChanged(); }
-    return r.success;
+    return { ok: r.success, message: r.success ? '' : r.message || (file ? 'Chưa tải được tệp lên.' : 'Chưa nhờ AI tạo được.') };
   };
   return { pack, busy, note, reviewed, setReviewed, uncertain, load, regenerate, confirm, keepCurrent, choose, limits };
 }
