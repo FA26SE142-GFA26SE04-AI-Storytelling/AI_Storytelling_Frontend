@@ -35,10 +35,47 @@ export type AiSafetyStats = AdminStatsBase & {
   byAgeBand: StatBreakdownRow[];
 };
 
-export type RevenueStats = AdminStatsBase & {
+export type RevenueStats = Omit<AdminStatsBase, 'summary'> & {
+  summary: AdminStatsBase['summary'] & { undistributedFund?: StatMetric };
   byPlan: StatBreakdownRow[];
   byPlanType: StatBreakdownRow[];
   planOptions: StatOption[];
+  creatorPayouts?: RevenueCreatorPayouts;
+  planDetails?: RevenuePlanDetail[];
+  transactionHealth?: RevenueTransactionHealth;
+};
+
+export type RevenueCreatorPayouts = {
+  closedEarningsVnd: number;
+  closedFundVnd: number;
+  retainedFundVnd: number;
+  paidOutVnd: number;
+  payoutCount: number;
+  creatorsPaid: number;
+  outstandingBalanceVnd: number;
+  creatorsWithBalance: number;
+};
+
+export type RevenuePlanDetail = {
+  planId: number;
+  planName: string;
+  planType: string;
+  paidTransactions: number;
+  revenueVnd: number;
+  creatorFundVnd: number;
+  profitVnd: number;
+  marginPercent: number | null;
+};
+
+export type RevenueTransactionHealth = {
+  paid: number;
+  pending: number;
+  expired: number;
+  mismatchAmount: number;
+  mismatchAmountVnd: number;
+  manuallyMarkedPaid: number;
+  manuallyMarkedPaidVnd: number;
+  paymentSuccessRate: number | null;
 };
 
 export type TopStory = { storyId: number; title: string; source: string; scope: string; completedReadings: number };

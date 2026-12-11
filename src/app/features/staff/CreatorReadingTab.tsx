@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import KpiCard from '@/app/components/stats/KpiCard';
 import FunnelChart from '@/app/components/stats/FunnelChart';
 import MonthBars from '@/app/components/stats/MonthBars';
@@ -9,6 +9,7 @@ import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
 import { showToast } from '@/app/lib/toast';
+import { prefersReducedMotion } from '@/app/lib/motion';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import type { CreatorReadingStatisticsDto, CreatorStoryReadingDto } from '@/app/types/backendContracts';
 import { CreatorReadingFilters } from '@/app/features/staff/creator-reading/CreatorReadingFilters';
@@ -34,8 +35,21 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
     storyId: number;
     story: CreatorStoryReadingDto | undefined;
   } | null>(null);
+  const selectionRef = useRef<HTMLDivElement>(null);
+  const shouldScrollToSelection = useRef(false);
+  const [scrollRequest, setScrollRequest] = useState(0);
 
   const selectedStoryId = selection?.story?.storyId;
+
+  useEffect(() => {
+    if (!shouldScrollToSelection.current || !selectionRef.current) return;
+    selectionRef.current.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    selectionRef.current.focus({ preventScroll: true });
+    shouldScrollToSelection.current = false;
+  }, [selectedStoryId, scrollRequest]);
   const stories = data?.stories ?? [];
   const selectedRow = stories.find((story) => story.storyId === selectedStoryId);
   const missingStoryId = selectedRow ? undefined : selectedStoryId;
@@ -91,9 +105,15 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
     .every((value) => value === 0);
 
   function selectStory(story: CreatorStoryReadingDto | null) {
-    if (story?.storyId === selectedStoryId) return;
+    if (!story) {
+      setSelection({ story: null, previousMonthly: monthly });
+      return;
+    }
+    shouldScrollToSelection.current = true;
+    setScrollRequest((request) => request + 1);
+    if (story.storyId === selectedStoryId) return;
     setSelection({
-      story: story ? { storyId: story.storyId, title: story.title } : null,
+      story: { storyId: story.storyId, title: story.title },
       previousMonthly: monthly,
     });
   }
@@ -111,7 +131,7 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
     <div className="creator-reading-tab crs-tab" aria-busy={loading}>
       <CreatorReadingFilters stories={stories} filters={filters} onChange={setFilters} />
       {selection?.story && (
-        <div className="creator-reading-selection">
+        <div ref={selectionRef} tabIndex={-1} className="creator-reading-selection">
           <span>Đang xem riêng: «{scopedRow?.title ?? selection.story.title}»</span>
           <button type="button" className="btn btn-g" onClick={() => selectStory(null)}>
             Xem tất cả
