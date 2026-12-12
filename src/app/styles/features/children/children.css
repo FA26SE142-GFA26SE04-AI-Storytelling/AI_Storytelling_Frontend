@@ -866,14 +866,20 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .cat-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; }
 .cat-list[hidden] { display: none; }
 .cat-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); transition: background-color .15s, border-color .15s; }
-.cat-row.is-allowed { border-color: color-mix(in srgb, var(--mint) 65%, transparent); background: color-mix(in srgb, var(--mint) 10%, var(--paper)); }
+.cat-row.is-allowed { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 16%, var(--paper)); }
 .cat-row.is-blocked { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 8%, var(--paper)); }
 .cat-name { font-size: var(--fs-sm); font-weight: 700; min-width: 0; }
-.cat-seg { flex: none; width: 158px; padding: 3px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); }
-.cat-seg button { border-radius: 9px; padding: 4px 6px; }
+.cat-seg { flex: none; width: 216px; }
+/* Chỉ ô đã chọn có nền; khung và ô chưa chọn không viền, không nền (ghi đè .tab-pane .seg / .wizard .seg). */
+.cat-rules .seg.cat-seg { padding: 0; background: transparent; border: none; box-shadow: none; gap: 4px; }
+.cat-seg button { border-radius: 9px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+.cat-rules .cat-seg button:not(.on) { color: var(--faint); font-weight: 600; background: transparent; border: none; box-shadow: none; }
+.cat-rules .cat-seg button:not(.on):not(:disabled):hover { color: var(--text); }
+.cat-rules .cat-seg button.on { font-weight: 800; }
+.cat-rules .cat-seg button .ic { width: 14px; height: 14px; flex: none; }
 .cat-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.cat-rules .cat-seg button.on.is-allow { background: color-mix(in srgb, var(--mint) 24%, var(--paper)); color: var(--ok-ink); box-shadow: none; }
-.cat-rules .cat-seg button.on.is-block { background: color-mix(in srgb, var(--danger) 16%, var(--paper)); color: var(--danger); box-shadow: none; }
+.cat-rules .cat-seg button.on.is-allow { background: color-mix(in srgb, var(--mint) 55%, var(--paper)); color: var(--ok-ink); box-shadow: none; }
+.cat-rules .cat-seg button.on.is-block { background: color-mix(in srgb, var(--danger) 22%, var(--paper)); color: var(--danger); box-shadow: none; }
 .cat-rules .cat-seg button:disabled { cursor: default; }
 
 /* Đủ rộng thì chia danh sách chủ đề thành hai cột thẻ; hẹp thì tên chủ đề nằm trên, nút gạt chiếm cả hàng. */

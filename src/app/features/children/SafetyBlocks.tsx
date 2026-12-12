@@ -4,10 +4,12 @@ import { useId, useState } from "react";
 import { Ban, BookOpen, Check, ChevronDown, GraduationCap, Heart, ShieldAlert, Tag, type LucideIcon } from "lucide-react";
 import type { ContentCategory, PolicyRule, SafetyPolicy, SetSafetyPolicyRequest } from "@/app/types/childProfile";
 import { CONSENT_ITEMS, groupCategories, type CategoryGroupId } from "@/app/lib/guardian";
+import { confirmDialog } from "@/app/lib/confirm";
+import { groupChange } from "./topicRules";
 
-const RULES: { id: PolicyRule; label: string }[] = [
-  { id: "Allowed", label: "Cho phép" },
-  { id: "Blocked", label: "Chặn" },
+const RULES: { id: PolicyRule; label: string; chosen: string; doing: string; Icon: LucideIcon }[] = [
+  { id: "Allowed", label: "Cho phép", chosen: "Đã cho phép", doing: "Đang cho phép", Icon: Check },
+  { id: "Blocked", label: "Chặn", chosen: "Đã chặn", doing: "Đang chặn", Icon: Ban },
 ];
 
 /** Dữ liệu cũ có mức Restricted (đã bỏ ở đặc tả v31) được coi là Chặn cho an toàn. */
@@ -28,11 +30,10 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
   const allowedCount = cats.filter((c) => rules[c.id] === "Allowed").length;
   const blockedCount = cats.filter((c) => rules[c.id] === "Blocked").length;
   const toggle = (id: number, rule: PolicyRule) => onChange({ ...rules, [id]: rules[id] === rule ? undefined : rule });
-  // Đặt cả nhóm một quy tắc; nhóm đã có đủ quy tắc đó thì bấm lại để bỏ chọn, giống nút từng chủ đề.
-  const setGroup = (items: ContentCategory[], rule: PolicyRule) => {
-    const clear = items.every((c) => rules[c.id] === rule);
-    const next = { ...rules };
-    for (const c of items) next[c.id] = clear ? undefined : rule;
+  // Đặt cả nhóm một quy tắc; nhóm đã có đủ quy tắc đó thì bấm lại để bỏ chọn, phải xác nhận vì dễ bấm nhầm.
+  const setGroup = async (items: ContentCategory[], rule: PolicyRule, label: string) => {
+    const { next, confirm } = groupChange(rules, items, rule, label);
+    if (confirm && !(await confirmDialog(confirm))) return;
     onChange(next);
   };
   return (
@@ -77,9 +78,9 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
               {!disabled && (
                 <div className="cat-bulk">
                   {canAllowAll && (
-                    <button type="button" className="cat-bulk-btn allow" aria-pressed={g.items.every((c) => rules[c.id] === "Allowed")} onClick={() => setGroup(g.items, "Allowed")}>Cho phép cả nhóm</button>
+                    <button type="button" className="cat-bulk-btn allow" aria-pressed={g.items.every((c) => rules[c.id] === "Allowed")} onClick={() => void setGroup(g.items, "Allowed", g.label)}>Cho phép cả nhóm</button>
                   )}
-                  <button type="button" className="cat-bulk-btn block" aria-pressed={g.items.every((c) => rules[c.id] === "Blocked")} onClick={() => setGroup(g.items, "Blocked")}>Chặn cả nhóm</button>
+                  <button type="button" className="cat-bulk-btn block" aria-pressed={g.items.every((c) => rules[c.id] === "Blocked")} onClick={() => void setGroup(g.items, "Blocked", g.label)}>Chặn cả nhóm</button>
                 </div>
               )}
             </div>
@@ -90,9 +91,15 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
                   <div key={c.id} className={`cat-row${rule === "Allowed" ? " is-allowed" : rule === "Blocked" ? " is-blocked" : ""}`}>
                     <span className="cat-name">{c.displayName}</span>
                     <div className="seg cat-seg" role="group" aria-label={`Quy tắc cho ${c.displayName}`}>
-                      {RULES.map((r) => (
-                        <button key={r.id} type="button" disabled={disabled} className={rule === r.id ? `on ${r.id === "Allowed" ? "is-allow" : "is-block"}` : ""} aria-pressed={rule === r.id} onClick={() => toggle(c.id, r.id)}>{r.label}</button>
-                      ))}
+                      {RULES.map((r) => {
+                        const on = rule === r.id;
+                        return (
+                          <button key={r.id} type="button" disabled={disabled} className={on ? `on ${r.id === "Allowed" ? "is-allow" : "is-block"}` : ""} aria-pressed={on}
+                            title={on ? `${r.doing} ${c.displayName}. Bấm lại để bỏ chọn.` : `${r.label} ${c.displayName}`} onClick={() => toggle(c.id, r.id)}>
+                            {on ? <><r.Icon className="ic" aria-hidden />{r.chosen}</> : r.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 );

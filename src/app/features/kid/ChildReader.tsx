@@ -9,10 +9,11 @@ import KidCaptionStage from './KidCaptionStage';
 import KidAfterReading from './KidAfterReading';
 import {useDialog} from './useDialog';
 import KidInteraction from './KidInteraction';
-import KidStorytellingBar, {toStorytellingTurnResponse} from './KidStorytellingBar';
+import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from './KidStorytellingBar';
+import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,handsFreeStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,isOffline,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
@@ -172,7 +173,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   // Gọi "Tale ơi": truyện vẫn kể trong lúc hỏi máy chủ, chỉ dừng khi đúng là gọi người kể.
   const wakeCalls=useWakeCalls({
     active:handsFree,
-    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,signal);return res.success?res.data:null;},
+    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);return res.success?res.data:null;},
+    onUnsure:()=>{void storytelling.begin(MAYBE_CLIP,{initiator:'CHILD',promptText:MAYBE_CLIP.text,timeoutMs:MAYBE_WINDOW_MS});},
     onCalled:(audio,result)=>{
       if(result.hasQuestion){
         void storytelling.begin(undefined,{initiator:'CHILD',promptText:HEARD_CLIP.text}).then(opened=>{if(opened)sendVoiceTurnRef.current(audio,true,HEARD_CLIP);});
@@ -193,7 +195,13 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       else if(storytelling.phase==='narrating')wakeCalls.submit(audio);
     },
   });
-  const handsFreeHint=handsFreeStatus({...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed},c?.storytellingWakePhrase);
+  // Bố mẹ đã cho gọi rảnh tay thì Tale luôn hiện, kể cả lúc không nghe được, để bé biết vì sao gọi mà Tale chưa đáp.
+  const showTale=c?.storytellingVoiceInputMode==='HandsFree'&&voiceOn&&conversationAvailable&&!onPractice&&!r.done;
+  const tale=taleStatus({
+    ...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed,problem:wakeCalls.problem,on:handsFreeOn,
+    listenOnly:r.listenOnly,bedtime:c?.storytellingBedtimeMode===true,conversationOff,blocked:storytellingBlocked,
+    hasNarration:!!currentSegment?.audioUrl,phase:storytelling.phase,
+  },c?.storytellingWakePhrase);
 
   // Phụ đề chỉ dùng được khi truyện có mốc thời gian từng chữ; không có thì nút mờ và không tự bật.
   const storyTimed=scenes.some(s=>s.segments?.some(seg=>!!seg.wordTimingsJson?.trim()));
@@ -395,7 +403,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
         heardTextRatio,
         currentPlaybackRate:narrationRate,
       },signal);
-      return toStorytellingTurnResponse(res.success?res.data:null,changeNarrationRate);
+      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);
     });
   };
 
@@ -425,7 +433,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
         heardTextRatio,
         currentPlaybackRate:narrationRate,
       },signal);
-      return toStorytellingTurnResponse(res.success?res.data:null,changeNarrationRate);
+      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);
     },acknowledgement);
   };
   useEffect(()=>{sendVoiceTurnRef.current=sendVoiceTurn;});
@@ -591,8 +599,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
           setConversationOff(!conversationOff);
           rememberPreference({conversationMuted:!conversationOff});
         }}>{conversationOff?'Bật hội thoại':'Tắt hội thoại'}</button>}
-        {handsFreeMode&&!onPractice&&!r.done&&<button type="button" className="kid-btn3d is-sky" aria-pressed={handsFreeOn} disabled={disabled} title={handsFreeOn?undefined:'Bật để gọi người kể mà không cần bấm nút'} onClick={()=>setHandsFreeOffSession(handsFreeOn?c?.sessionId??null:null)}><Mic aria-hidden="true"/>{!handsFreeOn?'Bật nghe rảnh tay':bargeIn.listening?'Micro đang nghe · Tắt':'Tắt nghe rảnh tay'}</button>}
-        {handsFree&&storytelling.phase==='narrating'&&handsFreeHint&&<span className="kid-storytelling-mic-pill"><Mic aria-hidden="true"/>{handsFreeHint}</span>}
+        {showTale&&<KidTale status={tale} on={handsFreeOn} canToggle={handsFreeMode&&!disabled} onToggle={()=>setHandsFreeOffSession(handsFreeOn?c?.sessionId??null:null)}/>}
         <KidStorytellingBar phase={storytelling.phase} initiator={storytelling.initiator} promptText={storytelling.promptText} responseText={storytelling.responseText} responseAudioFailed={storytelling.responseAudioFailed} voiceOn={turnVoiceAllowed} acceptedIntents={activeCue?.acceptedIntents} skippable={activeCue?.skippable} recorderState={storytelling.recorder.state} recorderSeconds={storytelling.recorder.seconds} handsFreeListening={bargeIn.listening&&waitingForChild} hasVocabulary={vocab.length>0} playbackRate={narrationRate} onSelectIntent={handleStorytellingIntent} onStartVoice={storytelling.startVoiceCapture} onStopVoice={storytelling.recorder.stop} onResume={()=>storytelling.finish('resume')} onDismissResponse={storytelling.clearResponseText}/>
         <nav className="kid-story-navigation" aria-label="Tiến độ truyện"><button type="button" className="kid-side-nav is-prev kid-btn3d is-sky" aria-label="Trang trước" title="Trang trước" disabled={disabled||(index<=0&&active<=0)} onClick={prevPage}><ChevronLeft aria-hidden="true"/></button><span className="kid-scene-count">{captionMode?<span className="sr-only">Trang </span>:'Trang '}{currentPage}/{pageCount}</span><button type="button" className="kid-side-nav is-next kid-btn3d is-sky" aria-label="Trang sau" title="Trang sau" disabled={disabled||(atEnd&&!practice)} onClick={nextPage}><ChevronRight aria-hidden="true"/></button>{/* Xem cả trang chỉ giữ tranh và phụ đề: ẩn Yêu thích, Đọc cả đoạn (đang ghi âm thì captionMode đã tự tắt). */}{!captionMode&&<span className="kid-bar-actions"><button className="kid-btn3d is-sky" disabled={disabled} aria-pressed={!!r.session?.isFavorited} onClick={()=>void r.flag('favorite')}><Heart aria-hidden="true"/>Yêu thích</button></span>}{conversationEnabled&&!captionMode&&!r.done&&<button type="button" className="kid-btn3d is-sky" disabled={disabled||storytellingBlocked||storytelling.phase!=='narrating'||!currentSegment?.audioUrl} onClick={()=>void storytelling.begin(undefined,{initiator:'CHILD',promptText:'Em muốn nhờ người kể làm gì nào?'})}><MessageCircle aria-hidden="true"/>Hỏi người kể</button>}{!captionMode&&<button type="button" className={`kid-btn3d is-sky kid-read-aloud-btn${aloudState==='recording'?' kid-read-aloud-btn--recording':aloudState==='busy'?' kid-read-aloud-btn--busy':''}`} disabled={!currentSegment||currentSegment.segmentId==null||aloudState==='busy'||disabled} onClick={handleMic} aria-label={aloudState==='recording'?'Dừng đọc':aloudState==='busy'?'Đang chấm điểm':'Đọc cả đoạn'} title={!currentSegment||currentSegment.segmentId==null?'Chưa luyện đọc được đoạn này':aloudState==='recording'?'Dừng đọc':aloudState==='busy'?'Đang chấm điểm':'Bé đọc to cả đoạn này'}><Mic aria-hidden="true"/>{aloudState==='recording'?'Dừng':aloudState==='busy'?'Đang chấm':'Đọc cả đoạn'}</button>}{aloudResult&&<button type="button" className="kid-btn3d is-sky kid-btn-icon kid-read-aloud-retry" aria-label="Đọc lại" title="Đọc lại" disabled={aloudState==='busy'||disabled} onClick={handleRetry}><RotateCcw aria-hidden="true"/></button>}{atEnd&&!r.done&&totalPages>1&&<button type="button" className="kid-btn3d is-sky" disabled={disabled} onClick={restart} title="Đọc lại từ trang đầu"><RotateCcw aria-hidden="true"/>Đọc lại từ đầu</button>}{atEnd&&!practice&&!r.done&&<button className="kid-btn3d is-gold" disabled={disabled} onClick={()=>guarded(()=>void r.complete())}><Check aria-hidden="true"/>Bé đã đọc xong</button>}</nav>
       </div>

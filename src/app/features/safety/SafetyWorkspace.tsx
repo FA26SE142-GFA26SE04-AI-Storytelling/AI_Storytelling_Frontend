@@ -19,6 +19,8 @@ import { useMyRole } from "@/app/features/children/useMyRole";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 import { CHILD_FEATURE_TOGGLES, readChildFeatures, type ChildFeatureFlags } from "./childFeatures";
 import StorytellingSettingsSection from "./StorytellingSettingsSection";
+import { saveFailure } from "./autoSave";
+import { describeTopicChanges } from "@/app/features/children/topicRules";
 import { AI_INTENT_CONSENT, AI_INTENT_CONSENT_VERSION, AI_INTENT_LABEL, childPreferenceSummary, readStorytellingSettings, storytellingRequest, type StorytellingSettings } from "./storytellingSettings";
 
 const MODES: { id: ApprovalMode; b: string; s: string }[] = [
@@ -98,9 +100,11 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
   const [denied, setDenied] = useState(0);
   const deny = () => { setDenied((n) => n + 1); setTimeout(() => setDenied(0), 3500); };
   const [saving, setSaving] = useState(false);
+  // Lần lưu trước không tới được máy chủ: chờ lâu hơn rồi thử lưu lại cùng cài đặt đó.
+  const [retryIn, setRetryIn] = useState<number | null>(null);
 
   const apply = useCallback((pol: SafetyPolicy | null, active: ContentCategory[], ageBand: string, lvl: number) => {
-    baseline.current = null; lastTried.current = null;
+    baseline.current = null; lastTried.current = null; setRetryIn(null);
     setPolicy(pol);
     setAiIntentChange(null);
     setAiConsentChildId(null);
@@ -169,9 +173,9 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
     if (settingsKey === baseline.current || settingsKey === lastTried.current) return;
     // Lần đầu (hoặc điều khoản đã đổi) backend bắt buộc Owner đồng ý trước; chưa đồng ý thì chưa lưu.
     if ((!policy?.consentRecorded || policy.consentOutdated) && !consent) return;
-    const id = setTimeout(() => { lastTried.current = settingsKey; void saveRef.current(); }, 600);
+    const id = setTimeout(() => { lastTried.current = settingsKey; void saveRef.current(); }, retryIn ?? 600);
     return () => clearTimeout(id);
-  }, [settingsKey, loading, canEdit, saving, policy, consent]);
+  }, [settingsKey, loading, canEdit, saving, policy, consent, retryIn]);
 
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const outdated = !!policy?.consentOutdated;
@@ -219,8 +223,15 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
       applyAgePreset: false,
       categories: rulesToRequest(cats, rules),
     });
+    const failure = res.success ? null : saveFailure(res.status, res.message);
+    // Nêu rõ chủ đề vừa đổi, để phụ huynh thấy ngay nếu lỡ bấm bỏ chọn.
+    const savedRules = Object.fromEntries((policy?.categories ?? []).map((x) => [x.contentCategoryId, normalizeRule(x.rule)]));
+    const topicNote = describeTopicChanges(cats, savedRules, rules);
+    // Không tới được máy chủ: bỏ dấu "đã thử" để lần chạy sau lưu lại đúng cài đặt này.
+    if (failure?.retryInMs) lastTried.current = null;
+    setRetryIn(failure?.retryInMs ?? null);
     setSaving(false);
-    setNote({ ok: res.success, text: res.success ? "Đã lưu cài đặt an toàn." : res.message });
+    setNote({ ok: res.success, text: failure ? failure.text : topicNote ? `Đã lưu cài đặt an toàn. ${topicNote}` : "Đã lưu cài đặt an toàn." });
     if (res.success) {
       if (res.data) apply(res.data, cats, child.ageBand, level);
       void reloadChildren();

@@ -805,23 +805,27 @@ try {
     for (let i = 0; i < n; i++) b.writeInt16LE(Math.round((Math.random() - 0.5) * 0.004 * 32767), 44 + i * 2);
     await writeFile(quietWav, b);
   }
+  /** Biểu tượng Tale đang ở trạng thái nào. */
+  const taleIs = (page, state) => page.locator(`.kid-tale[data-state="${state}"]`).waitFor({ timeout: 25000 });
   await smoke('KidStorytellingHandsFreeQuiet', 'Parent', async ({ page, state }) => {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
     // Bố mẹ đã bật Rảnh tay thì vào truyện là micro tự nghe, bé không phải bấm nút.
-    await page.getByRole('button', { name: 'Micro đang nghe · Tắt', exact: true }).waitFor();
+    const tale = page.getByRole('button', { name: 'Micro của Tale', exact: true });
+    await tale.waitFor();
     await page.getByRole('button', { name: 'Nghe truyện', exact: true }).click();
+    await taleIs(page, 'ready');
     await page.waitForTimeout(4000);
     assert.equal(state.voiceTurns, undefined, 'Im lặng thì không tự dừng truyện');
-    await page.getByRole('button', { name: 'Micro đang nghe · Tắt', exact: true }).click();
+    await tale.click();
     // Bé đã tắt thì cả lần đọc đó không tự bật lại, kể cả khi tắt rồi bật lại hội thoại.
-    const enable = page.getByRole('button', { name: 'Bật nghe rảnh tay', exact: true });
-    await enable.waitFor();
+    await taleIs(page, 'off');
     await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
+    await taleIs(page, 'resting');
     await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).click();
-    await enable.waitFor();
+    await taleIs(page, 'off');
     await page.waitForTimeout(1000);
-    assert.equal(await enable.getAttribute('aria-pressed'), 'false');
+    assert.equal(await tale.getAttribute('aria-pressed'), 'false');
   }, { withStorytelling: true, storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
     launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${quietWav}`] });
 
@@ -847,8 +851,8 @@ try {
     assert.equal(requests.filter((r) => /\/storytelling\/interact$/.test(r.path)).length, 0, 'Không đi qua nút bấm');
     await page.waitForFunction(() => window.__clips.length > 0, null, { timeout: 8000 });
     assert.deepEqual(await page.evaluate(() => window.__clips), ['/audio/tale-heard.wav'], 'Người kể đáp "nghe rồi" bằng giọng nói');
-    await page.getByRole('button', { name: /Tắt nghe rảnh tay|Micro đang nghe/ }).click();
-    await page.getByRole('button', { name: 'Bật nghe rảnh tay', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Micro của Tale', exact: true }).click();
+    await taleIs(page, 'off');
   }, { withStorytelling: true, noCue: true, wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }], storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
     launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${handsFreeWav}`] });
 
@@ -868,6 +872,40 @@ try {
     assert.equal(state.voiceTurns, undefined, 'Không gọi tên thì không gửi câu hỏi');
     assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0, 'Không gọi tên thì truyện không dừng');
   }, handsFreeOptions);
+  // Nghe giống tiếng gọi mà không chắc: Tale hỏi lại bằng giọng nói rồi nghe bé.
+  await smoke('KidStorytellingHandsFreeUnsure', 'Parent', async ({ page, requests }) => {
+    await recordClips(page);
+    await startHandsFree(page);
+    await page.getByText('Em gọi Tale phải không? Em nói lại nhé!', { exact: true }).waitFor({ timeout: 25000 });
+    await page.waitForResponse((r) => r.url().includes('/storytelling/interact-voice'), { timeout: 20000 });
+    assert.deepEqual((await page.evaluate(() => window.__clips)).slice(0, 1), ['/audio/tale-maybe.wav']);
+    assert.match(requests.find((r) => r.path.endsWith('/interact-voice')).raw ?? '', /name="CalledByName"\s+true/);
+  }, { ...handsFreeOptions, wakeReplies: [{ addressed: false, hasQuestion: false, unsure: true, promptText: null, promptAudioUrl: null }] });
+  // Mất mạng lúc hỏi tên: truyện không dừng, biểu tượng báo lỗi chứ không ghi là đang nghe.
+  await smoke('KidStorytellingHandsFreeOffline', 'Parent', async ({ page, state }) => {
+    await page.route('**/storytelling/wake-check', (r) => r.abort());
+    await startHandsFree(page);
+    await taleIs(page, 'trouble');
+    await page.getByText('Tale chưa nối được mạng, em gọi lại sau một chút nhé', { exact: true }).waitFor();
+    assert.equal(state.voiceTurns, undefined);
+  }, handsFreeOptions);
+  // Mất mạng đúng lúc gửi câu hỏi: Tale nói rõ rồi kể tiếp.
+  await smoke('KidStorytellingQuestionOffline', 'Parent', async ({ page }) => {
+    await recordClips(page);
+    await page.route('**/storytelling/interact-voice', (r) => r.abort());
+    await startHandsFree(page);
+    await page.getByText('Tale chưa nối được mạng, mình nghe truyện tiếp nhé!').first().waitFor({ timeout: 25000 });
+    await page.waitForFunction(() => window.__clips.includes('/audio/tale-offline.wav'), null, { timeout: 10000 });
+  }, { ...handsFreeOptions, wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }] });
+  // Đang Chỉ nghe: Tale vẫn hiện, ngủ và nói vì sao.
+  await smoke('KidStorytellingTaleListenOnly', 'Parent', async ({ page, state }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await taleIs(page, 'resting');
+    await page.getByText('Em đang bật Chỉ nghe nên Tale nghỉ. Tắt Chỉ nghe để gọi Tale nhé', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Micro của Tale', exact: true }).isDisabled(), true);
+    assert.equal(state.wakeChecks, undefined);
+  }, { ...handsFreeOptions, storytellingContent: { storytellingVoiceInputMode: 'HandsFree', listenOnly: true } });
   // Chỉ gọi "Tale ơi": mở lượt hỏi, nghe câu kế tiếp mà không cần bấm nút.
   await smoke('KidStorytellingHandsFreeNameOnly', 'Parent', async ({ page, state, requests }) => {
     await recordClips(page);

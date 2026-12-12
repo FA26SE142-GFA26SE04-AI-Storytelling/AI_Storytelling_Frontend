@@ -39,6 +39,8 @@ export function createSpeechDetector(knownFloor: number | null = null) {
   return {
     /** Ngưỡng đang dùng để coi là tiếng nói. */
     floor: () => floor,
+    /** Đã học xong tiếng nền: từ lúc này tiếng nói mới được nhận. */
+    learned: (now: number) => startedAt !== null && now - startedAt >= warmupMs,
     threshold: () => Math.max(MIN_SPEECH_LEVEL, (floor ?? 0) * FLOOR_RATIO),
     push(level: number, now: number): boolean {
       if (fired) return false;
@@ -111,6 +113,8 @@ export function createUtteranceCapture(sampleRate: number) {
       else resetIdle();
     },
     capturing: () => recording !== null,
+    /** Nghe được bé ngay lúc này (đang ở trang nghe được và đã học xong tiếng nền). */
+    ready: (now: number) => armed && detector.learned(now),
     push(chunk: Float32Array, level: number, now: number): CaptureResult {
       if (recording) {
         recording.push(chunk); recordedSamples += chunk.length;
@@ -150,6 +154,7 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
   enabled: boolean; armed: boolean; narrating: boolean; waitingForChild: boolean; onUtterance: (audio: Blob) => void;
 }) {
   const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [micFailed, setMicFailed] = useState(false);
   const latest = useRef({ armed, narrating, waitingForChild, onUtterance });
@@ -172,7 +177,7 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
       const opened = new AudioContext();
       context = opened;
       // Chỉ báo "đang nghe" khi bộ nghe thật sự chạy.
-      opened.onstatechange = () => { if (!cancelled) setListening(opened.state === 'running'); };
+      opened.onstatechange = () => { if (!cancelled) { setListening(opened.state === 'running'); if (opened.state !== 'running') setReady(false); } };
       void opened.resume();
       const rate = opened.sampleRate;
       const capture = createUtteranceCapture(rate);
@@ -190,7 +195,9 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
         capture.setArmed(latest.current.armed, latest.current.waitingForChild);
         if (latest.current.narrating && !wasNarrating) capture.relearn();
         wasNarrating = latest.current.narrating;
-        const result = capture.push(input, Math.sqrt(sum / input.length), performance.now());
+        const now = performance.now();
+        const result = capture.push(input, Math.sqrt(sum / input.length), now);
+        setReady(capture.ready(now));
         if (result.event) setHearing(result.event === 'speech');
         if (result.samples) latest.current.onUtterance(encodeMonoWav(resampleMono(result.samples, rate, WAV_SAMPLE_RATE)));
       };
@@ -203,10 +210,12 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
       (stream as MediaStream | null)?.getTracks().forEach((track) => track.stop());
       void (context as AudioContext | null)?.close();
       setListening(false);
+      setReady(false);
       setHearing(false);
       setMicFailed(false);
     };
   }, [enabled]);
 
-  return { listening, hearing, micFailed };
+  /** `ready`: nghe được bé ngay lúc này; `listening`: micro đang mở. */
+  return { listening, ready, hearing, micFailed };
 }

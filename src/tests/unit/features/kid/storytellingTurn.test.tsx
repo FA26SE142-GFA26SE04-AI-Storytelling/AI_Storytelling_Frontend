@@ -2,7 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NarratorControls } from "@/app/features/kid/KidNarrator";
-import { proactiveCueToOffer, storytellingReaderBlocked, storytellingVoiceModeAllows, useStorytellingTurn } from "@/app/features/kid/useStorytellingTurn";
+import { FOLLOW_UP_WINDOW_MS, proactiveCueToOffer, storytellingReaderBlocked, storytellingVoiceModeAllows, useStorytellingTurn } from "@/app/features/kid/useStorytellingTurn";
 
 const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
 const recorder = vi.hoisted(() => ({
@@ -169,6 +169,7 @@ describe("useStorytellingTurn orchestration", () => {
 
     await act(async () => { ackEnded(true); });
     expect(player.play).toHaveBeenLastCalledWith([clip]);
+    await act(async () => { vi.advanceTimersByTime(FOLLOW_UP_WINDOW_MS); });
     expect(hold).toHaveBeenCalledWith("resume");
   });
 
@@ -230,6 +231,8 @@ describe("useStorytellingTurn orchestration", () => {
 
     expect(player.play).toHaveBeenLastCalledWith([clip]);
     expect(turn.responseText).toBe(clip.text);
+    // Bé im lặng sau lời đáp thì truyện kể tiếp.
+    await act(async () => { vi.advanceTimersByTime(FOLLOW_UP_WINDOW_MS); });
     expect(hold).toHaveBeenCalledWith("resume");
     expect(turn.phase).toBe("narrating");
   });
@@ -251,6 +254,44 @@ describe("useStorytellingTurn orchestration", () => {
 
     await act(async () => { await turn.respond(async () => ({ action: "resume" })); });
     expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+  });
+
+  it("keeps listening a little after answering the child so a follow-up needs no name", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    const firstTurn = turn.turnId;
+    const answer = { url: "/answer.wav", text: "Bạn cáo buồn vì lạc mẹ." };
+
+    await act(async () => { await turn.respond(async () => ({ action: "resume", clip: answer })); });
+
+    expect(turn.phase).toBe("listening");
+    expect(turn.turnId).not.toBe(firstTurn);
+    expect(turn.responseText).toBe(answer.text);
+    expect(hold).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(7_999); });
+    expect(hold).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+  });
+
+  it("stops offering follow-ups after two in a row and goes back to the story", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    const answer = { url: "/answer.wav", text: "Đây là câu trả lời." };
+
+    for (let index = 0; index < 2; index++) {
+      await act(async () => { await turn.respond(async () => ({ action: "resume", clip: answer })); });
+      expect(turn.phase).toBe("listening");
+    }
+    await act(async () => { await turn.respond(async () => ({ action: "resume", clip: answer })); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+  });
+
+  it("does not wait for a follow-up after the storyteller's own question or a safety pause", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { await turn.respond(async () => ({ action: "pause", clip: { url: "/safe.wav", text: "Em nói với người lớn nhé." } })); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("pause");
   });
 
   it("goes back to the story when the child stays silent after being asked again", async () => {

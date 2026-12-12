@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import KidStorytellingBar, { toStorytellingTurnResponse, type KidStorytellingBarProps } from "@/app/features/kid/KidStorytellingBar";
+import KidTale from "@/app/features/kid/KidTale";
+import KidStorytellingBar, { failedTurnResponse, toStorytellingTurnResponse, type KidStorytellingBarProps } from "@/app/features/kid/KidStorytellingBar";
 import { childReadingService } from "@/app/services/childReadingService";
 
 const baseProps: KidStorytellingBarProps = {
@@ -180,6 +181,24 @@ describe("KidStorytellingBar & turn response mapping", () => {
       "tale-who", "tale-age", "tale-help", "tale-fine", "hello", "thanks", "love", "bye", "off-topic", "other-story", "volume", "private",
       "word-unknown", "not-told", "section-unfinished", "not-heard-again"];
     expect(readdirSync("public/audio/tale").sort()).toEqual(keys.map((key) => `${key}.wav`).sort());
+  });
+
+  it("tells the child when a question could not reach the server, and stays quiet when it was refused", () => {
+    for (const status of [undefined, 0, 500, 503]) {
+      expect(failedTurnResponse(status)).toMatchObject({ action: "resume", text: "Tale chưa nối được mạng, mình nghe truyện tiếp nhé!", clip: { url: "/audio/tale-offline.wav" } });
+    }
+    expect(failedTurnResponse(403)).toEqual(toStorytellingTurnResponse(null));
+    expect(readdirSync("public/audio").filter((name) => name.endsWith(".wav")).sort())
+      .toEqual(["tale-heard.wav", "tale-listening.wav", "tale-maybe.wav", "tale-offline.wav"]);
+  });
+
+  it("shows Tale as one button that names its microphone and says what it is doing", () => {
+    const render = (on: boolean, canToggle: boolean) => renderToStaticMarkup(
+      <KidTale status={{ state: "ready", text: "Em gọi “Tale ơi” rồi hỏi nhé" }} on={on} canToggle={canToggle} onToggle={() => {}} />);
+    expect(render(true, true)).toContain('data-state="ready"');
+    expect(render(true, true)).toMatch(/<button[^>]*aria-label="Micro của Tale"[^>]*aria-pressed="true"/);
+    expect(render(true, true)).toContain("Em gọi “Tale ơi” rồi hỏi nhé");
+    expect(render(false, false)).toMatch(/aria-pressed="false"[^>]*disabled/);
   });
 
   it("exposes childReadingService storytelling client methods", () => {

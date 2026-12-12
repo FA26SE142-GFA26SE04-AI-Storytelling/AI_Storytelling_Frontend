@@ -6,6 +6,7 @@ import type { Clip } from './interaction/kit';
 import type { ReadingScene } from '@/app/types/childReading';
 import { useClips } from './interaction/useClips';
 import { useRecorder } from './useRecorder';
+import { OFFLINE_CLIP } from './wakeCalls';
 
 export type StorytellingPhase = 'narrating' | 'inviting' | 'listening' | 'resolving' | 'responding';
 export type StorytellingTurnInitiator = 'STORYTELLER' | 'CHILD';
@@ -37,6 +38,8 @@ type ActiveTurn = {
   timer?: number;
   voiceAllowed: boolean;
   autoVoiceWindow: boolean;
+  /** Số lần liên tiếp Tale đã trả lời rồi chờ bé hỏi tiếp. */
+  followUps: number;
 };
 
 type ProactiveCue = NonNullable<ReadingScene['storytellingCue']>;
@@ -76,6 +79,10 @@ export function proactiveCueToOffer({ cue, sessionId, segmentId, progress, block
 const LISTENING_WINDOW_SECONDS = 7;
 const RECORDING_FINALIZE_TIMEOUT_MS = 3000;
 const CHILD_LISTENING_WINDOW_MS = 15_000;
+/** Bé hỏi Tale và nghe trả lời xong: chờ thêm chừng này để bé hỏi tiếp mà không phải gọi tên lại. */
+export const FOLLOW_UP_WINDOW_MS = 8_000;
+/** Hỏi tiếp liên tục quá chừng này lần thì về truyện, để tiếng ồn trong phòng không giữ truyện đứng mãi. */
+const MAX_FOLLOW_UPS = 2;
 const TURN_STEP_TIMEOUT_MS = 15_000;
 const TURN_RESOLVE_TIMEOUT_MS = 20_000;
 
@@ -159,6 +166,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       hold,
       abort: new AbortController(),
       phase: invitation ? 'inviting' : 'listening',
+      followUps: 0,
       voiceAllowed,
       autoVoiceWindow: voiceAllowed && autoVoiceWindow && turnInitiator === 'STORYTELLER',
     };
@@ -183,7 +191,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       setPhase(active.phase);
     }
     if (active.autoVoiceWindow) void recorder.start();
-    openListeningWindow(active, turnInitiator === 'CHILD' ? CHILD_LISTENING_WINDOW_MS
+    openListeningWindow(active, turnInitiator === 'CHILD' ? meta?.timeoutMs ?? CHILD_LISTENING_WINDOW_MS
       : Math.min(Math.max(meta?.timeoutMs ?? 7000, 1000), LISTENING_WINDOW_SECONDS * 1000));
     return true;
   }
@@ -211,13 +219,17 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     const active = turn.current;
     if (!active || active.phase !== 'listening') return;
 
-    armTimeout(active, TURN_RESOLVE_TIMEOUT_MS);
+    // Máy chủ không trả lời kịp: Tale nói rõ rồi kể tiếp, không im lặng.
+    let giveUp: (response: StorytellingResponse) => void = () => {};
+    const tooLate = new Promise<StorytellingResponse>((settle) => { giveUp = settle; });
+    armTimeout(active, TURN_RESOLVE_TIMEOUT_MS, () => giveUp({ action: 'resume', text: OFFLINE_CLIP.text, clip: OFFLINE_CLIP }));
     resetRecording();
     active.phase = 'resolving';
     setPhase(active.phase);
     try {
       const acknowledged = acknowledgement ? player.play([acknowledgement]) : null;
-      const response = await resolve(active.abort.signal);
+      const response = await Promise.race([resolve(active.abort.signal), tooLate]);
+      if (turn.current === active) armTimeout(active, TURN_STEP_TIMEOUT_MS);
       await acknowledged;
       if (turn.current !== active) return;
       const text = response.text ?? response.clip?.text ?? '';
@@ -239,6 +251,17 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
         setResponseText('');
         setPhase(active.phase);
         openListeningWindow(active, CHILD_LISTENING_WINDOW_MS);
+        return;
+      }
+      if (response.clip && response.action === 'resume' && !response.replayPages?.length
+        && active.initiator === 'CHILD' && active.followUps < MAX_FOLLOW_UPS) {
+        // Lời đáp vẫn hiện trên màn hình; bé nói tiếp thì thành câu hỏi mới, im lặng thì truyện kể tiếp.
+        active.followUps += 1;
+        active.id = createTurnId();
+        active.phase = 'listening';
+        setTurnId(active.id);
+        setPhase(active.phase);
+        openListeningWindow(active, FOLLOW_UP_WINDOW_MS);
         return;
       }
       finish(response.action);

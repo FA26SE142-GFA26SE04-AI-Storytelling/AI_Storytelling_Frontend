@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StorytellingWakeCheck } from '@/app/types/childReading';
+import type { StorytellingPhase } from './useStorytellingTurn';
 
 /**
  * Lời người kể báo đang nghe, thu sẵn bằng giọng kể mặc định nên truyện nào cũng có và phát ngay, không chờ máy chủ.
@@ -10,64 +11,109 @@ export const LISTENING_CLIP = { url: '/audio/tale-listening.wav', text: 'Tale ng
 /** Bé gọi tên kèm luôn câu hỏi: báo đã nghe trong lúc tìm câu trả lời. */
 export const HEARD_CLIP = { url: '/audio/tale-heard.wav', text: 'Tale nghe rồi, em chờ chút nhé!' };
 
-/** Báo chưa nghe ra tên gọi trong bấy lâu rồi trở lại dòng chỉ dẫn thường. */
+/** Nghe giống tiếng gọi mà không chắc: hỏi lại, rồi nghe bé trong chốc lát. */
+export const MAYBE_CLIP = { url: '/audio/tale-maybe.wav', text: 'Em gọi Tale phải không? Em nói lại nhé!' };
+export const MAYBE_WINDOW_MS = 8000;
+/** Đã hỏi lại thì trong bấy lâu không hỏi nữa, để Tale không chen vào khi cả nhà đang nói chuyện. */
+export const ASK_BACK_PAUSE_MS = 30_000;
+/** Câu hỏi của bé không tới được máy chủ. */
+export const OFFLINE_CLIP = { url: '/audio/tale-offline.wav', text: 'Tale chưa nối được mạng, mình nghe truyện tiếp nhé!' };
+const OFFLINE_HINT = 'Tale chưa nối được mạng, em gọi lại sau một chút nhé';
+
+/** 'offline': không tới được máy chủ; 'refused': máy chủ không nhận lúc này (ví dụ phiên đọc vừa bị dừng). */
+export type WakeProblem = 'offline' | 'refused';
+/** Không có phản hồi hoặc máy chủ đang hỏng, không phải bị từ chối. */
+export const isOffline = (status: number | undefined) => !status || status >= 500;
+
+/** Báo chưa nghe ra tên gọi (hoặc lỗi mạng) trong bấy lâu rồi trở lại dòng chỉ dẫn thường. */
 const MISSED_HINT_MS = 6000;
 
 type Check = (audio: Blob, signal: AbortSignal) => Promise<StorytellingWakeCheck | null>;
+/** Đoạn nói chờ được xem tối đa: tiếng truyện vọng lại ngay sau tiếng gọi không đè mất tiếng gọi, phòng ồn cũng không dồn ứ. */
+const MAX_WAITING = 3;
 type OnCalled = (audio: Blob, result: StorytellingWakeCheck) => void;
 
 /**
  * Hỏi máy chủ xem đoạn vừa nghe có gọi "Tale ơi" không, trong lúc truyện vẫn kể. Mỗi lần hỏi một đoạn; đang chờ mà có
- * tiếng nói khác thì chỉ giữ đoạn mới nhất. Không gọi tên, lỗi hoặc đã huỷ thì bỏ đoạn ghi, truyện kể tiếp.
+ * tiếng nói khác thì xếp hàng, giữ vài đoạn mới nhất. Không gọi tên, lỗi hoặc đã huỷ thì bỏ đoạn ghi, truyện kể tiếp.
+ * `check` trả null khi máy chủ từ chối, ném lỗi khi không tới được máy chủ.
  */
-export function createWakeCalls(check: Check, onCalled: OnCalled, onMissed?: () => void) {
+export function createWakeCalls(check: Check, onCalled: OnCalled, { onMissed, onUnsure, onFailed }: {
+  onMissed?: () => void; onUnsure?: () => void; onFailed?: (problem: WakeProblem) => void;
+} = {}) {
   let abort: AbortController | null = null;
-  let waiting: Blob | null = null;
+  let waiting: Blob[] = [];
 
   const run = async (audio: Blob) => {
     const mine = new AbortController();
     abort = mine;
-    const result = await check(audio, mine.signal).catch(() => null);
+    let problem: WakeProblem = 'refused';
+    const result = await check(audio, mine.signal).catch(() => { problem = 'offline'; return null; });
     if (abort !== mine) return;
     abort = null;
-    const next = waiting;
-    waiting = null;
-    if (result?.addressed) onCalled(audio, result);
+    const next = waiting.shift();
+    if (result?.addressed) { waiting = []; onCalled(audio, result); }
     else if (next) void run(next);
+    else if (result?.unsure) onUnsure?.();
     else if (result) onMissed?.();
+    else onFailed?.(problem);
   };
 
   return {
-    submit(audio: Blob) { if (abort) waiting = audio; else void run(audio); },
-    cancel() { abort?.abort(); abort = null; waiting = null; },
+    submit(audio: Blob) { if (abort) waiting = [...waiting, audio].slice(-MAX_WAITING); else void run(audio); },
+    cancel() { abort?.abort(); abort = null; waiting = []; },
   };
 }
 
-/** Dòng chỉ dẫn cạnh nút rảnh tay; `phrase` là tiếng gọi máy chủ đang nghe được. Null = không có gì để nói. */
-export function handsFreeStatus(
-  { micFailed, listening, hearing, checking, missed = false }: { micFailed: boolean; listening: boolean; hearing: boolean; checking: boolean; missed?: boolean },
-  phrase: string | undefined,
-): string | null {
-  if (micFailed) return "Chưa mở được micro, em nhờ bố mẹ cho phép micro nhé";
-  if (hearing) return "Nghe thấy tiếng nói…";
-  if (checking) return "Đang xem em có gọi người kể không…";
-  if (!listening) return null;
-  if (missed) return "Chưa nghe ra tên gọi, em gọi “Kể chuyện ơi” thử nhé";
-  const call = phrase === "Tale ơi" ? "“Tale ơi” hoặc “Kể chuyện ơi”" : `“${phrase || "Tale ơi"}”`;
-  return `Em gọi ${call} rồi hỏi nhé`;
+export type TaleState = 'ready' | 'hearing' | 'thinking' | 'talking' | 'starting' | 'resting' | 'off' | 'trouble';
+export type TaleStatus = { state: TaleState; text: string };
+
+/**
+ * Tale đang làm gì, để bé và người lớn biết lúc nào gọi được. Chỉ báo "ready" khi micro thật sự nghe được bé ngay lúc đó;
+ * `phrase` là tiếng gọi máy chủ đang nghe được.
+ */
+export function taleStatus(now: {
+  /** Bé không tắt micro của Tale. */
+  on: boolean; listenOnly: boolean; bedtime: boolean; conversationOff: boolean;
+  /** Đang có hoạt động khác (câu đố, đọc to, nghỉ mắt…). */
+  blocked: boolean; hasNarration: boolean; phase: StorytellingPhase;
+  micFailed: boolean; ready: boolean; hearing: boolean; checking: boolean; missed: boolean; problem: WakeProblem | null;
+}, phrase: string | undefined): TaleStatus {
+  if (now.bedtime) return { state: 'resting', text: 'Đến giờ ngủ rồi nên Tale chỉ kể chuyện thôi nhé' };
+  if (now.listenOnly) return { state: 'resting', text: 'Em đang bật Chỉ nghe nên Tale nghỉ. Tắt Chỉ nghe để gọi Tale nhé' };
+  if (now.conversationOff) return { state: 'resting', text: 'Em đang tắt hội thoại nên Tale nghỉ. Bật hội thoại để gọi Tale nhé' };
+  if (now.phase === 'inviting' || now.phase === 'responding') return { state: 'talking', text: 'Tale đang nói với em…' };
+  if (now.phase === 'resolving') return { state: 'thinking', text: 'Tale đang nghĩ câu trả lời…' };
+  if (now.phase === 'listening') return { state: 'hearing', text: 'Đến lượt em, Tale đang đợi em đây' };
+  if (!now.on) return { state: 'off', text: 'Tale đang ngủ. Em chạm vào Tale để gọi dậy nhé' };
+  if (now.blocked) return { state: 'resting', text: 'Em làm xong phần này rồi gọi Tale nhé' };
+  if (now.micFailed) return { state: 'trouble', text: 'Chưa mở được micro, em nhờ bố mẹ cho phép micro nhé' };
+  if (now.hearing) return { state: 'hearing', text: 'Nghe thấy tiếng nói…' };
+  if (now.checking) return { state: 'thinking', text: 'Đang xem em có gọi Tale không…' };
+  if (now.problem === 'offline') return { state: 'trouble', text: OFFLINE_HINT };
+  if (now.problem) return { state: 'trouble', text: 'Tale chưa nghe được lúc này, em gọi lại sau một chút nhé' };
+  if (!now.hasNarration) return { state: 'resting', text: 'Trang này chưa có giọng kể nên Tale chưa nghe em được' };
+  if (!now.ready) return { state: 'starting', text: 'Tale đang chuẩn bị nghe…' };
+  if (now.missed) return { state: 'ready', text: 'Chưa nghe ra tên gọi, em gọi “Kể chuyện ơi” thử nhé' };
+  const call = phrase === 'Tale ơi' ? '“Tale ơi” hoặc “Kể chuyện ơi”' : `“${phrase || 'Tale ơi'}”`;
+  return { state: 'ready', text: `Em gọi ${call} rồi hỏi nhé` };
 }
 
 /** Gắn với màn đọc: tắt rảnh tay, khoá hội thoại hoặc rời truyện thì bỏ lần hỏi đang chờ. */
-export function useWakeCalls({ active, check, onCalled }: { active: boolean; check: Check; onCalled: OnCalled }) {
-  const latest = useRef({ check, onCalled });
-  useEffect(() => { latest.current = { check, onCalled }; });
+export function useWakeCalls({ active, check, onCalled, onUnsure }: {
+  active: boolean; check: Check; onCalled: OnCalled; onUnsure: () => void;
+}) {
+  const latest = useRef({ check, onCalled, onUnsure });
+  useEffect(() => { latest.current = { check, onCalled, onUnsure }; });
+  const askedBackAt = useRef(-Infinity);
   const [checking, setChecking] = useState(false);
   const [missed, setMissed] = useState(false);
+  const [problem, setProblem] = useState<WakeProblem | null>(null);
   useEffect(() => {
-    if (!missed) return;
-    const timer = window.setTimeout(() => setMissed(false), MISSED_HINT_MS);
+    if (!missed && !problem) return;
+    const timer = window.setTimeout(() => { setMissed(false); setProblem(null); }, MISSED_HINT_MS);
     return () => window.clearTimeout(timer);
-  }, [missed]);
+  }, [missed, problem]);
   const calls = useRef<ReturnType<typeof createWakeCalls> | null>(null);
   useEffect(() => {
     if (!active) return;
@@ -75,14 +121,23 @@ export function useWakeCalls({ active, check, onCalled }: { active: boolean; che
       async (audio, signal) => {
         setChecking(true);
         setMissed(false);
+        setProblem(null);
         try { return await latest.current.check(audio, signal); } finally { if (!signal.aborted) setChecking(false); }
       },
       (audio, result) => latest.current.onCalled(audio, result),
-      () => setMissed(true),
+      {
+        onMissed: () => setMissed(true),
+        onUnsure: () => {
+          if (performance.now() - askedBackAt.current < ASK_BACK_PAUSE_MS) { setMissed(true); return; }
+          askedBackAt.current = performance.now();
+          latest.current.onUnsure();
+        },
+        onFailed: setProblem,
+      },
     );
     calls.current = current;
-    return () => { current.cancel(); calls.current = null; setChecking(false); setMissed(false); };
+    return () => { current.cancel(); calls.current = null; setChecking(false); setMissed(false); setProblem(null); };
   }, [active]);
   const submit = useCallback((audio: Blob) => calls.current?.submit(audio), []);
-  return { submit, checking, missed };
+  return { submit, checking, missed, problem };
 }

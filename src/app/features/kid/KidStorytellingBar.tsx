@@ -2,7 +2,7 @@
 
 import { MessageCircle, Mic, MicOff, SkipForward, Sparkles, X } from 'lucide-react';
 import type { StorytellingIntent, StorytellingInteractResponse } from '@/app/types/childReading';
-import { LISTENING_CLIP } from './wakeCalls';
+import { isOffline, LISTENING_CLIP, OFFLINE_CLIP } from './wakeCalls';
 import type { RecorderState } from './useRecorder';
 import type { StorytellingPhase, StorytellingResponse, StorytellingTurnInitiator } from './useStorytellingTurn';
 
@@ -12,6 +12,11 @@ export function toStorytellingTurnResponse(
 ): StorytellingResponse {
   const response = turnResponseOf(data, onPlaybackRate);
   return data?.listenAgain ? { ...response, listenAgain: true } : response;
+}
+
+/** Lượt hỏi không gửi được: lỗi mạng thì Tale nói rõ, bị từ chối thì kể tiếp. */
+export function failedTurnResponse(status: number | undefined): StorytellingResponse {
+  return isOffline(status) ? { action: 'resume', text: OFFLINE_CLIP.text, clip: OFFLINE_CLIP } : turnResponseOf(null);
 }
 
 function turnResponseOf(

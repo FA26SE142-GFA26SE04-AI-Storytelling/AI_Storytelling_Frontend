@@ -337,7 +337,7 @@ export interface StorytellingInteractRequest {
   currentPlaybackRate?:number;
 }
 /** Rảnh tay: có gọi "Tale ơi" không; hasQuestion = bé hỏi luôn trong cùng câu; câu nhắc chỉ có khi gói đã duyệt có mục đó. */
-export interface StorytellingWakeCheck { addressed:boolean; hasQuestion:boolean; promptText:string|null; promptAudioUrl:string|null }
+export interface StorytellingWakeCheck { addressed:boolean; hasQuestion:boolean; promptText:string|null; promptAudioUrl:string|null; /** Nghe giống tiếng gọi nhưng không chắc: Tale hỏi lại bé. Máy chủ cũ không gửi. */ unsure?:boolean }
 export interface StorytellingInteractResponse {
   turnId:string;
   resolvedIntent:string;

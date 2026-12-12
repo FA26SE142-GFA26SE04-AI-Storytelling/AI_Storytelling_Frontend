@@ -128,6 +128,17 @@ describe("createUtteranceCapture (hands-free giữ đầu câu)", () => {
     expect(startStory(true)).toEqual([]);
   });
 
+  it("says it can hear the child only after learning the noise, on a page where it listens", () => {
+    const capture = createUtteranceCapture(1000);
+    expect(capture.ready(0)).toBe(false);
+    feed(capture, [{ level: 0.002, marker: 0, ms: 500 }]);
+    expect(capture.ready(500)).toBe(false);
+    feed(capture, [{ level: 0.002, marker: 0, ms: 500 }], 500);
+    expect(capture.ready(1000)).toBe(true);
+    capture.setArmed(false);
+    expect(capture.ready(1000)).toBe(false);
+  });
+
   it("relearns the noise after the current question when the story starts while the child is speaking", () => {
     const capture = createUtteranceCapture(1000);
     feed(capture, [{ level: 0.002, marker: 0, ms: 1000 }, { level: 0.08, marker: 0.5, ms: 600 }]);
