@@ -293,7 +293,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
               story={story}
               coverUrl={selectedItem?.source === 'PublicLibrary' ? selectedItem.coverImageUrl : null}
               publishedDate={publishedDate}
-              ageLabel={AGE_LABEL[story.story.ageBand] ?? story.story.ageBand}
               onZoom={(url, alt) => setZoom({ url, alt })}
               report={canReport && isModerator ? { busy, createdReportId, onCreate: () => setReportOpen(true), onOpenReports: go ? () => go('content-reports') : undefined } : undefined}
             />
@@ -370,10 +369,8 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
                       </span>
                       <span className="bk-title">{i.title}</span>
                       <span className="bk-meta">
-                        {i.storyCount != null ? `${i.storyCount} truyện · ` : ''}
-                        {AGE_LABEL[i.ageBand] ?? i.ageBand}
-                        {pub ? ` · ${pub}` : ''}
-                        {i.labels.length ? ` · ${i.labels.map(l => l.displayName).join(', ')}` : ''}
+                        {/* Không hiện nhóm tuổi (6–8, 9–10): API này chưa trả tuổi cụ thể của truyện. */}
+                        {[i.storyCount != null ? `${i.storyCount} truyện` : '', pub ?? '', i.labels.map(l => l.displayName).join(', ')].filter(Boolean).join(' · ')}
                       </span>
                     </button>
                   );
@@ -421,7 +418,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
               </div>
               <div className="lib-detail-main">
                 <div className="lib-detail-tags" aria-label="Thông tin truyện">
-                  <span className="lib-tag"><Users className="ic" aria-hidden="true" />{AGE_LABEL[summary.ageBand] ?? summary.ageBand}</span>
                   {summary.labels.map(l => <span key={l.displayName} className="lib-tag"><Tag className="ic" aria-hidden="true" />{l.displayName}</span>)}
                   {summary.storyCount != null && <span className="lib-tag lib-num"><BookOpen className="ic" aria-hidden="true" />{summary.storyCount} truyện</span>}
                 </div>
