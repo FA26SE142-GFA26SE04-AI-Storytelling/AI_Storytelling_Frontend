@@ -131,9 +131,11 @@ export function badgeShelf(badges: ChildBadge[] | null): { earned: ChildBadge[];
 }
 
 /** Huy hiệu của bé cho phụ huynh; tải lại khi có thông báo mới (VD: "bé vừa nhận huy hiệu"). */
-export function useChildBadges(childId: number, enabled = true): { data: ChildBadge[] | null; error: string } {
+export function useChildBadges(childId: number, enabled = true): { data: ChildBadge[] | null; error: string; missing: boolean } {
   const [data, setData] = useState<ChildBadge[] | null>(null);
   const [error, setError] = useState("");
+  // shortcut: 404 = Backend chưa có API huy hiệu cho phụ huynh (nhánh feat/interactions chưa merge) thì ẩn mục; bỏ khi Backend main có API.
+  const [missing, setMissing] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!enabled) return;
@@ -146,10 +148,11 @@ export function useChildBadges(childId: number, enabled = true): { data: ChildBa
       if (controller.signal.aborted) return;
       setData(r.success ? r.data : null);
       setError(r.success ? "" : r.message);
+      setMissing(r.status === 404);
     });
     return () => controller.abort();
   }, [childId, enabled, tick]);
-  return { data, error };
+  return { data, error, missing };
 }
 
 export function useStorySummaries(childId: number, page: number, pageSize: number, enabled = true): Paged<PagedParentSummaries> {
