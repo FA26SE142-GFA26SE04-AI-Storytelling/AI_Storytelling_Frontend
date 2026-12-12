@@ -2922,6 +2922,7 @@ export interface PublishedContentItemDto {
   'id': number;
   'title': string;
   'ageBand': string;
+  'targetAge'?: number | null;
   'labels': (ReportedLabelDto)[];
   'publishedAt': string | null;
   'storyCount': number | null;
@@ -2947,6 +2948,7 @@ export interface PublishedRoadmapDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
+  'targetAge'?: number | null;
   'categories': ReportedLabelDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;

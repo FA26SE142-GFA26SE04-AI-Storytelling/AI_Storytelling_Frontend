@@ -13,6 +13,8 @@ import { useAccess } from './staffAccess';
 import { Page, fmt } from './ui';
 
 const AGE_LABELS: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
+/** Lộ trình hiện đúng tuổi đích; bộ mẫu cũ chưa có thì dùng nhóm tuổi. */
+const roadmapAge = (r: { ageBand: string; targetAge?: number | null }) => r.targetAge != null ? `${r.targetAge} tuổi` : AGE_LABELS[r.ageBand] ?? r.ageBand;
 
 /** Tài liệu 08 — Phân khu Đang phát hành (PublishedContentReview?source=RoadmapTemplate) và Lưu trữ (group=Archived). */
 export default function RoadmapPublishedView({
@@ -162,7 +164,7 @@ export default function RoadmapPublishedView({
                 <button type="button" key={item.id} className={`st-item rt-item${pubDetail?.roadmapId === item.id ? ' on' : ''}`} onClick={() => void openPublished(item.id)}>
                   <b>{item.title}</b>
                   <span className="rt-pills">
-                    <span className="pill draft">{AGE_LABELS[item.ageBand] ?? item.ageBand}</span>
+                    <span className="pill draft">{roadmapAge(item)}</span>
                     {item.storyCount != null && <span className="pill draft">{item.storyCount} truyện</span>}
                     {item.needsUpdate && <span className="pill wait">Cần cập nhật</span>}
                   </span>
@@ -214,7 +216,7 @@ export default function RoadmapPublishedView({
             )}
             <div className="st-facts">
               <div><small>Mã lộ trình</small><b>#{pubDetail.roadmapId}</b></div>
-              <div><small>Độ tuổi</small><b>{AGE_LABELS[pubDetail.ageBand] ?? pubDetail.ageBand}</b></div>
+              <div><small>Độ tuổi</small><b>{roadmapAge(pubDetail)}</b></div>
               <div><small>Chủ đề</small><b>{pubDetail.categories.map(c => c.displayName).join(', ') || '—'}</b></div>
               <div><small>Mức đọc</small><b>Mức {pubDetail.readingLevelMin} – {pubDetail.readingLevelMax}</b></div>
               <div><small>Phát hành</small><b>{pubDetail.publishedAt ? fmt(pubDetail.publishedAt) : '—'}</b></div>
@@ -255,7 +257,7 @@ export default function RoadmapPublishedView({
             </header>
             <div className="st-facts">
               <div><small>Mã lộ trình</small><b>#{archDetail.id}</b></div>
-              <div><small>Độ tuổi</small><b>{AGE_LABELS[archDetail.ageBand] ?? archDetail.ageBand}</b></div>
+              <div><small>Độ tuổi</small><b>{roadmapAge(archDetail)}</b></div>
               <div><small>Chủ đề</small><b>{archDetail.categories.map(c => c.displayName).join(', ') || '—'}</b></div>
               <div><small>Mức đọc</small><b>Mức {archDetail.readingLevelMin} – {archDetail.readingLevelMax}</b></div>
             </div>
