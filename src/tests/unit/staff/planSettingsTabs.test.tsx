@@ -139,8 +139,7 @@ const input = (tree: ReactNode, label: string) => find(tree, (_, props) => props
 const marker = (tabProps: Props | undefined, label: string) => find(tabProps?.children, (_, p) => p["aria-label"] === label);
 
 const PARENT = "Phụ huynh";
-const CREATORS = "Nhà sáng tạo & đối tác";
-const GENERAL = "Chung";
+const CREATORS = "Nhà sáng tạo";
 const DIRTY = "có thay đổi chưa lưu";
 const INVALID = "có giá trị chưa hợp lệ";
 
@@ -169,22 +168,15 @@ describe("PlanSettingsDialog tabs", () => {
     expect(creators?.["aria-selected"]).toBe(true);
     expect(panelOf(tree, creators)?.hidden).toBe(false);
     expect(panelOf(tree, tab(tree, PARENT))?.hidden).toBe(true);
-    expect(titles(panelOf(tree, creators))).toEqual([
-      "Quỹ nhà sáng tạo", "Lượt đọc hợp lệ cho nhà sáng tạo", "Hạn mức nhà sáng tạo", "Hạn mức đối tác",
-      "Tiêu chí lên nhà sáng tạo đối tác",
-    ]);
-    expect(input(tree, "Số ngày tính * (30–365)")?.value).toBe(90);
-    expect(input(tree, "Số truyện công khai tối thiểu * (1–1000)")?.value).toBe(10);
-    expect(input(tree, "Tỷ lệ đọc hết tối thiểu * (0–100)")?.value).toBe(60);
-    expect(input(tree, "Lượt đọc hợp lệ tối thiểu * (0–1000000)")?.value).toBe(600);
-    expect(input(tree, "Số truyện bị gỡ vì vi phạm tối đa * (0–50)")?.value).toBe(0);
+    expect(titles(panelOf(tree, creators))).toEqual(["Hạn mức nhà sáng tạo", "Hạn mức đối tác"]);
+  });
 
-    tab(tree, GENERAL)?.onClick?.();
-    ({ tree } = render());
-    const general = tab(tree, GENERAL);
-    expect(panelOf(tree, general)?.hidden).toBe(false);
-    expect(titles(panelOf(tree, general))).toHaveLength(1);
-    expect(String(titles(panelOf(tree, general))[0])).toContain("Giới hạn sinh lại");
+  it("chỉ còn tab Phụ huynh và Nhà sáng tạo, không còn cài đặt thu nhập, đối tác, sinh lại", async () => {
+    const { tree } = await open();
+    expect(findAll(tree, (_, props) => props.role === "tab")).toHaveLength(2);
+    expect(input(tree, "Quỹ trên Gói Đọc (%) * (0–100)")).toBeUndefined();
+    expect(input(tree, "Số ngày tính * (30–365)")).toBeUndefined();
+    expect(input(tree, "Dàn ý (lần) *")).toBeUndefined();
   });
 
   it("giữ giá trị khi chuyển tab và đánh dấu tab có thay đổi", async () => {
@@ -204,81 +196,33 @@ describe("PlanSettingsDialog tabs", () => {
 
   it("báo lỗi trên tab chứa ô sai và ẩn nút Lưu", async () => {
     let { tree } = await open();
-    input(tree, "Dàn ý (lần) *")?.onChange?.("99");
+    input(tree, "Số hồ sơ bé tối đa * (≥ 1)")?.onChange?.("0");
     ({ tree } = render());
-    expect(marker(tab(tree, GENERAL), INVALID)).toBeDefined();
-    expect(marker(tab(tree, GENERAL), DIRTY)).toBeUndefined();
-    expect(marker(tab(tree, PARENT), INVALID)).toBeUndefined();
+    expect(marker(tab(tree, PARENT), INVALID)).toBeDefined();
+    expect(marker(tab(tree, PARENT), DIRTY)).toBeUndefined();
+    expect(marker(tab(tree, CREATORS), INVALID)).toBeUndefined();
     expect(find(tree, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeUndefined();
   });
 
-  it("đánh dấu tiêu chí đối tác ngoài khoảng là lỗi và không cho lưu", async () => {
+  it("tải lại cài đặt ngay trước khi lưu", async () => {
     let { tree } = await open();
-    tab(tree, CREATORS)?.onClick?.();
+    input(tree, "Số hồ sơ bé tối đa * (≥ 1)")?.onChange?.("4");
     ({ tree } = render());
-    input(tree, "Số ngày tính * (30–365)")?.onChange?.("29");
-    ({ tree } = render());
-    expect(marker(tab(tree, CREATORS), INVALID)).toBeDefined();
-    expect(find(tree, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeUndefined();
-  });
-
-  it("gửi đủ ngưỡng tiêu chí đối tác khi lưu", async () => {
-    let { tree } = await open();
-    tab(tree, CREATORS)?.onClick?.();
-    ({ tree } = render());
-    input(tree, "Số ngày tính * (30–365)")?.onChange?.("45");
     const { form } = render();
     await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
-    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
-      partnerWindowDays: 45,
-      partnerMinPublishedStories: 10,
-      partnerMinCompletionPercent: 60,
-      partnerMinValidReads: 600,
-      partnerMaxViolationRemovals: 0,
-    }));
+    expect(host.settings).toHaveBeenCalledTimes(2);
+    expect(host.settings.mock.invocationCallOrder[1]).toBeLessThan(host.updateSettings.mock.invocationCallOrder[0]);
+    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ freeMaxChildProfiles: 4 }));
   });
 
-  it("chặn lưu khi số truyện bị gỡ vì vi phạm tối đa vượt 50", async () => {
+  it("không lưu khi tải lại cài đặt thất bại", async () => {
     let { tree } = await open();
-    tab(tree, CREATORS)?.onClick?.();
+    input(tree, "Số hồ sơ bé tối đa * (≥ 1)")?.onChange?.("4");
     ({ tree } = render());
-    input(tree, "Số truyện bị gỡ vì vi phạm tối đa * (0–50)")?.onChange?.("51");
-    ({ tree } = render());
-    expect(marker(tab(tree, CREATORS), INVALID)).toBeDefined();
-    expect(find(tree, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeUndefined();
-    await find(tree, (type) => type === "form")?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    host.settings.mockResolvedValueOnce({ success: false, data: null, message: "Lỗi mạng" });
+    const { form } = render();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
     expect(host.updateSettings).not.toHaveBeenCalled();
-  });
-
-  it("gửi số truyện bị gỡ vì vi phạm tối đa khi lưu", async () => {
-    let { tree } = await open();
-    tab(tree, CREATORS)?.onClick?.();
-    ({ tree } = render());
-    input(tree, "Số truyện bị gỡ vì vi phạm tối đa * (0–50)")?.onChange?.("2");
-    const { form } = render();
-    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
-    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ partnerMaxViolationRemovals: 2 }));
-  });
-
-  it("dùng mặc định khi API cũ thiếu tiêu chí đối tác và vẫn cho lưu trường khác", async () => {
-    const { partnerWindowDays: _days, partnerMinPublishedStories: _stories,
-      partnerMinCompletionPercent: _percent, partnerMinValidReads: _reads,
-      partnerMaxViolationRemovals: _maxViolations, ...legacySettings } = settings;
-    host.settings.mockResolvedValue({ success: true, data: legacySettings });
-    host.updateSettings.mockResolvedValue({ success: true, data: settings });
-    render();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    let { tree } = render();
-    tab(tree, CREATORS)?.onClick?.();
-    ({ tree } = render());
-    expect(input(tree, "Số ngày tính * (30–365)")?.value).toBe(90);
-    expect(input(tree, "Số truyện công khai tối thiểu * (1–1000)")?.value).toBe(10);
-    expect(input(tree, "Tỷ lệ đọc hết tối thiểu * (0–100)")?.value).toBe(60);
-    expect(input(tree, "Lượt đọc hợp lệ tối thiểu * (0–1000000)")?.value).toBe(600);
-    expect(input(tree, "Số truyện bị gỡ vì vi phạm tối đa * (0–50)")?.value).toBe(0);
-    input(tree, "Lượt AI mỗi tháng * (≥ 0)")?.onChange?.("51");
-    ({ tree } = render());
-    expect(find(tree, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeDefined();
   });
 
   it("vẫn lưu trường khác khi API cũ chưa trả số truyện vi phạm tối đa", async () => {

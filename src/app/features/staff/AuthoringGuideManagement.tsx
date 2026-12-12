@@ -8,11 +8,13 @@ import type { GuideDraftPreview, GuideVersionDetail, GuideVersionSummary } from 
 import type { AuthoringGuide, PagedResult } from '@/app/types/backendContracts';
 import Dialog from '@/app/components/Dialog';
 import Frog from '@/app/components/brand/Frog';
-import { FilePlus2, Plus, RefreshCw } from 'lucide-react';
+import { FilePlus2, Plus, RefreshCw, Settings } from 'lucide-react';
+import IconButton from '@/app/components/IconButton';
 import GuideHistorySection from './GuideHistorySection';
 import GuideItemEditor from './GuideItemEditor';
 import GuideList from './GuideList';
 import GuidePreviewSection from './GuidePreviewSection';
+import StoryAiSettingsDialog from './StoryAiSettingsDialog';
 import { diffGuides, nextGuideId, swapWithNeighbour } from './guideDiff';
 import { AccessNotice, useAccess } from './staffAccess';
 import { Page } from './ui';
@@ -136,6 +138,9 @@ export default function AuthoringGuideManagement() {
 
   const disabled = h.busy || h.blocked || reading || !model;
   const access = useAccess('guide.manage');
+  // Giới hạn sinh lại nằm trong cấu hình thanh toán chung nên theo quyền payment.manage.
+  const canAiSettings = useAccess('payment.manage').state !== 'Hidden';
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   // Chỉ xem: đọc, xem thử và mở lịch sử vẫn dùng được, mọi nút ghi bị khoá.
   const writeDisabled = disabled || access.state === 'Blocked';
   const previewValid = preview?.revisionToken === model?.revisionToken && !!preview && !dirty;
@@ -171,7 +176,10 @@ export default function AuthoringGuideManagement() {
   const step = !model?.draft ? 0 : previewValid ? 3 : changeCount > 0 ? 2 : 1;
 
   return (
-    <Page title="Hướng dẫn sáng tác cho phụ huynh">
+    <Page
+      title="Hướng dẫn sáng tác cho phụ huynh"
+      actions={canAiSettings && <IconButton icon={Settings} label="Cài đặt tạo truyện AI" className="btn btn-s" onClick={() => setAiSettingsOpen(true)} />}
+    >
       <AccessNotice access={access} />
       {h.note && (
         <p className={`notice ${h.errorKind ? 'err' : ''}`} role={h.errorKind ? 'alert' : 'status'} data-inline-notice>
@@ -331,6 +339,7 @@ export default function AuthoringGuideManagement() {
           onCreateDraftFrom={versionId => void write(() => api.createDraft(versionId))}
         />
       )}
+      {canAiSettings && <StoryAiSettingsDialog open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />}
     </Page>
   );
 }
