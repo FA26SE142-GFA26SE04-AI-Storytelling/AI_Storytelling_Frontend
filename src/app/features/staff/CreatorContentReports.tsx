@@ -1,20 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, CircleCheck, Clock3, FolderOpen, Lock, Pencil, RefreshCw } from 'lucide-react';
+import { CircleCheck, Clock3, Lock, Pencil, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import Pager from '@/app/components/Pager';
 import Select from '@/app/components/Select';
-import { archivedReasonLabel } from '@/app/lib/notifications';
+import { useRiseIn } from '@/app/lib/motion';
+import { coverFor } from '@/app/lib/storyView';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { creatorService } from '@/app/services/creatorService';
 import type { CreatorContentReportDto } from '@/app/types/backendContracts';
+import type { CreatorDraft } from '@/app/types/creator';
 import { REPORT_REASON } from './ContentReportReviewPanel';
+import CreatorReportDetailDialog, { type ReportStateView } from './CreatorReportDetailDialog';
 import type { CreatorPageProps } from './CreatorStories';
-import { rejectionReasonLabel, violatedPartLabel } from './ModerationStoryOutcomeFields';
 import { fmt } from './ui';
+import '@/app/styles/features/library/library.css';
 import '@/app/styles/features/created/created.css';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 type Filter = 'all' | 'UnderReview' | 'ChangesRequested' | 'RemovedAndLocked' | 'Dismissed';
 
@@ -26,7 +30,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'Dismissed', label: 'Không vi phạm' },
 ];
 
-const STATE_VIEW: Record<string, { label: string; tone: string; icon: typeof Clock3; note: string }> = {
+const STATE_VIEW: Record<string, ReportStateView> = {
   UnderReview: {
     label: 'Đang chờ kiểm duyệt',
     tone: 'wait',
@@ -67,6 +71,8 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
   const [filter, setFilter] = useState<Filter>('all');
   const [focusId, setFocusId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [stories, setStories] = useState<Map<number, CreatorDraft>>(new Map());
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -87,10 +93,28 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
     return () => c.abort();
   }, [load]);
 
-  // Mở từ thông báo: ?reportId= làm nổi và cuộn tới báo cáo đó.
+  // Bìa, thể loại, độ tuổi lấy từ danh sách truyện của Creator (API báo cáo không có); lỗi thì thẻ dùng bìa mặc định.
+  useEffect(() => {
+    const need = new Set(items.map((it) => it.storyId));
+    if (need.size === 0) return;
+    const c = new AbortController();
+    void (async () => {
+      const found = new Map<number, CreatorDraft>();
+      for (let pageIndex = 1; pageIndex <= 20 && found.size < need.size; pageIndex++) {
+        const r = await creatorService.list(pageIndex, 100);
+        if (c.signal.aborted || !r.ok || !r.data) break;
+        for (const s of r.data.items ?? []) if (need.has(s.storyId)) found.set(s.storyId, s);
+        if (!r.data.hasNextPage) break;
+      }
+      if (!c.signal.aborted) setStories(found);
+    })();
+    return () => c.abort();
+  }, [items]);
+
+  // Mở từ thông báo: ?reportId= làm nổi, cuộn tới và mở chi tiết báo cáo đó.
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get('reportId'));
-    if (Number.isSafeInteger(id) && id > 0) setFocusId(id);
+    if (Number.isSafeInteger(id) && id > 0) { setFocusId(id); setOpenId(id); }
   }, []);
   useEffect(() => {
     if (focusId == null || items.length === 0) return;
@@ -118,6 +142,9 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
     if (at >= 0) setPage(Math.floor(at / PAGE_SIZE) + 1);
   }, [focusId, shown]);
 
+  const gridRef = useRiseIn<HTMLDivElement>('.creator-report-card', [filter, curPage, items.length]);
+  const opened = openId == null ? null : items.find((it) => it.reportId === openId) ?? null;
+
   return (
     <div className="pane creator-reports-pane"><div className="lib-scroll created">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -143,69 +170,44 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
             {items.length === 0 && <span>Truyện của bạn chưa bị báo cáo lần nào.</span>}
           </div>
         ) : (
-          <div className="story-trash-list creator-reports-list">
+          <div ref={gridRef} className="creator-reports-grid">
             {paged.map((it) => {
               const view = STATE_VIEW[it.state] ?? STATE_VIEW.Closed;
               const Icon = view.icon;
-              const archiveLabel = archivedReasonLabel(it.archivedReason);
-              const canEdit = it.state === 'ChangesRequested' && !it.storyLocked;
+              const name = it.storyTitle || stories.get(it.storyId)?.title || `Truyện #${it.storyId}`;
               return (
-                <div
+                <button
                   key={it.reportId}
+                  type="button"
                   id={`creator-report-${it.reportId}`}
-                  className="story-trash-card"
-                  style={focusId === it.reportId ? { outline: '2px solid var(--accent, currentColor)', outlineOffset: 2 } : undefined}
+                  className={`bk creator-report-card${focusId === it.reportId ? ' on' : ''}`}
+                  onClick={() => setOpenId(it.reportId)}
+                  aria-label={`Xem chi tiết báo cáo truyện ${name}`}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 320px', minWidth: 0 }}>
-                    <div className="row st-wrap" style={{ gap: 6, alignItems: 'center' }}>
-                      <b className="creator-report-title">{it.storyTitle || `Truyện #${it.storyId}`}</b>
-                      <span className={`pill ${view.tone}`}><Icon className="ic" aria-hidden="true" />{view.label}</span>
-                    </div>
-                    <small className="creator-report-meta">
-                      {`Lý do: ${REPORT_REASON[it.reason] ?? it.reason}`}
-                      {it.versionNo != null ? ` · Phiên bản V${it.versionNo}` : ''}
-                      {` · ${it.isInternalReview ? 'Rà soát nội bộ' : 'Báo cáo từ cộng đồng'}`}
-                      {` · Gửi lúc ${fmt(it.reportedAt)}`}
-                      {it.decidedAt ? ` · Quyết định lúc ${fmt(it.decidedAt)}` : ''}
-                    </small>
-                    <p className="creator-report-text">{view.note}</p>
-                    {(archiveLabel || it.violatedParts.length > 0) && (
-                      <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
-                        {archiveLabel && <small className="creator-report-meta">Nhóm vi phạm: <b>{archiveLabel}</b></small>}
-                        {it.violatedParts.map((p) => <span key={p} className="pill flag">{violatedPartLabel(p)}</span>)}
-                      </div>
-                    )}
-                    {(it.rejectionReasons?.length ?? 0) > 0 && (
-                      <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
-                        <small className="creator-report-meta">Lý do gỡ:</small>
-                        {it.rejectionReasons!.map((code) => <span key={code} className="pill flag">{rejectionReasonLabel(code)}</span>)}
-                      </div>
-                    )}
-                    {it.decisionReason && (
-                      <details className="creator-report-note" open={focusId === it.reportId || undefined}>
-                        <summary className="btn btn-g btn-s"><ChevronDown className="ic" aria-hidden="true" />Xem ghi chú của kiểm duyệt viên</summary>
-                        <p className="mod-pre">{it.decisionReason}</p>
-                      </details>
-                    )}
-                  </div>
-                  <div className="row st-wrap">
-                    {canEdit ? (
-                      <button type="button" className="btn btn-p" onClick={() => go('my-stories', it.storyId)}>
-                        <Pencil className="ic" />Mở truyện để sửa
-                      </button>
-                    ) : it.state !== 'RemovedAndLocked' && (
-                      <button type="button" className="btn btn-g" onClick={() => go('my-stories', it.storyId)}>
-                        <FolderOpen className="ic" />Xem truyện
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  <span className="bk-cover" style={{ background: coverFor(stories.get(it.storyId)?.coverImageUrl) }}>
+                    <span className={`pill ${view.tone} bk-badge`} title={view.label}><Icon className="ic" aria-hidden="true" />{view.label}</span>
+                    <span className="bk-name display">{name}</span>
+                  </span>
+                  <span className="creator-report-card-title">{name}</span>
+                  <span className="creator-report-card-reason">Lý do: <b>{REPORT_REASON[it.reason] ?? it.reason}</b></span>
+                  <span className="creator-report-card-date">{it.decidedAt ? `Quyết định ${fmt(it.decidedAt)}` : `Gửi ${fmt(it.reportedAt)}`}</span>
+                </button>
               );
             })}
           </div>
         )}
         <Pager page={curPage} totalPages={totalPages} hasPrev={curPage > 1} hasNext={curPage < totalPages} onPage={setPage} />
       </div>
-    </div></div>
+    </div>
+    {opened && (
+      <CreatorReportDetailDialog
+        report={opened}
+        story={stories.get(opened.storyId)}
+        view={STATE_VIEW[opened.state] ?? STATE_VIEW.Closed}
+        onClose={() => setOpenId(null)}
+        onOpenStory={() => go('my-stories', opened.storyId)}
+      />
+    )}
+    </div>
   );
 }
