@@ -398,7 +398,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       onSteps={body=>r.listeningSteps(ask.scene.interaction!.id,body)}
       onFreeAnswer={audio=>r.freeAnswer(ask.scene.interaction!.id,audio)}
       onSubmit={(body,onInvalid)=>r.attempt(ask.scene.interaction!.id,body,onInvalid)}
-      onReplay={i=>{setAsk(null);void r.save(i+1);}}
+      onReplay={i=>{r.reask(ask.scene.interaction!.id);setAsk(null);void r.save(i+1);}}
       onContinue={resume=>{const next=ask.then;setAsk(null);next(resume,true);}}/>}
     {r.done&&<FinishPopup reader={r} onBack={onFinished??r.close}/>}
   </article>;

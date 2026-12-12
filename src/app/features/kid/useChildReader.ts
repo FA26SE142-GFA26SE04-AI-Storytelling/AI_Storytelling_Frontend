@@ -182,6 +182,8 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (box.invalid) onInvalid?.();
     return box.value;
   };
+  /** Bé chưa xong mà đi nghe lại cảnh (Sắp xếp sai): bỏ đánh dấu đã thử để cuối cảnh hỏi lại, không thì bé kẹt. */
+  const reask = (interactionId:number) => setAttempted(v => v.filter(x => x !== interactionId));
   /**
    * Bé nghe lại cảnh (bấm nghe lại hoặc quay về cảnh) có tương tác đã xong: backend mở vòng làm mới (giữ lịch sử, vòng mới không tính điểm),
    * rồi tải lại tương tác của cảnh đó để cuối cảnh hỏi lại.
@@ -236,5 +238,5 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     setContent(local);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
 }
