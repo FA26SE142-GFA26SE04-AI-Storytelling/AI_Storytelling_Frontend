@@ -8,7 +8,7 @@ import GenerationOptions from "./GenerationOptions";
 import type { UseAIStoryInputFlowResult } from "@/app/features/story-workflow/useAIStoryInputFlow";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory, TokenQuotaStatus } from "@/app/types/childProfile";
-import { copyrightHits, genreGroupsFor, GENRES } from "@/app/lib/storyRules";
+import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_SEPARATOR, GENRES, splitGenres } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
 import { takeLandingIdea } from "@/app/features/landing/landingIdea";
 import {
@@ -116,15 +116,18 @@ export function CharacterFields({ id, value, disabled, showError = true, onChang
 
 /** Bộ chọn thể loại/chủ đề gọn nhẹ thay thế dropdown native dài: hỗ trợ lọc theo nhóm và tìm nhanh. */
 export function GenrePicker({
-  id, value, groups, fallbackGenres, disabled, onChange,
+  id, value, groups, fallbackGenres, disabled, multiple, onChange,
 }: {
   id: string;
   value: string;
   groups: GenreGroupItem[];
   fallbackGenres: readonly string[];
   disabled?: boolean;
+  /** Chọn nhiều thể loại, ghép thành "A, B" (không vượt GENRE_MAX_LENGTH). */
+  multiple?: boolean;
   onChange: (next: string) => void;
 }) {
+  const picked = multiple ? splitGenres(value) : value ? [value] : [];
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<string>(groups[0]?.id ?? "all");
   const [query, setQuery] = useState("");
@@ -155,7 +158,12 @@ export function GenrePicker({
     ? effectiveGroups.flatMap((g) => g.names).filter((n, i, a) => a.indexOf(n) === i && n.toLowerCase().includes(q))
     : activeGroup?.names ?? [];
 
+  const joinedWith = (n: string) => [...picked, n].join(GENRE_SEPARATOR);
   const pick = (next: string) => {
+    if (multiple) {
+      onChange(picked.includes(next) ? picked.filter((g) => g !== next).join(GENRE_SEPARATOR) : joinedWith(next));
+      return;
+    }
     onChange(next);
     setOpen(false);
     setQuery("");
@@ -222,7 +230,8 @@ export function GenrePicker({
               <p className="sub" style={{ margin: "4px 2px" }}>Không tìm thấy chủ đề phù hợp.</p>
             ) : (
               visibleNames.map((n) => {
-                const selected = value === n;
+                const selected = picked.includes(n);
+                const tooLong = multiple && !selected && joinedWith(n).length > GENRE_MAX_LENGTH;
                 return (
                   <button
                     key={n}
@@ -230,6 +239,8 @@ export function GenrePicker({
                     role="option"
                     aria-selected={selected}
                     className={`chip genre-chip${selected ? " on" : ""}`}
+                    disabled={tooLong}
+                    title={tooLong ? "Đã chọn đủ thể loại, bỏ bớt một thể loại để chọn thêm" : undefined}
                     onClick={() => pick(n)}
                   >
                     {selected && <Check size={12} aria-hidden />}

@@ -113,7 +113,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-genre">Thể loại</label>
-            <GenrePicker id="cbrief-genre" value={values.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(genre) => onChange({ genre })} />
+            <GenrePicker id="cbrief-genre" multiple value={values.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(genre) => onChange({ genre })} />
           </div>
         </fieldset>
 

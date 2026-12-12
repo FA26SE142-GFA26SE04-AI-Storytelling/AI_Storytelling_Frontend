@@ -23,7 +23,7 @@ import {
   sortByNewest,
   SOURCE_LABEL,
   STATUS_GROUPS,
-  topicOf,
+  genresOf,
   type LibrarySort,
   type StorySourceKey,
 } from "./libraryFilters";
@@ -80,8 +80,7 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
   const topicEntries = useMemo(() => {
     const map = new Map<string, number>();
     for (const story of sorted) {
-      const label = topicOf(story);
-      map.set(label, (map.get(label) ?? 0) + 1);
+      for (const label of genresOf(story)) map.set(label, (map.get(label) ?? 0) + 1);
     }
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi"));
   }, [sorted]);

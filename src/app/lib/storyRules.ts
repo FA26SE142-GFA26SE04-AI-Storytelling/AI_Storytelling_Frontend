@@ -7,6 +7,11 @@ import { groupCategories, type CategoryGroupId } from "@/app/lib/guardian";
 /** Luồng 2 mục 3.1 — danh sách thể loại dự phòng khi chưa tải được danh mục chủ đề. */
 export const GENRES = ["Cổ tích", "Phiêu lưu", "Động vật", "Khoa học vui", "Đời sống hằng ngày", "Ngụ ngôn"];
 
+/** Creator chọn nhiều thể loại, lưu chung một chuỗi "A, B" vì backend chỉ có một trường Genre (tối đa 50 ký tự). */
+export const GENRE_MAX_LENGTH = 50;
+export const GENRE_SEPARATOR = ", ";
+export const splitGenres = (genre: string | null | undefined) => (genre ?? "").split(",").map((g) => g.trim()).filter(Boolean);
+
 /**
  * Thể loại chọn được khi viết truyện cho một bé, chia theo nhóm danh mục: danh mục đang bật, không bị chặn,
  * và nằm trong danh sách cho phép nếu phụ huynh có giới hạn. Bỏ nhóm "Cảnh báo an toàn" (không phải thể loại truyện).
