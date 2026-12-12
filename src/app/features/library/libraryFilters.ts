@@ -44,6 +44,13 @@ export function topicOf(story: StoryCard): string {
   return story.topic.trim() || "Khác";
 }
 
+/** Thể loại kèm mọi chủ đề đã gắn cho truyện, không trùng lặp (dùng cho khung chi tiết). */
+export function topicsOf(story: StoryCard): string[] {
+  const named = (story.raw.categories ?? []).map((c) => c.trim()).filter(Boolean);
+  const genre = story.raw.genre?.trim();
+  return [...new Set(genre ? [genre, ...named] : named.length ? named : [topicOf(story)])];
+}
+
 export function sourceOf(story: StoryCard): StorySourceKey {
   if (story.creator) return "creator";
   if (story.family) return "family";
