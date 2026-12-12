@@ -27,6 +27,9 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ Genre: true });
   const allowedCount = cats.filter((c) => rules[c.id] === "Allowed").length;
   const blockedCount = cats.filter((c) => rules[c.id] === "Blocked").length;
+  // Có ít nhất 1 "Cho phép" thì Backend chỉ cho đọc các chủ đề đã cho phép: chủ đề chưa chọn cũng bị chặn (SafetyPolicyEvaluator).
+  const limited = allowedCount > 0;
+  const impliedCount = limited ? cats.filter((c) => !rules[c.id]).length : 0;
   const toggle = (id: number, rule: PolicyRule) => onChange({ ...rules, [id]: rules[id] === rule ? undefined : rule });
   // Đặt cả nhóm một quy tắc; nhóm đã có đủ quy tắc đó thì bấm lại để bỏ chọn, giống nút từng chủ đề.
   const setGroup = (items: ContentCategory[], rule: PolicyRule) => {
@@ -37,16 +40,17 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
   };
   return (
     <div className="cat-rules">
-      <div className="cat-summary" aria-live="polite">
+      <div className={`cat-summary${limited ? " is-limited" : ""}`} aria-live="polite">
         <p className="sub">
-          {allowedCount === 0
-            ? "Chưa giới hạn: mọi chủ đề không bị chặn đều được phép."
-            : `Chỉ cho phép ${allowedCount} chủ đề đã chọn. Chủ đề bị chặn luôn được ưu tiên.`}
+          {!limited
+            ? "Bé được đọc mọi chủ đề, trừ chủ đề bạn bấm Chặn."
+            : `Bé chỉ được đọc ${allowedCount} chủ đề đã Cho phép. ${impliedCount} chủ đề chưa chọn (viền nét đứt) cũng bị chặn. Muốn chỉ chặn vài chủ đề, hãy bỏ hết Cho phép.`}
         </p>
         {(allowedCount > 0 || blockedCount > 0) && (
           <div className="cat-tally">
             {allowedCount > 0 && <span className="cat-pill allow"><Check className="ic" aria-hidden />Cho phép {allowedCount}</span>}
             {blockedCount > 0 && <span className="cat-pill block"><Ban className="ic" aria-hidden />Chặn {blockedCount}</span>}
+            {impliedCount > 0 && <span className="cat-pill implied"><Ban className="ic" aria-hidden />Chưa chọn {impliedCount}</span>}
           </div>
         )}
       </div>
@@ -55,6 +59,7 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
         const open = !!openGroups[g.id];
         const allowed = g.items.filter((c) => rules[c.id] === "Allowed").length;
         const blocked = g.items.filter((c) => rules[c.id] === "Blocked").length;
+        const implied = limited ? g.items.length - allowed - blocked : 0;
         const titleId = `${uid}-${g.id}-title`;
         const listId = `${uid}-${g.id}-list`;
         // Cho phép cả nhóm "Cảnh báo an toàn" bằng một cú bấm dễ bật nhầm nội dung nhạy cảm; nhóm này chỉ cho cho phép từng chủ đề.
@@ -70,6 +75,7 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
                     {g.items.length} chủ đề
                     {allowed > 0 && <> · <span className="t-allow">cho phép {allowed}</span></>}
                     {blocked > 0 && <> · <span className="t-block">chặn {blocked}</span></>}
+                    {implied > 0 && <> · <span className="t-block">chưa chọn {implied} (bị chặn)</span></>}
                   </small>
                 </span>
                 <ChevronDown className="ic cat-chevron" aria-hidden />
@@ -87,7 +93,7 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
               {g.items.map((c) => {
                 const rule = rules[c.id];
                 return (
-                  <div key={c.id} className={`cat-row${rule === "Allowed" ? " is-allowed" : rule === "Blocked" ? " is-blocked" : ""}`}>
+                  <div key={c.id} className={`cat-row${rule === "Allowed" ? " is-allowed" : rule === "Blocked" ? " is-blocked" : limited ? " is-implied" : ""}`}>
                     <span className="cat-name">{c.displayName}</span>
                     <div className="seg cat-seg" role="group" aria-label={`Quy tắc cho ${c.displayName}`}>
                       {RULES.map((r) => (

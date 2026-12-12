@@ -12,7 +12,7 @@ import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
 import { useCreatorGeneration } from '@/app/features/story-workflow/useCreatorGeneration';
 import { useAiGenerationCapacity } from '@/app/features/story-workflow/useAiGenerationCapacity';
 import AiCapacityBanner from '@/app/features/studio/AiCapacityBanner';
-import { generationOptions, lengthPresets } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
+import { characterList, generationOptions, lengthPresets } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
 import type { GenerationMode } from '@/app/types/aiStory';
 import { useStoryProgressPolling } from '@/app/features/story-workflow/useStoryProgressPolling';
 import { ApproveSlot, type ApproveAction } from '@/app/features/story-workflow/approveSlot';
@@ -147,8 +147,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const refreshFlow = flow.refresh;
   const refreshState = useCallback(() => { refreshFlow(); setRefresh(v => v + 1); }, [refreshFlow]);
   const creative = (): B.AIStoryCreativeInputDto => {
-    // Nhiều nhân vật cách nhau bằng dấu phẩy; để trống thì AI tự nghĩ (giống form của phụ huynh).
-    const characters = charactersText.split(',').map(c => c.trim()).filter(Boolean);
+    // Mỗi nhân vật một dòng; để trống thì AI tự nghĩ (giống form của phụ huynh).
+    const characters = characterList(charactersText);
     const place = setting.trim();
     return { topic, genre: genre || null, characterMode: characters.length ? 'specified' : 'ai_suggested', characters, settingMode: place ? 'specified' : 'ai_suggested', setting: place || null, lesson, vocabularyLevel, language: 'vi', targetLength };
   };

@@ -1,4 +1,5 @@
 import { writeCreatorIdeaReuse } from '@/app/features/story-workflow/storyStudioSession';
+import { joinCharacters } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
 import { showToast } from '@/app/lib/toast';
 import { creatorService } from '@/app/services/creatorService';
 import type { CreatorStoryAllowedActionsDto } from '@/app/types/backendContracts';
@@ -42,7 +43,7 @@ export function buildReuseBriefSeed(input: CreatorSavedStoryInput, sourceStoryId
     topic: input.topic ?? '',
     lesson: input.lesson ?? '',
     genre: input.genre ?? '',
-    charactersText: Array.isArray(input.characters) ? input.characters.filter(Boolean).join(', ') : '',
+    charactersText: Array.isArray(input.characters) ? joinCharacters(input.characters.filter(Boolean)) : '',
     setting: input.setting ?? '',
   };
 }

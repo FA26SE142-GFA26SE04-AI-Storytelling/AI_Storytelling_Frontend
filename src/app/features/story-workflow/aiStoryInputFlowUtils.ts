@@ -42,6 +42,23 @@ export const DEFAULT_TARGET_LENGTH = 800;
 export const FREE_TEXT_MAX = 200;
 export const MIN_TARGET_LENGTH = 100;
 
+/** Nhân vật khớp Backend (AIStoryInputService): tối đa 10 nhân vật, mỗi nhân vật tối đa 500 ký tự. */
+export const CHARACTER_MAX_COUNT = 10;
+export const CHARACTER_MAX_LENGTH = 500;
+/**
+ * `charactersText` lưu mỗi nhân vật một dòng, để mô tả nhân vật được phép có dấu phẩy.
+ * Ý tưởng cũ lưu kiểu "A, B" vẫn đọc được: thành một nhân vật, AI vẫn hiểu.
+ */
+export const characterList = (text: string): string[] => text.split('\n').map((c) => c.trim()).filter(Boolean);
+export const joinCharacters = (list: readonly string[]): string => list.join('\n');
+/** Lỗi của ô nhân vật (null khi hợp lệ); để trống là hợp lệ, AI tự nghĩ nhân vật. */
+export function characterError(text: string): string | null {
+  const list = characterList(text);
+  if (list.length > CHARACTER_MAX_COUNT) return `Tối đa ${CHARACTER_MAX_COUNT} nhân vật. Hãy bớt ${list.length - CHARACTER_MAX_COUNT} nhân vật.`;
+  const long = list.findIndex((c) => c.length > CHARACTER_MAX_LENGTH);
+  return long >= 0 ? `Nhân vật ${long + 1} dài quá ${CHARACTER_MAX_LENGTH} ký tự.` : null;
+}
+
 /** Các ô của form ý tưởng có kiểm tra độ dài, theo thứ tự hiển thị trên form. */
 export type BriefField = 'topic' | 'lesson' | 'genre' | 'setting';
 export const BRIEF_FIELDS: readonly BriefField[] = ['topic', 'lesson', 'genre', 'setting'];
@@ -124,7 +141,7 @@ export function createDefaultFormValues(context: AIStoryInputContextDto): AIStor
     topic: interest ? `Chuyến phiêu lưu của những người bạn về chủ đề ${interest}` : '',
     genre: 'Phiêu lưu',
     lesson: 'Lòng dũng cảm và sự sẻ chia cùng bạn bè',
-    charactersText: 'Sóc Bông, Thỏ Trắng',
+    charactersText: joinCharacters(['Sóc Bông', 'Thỏ Trắng']),
     setting: '',
     vocabularyLevel: context.defaultVocabularyLevel,
     targetLength: lengthPresets(context.maximumLength, context.readingLevel, context.recommendedTargetLength).medium,
@@ -160,10 +177,7 @@ export function buildCreativeInput(
   values: AIStoryInputFormValues,
   context: AIStoryInputContextDto
 ): AIStoryCreativeInputDto {
-  const characters = values.charactersText
-    .split(',')
-    .map((character) => character.trim())
-    .filter(Boolean);
+  const characters = characterList(values.charactersText);
   const setting = values.setting.trim();
   const vocabularyLevel = context.availableVocabularyLevels.includes(values.vocabularyLevel)
     ? values.vocabularyLevel

@@ -392,3 +392,14 @@
 
 /* Theme tối: surface gần trùng panel nên thẻ không viền cần nền surface-2 mới tách khỏi khung. */
 [data-theme="dark"] :is(.lr-summary, .lr-story) { background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+
+/* Huy hiệu bé đã nhận (tab Tổng quan). */
+.lr-medals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.lr-medal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
+.lr-medal-icon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; overflow: hidden;
+  background: color-mix(in srgb, var(--gold) 24%, transparent); color: var(--gold-deep); }
+.lr-medal-icon img { width: 100%; height: 100%; object-fit: contain; }
+.lr-medal-icon svg { width: 24px; height: 24px; }
+.lr-medal-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lr-medal-text b { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.lr-medal-text small { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }

@@ -9,6 +9,8 @@ export interface StoryDto {
   content?: string | null;
   coverImageUrl?: string | null;
   genre?: string | null;
+  /** Tên các chủ đề đã gắn cho truyện (xếp theo tên); thiếu trường (API cũ) coi như rỗng. */
+  categories?: string[];
   moralLesson?: string | null;
   ageBand: string;
   /** Tuổi cụ thể (6–10) truyện được viết cho; null/không có với truyện chưa có tuổi cụ thể (chỉ có nhóm tuổi). */

@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import AttentionList, { attentionRows } from '@/app/components/stats/AttentionList';
 import { canOpenPage } from '@/app/features/staff/staffPageAccess';
 
-const todo = { pendingApplications: 2, mismatchedPayments: 0, openReconciliations: null, payoutsDue: 1, pendingInvites: 0 };
+const todo = { pendingApplications: 2, mismatchedPayments: 0, openReconciliations: null, payoutsDue: 1, pendingInvites: 0, pendingBadges: null };
 const canOpen = (page: string) => canOpenPage('Administrator', page, new Set(['creator.application.review']));
 
 function buttons(node: ReactNode): (() => void)[] {

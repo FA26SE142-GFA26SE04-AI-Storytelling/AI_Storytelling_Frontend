@@ -29,6 +29,43 @@
 .story-trash-list { display: flex; flex-direction: column; gap: 12px; }
 .story-trash-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .story-trash-card .st-wrap { flex-wrap: wrap; }
+/* Báo cáo nội dung của Creator. Khung cao hết vùng chứa để menu bộ lọc mở xuống không bị cắt khi danh sách ngắn. */
+.creator-reports-pane { height: 100%; }
+.creator-reports-bar { justify-content: space-between; margin-bottom: 0; }
+/* Lưới thẻ dọc: bìa truyện (nhãn trạng thái trên bìa), tên, lý do, ngày; bấm mở popup chi tiết. */
+.creator-reports-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 16px; }
+.creator-report-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.creator-report-card .bk-badge { display: inline-flex; align-items: center; gap: 4px; }
+.creator-report-card .bk-badge .ic { width: 14px; height: 14px; flex: none; }
+.creator-report-card-title { margin-top: 6px; font-size: var(--fs-lg); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.creator-report-card-reason { font-size: var(--fs-md); color: var(--text); }
+.creator-report-card-reason b { color: var(--danger); }
+.creator-report-card-date { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+/* Popup chi tiết báo cáo: bìa + bảng thông tin, lời nhắc việc cần làm nổi bật theo trạng thái. */
+.creator-report-detail { display: flex; flex-direction: column; gap: 16px; }
+.creator-report-head { display: flex; gap: 20px; align-items: flex-start; }
+.creator-report-head .cover-portrait { width: 160px; margin: 0; }
+.creator-report-head-main { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+.creator-report-dialog-title { margin: 0; font-size: var(--fs-2xl); line-height: 1.2; overflow-wrap: anywhere; }
+.creator-report-head-main > .pill { font-size: var(--fs-md); font-weight: 800; padding: 4px 12px; }
+.creator-report-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; width: 100%; margin: 4px 0 0; }
+.creator-report-facts dt { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.creator-report-facts dd { margin: 2px 0 0; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.creator-report-callout { margin: 0; padding: 14px 18px; border-left: 4px solid var(--line-2); border-radius: 0 14px 14px 0; font-size: var(--fs-md); font-weight: 700; line-height: 1.55; color: var(--text); background: color-mix(in srgb, var(--line) 30%, transparent); }
+.creator-report-callout.flag { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.creator-report-callout.wait { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 22%, transparent); }
+.creator-report-callout.ok { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.creator-report-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.creator-report-tags .pill { font-size: var(--fs-sm); font-weight: 700; }
+.creator-report-label { margin-right: 4px; font-size: var(--fs-md); font-weight: 800; }
+.creator-report-quote { font-size: var(--fs-md); }
+.creator-report-history { display: flex; flex-direction: column; gap: 8px; }
+.creator-report-actions { justify-content: flex-end; }
+@media (max-width: 560px) {
+  .creator-reports-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .creator-report-head { flex-direction: column; align-items: center; }
+  .creator-report-head .cover-portrait { width: 130px; }
+}
 .created-bar .created-pills { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .created-bar .created-actions { flex: none; flex-wrap: nowrap; }
 .created-actions .sel { flex: none; width: auto; min-width: 140px; }

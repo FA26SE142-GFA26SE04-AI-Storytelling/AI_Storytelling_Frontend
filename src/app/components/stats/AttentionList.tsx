@@ -14,6 +14,7 @@ const definitions: Omit<AttentionRow, 'count'>[] = [
   { key: 'openReconciliations', label: 'Giao dịch chờ áp gói', page: 'payments' },
   { key: 'payoutsDue', label: 'Creator đến hạn chi trả', page: 'creators' },
   { key: 'pendingInvites', label: 'Lời mời nhân viên chưa nhận', page: 'staff' },
+  { key: 'pendingBadges', label: 'Huy hiệu chờ duyệt', page: 'badges' },
 ];
 
 export function attentionRows(todo: AdminTodo | null): AttentionRow[] {

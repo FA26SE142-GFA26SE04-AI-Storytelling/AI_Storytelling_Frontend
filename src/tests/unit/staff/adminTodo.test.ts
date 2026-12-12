@@ -6,12 +6,14 @@ const api = vi.hoisted(() => ({
   reconciliation: vi.fn(),
   payoutsDue: vi.fn(),
   staff: vi.fn(),
+  badges: vi.fn(),
 }));
 
 vi.mock('@/app/services/adminCreatorService', () => ({ adminCreatorService: { applications: api.applications } }));
 vi.mock('@/app/services/paymentService', () => ({ adminPaymentService: { transactions: api.transactions, reconciliation: api.reconciliation } }));
 vi.mock('@/app/services/creatorAdminService', () => ({ creatorAdminService: { payoutsDue: api.payoutsDue } }));
 vi.mock('@/app/services/staffService', () => ({ staffService: { staff: api.staff } }));
+vi.mock('@/app/services/badgeService', () => ({ adminBadgeService: { list: api.badges } }));
 
 import { adminNavBadges, loadAdminTodo, resetAdminTodoCache } from '@/app/features/staff/adminTodo';
 
@@ -28,12 +30,14 @@ describe('adminTodo', () => {
     api.reconciliation.mockImplementation(() => paged(5));
     api.payoutsDue.mockImplementation(() => ok([{ creatorUserId: 1 }, { creatorUserId: 2 }, { creatorUserId: 3 }]));
     api.staff.mockImplementation(() => ok([{ status: 'invited' }, { status: 'active' }, { status: 'deactivated' }]));
+    api.badges.mockImplementation(() => paged(6));
   });
 
   it('counts pending work from the existing admin endpoints', async () => {
     await expect(loadAdminTodo()).resolves.toEqual({
-      pendingApplications: 4, mismatchedPayments: 2, openReconciliations: 5, payoutsDue: 3, pendingInvites: 1,
+      pendingApplications: 4, mismatchedPayments: 2, openReconciliations: 5, payoutsDue: 3, pendingInvites: 1, pendingBadges: 6,
     });
+    expect(api.badges).toHaveBeenCalledWith({ status: 'PendingApproval', pageIndex: 1, pageSize: 1 });
     expect(api.applications).toHaveBeenCalledWith({ status: 'Pending', pageSize: 1 });
     expect(api.transactions).toHaveBeenCalledWith({ pageIndex: 1, pageSize: 1, status: 'MismatchAmount' });
     expect(api.reconciliation).toHaveBeenCalledWith('Open', 1);
@@ -50,7 +54,8 @@ describe('adminTodo', () => {
 
   it('does not call endpoints the account has no permission for', async () => {
     const todo = await loadAdminTodo(1000, (code) => code === 'payment.manage');
-    expect(todo).toEqual({ pendingApplications: null, mismatchedPayments: 2, openReconciliations: 5, payoutsDue: null, pendingInvites: null });
+    expect(todo).toEqual({ pendingApplications: null, mismatchedPayments: 2, openReconciliations: 5, payoutsDue: null, pendingInvites: null, pendingBadges: null });
+    expect(api.badges).not.toHaveBeenCalled();
     expect(api.applications).not.toHaveBeenCalled();
     expect(api.payoutsDue).not.toHaveBeenCalled();
     expect(api.staff).not.toHaveBeenCalled();
@@ -67,8 +72,11 @@ describe('adminTodo', () => {
   });
 
   it('groups badges by the page that handles the work and hides zero counts', () => {
-    expect(adminNavBadges({ pendingApplications: 4, mismatchedPayments: 2, openReconciliations: null, payoutsDue: 3, pendingInvites: 0 }))
+    expect(adminNavBadges({ pendingApplications: 4, mismatchedPayments: 2, openReconciliations: null, payoutsDue: 3, pendingInvites: 0, pendingBadges: 0 }))
       .toEqual({ creators: 7, payments: 2 });
+    // Huy hiệu chờ duyệt đếm trên mục "Duyệt huy hiệu".
+    expect(adminNavBadges({ pendingApplications: 0, mismatchedPayments: 0, openReconciliations: 0, payoutsDue: 0, pendingInvites: 0, pendingBadges: 3 }))
+      .toEqual({ badges: 3 });
     expect(adminNavBadges(null)).toEqual({});
   });
 });

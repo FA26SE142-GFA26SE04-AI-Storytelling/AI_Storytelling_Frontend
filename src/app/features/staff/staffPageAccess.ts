@@ -23,6 +23,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'saved-reports': ['report.business.view'],
     payments: ['payment.manage'],
     plans: ['payment.manage'],
+    badges: ['badge.approve'],
   },
   Moderator: {
     events: [['event.manage', 'event.operate']],
@@ -37,6 +38,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     'authoring-guides': ['guide.manage'],
     templates: ['template.roadmap.view'],
     catalog: ['category.manage'],
+    badges: ['badge.manage'],
     stats: [QUEUE, 'moderation.statistics.view'],
   },
   ContentCreator: {

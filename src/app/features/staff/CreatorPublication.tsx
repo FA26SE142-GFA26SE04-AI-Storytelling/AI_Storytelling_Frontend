@@ -22,7 +22,7 @@ import { trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
 import { canSubmitWithSafety } from '@/app/features/story-workflow/creatorSafety';
-import { publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+import { labelIdsForGenre, publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 import { staffService } from '@/app/services/staffService';
 import type { ContentCategory } from '@/app/types/childProfile';
 import CreatorQuotaChip from './CreatorQuotaChip';
@@ -51,9 +51,12 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const [categories, setCategories] = useState<ContentCategory[] | null>(null);
   const [labelSelection, setLabelSelection] = useState<PublicationLabelSelection>(null);
   const labelScope = `${user?.id}:${storyId}:${versionId}`;
+  /** Thể loại Creator đã chọn lúc tạo truyện; tên thể loại trùng tên nhãn nên dùng luôn làm nhãn khi gửi duyệt. */
+  const [genre, setGenre] = useState('');
+  const genreLabelIds = categories ? labelIdsForGenre(genre, categories) : [];
   const suggestedLabelIds = status?.storyId === storyId && status.versionId === versionId
     && (status.canResubmitLabels || status.canResubmitWithdrawn)
-    ? (status.lastProposedLabels ?? []).map(label => label.contentCategoryId) : [];
+    ? (status.lastProposedLabels ?? []).map(label => label.contentCategoryId) : genreLabelIds;
   const labelIds = publicationLabelIds(labelSelection, labelScope, suggestedLabelIds, categories);
   /** Ảnh bìa hiện tại của truyện (undefined = đang tải, null = chưa có). Backend bắt buộc có bìa trước khi gửi duyệt. */
   const [cover, setCover] = useState<string | null | undefined>(undefined);
@@ -61,7 +64,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const [coverTick, setCoverTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    void creatorService.get(storyId).then(r => { if (alive && r.ok) setCover(r.data?.coverImageUrl ?? null); });
+    void creatorService.get(storyId).then(r => { if (alive && r.ok) { setCover(r.data?.coverImageUrl ?? null); setGenre(r.data?.genre ?? ''); } });
     return () => { alive = false; };
   }, [storyId, versionId, coverTick]);
   const dock = useContext(PublicationDock);
@@ -153,6 +156,8 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const grayWaiting = !isTrashed && !lockedByModeration && !!status && status.openItemType === 'GrayZoneStory' && ['Pending', 'Claimed'].includes(status.openItemStatus ?? '');
   const canRevise = !isTrashed && canCreateRevisionFromPub(status, storyStatus, submittedVersion === status?.versionId);
   const showEditGuidance = shouldShowCreatorEditGuidance(status, versionId);
+  // Nhãn lấy từ thể loại; chỉ cho chọn tay khi bị trả về vì nhãn, hoặc khi thể loại không khớp nhãn nào (truyện cũ).
+  const showLabelPicker = labelsOnlyReturn || (!!categories && suggestedLabelIds.length === 0);
   // Chỉ tải danh sách nhãn khi thật sự có thể gửi duyệt.
   const labelsNeeded = canSubmit;
   useEffect(() => {
@@ -194,7 +199,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
               {cover === null && <span className="notice warn" role="status">Cần chọn ảnh bìa từ tranh trong truyện trước khi gửi duyệt.</span>}
             </>}
         </div>}
-        {canSubmit && <div className="pa-labels" role="group" aria-label="Nhãn nội dung">
+        {canSubmit && showLabelPicker && <div className="pa-labels" role="group" aria-label="Nhãn nội dung">
           <b>Nhãn nội dung</b>
           {!categories ? <span role="status">Đang tải nhãn…</span>
             : categories.length === 0 ? <span>Chưa có nhãn nào để chọn. Hãy liên hệ quản trị viên.</span>

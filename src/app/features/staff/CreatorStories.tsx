@@ -91,7 +91,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
       setForm((prev) => ({
         ...prev,
         description: cached.input.topic ?? prev.description,
-        genre: cached.input.genre && GENRES.includes(cached.input.genre) ? cached.input.genre : prev.genre,
+        genre: cached.input.genre?.trim() || prev.genre,
         sourceStoryId: cached.sourceStoryId,
       }));
       return;
@@ -107,7 +107,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
       setForm((prev) => ({
         ...prev,
         description: r.data!.topic ?? prev.description,
-        genre: r.data!.genre && GENRES.includes(r.data!.genre) ? r.data!.genre : prev.genre,
+        genre: r.data!.genre?.trim() || prev.genre,
         sourceStoryId: reuseFrom,
       }));
     });
@@ -171,7 +171,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
                 {AGE_VALUES.map((age) => <option key={age} value={age}>{age} tuổi</option>)}
               </select>
             </label>
-            <div className="field"><label className="lbl" htmlFor="cm-genre">Thể loại</label><GenrePicker id="cm-genre" value={form.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(v) => set({ genre: v })} /></div>
+            <div className="field"><label className="lbl" htmlFor="cm-genre">Thể loại</label><GenrePicker id="cm-genre" multiple value={form.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(v) => set({ genre: v })} /></div>
           </div>
           <label className="field">
             <span className="lbl">Mức đọc</span>

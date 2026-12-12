@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+﻿import { expect, it } from 'vitest';
+import { labelIdsForGenre, publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 
 const categories = [
   { id: 1, code: 'ANIMALS', displayName: 'Động vật', isActive: true },
@@ -45,4 +45,9 @@ it('does not submit labels retired by a catalog reload or mutate the saved local
   const refreshed = categories.map(category => category.id === 2 ? { ...category, isActive: false } : category);
   expect(publicationLabelIds(selection, scope, [1], refreshed)).toEqual([1]);
   expect(selection.ids).toEqual([1, 2]);
+});
+
+it('maps a multi-genre string to active label ids by name', () => {
+  expect(labelIdsForGenre('Động vật, gia đình ,Đã ngừng, Không có', categories)).toEqual([1, 2]);
+  expect(labelIdsForGenre('', categories)).toEqual([]);
 });

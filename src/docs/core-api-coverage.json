@@ -175,8 +175,20 @@
     "controller": "AdminBadgesController.cs",
     "action": "List",
     "controllerLine": 14,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/badges",
+        "service": "adminBadgeService",
+        "operation": "list",
+        "file": "app/services/badgeService.ts",
+        "line": 64,
+        "callers": [
+          "app/features/staff/adminTodo.ts",
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -195,8 +207,19 @@
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
     "controllerLine": 22,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/badges/{}/decision",
+        "service": "adminBadgeService",
+        "operation": "decide",
+        "file": "app/services/badgeService.ts",
+        "line": 66,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -205,8 +228,19 @@
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
     "controllerLine": 27,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/badges/{}/retire",
+        "service": "adminBadgeService",
+        "operation": "retire",
+        "file": "app/services/badgeService.ts",
+        "line": 68,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1602,7 +1636,7 @@
         "service": "childNotebookService",
         "operation": "collect",
         "file": "app/services/childReadingService.ts",
-        "line": 74,
+        "line": 76,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -1623,7 +1657,7 @@
         "service": "childNotebookService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 73,
+        "line": 75,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx",
           "app/features/kid/KidLobbySide.tsx"
@@ -1645,7 +1679,7 @@
         "service": "childNotebookService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 75,
+        "line": 77,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx"
         ]
@@ -3733,6 +3767,7 @@
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/EventCreatorView.tsx",
+          "app/features/staff/CreatorContentReports.tsx",
           "app/features/staff/CreatorMyStories.tsx"
         ]
       }
@@ -4319,6 +4354,7 @@
         "line": 6,
         "callers": [
           "app/features/staff/CreatorContentCheck.tsx",
+          "app/features/staff/CreatorContentReports.tsx",
           "app/features/staff/CreatorLibrary.tsx",
           "app/features/staff/CreatorMyStories.tsx",
           "app/features/staff/CreatorPublication.tsx"
@@ -6316,8 +6352,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "List",
     "controllerLine": 17,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/moderation/badges",
+        "service": "moderatorBadgeService",
+        "operation": "list",
+        "file": "app/services/badgeService.ts",
+        "line": 49,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -6326,8 +6373,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
     "controllerLine": 21,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/moderation/badges/criteria-types",
+        "service": "moderatorBadgeService",
+        "operation": "criteriaTypes",
+        "file": "app/services/badgeService.ts",
+        "line": 50,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -6346,8 +6404,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
     "controllerLine": 29,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges",
+        "service": "moderatorBadgeService",
+        "operation": "create",
+        "file": "app/services/badgeService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "PUT",
@@ -6356,8 +6425,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
     "controllerLine": 36,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "PUT /api/v1/moderation/badges/{}",
+        "service": "moderatorBadgeService",
+        "operation": "update",
+        "file": "app/services/badgeService.ts",
+        "line": 52,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "DELETE",
@@ -6366,8 +6446,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
     "controllerLine": 40,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/moderation/badges/{}",
+        "service": "moderatorBadgeService",
+        "operation": "remove",
+        "file": "app/services/badgeService.ts",
+        "line": 53,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -6376,8 +6467,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
     "controllerLine": 49,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges/{}/icon",
+        "service": "moderatorBadgeService",
+        "operation": "uploadIcon",
+        "file": "app/services/badgeService.ts",
+        "line": 57,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -6386,8 +6488,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
     "controllerLine": 62,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges/{}/submit-approval",
+        "service": "moderatorBadgeService",
+        "operation": "submit",
+        "file": "app/services/badgeService.ts",
+        "line": 59,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -7937,8 +8050,19 @@
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Badges",
     "controllerLine": 29,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
+        "service": "parentReadingFeedbackService",
+        "operation": "badges",
+        "file": "app/services/childReadingService.ts",
+        "line": 63,
+        "callers": [
+          "app/features/learning/learningData.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -7974,7 +8098,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "quiz",
         "file": "app/services/childReadingService.ts",
-        "line": 62,
+        "line": 64,
         "callers": [
           "app/features/learning/QuizDetailDialog.tsx"
         ]
@@ -7995,7 +8119,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 63,
+        "line": 65,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8005,7 +8129,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 63,
+        "line": 65,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8026,7 +8150,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 65,
+        "line": 67,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8047,7 +8171,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReadAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 66,
+        "line": 68,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8068,7 +8192,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "reflection",
         "file": "app/services/childReadingService.ts",
-        "line": 68,
+        "line": 70,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8089,7 +8213,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReflectionNote",
         "file": "app/services/childReadingService.ts",
-        "line": 70,
+        "line": 72,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8346,7 +8470,7 @@
         "service": "parentStorySummaryService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 80,
+        "line": 82,
         "callers": [
           "app/features/learning/learningData.ts",
           "app/features/learning/SummaryPart.tsx"
@@ -8368,7 +8492,7 @@
         "service": "parentStorySummaryService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 83,
+        "line": 85,
         "callers": [
           "app/features/learning/SessionRetell.tsx"
         ]
@@ -8389,7 +8513,7 @@
         "service": "parentStorySummaryService",
         "operation": "answered",
         "file": "app/services/childReadingService.ts",
-        "line": 82,
+        "line": 84,
         "callers": [
           "app/features/learning/SummaryPart.tsx"
         ]
