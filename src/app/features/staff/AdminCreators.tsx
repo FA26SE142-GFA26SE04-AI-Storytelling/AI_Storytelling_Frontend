@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Settings } from "lucide-react";
+import IconButton from "@/app/components/IconButton";
 import { useUrlQuery } from "@/app/lib/urlQuery";
 import { adminCreatorService as svc } from "@/app/services/adminCreatorService";
 import { CreatorAccountsTab } from "./CreatorAccountsTab";
 import { CreatorApplicationsTab } from "./CreatorApplicationsTab";
 import { AdminCreatorPayouts } from "./AdminCreatorPayouts";
+import CreatorSettingsDialog from "./CreatorSettingsDialog";
 import { useAccessLookup } from "./staffAccess";
 import { Page } from "./ui";
 
@@ -27,6 +30,9 @@ export function AdminCreators() {
   const canReview = tabs.some((t) => t.id === "apps");
   const [pending, setPending] = useState<number | null>(null);
   const [recount, setRecount] = useState(0);
+  // Thu nhập, lượt đọc hợp lệ, tiêu chí đối tác lưu chung cấu hình thanh toán nên theo quyền payment.manage.
+  const canSettings = lookup("payment.manage").state !== "Hidden";
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (!canReview) return;
@@ -36,7 +42,10 @@ export function AdminCreators() {
   }, [recount, canReview]);
 
   return (
-    <Page title="Nhà sáng tạo nội dung">
+    <Page
+      title="Nhà sáng tạo nội dung"
+      actions={canSettings && <IconButton icon={Settings} label="Cài đặt nhà sáng tạo" className="btn btn-s" onClick={() => setSettingsOpen(true)} />}
+    >
       <div className="seg" role="tablist" aria-label="Nhà sáng tạo nội dung" style={{ maxWidth: 360 }}>
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
@@ -47,6 +56,7 @@ export function AdminCreators() {
       {tab === "apps" && <CreatorApplicationsTab onChanged={() => setRecount((n) => n + 1)} />}
       {tab === "accounts" && <CreatorAccountsTab />}
       {tab === "payouts" && <AdminCreatorPayouts />}
+      {canSettings && <CreatorSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
     </Page>
   );
 }
