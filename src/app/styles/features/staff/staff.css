@@ -9,12 +9,6 @@
 .st-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
 .st-card h3 { margin: 0; font-size: var(--fs-md); font-weight: 800; }
 .st-card h4 { font-weight: 800; }
-.st-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.st-table th { text-align: left; font-weight: 700; color: var(--muted); font-size: var(--fs-xs); padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.st-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.st-table tr:last-child td { border-bottom: 0; }
-.st-table tr.on td { background: color-mix(in srgb, var(--primary) 7%, transparent); }
-.st-scroll { overflow-x: auto; }
 /* Khung đang mở danh sách gợi ý phải nằm trên các khung bên dưới, kẻo danh sách bị che. */
 .st-card:has(.sel-list) { position: relative; z-index: 5; }
 /* Trang Phân quyền: thẻ giữ đủ chiều cao, cả trang cuộn (không co thành khung cuộn riêng trong .st-body). */

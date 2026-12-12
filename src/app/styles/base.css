@@ -330,3 +330,11 @@ select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg 
 .handover-go { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-strong); color: var(--on-primary, #fff); }
 .handover-go svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .handover-kid { transition: none; } .handover-kid:hover:not(:disabled) { transform: none; } }
+
+/* Bảng dữ liệu dùng chung (trang nhân viên và trang phụ huynh, ví dụ Lịch sử giao dịch). */
+.st-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.st-table th { text-align: left; font-weight: 700; color: var(--muted); font-size: var(--fs-xs); padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.st-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.st-table tr:last-child td { border-bottom: 0; }
+.st-table tr.on td { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.st-scroll { overflow-x: auto; }
