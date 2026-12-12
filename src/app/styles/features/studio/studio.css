@@ -404,6 +404,8 @@
   animation: sel-in .14s ease-out;
 }
 .genre-pop-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.genre-count { flex: none; padding: 3px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: var(--primary-strong); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.genre-count.full { color: var(--text); background: color-mix(in srgb, var(--gold) 24%, transparent); }
 .genre-search {
   flex: 1;
   min-width: 140px;
