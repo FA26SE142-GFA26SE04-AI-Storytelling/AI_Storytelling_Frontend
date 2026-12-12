@@ -25,7 +25,7 @@ const MODES: { id: ApprovalMode; b: string; s: string }[] = [
 ];
 const NAV = [
   { id: "s-mode", label: "Chế độ duyệt", icon: Inbox },
-  { id: "s-topic", label: "Chủ đề", icon: ShieldCheck },
+  { id: "s-topic", label: "Chủ đề được đọc", icon: ShieldCheck },
   { id: "s-limit", label: "Giới hạn và quyền", icon: Clock },
   { id: "s-feature", label: "Tính năng cho bé", icon: Sparkles },
   { id: "s-consent", label: "Đồng ý của phụ huynh", icon: FileCheck },
@@ -292,7 +292,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
             </section>
 
             <section id="s-topic">
-              <h2 className="display">Chủ đề</h2>
+              <h2 className="display">Chủ đề bé được đọc</h2>
               {policy && child.shouldReapplyBlockedPreset && canEdit && (
                 <div className="notice ok row" style={{ justifyContent: "space-between", flexWrap: "wrap", marginBottom: 10 }}>
                   <span>Nhóm tuổi của {child.nickname} vừa đổi. Có thể áp dụng danh sách chủ đề nên chặn cho nhóm tuổi mới.</span>
