@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw, ShieldCheck, SkipForward, X } from "lucide-react";
 import { confirmDialog } from "@/app/lib/confirm";
@@ -335,7 +336,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
           <div className="notice err sec" role="alert" data-inline-notice style={{ marginTop: 12, gap: 10 }}>
             <span>{limitMsg} Các thông tin đã điền vẫn được giữ, nâng cấp xong bạn quay lại đây để tạo tiếp.</span>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <a className="btn btn-p" href="#account-payment">Nâng cấp gói</a>
+              <Link className="btn btn-p" href="/app/account-payment">Nâng cấp gói</Link>
               <button type="button" className="btn btn-g" onClick={() => void askCancel()}>Bỏ bản nháp</button>
             </div>
           </div>
