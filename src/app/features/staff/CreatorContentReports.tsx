@@ -5,14 +5,16 @@ import { CircleCheck, Clock3, Lock, Pencil, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import Pager from '@/app/components/Pager';
 import Select from '@/app/components/Select';
+import { useAuth } from '@/app/context/AuthContext';
 import { useRiseIn } from '@/app/lib/motion';
 import { coverFor } from '@/app/lib/storyView';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
 import { creatorService } from '@/app/services/creatorService';
-import type { CreatorContentReportDto } from '@/app/types/backendContracts';
+import type { CreatorContentReportDto, CreatorPublicationStatus } from '@/app/types/backendContracts';
 import type { CreatorDraft } from '@/app/types/creator';
 import { REPORT_REASON } from './ContentReportReviewPanel';
 import CreatorReportDetailDialog, { type ReportStateView } from './CreatorReportDetailDialog';
+import { canReuseStoryIdea, startIdeaReuseFlow } from './creatorIdeaReuse';
 import type { CreatorPageProps } from './CreatorStories';
 import { fmt } from './ui';
 import '@/app/styles/features/library/library.css';
@@ -73,6 +75,9 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<number | null>(null);
   const [stories, setStories] = useState<Map<number, CreatorDraft>>(new Map());
+  const [pub, setPub] = useState<CreatorPublicationStatus | null>(null);
+  const [reusing, setReusing] = useState(false);
+  const { user } = useAuth();
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -144,6 +149,32 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
 
   const gridRef = useRiseIn<HTMLDivElement>('.creator-report-card', [filter, curPage, items.length]);
   const opened = openId == null ? null : items.find((it) => it.reportId === openId) ?? null;
+  const openedStoryId = opened?.storyId ?? null;
+
+  // Lịch sử duyệt & gỡ và quyền dùng lại ý tưởng của truyện đang mở (giống hộp "Lý do gỡ & khóa").
+  useEffect(() => {
+    setPub(null);
+    if (openedStoryId == null) return;
+    const c = new AbortController();
+    void creatorPublicationService.status(openedStoryId, c.signal).then((r) => {
+      if (!c.signal.aborted && r.success && r.data) setPub(r.data);
+    }).catch(() => undefined);
+    return () => c.abort();
+  }, [openedStoryId]);
+
+  const openedStory = openedStoryId == null ? undefined : stories.get(openedStoryId);
+  const canReuse = !!opened && canReuseStoryIdea({
+    ...openedStory,
+    isLocked: opened.storyLocked || pub?.isLocked,
+    moderationOutcome: pub?.moderationOutcome ?? openedStory?.moderationOutcome,
+    allowedActions: pub?.allowedActions ?? openedStory?.allowedActions,
+  });
+  const reuseIdea = async () => {
+    if (openedStoryId == null || reusing) return;
+    setReusing(true);
+    await startIdeaReuseFlow({ storyId: openedStoryId, userId: user?.id, onNavigate: (pageId) => go(pageId) });
+    setReusing(false);
+  };
 
   return (
     <div className="pane creator-reports-pane"><div className="lib-scroll created">
@@ -202,8 +233,12 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
     {opened && (
       <CreatorReportDetailDialog
         report={opened}
-        story={stories.get(opened.storyId)}
+        story={openedStory}
+        pub={pub}
         view={STATE_VIEW[opened.state] ?? STATE_VIEW.Closed}
+        canReuse={canReuse}
+        reusing={reusing}
+        onReuseIdea={() => void reuseIdea()}
         onClose={() => setOpenId(null)}
         onOpenStory={() => go('my-stories', opened.storyId)}
       />

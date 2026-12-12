@@ -59,6 +59,7 @@
 .creator-report-tags .pill { font-size: var(--fs-sm); font-weight: 700; }
 .creator-report-label { margin-right: 4px; font-size: var(--fs-md); font-weight: 800; }
 .creator-report-quote { font-size: var(--fs-md); }
+.creator-report-history { display: flex; flex-direction: column; gap: 8px; }
 .creator-report-actions { justify-content: flex-end; }
 @media (max-width: 560px) {
   .creator-reports-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
