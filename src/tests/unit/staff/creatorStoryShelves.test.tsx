@@ -258,4 +258,10 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(groups.map((g) => g.id)).toEqual(['draft']);
     expect(groups[0].items.map((x) => x.storyId)).toEqual([70]);
   });
+
+  it('không có kệ Đã gỡ & khóa trong Truyện của tôi (xem ở trang Báo cáo)', () => {
+    const locked = baseDraft({ storyId: 80, status: 'Rejected', moderationOutcome: 'RemoveAndLock', isLocked: true });
+    const draft = baseDraft({ storyId: 81, status: 'Draft' });
+    expect(groupCreatorStories([locked, draft]).map((g) => g.id)).toEqual(['draft']);
+  });
 });

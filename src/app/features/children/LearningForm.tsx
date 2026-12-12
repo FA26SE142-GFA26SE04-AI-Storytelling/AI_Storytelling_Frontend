@@ -139,7 +139,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
 
       <div className="field topic-section">
         <div className="topic-head-row">
-          <span className="lbl">Chủ đề bé yêu thích</span>
+          <span className="lbl">Bé thích đọc về (để gợi ý truyện)</span>
           {value.favorites.length > 0 && <span className="pill ok">Đã chọn {value.favorites.length}</span>}
         </div>
         <div className="topic-selected-box">

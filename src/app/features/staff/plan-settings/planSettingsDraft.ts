@@ -1,0 +1,243 @@
+import type { PlanSettings, UpdatePlanSettingsRequest } from "@/app/types/planSettings";
+import { MAX_REGENERATION_LIMIT } from "./PlanRegenerationSection";
+import { validReadLimitFields } from "./PlanValidReadSection";
+import { partnerCriteriaFields } from "./PlanPartnerCriteriaSection";
+
+/** Phần thuần của nháp cài đặt, dùng chung cho mọi hộp cài đặt. */
+export interface DraftState {
+  readingFundPercent: number | string;
+  creativeFundPercent: number | string;
+  minimumPayoutVnd: number | string;
+  creatorPeriodCloseDay: number | string;
+  payoutAccountChangeHoldDays: number | string;
+  creatorMonthlyAiCredits: number | string;
+  creatorMonthlySubmitCredits: number | string;
+  creatorWritingAssistPerDay: number | string;
+  partnerMonthlyAiCredits: number | string;
+  partnerMonthlySubmitCredits: number | string;
+  partnerWritingAssistPerDay: number | string;
+  partnerWindowDays: number | string;
+  partnerMinPublishedStories: number | string;
+  partnerMinCompletionPercent: number | string;
+  partnerMinValidReads: number | string;
+  partnerMaxViolationRemovals: number | string;
+  freeMaxChildProfiles: number | string;
+  freeWeeklyNewLibraryStories: number | string | null;
+  freeCanCopyRoadmapTemplates: boolean;
+  freeReadAloudPerMonth: number | string | null;
+  freeWritingAssistPerDay: number | string;
+  minimumReadSeconds: number | string;
+  validReadsPerStoryPerChildPerDay: number | string;
+  validReadsPerChildPerDay: number | string;
+  validReadsPerFamilyPerMonth: number | string;
+  trialAiCredits: number | string;
+  outlineRegenerationLimit: number | string;
+  contentRegenerationLimit: number | string;
+  imageRegenerationLimit: number | string;
+  audioRegenerationLimit: number | string;
+}
+
+export const DEFAULT_PARTNER_CRITERIA = {
+  partnerWindowDays: 90,
+  partnerMinPublishedStories: 10,
+  partnerMinCompletionPercent: 60,
+  partnerMinValidReads: 600,
+  partnerMaxViolationRemovals: 0,
+} as const;
+
+export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
+  "readingFundPercent",
+  "creativeFundPercent",
+  "minimumPayoutVnd",
+  "creatorPeriodCloseDay",
+  "payoutAccountChangeHoldDays",
+  "creatorMonthlyAiCredits",
+  "creatorMonthlySubmitCredits",
+  "creatorWritingAssistPerDay",
+  "partnerMonthlyAiCredits",
+  "partnerMonthlySubmitCredits",
+  "partnerWritingAssistPerDay",
+  "partnerWindowDays",
+  "partnerMinPublishedStories",
+  "partnerMinCompletionPercent",
+  "partnerMinValidReads",
+  "partnerMaxViolationRemovals",
+  "freeMaxChildProfiles",
+  "freeWeeklyNewLibraryStories",
+  "freeCanCopyRoadmapTemplates",
+  "freeReadAloudPerMonth",
+  "freeWritingAssistPerDay",
+  "minimumReadSeconds",
+  "validReadsPerStoryPerChildPerDay",
+  "validReadsPerChildPerDay",
+  "validReadsPerFamilyPerMonth",
+  "trialAiCredits",
+  "outlineRegenerationLimit",
+  "contentRegenerationLimit",
+  "imageRegenerationLimit",
+  "audioRegenerationLimit",
+];
+
+export function toDraft(settings: PlanSettings): DraftState {
+  return {
+    readingFundPercent: settings.readingFundPercent,
+    creativeFundPercent: settings.creativeFundPercent,
+    minimumPayoutVnd: settings.minimumPayoutVnd,
+    creatorPeriodCloseDay: settings.creatorPeriodCloseDay,
+    payoutAccountChangeHoldDays: settings.payoutAccountChangeHoldDays ?? 0,
+    creatorMonthlyAiCredits: settings.creatorMonthlyAiCredits,
+    creatorMonthlySubmitCredits: settings.creatorMonthlySubmitCredits,
+    creatorWritingAssistPerDay: settings.creatorWritingAssistPerDay,
+    partnerMonthlyAiCredits: settings.partnerMonthlyAiCredits,
+    partnerMonthlySubmitCredits: settings.partnerMonthlySubmitCredits,
+    partnerWritingAssistPerDay: settings.partnerWritingAssistPerDay,
+    partnerWindowDays: settings.partnerWindowDays ?? DEFAULT_PARTNER_CRITERIA.partnerWindowDays,
+    partnerMinPublishedStories: settings.partnerMinPublishedStories ?? DEFAULT_PARTNER_CRITERIA.partnerMinPublishedStories,
+    partnerMinCompletionPercent: settings.partnerMinCompletionPercent ?? DEFAULT_PARTNER_CRITERIA.partnerMinCompletionPercent,
+    partnerMinValidReads: settings.partnerMinValidReads ?? DEFAULT_PARTNER_CRITERIA.partnerMinValidReads,
+    partnerMaxViolationRemovals: settings.partnerMaxViolationRemovals ?? DEFAULT_PARTNER_CRITERIA.partnerMaxViolationRemovals,
+    freeMaxChildProfiles: settings.freeMaxChildProfiles,
+    freeWeeklyNewLibraryStories: settings.freeWeeklyNewLibraryStories,
+    freeCanCopyRoadmapTemplates: settings.freeCanCopyRoadmapTemplates,
+    freeReadAloudPerMonth: settings.freeReadAloudPerMonth,
+    freeWritingAssistPerDay: settings.freeWritingAssistPerDay,
+    minimumReadSeconds: settings.minimumReadSeconds,
+    validReadsPerStoryPerChildPerDay: settings.validReadsPerStoryPerChildPerDay,
+    validReadsPerChildPerDay: settings.validReadsPerChildPerDay,
+    validReadsPerFamilyPerMonth: settings.validReadsPerFamilyPerMonth,
+    trialAiCredits: settings.trialAiCredits,
+    outlineRegenerationLimit: settings.outlineRegenerationLimit,
+    contentRegenerationLimit: settings.contentRegenerationLimit,
+    imageRegenerationLimit: settings.imageRegenerationLimit,
+    audioRegenerationLimit: settings.audioRegenerationLimit,
+  };
+}
+
+/** Trần của mức chi tối thiểu cho Creator, khớp với API. */
+export const MAX_MINIMUM_PAYOUT_VND = 1_000_000_000;
+/** Ngày chốt kỳ muộn nhất: tháng nào cũng có ngày 28. */
+export const MAX_CREATOR_PERIOD_CLOSE_DAY = 28;
+export const MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS = 30;
+function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
+  if (typeof val === "number") {
+    return Number.isInteger(val) && val >= min && val <= max;
+  }
+  if (typeof val === "string" && val.trim() !== "") {
+    const n = Number(val);
+    return !Number.isNaN(n) && Number.isInteger(n) && n >= min && n <= max;
+  }
+  return false;
+}
+
+/** Khoảng [min, max] của từng ô số nguyên; ba ô đặc biệt (null / boolean) kiểm tra riêng trong isFieldValid. */
+const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?]>> = {
+  readingFundPercent: [0, 100],
+  creativeFundPercent: [0, 100],
+  minimumPayoutVnd: [0, MAX_MINIMUM_PAYOUT_VND],
+  creatorPeriodCloseDay: [1, MAX_CREATOR_PERIOD_CLOSE_DAY],
+  payoutAccountChangeHoldDays: [0, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS],
+  creatorMonthlyAiCredits: [0],
+  creatorMonthlySubmitCredits: [0],
+  creatorWritingAssistPerDay: [0],
+  partnerMonthlyAiCredits: [0],
+  partnerMonthlySubmitCredits: [0],
+  partnerWritingAssistPerDay: [0],
+  freeMaxChildProfiles: [1],
+  freeWritingAssistPerDay: [0],
+  trialAiCredits: [0],
+  outlineRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  contentRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
+  ...Object.fromEntries(partnerCriteriaFields.map(({ key, min, max }) => [key, [min, max] as const])),
+};
+
+export function isFieldValid(draft: DraftState, key: keyof DraftState): boolean {
+  switch (key) {
+    case "freeWeeklyNewLibraryStories":
+      return draft.freeWeeklyNewLibraryStories === null || isValidInteger(draft.freeWeeklyNewLibraryStories, 0);
+    case "freeReadAloudPerMonth":
+      return draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === "" || isValidInteger(draft.freeReadAloudPerMonth, 0);
+    case "freeCanCopyRoadmapTemplates":
+      return typeof draft.freeCanCopyRoadmapTemplates === "boolean";
+    default: {
+      const [min, max] = INTEGER_RANGES[key] ?? [0];
+      return isValidInteger(draft[key], min, max);
+    }
+  }
+}
+
+export function isFieldDirty(draft: DraftState, original: PlanSettings, key: keyof DraftState): boolean {
+  if (key === "freeCanCopyRoadmapTemplates") {
+    return draft.freeCanCopyRoadmapTemplates !== original.freeCanCopyRoadmapTemplates;
+  }
+  if (key === "freeWeeklyNewLibraryStories") {
+    const dVal = draft.freeWeeklyNewLibraryStories === null ? null : Number(draft.freeWeeklyNewLibraryStories);
+    return dVal !== original.freeWeeklyNewLibraryStories;
+  }
+  if (key === "freeReadAloudPerMonth") {
+    const dVal =
+      draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === ""
+        ? null
+        : Number(draft.freeReadAloudPerMonth);
+    return dVal !== original.freeReadAloudPerMonth;
+  }
+  const raw = draft[key];
+  if (raw === "" || raw === null || raw === undefined) return true;
+  const originalValue = key === "payoutAccountChangeHoldDays"
+    ? original[key] ?? 0
+    : key in DEFAULT_PARTNER_CRITERIA
+      ? original[key as keyof typeof DEFAULT_PARTNER_CRITERIA] ?? DEFAULT_PARTNER_CRITERIA[key as keyof typeof DEFAULT_PARTNER_CRITERIA]
+      : original[key];
+  return Number(raw) !== originalValue;
+}
+
+/** Nội dung gửi PUT /Payment/admin/settings từ nháp (đủ mọi trường). */
+export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
+  return {
+    readingFundPercent: Math.floor(Number(draft.readingFundPercent)),
+    creativeFundPercent: Math.floor(Number(draft.creativeFundPercent)),
+    minimumPayoutVnd: Math.floor(Number(draft.minimumPayoutVnd)),
+    creatorPeriodCloseDay: Math.floor(Number(draft.creatorPeriodCloseDay)),
+    payoutAccountChangeHoldDays: Number(draft.payoutAccountChangeHoldDays),
+    creatorMonthlyAiCredits: Math.floor(Number(draft.creatorMonthlyAiCredits)),
+    creatorMonthlySubmitCredits: Math.floor(Number(draft.creatorMonthlySubmitCredits)),
+    creatorWritingAssistPerDay: Math.floor(Number(draft.creatorWritingAssistPerDay)),
+    partnerMonthlyAiCredits: Math.floor(Number(draft.partnerMonthlyAiCredits)),
+    partnerMonthlySubmitCredits: Math.floor(Number(draft.partnerMonthlySubmitCredits)),
+    partnerWritingAssistPerDay: Math.floor(Number(draft.partnerWritingAssistPerDay)),
+    partnerWindowDays: Math.floor(Number(draft.partnerWindowDays)),
+    partnerMinPublishedStories: Math.floor(Number(draft.partnerMinPublishedStories)),
+    partnerMinCompletionPercent: Math.floor(Number(draft.partnerMinCompletionPercent)),
+    partnerMinValidReads: Math.floor(Number(draft.partnerMinValidReads)),
+    partnerMaxViolationRemovals: Math.floor(Number(draft.partnerMaxViolationRemovals)),
+    freeMaxChildProfiles: Math.floor(Number(draft.freeMaxChildProfiles)),
+    freeWeeklyNewLibraryStories:
+      draft.freeWeeklyNewLibraryStories === null ? null : Math.floor(Number(draft.freeWeeklyNewLibraryStories)),
+    freeCanCopyRoadmapTemplates: Boolean(draft.freeCanCopyRoadmapTemplates),
+    freeReadAloudPerMonth:
+      draft.freeReadAloudPerMonth === null || draft.freeReadAloudPerMonth === ""
+        ? null
+        : Math.floor(Number(draft.freeReadAloudPerMonth)),
+    freeWritingAssistPerDay: Math.floor(Number(draft.freeWritingAssistPerDay)),
+    minimumReadSeconds: Math.floor(Number(draft.minimumReadSeconds)),
+    validReadsPerStoryPerChildPerDay: Number(draft.validReadsPerStoryPerChildPerDay),
+    validReadsPerChildPerDay: Number(draft.validReadsPerChildPerDay),
+    validReadsPerFamilyPerMonth: Number(draft.validReadsPerFamilyPerMonth),
+    trialAiCredits: Math.floor(Number(draft.trialAiCredits)),
+    outlineRegenerationLimit: Math.floor(Number(draft.outlineRegenerationLimit)),
+    contentRegenerationLimit: Math.floor(Number(draft.contentRegenerationLimit)),
+    imageRegenerationLimit: Math.floor(Number(draft.imageRegenerationLimit)),
+    audioRegenerationLimit: Math.floor(Number(draft.audioRegenerationLimit)),
+  };
+}
+
+/** Body để lưu: lấy bản mới nhất từ máy chủ, chỉ ghi đè các trường `fields` bằng giá trị trong nháp. */
+export function mergeForSave(latest: PlanSettings, draft: DraftState, fields: readonly (keyof DraftState)[]): UpdatePlanSettingsRequest {
+  const base = toRequest(toDraft(latest));
+  const mine = toRequest(draft);
+  const body: Record<string, unknown> = { ...base };
+  for (const key of fields) body[key] = mine[key];
+  return body as unknown as UpdatePlanSettingsRequest;
+}

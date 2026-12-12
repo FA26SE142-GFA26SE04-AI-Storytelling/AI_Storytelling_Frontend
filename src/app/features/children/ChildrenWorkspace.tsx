@@ -1,6 +1,7 @@
 "use client";
 
 import "@/app/styles/features/children/children.css";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Lock, Plus, RotateCcw, UserCheck } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
@@ -148,7 +149,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
           <button className={`btn btn-p btn-c${mode === "create" ? " on" : ""}`} style={{ marginTop: 8 }} disabled={atLimit} title={atLimit ? "Đã đủ số hồ sơ của gói hiện tại" : undefined} onClick={() => setMode("create")}><Plus className="ic" />Thêm bé</button>
           {atLimit && slots && <div className="notice warn sec" role="status" data-inline-notice style={{ gap: 8 }}>
             <span>Gói hiện tại cho tối đa {slots.slots} hồ sơ bé. Nâng cấp gói để thêm bé.</span>
-            <a className="btn btn-s" href="#account-payment">Nâng cấp gói</a>
+            <Link className="btn btn-s" href="/app/account-payment">Nâng cấp gói</Link>
           </div>}
           {archived.length > 0 && <div className="sec" style={{ gap: 4, marginTop: 12 }}>
             <small className="sub">Vừa lưu trữ</small>
@@ -169,7 +170,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
             <span>Gói hiện tại cho tối đa {slots?.slots} hồ sơ bé. Nâng cấp gói để thêm bé; các thông tin bạn đã điền vẫn được giữ.</span>
             <div className="row" style={{ gap: 8, marginTop: 8 }}>
               <button type="button" className="btn btn-g" onClick={() => setMode("view")}>Về danh sách</button>
-              <a className="btn btn-p" href="#account-payment">Nâng cấp gói</a>
+              <Link className="btn btn-p" href="/app/account-payment">Nâng cấp gói</Link>
             </div>
           </div>
         )}

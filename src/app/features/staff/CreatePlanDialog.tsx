@@ -6,12 +6,23 @@ import Select, { type SelectOption } from "@/app/components/Select";
 import { showToast } from "@/app/lib/toast";
 import { adminPaymentService } from "@/app/services/paymentService";
 import type {
+  AddOnBenefits,
   CreatablePlanType,
   CreateSubscriptionPlanRequest,
   PlanAudience,
   PlanBenefitsInput,
 } from "@/app/types/planSettings";
 import CreatePlanBenefitsSection from "./plan-settings/CreatePlanBenefitsSection";
+import AddOnBenefitsSection from "./plan-settings/AddOnBenefitsSection";
+import {
+  PLAN_CAPS,
+  ZERO_ADD_ON,
+  addOnError,
+  buildAddOnPayload,
+  creatorPackError,
+  cycleBenefitsError,
+  isDuplicateNameError,
+} from "./planBenefits";
 import "@/app/styles/features/staff/plan-settings/plan-dialogs.css";
 
 export interface CreatePlanDialogProps {
@@ -58,6 +69,10 @@ export default function CreatePlanDialog({
   const [readAloudStories, setReadAloudStories] = useState<number | string>(0);
   const [writingAssistPerDay, setWritingAssistPerDay] = useState<number | string>(0);
 
+  // Phần cộng thêm (cho Gói bổ sung)
+  const [addOn, setAddOn] = useState<AddOnBenefits>(ZERO_ADD_ON);
+  const [nameError, setNameError] = useState<string | null>(null);
+
   const [saving, setSaving] = useState(false);
 
   // Reset form khi mở popup
@@ -77,6 +92,8 @@ export default function CreatePlanDialog({
       setReadAloudUnlimited(false);
       setReadAloudStories(0);
       setWritingAssistPerDay(0);
+      setAddOn(ZERO_ADD_ON);
+      setNameError(null);
       setSaving(false);
     }
   }, [open]);
@@ -92,6 +109,7 @@ export default function CreatePlanDialog({
   };
 
   const isCreatorPack = planType === "CreatorPack";
+  const isAddOn = planType === "AddOn";
   const hasBenefits = planType === "Reading" || planType === "Creative";
   const planTypeOptions = audience === "User" ? USER_PLAN_TYPES : CREATOR_PLAN_TYPES;
 
@@ -101,9 +119,11 @@ export default function CreatePlanDialog({
   const numSubmit = typeof submitCredits === "string" ? Number(submitCredits) : submitCredits;
 
   const isNameValid = name.trim().length > 0 && name.trim().length <= 150;
-  const isPriceValid = priceVnd !== "" && !isNaN(numPrice) && numPrice >= 0 && Number.isInteger(numPrice);
-  const isAiValid = aiCredits !== "" && !isNaN(numAi) && numAi >= 0 && Number.isInteger(numAi);
-  const isSubmitValid = !isCreatorPack || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && Number.isInteger(numSubmit));
+  const isPriceValid = priceVnd !== "" && !isNaN(numPrice) && numPrice >= 0 && numPrice <= PLAN_CAPS.priceVnd && Number.isInteger(numPrice);
+  const isAiValid = aiCredits !== "" && !isNaN(numAi) && numAi >= 0 && numAi <= PLAN_CAPS.credits && Number.isInteger(numAi);
+  const isSubmitValid = !isCreatorPack || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
+  const addOnProblem = isAddOn && isAiValid ? addOnError(numAi, addOn) : null;
+  const creatorProblem = isCreatorPack && isAiValid && isSubmitValid ? creatorPackError(numAi, numSubmit) : null;
 
   let isBenefitsValid = true;
   if (hasBenefits) {
@@ -128,7 +148,17 @@ export default function CreatePlanDialog({
     isBenefitsValid = profilesValid && writingValid && weeklyValid && readAloudValid;
   }
 
-  const isValid = isNameValid && isPriceValid && isAiValid && isSubmitValid && isBenefitsValid;
+  // Mức trần quyền lợi gói chu kỳ (R4), chỉ kiểm khi các ô đã đúng định dạng.
+  const cycleProblem = hasBenefits && isBenefitsValid ? cycleBenefitsError({
+    maxChildProfiles: Number(maxChildProfiles),
+    weeklyNewLibraryStories: weeklyUnlimited ? null : Number(weeklyStories),
+    canCopyRoadmapTemplates,
+    readAloudPerMonth: readAloudUnlimited || readAloudStories === "" ? null : Number(readAloudStories),
+    writingAssistPerDay: Number(writingAssistPerDay),
+  }) : null;
+
+  const isValid = isNameValid && isPriceValid && isAiValid && isSubmitValid && isBenefitsValid
+    && !addOnProblem && !creatorProblem && !cycleProblem;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,12 +187,17 @@ export default function CreatePlanDialog({
         isActive,
         benefits: benefitsPayload,
       };
+      const addOnPayload = buildAddOnPayload(planType, addOn);
+      if (addOnPayload) body.addOnBenefits = addOnPayload;
 
+      setNameError(null);
       const r = await adminPaymentService.createPlan(body);
       if (r.success) {
         showToast("Đã tạo gói mới.", "ok");
         onCreated();
         onClose();
+      } else if (isDuplicateNameError(r.message)) {
+        setNameError(r.message ?? null);
       } else {
         showToast(r.message ?? "Không tạo được gói.", "err");
       }
@@ -188,10 +223,11 @@ export default function CreatePlanDialog({
             placeholder="Ví dụ: Gói Sáng tạo Gia đình"
             maxLength={150}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); setNameError(null); }}
             required
             autoFocus
           />
+          {nameError && <small className="notice warn" data-inline-notice>{nameError}</small>}
         </label>
 
         {/* 2. Đối tượng */}
@@ -264,6 +300,7 @@ export default function CreatePlanDialog({
             />
           </label>
         )}
+        {creatorProblem && <p className="notice warn" data-inline-notice>{creatorProblem}</p>}
 
         {/* 7. Đang bán */}
         <label className="cp-check-row">
@@ -294,6 +331,10 @@ export default function CreatePlanDialog({
             setWritingAssistPerDay={setWritingAssistPerDay}
           />
         )}
+        {cycleProblem && <p className="notice warn" data-inline-notice>{cycleProblem}</p>}
+
+        {/* 9. Phần cộng thêm (chỉ hiện khi là Gói bổ sung) */}
+        {isAddOn && <AddOnBenefitsSection value={addOn} onChange={setAddOn} error={addOnProblem} />}
 
         {/* Nút hành động */}
         <div className="cp-actions">

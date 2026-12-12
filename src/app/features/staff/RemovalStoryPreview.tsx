@@ -8,7 +8,6 @@ import { SceneCardShell } from './ModerationInspectionPrimitives';
 import { Warn } from './PublicReviewEvidence';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
 
-const AGE_LABEL: Record<string, string> = { '6-8': '6–8 tuổi', '9-10': '9–10 tuổi' };
 
 /** Hiển thị nội dung câu chuyện công khai mà Creator yêu cầu gỡ để Moderator đối chiếu trước khi quyết định. */
 export default function RemovalStoryPreview({
@@ -105,7 +104,6 @@ export default function RemovalStoryPreview({
         <>
           <div className="st-facts">
             <div><small>Tên truyện</small><b>{story.story.title ?? `Truyện #${story.story.storyId}`}</b></div>
-            <div><small>Độ tuổi</small><b>{AGE_LABEL[story.story.ageBand] ?? story.story.ageBand}</b></div>
             <div><small>Mức đọc</small><b>{story.story.readingLevel ?? '—'}</b></div>
             <div><small>Thể loại</small><b>{story.story.genre ?? '—'}</b></div>
             {story.version?.versionNo != null && <div><small>Phiên bản</small><b>V{story.version.versionNo}</b></div>}

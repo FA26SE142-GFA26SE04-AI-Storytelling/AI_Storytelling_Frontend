@@ -18,6 +18,16 @@ export interface PlanBenefitsInput {
   writingAssistPerDay: number;
 }
 
+/** Phần cộng thêm của Gói bổ sung; hết hạn cùng chu kỳ gói hiện tại của phụ huynh. */
+export interface AddOnBenefits {
+  /** Số hồ sơ trẻ cộng thêm (0–10) */
+  childProfiles: number;
+  /** Số lượt đọc thư viện cộng thêm vào hạn mức của chu kỳ (0–10.000) */
+  libraryStories: number;
+  /** Số lượt trợ lý viết cộng thêm mỗi ngày (0–1.000) */
+  writingAssistPerDay: number;
+}
+
 /** Yêu cầu tạo mới gói đăng ký */
 export interface CreateSubscriptionPlanRequest {
   /** Tên hiển thị của gói */
@@ -36,6 +46,8 @@ export interface CreateSubscriptionPlanRequest {
   isActive: boolean;
   /** Quyền lợi đi kèm gói */
   benefits?: PlanBenefitsInput | null;
+  /** Phần cộng thêm, chỉ gửi với Gói bổ sung */
+  addOnBenefits?: AddOnBenefits;
 }
 
 /** Cài đặt toàn hệ thống cho các gói dịch vụ và lượt dùng */

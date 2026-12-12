@@ -83,7 +83,7 @@ export default function OverviewTab({ child, items, counts, onTab }: {
         )}
       </section>
 
-      {canFeedback && <section className="lr-card" aria-labelledby="lr-badges-h">
+      {canFeedback && !badges.missing && <section className="lr-card" aria-labelledby="lr-badges-h">
         <div className="lr-card-h">
           <h3 id="lr-badges-h" className="display"><Award className="ic lr-h-ic" aria-hidden />Huy hiệu</h3>
           {shelf.earned.length > 0 && <span className="pill ok">{shelf.earned.length} huy hiệu</span>}

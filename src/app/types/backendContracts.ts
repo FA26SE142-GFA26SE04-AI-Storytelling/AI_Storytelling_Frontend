@@ -1,6 +1,6 @@
 /** DTO snapshot, updated against Core controllers and media models on 2026-10-22. */
 import type { MediaPackageState } from '@/app/types/aiStory';
-import type { PlanBenefitsInput } from '@/app/types/planSettings';
+import type { AddOnBenefits, PlanBenefitsInput } from '@/app/types/planSettings';
 export interface AIProposalDto {
   'proposalId': string;
   'requestedByUserId': number;
@@ -2311,6 +2311,10 @@ export interface SubscriptionPlanDto {
   'audience'?: string;
   'submitCredits'?: number;
   'benefits'?: PlanBenefitsInput | null;
+  /** Phần cộng thêm của Gói bổ sung; null với gói khác. */
+  'addOnBenefits'?: AddOnBenefits | null;
+  /** Ngày phần cộng thêm hết hạn (= hết chu kỳ hiện tại); null khi chưa mua được. */
+  'addOnExpiresAt'?: string | null;
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */
@@ -2337,6 +2341,8 @@ export interface AdminSubscriptionPlanDto {
   'aiCredits': number;
   'isActive': boolean;
   'benefits'?: PlanBenefitsInput | null;
+  /** Phần cộng thêm (chỉ Gói bổ sung); null với gói khác. */
+  'addOnBenefits'?: AddOnBenefits | null;
 }
 
 export interface UpdateSubscriptionPlanRequestDto {
@@ -2345,6 +2351,8 @@ export interface UpdateSubscriptionPlanRequestDto {
   'aiCredits': number;
   'isActive': boolean;
   'benefits'?: PlanBenefitsInput;
+  /** Phần cộng thêm (chỉ Gói bổ sung); bỏ trống thì Backend giữ nguyên. */
+  'addOnBenefits'?: AddOnBenefits;
 }
 
 export interface QuotaPlanDto {
@@ -3375,6 +3383,8 @@ export interface ConfirmManualContentResult { storyId: number; versionId: number
 export interface AdminBusinessReportDto {
   'id': number; 'periodStart': string; 'periodEnd': string; 'storiesGenerated': number; 'storiesApproved': number; 'storiesRejected': number; 'readingSessionsCompleted': number; 'status': string; 'publishedAt': string | null;
   'revenue': RevenueStatisticsDto | null; 'accounts': UserAccountStatisticsDto | null;
+  /** false = tạm tính: kỳ chưa kết thúc, số liệu tính lại mỗi lần đọc. */
+  'isFinalized': boolean; 'finalizedAt': string | null; 'dataAsOf': string;
 }
 export interface RevenueStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'totalRevenueVnd': number; 'paidTransactionCount': number;

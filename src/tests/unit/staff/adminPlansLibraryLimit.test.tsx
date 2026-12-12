@@ -4,6 +4,7 @@ import { AdminPlans } from "@/app/features/staff/AdminSystem";
 import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
 import PlanFreeSections from "@/app/features/staff/plan-settings/PlanFreeSections";
 import PlanSettingsDialog, { type DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import CreatorSettingsDialog from "@/app/features/staff/CreatorSettingsDialog";
 import type { AdminSubscriptionPlanDto } from "@/app/types/backendContracts";
 import type { PlanBenefitsInput, PlanSettings } from "@/app/types/planSettings";
 
@@ -312,21 +313,26 @@ function expandOnce(node: ReactNode): ReactNode {
   return cloneElement(node as ReactElement<Props>, {}, expandOnce(node.props.children));
 }
 
+/** Lượt đọc hợp lệ và ngày tạm giữ chi trả nằm ở hộp Cài đặt nhà sáng tạo; mục Dùng thử ở hộp Cài đặt gói. */
+let SettingsDialog: (p: { open: boolean; onClose: () => void }) => ReactNode = CreatorSettingsDialog;
+
 function renderSettings() {
   host.begin();
-  const tree = PlanSettingsDialog({ open: true, onClose: () => {} });
+  const tree = SettingsDialog({ open: true, onClose: () => {} });
   const form = find(tree, (type) => type === "form");
   const sections = Children.toArray(form?.children).map(expandOnce);
   return { form, sections };
 }
 
-describe("PlanSettingsDialog valid read limits", () => {
+describe("CreatorSettingsDialog valid read limits", () => {
   afterEach(() => {
+    SettingsDialog = CreatorSettingsDialog;
     host.reset();
     vi.resetAllMocks();
   });
 
-  async function openSettings() {
+  async function openSettings(dialog: typeof SettingsDialog = CreatorSettingsDialog) {
+    SettingsDialog = dialog;
     host.settings.mockResolvedValue({ success: true, data: settings });
     host.updateSettings.mockResolvedValue({ success: true, data: settings });
     renderSettings();
@@ -341,7 +347,9 @@ describe("PlanSettingsDialog valid read limits", () => {
     for (const [label, value] of [[minimumReadLabel, 60], [perStoryLabel, 3], [perChildLabel, 10], [perFamilyLabel, 200]]) {
       expect(find(validReads, (_, props) => props.label === label)?.value).toBe(value);
     }
-    const trial = sections.find((section) => find(section, (_, props) => props.children === "Dùng thử"));
+    host.reset();
+    const { sections: planSections } = await openSettings(PlanSettingsDialog);
+    const trial = planSections.find((section) => find(section, (_, props) => props.children === "Dùng thử"));
     expect(trial).toBeDefined();
     expect(find(trial, (_, props) => props.label === minimumReadLabel)).toBeUndefined();
   });
@@ -375,7 +383,7 @@ describe("PlanSettingsDialog valid read limits", () => {
   });
 });
 
-describe("PlanSettingsDialog payout account change hold", () => {
+describe("CreatorSettingsDialog payout account change hold", () => {
   afterEach(() => {
     host.reset();
     vi.resetAllMocks();
