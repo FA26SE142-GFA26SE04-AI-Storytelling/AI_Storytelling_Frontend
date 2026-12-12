@@ -8,7 +8,7 @@ import GenerationOptions from "./GenerationOptions";
 import type { UseAIStoryInputFlowResult } from "@/app/features/story-workflow/useAIStoryInputFlow";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory, TokenQuotaStatus } from "@/app/types/childProfile";
-import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_SEPARATOR, GENRES, splitGenres } from "@/app/lib/storyRules";
+import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_MAX_PER_GROUP, GENRE_SEPARATOR, GENRES, splitGenres } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
 import { takeLandingIdea } from "@/app/features/landing/landingIdea";
 import {
@@ -159,6 +159,8 @@ export function GenrePicker({
     : activeGroup?.names ?? [];
 
   const joinedWith = (n: string) => [...picked, n].join(GENRE_SEPARATOR);
+  const pickedIn = (g: GenreGroupItem) => g.names.filter((n) => picked.includes(n)).length;
+  const groupFull = (n: string) => effectiveGroups.some((g) => g.names.includes(n) && pickedIn(g) >= GENRE_MAX_PER_GROUP);
   const pick = (next: string) => {
     if (multiple) {
       onChange(picked.includes(next) ? picked.filter((g) => g !== next).join(GENRE_SEPARATOR) : joinedWith(next));
@@ -219,7 +221,7 @@ export function GenrePicker({
                   onClick={() => setTab(g.id)}
                 >
                   <span>{g.label}</span>
-                  <small>{g.names.length}</small>
+                  <small>{multiple ? `${pickedIn(g)}/${GENRE_MAX_PER_GROUP}` : g.names.length}</small>
                 </button>
               ))}
             </div>
@@ -231,7 +233,7 @@ export function GenrePicker({
             ) : (
               visibleNames.map((n) => {
                 const selected = picked.includes(n);
-                const tooLong = multiple && !selected && joinedWith(n).length > GENRE_MAX_LENGTH;
+                const tooLong = multiple && !selected && (groupFull(n) || joinedWith(n).length > GENRE_MAX_LENGTH);
                 return (
                   <button
                     key={n}
@@ -240,7 +242,7 @@ export function GenrePicker({
                     aria-selected={selected}
                     className={`chip genre-chip${selected ? " on" : ""}`}
                     disabled={tooLong}
-                    title={tooLong ? "Đã chọn đủ thể loại, bỏ bớt một thể loại để chọn thêm" : undefined}
+                    title={tooLong ? (groupFull(n) ? `Mỗi nhóm chọn tối đa ${GENRE_MAX_PER_GROUP}, bỏ bớt một mục trong nhóm để chọn mục này` : "Đã chọn đủ thể loại, bỏ bớt một thể loại để chọn thêm") : undefined}
                     onClick={() => pick(n)}
                   >
                     {selected && <Check size={12} aria-hidden />}

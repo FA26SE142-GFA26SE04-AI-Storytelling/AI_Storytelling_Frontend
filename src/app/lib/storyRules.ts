@@ -10,6 +10,8 @@ export const GENRES = ["Cổ tích", "Phiêu lưu", "Động vật", "Khoa học
 /** Creator chọn nhiều thể loại, lưu chung một chuỗi "A, B" vì backend chỉ có một trường Genre (tối đa 50 ký tự). */
 export const GENRE_MAX_LENGTH = 50;
 export const GENRE_SEPARATOR = ", ";
+/** Mỗi nhóm (Thể loại, Giá trị và kỹ năng sống, Học tập) chọn tối đa 2 mục. */
+export const GENRE_MAX_PER_GROUP = 2;
 export const splitGenres = (genre: string | null | undefined) => (genre ?? "").split(",").map((g) => g.trim()).filter(Boolean);
 
 /**
