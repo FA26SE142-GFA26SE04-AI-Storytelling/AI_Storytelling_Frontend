@@ -3373,6 +3373,8 @@ export interface ConfirmManualContentResult { storyId: number; versionId: number
 export interface AdminBusinessReportDto {
   'id': number; 'periodStart': string; 'periodEnd': string; 'storiesGenerated': number; 'storiesApproved': number; 'storiesRejected': number; 'readingSessionsCompleted': number; 'status': string; 'publishedAt': string | null;
   'revenue': RevenueStatisticsDto | null; 'accounts': UserAccountStatisticsDto | null;
+  /** false = tạm tính: kỳ chưa kết thúc, số liệu tính lại mỗi lần đọc. */
+  'isFinalized': boolean; 'finalizedAt': string | null; 'dataAsOf': string;
 }
 export interface RevenueStatisticsDto {
   'periodStart': string; 'periodEnd': string; 'totalRevenueVnd': number; 'paidTransactionCount': number;
