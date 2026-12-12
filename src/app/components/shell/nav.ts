@@ -22,9 +22,9 @@ export type WorkspaceEntry = {
 
 export const WORKSPACES: WorkspaceEntry[] = [
   { id: "library", label: "Thư viện truyện", short: "Thư viện", icon: BookOpen },
-  // Hai cách tạo truyện nằm trong menu Tạo truyện.
-  { id: "studio", label: "Tạo truyện", under: "studio", menuLabel: "Viết bằng AI", icon: WandSparkles, hint: "AI viết truyện từ ý tưởng của bạn, bạn duyệt từng bước", needs: "parent.story.author" },
-  { id: "authoring", label: "Tự viết truyện", under: "studio", menuLabel: "Tự viết", icon: PencilLine, hint: "Bạn tự viết truyện (có thể tải tệp lên), tự kiểm tra rồi giao cho bé", needs: "parent.story.author" },
+  // Hai cách tạo truyện là hai nút riêng trên thanh điều hướng (giống Creator).
+  { id: "studio", label: "Viết truyện bằng AI", short: "Viết bằng AI", icon: WandSparkles, hint: "AI viết truyện từ ý tưởng của bạn, bạn duyệt từng bước", needs: "parent.story.author" },
+  { id: "authoring", label: "Tự viết truyện", short: "Tự viết", icon: PencilLine, hint: "Bạn tự viết truyện (có thể tải tệp lên), tự kiểm tra rồi giao cho bé", needs: "parent.story.author" },
   { id: "created", label: "Truyện của tôi", icon: FolderOpen, hint: "Mọi truyện bạn đã tạo, kể cả bản nháp đang soạn dở", needs: "parent.story.author" },
   { id: "roadmap", label: "Học tập của bé", short: "Học tập", icon: GraduationCap, needs: "child.profile.manage" },
   // Sự kiện tạm ẩn với phụ huynh: bỏ khỏi danh sách nên menu không có và /app/events về trang mặc định.
