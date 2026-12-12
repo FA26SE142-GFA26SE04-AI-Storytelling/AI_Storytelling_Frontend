@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Eye,
   Flag,
-  FlagOff,
   Heart,
   PencilLine,
   Route,
@@ -26,7 +25,7 @@ import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { StarRating } from "@/app/components/StarRating";
 import "@/app/styles/components/StoryRatingDialog.css";
 import { fmtDate } from "@/app/lib/guardian";
-import { displayAuthorOf, SOURCE_LABEL, sourceOf, statusOf, topicOf } from "./libraryFilters";
+import { displayAuthorOf, SOURCE_LABEL, sourceOf, statusOf, topicsOf } from "./libraryFilters";
 
 export type LibraryDetailDialogProps = {
   story: StoryCard;
@@ -145,10 +144,12 @@ export function LibraryDetailShell({
                 {storyAgeLabel(story.raw)}
               </span>
             )}
-            <span className="lib-tag">
-              <Tag className="ic" aria-hidden="true" />
-              {topicOf(story)}
-            </span>
+            {topicsOf(story).map((topic) => (
+              <span key={topic} className="lib-tag">
+                <Tag className="ic" aria-hidden="true" />
+                {topic}
+              </span>
+            ))}
             <span className="lib-tag">{SOURCE_LABEL[sourceOf(story)]}</span>
             {story.words > 0 && (
               <span className="lib-tag lib-num">
@@ -284,9 +285,9 @@ export default function LibraryDetailDialog({
                   Đánh giá
                 </button>
               )}
-              {can("content.report.submit") && <button type="button" className="btn btn-g lib-report-btn" disabled={reported} onClick={onReport}
+              {can("content.report.submit") && <button type="button" className={`btn btn-g lib-report-btn${reported ? " reported" : ""}`} disabled={reported} onClick={onReport}
                 title={reported ? "Báo cáo của bạn đang chờ kiểm duyệt viên xử lý" : undefined}>
-                {reported ? <FlagOff className="ic" aria-hidden="true" /> : <Flag className="ic" aria-hidden="true" />}
+                {reported ? <Flag className="ic" fill="currentColor" aria-hidden="true" /> : <Flag className="ic" aria-hidden="true" />}
                 {reported ? "Đã báo cáo" : "Báo cáo nội dung"}
               </button>}
             </div>

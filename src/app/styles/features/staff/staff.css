@@ -9,12 +9,6 @@
 .st-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
 .st-card h3 { margin: 0; font-size: var(--fs-md); font-weight: 800; }
 .st-card h4 { font-weight: 800; }
-.st-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.st-table th { text-align: left; font-weight: 700; color: var(--muted); font-size: var(--fs-xs); padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.st-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.st-table tr:last-child td { border-bottom: 0; }
-.st-table tr.on td { background: color-mix(in srgb, var(--primary) 7%, transparent); }
-.st-scroll { overflow-x: auto; }
 /* Khung đang mở danh sách gợi ý phải nằm trên các khung bên dưới, kẻo danh sách bị che. */
 .st-card:has(.sel-list) { position: relative; z-index: 5; }
 /* Trang Phân quyền: thẻ giữ đủ chiều cao, cả trang cuộn (không co thành khung cuộn riêng trong .st-body). */
@@ -639,3 +633,39 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
   .sr-item { min-width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-item, .sr-bar i { transition: none; } .sr-item:hover { transform: none; } }
+
+/* ===== Huy hiệu cho bé (BadgeManagement): Moderator soạn, Admin duyệt ===== */
+.badge-intro { margin: 0 0 10px; }
+.badge-bar { flex-wrap: wrap; align-items: flex-end; }
+.badge-bar .badge-new { margin-left: auto; }
+/* Ô lọc có nhãn phía trên để biết đang lọc theo gì. */
+.badge-filter { display: flex; flex-direction: column; gap: 4px; }
+.badge-filter .lbl { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.st-filters .badge-filter.wide .sel { width: 300px; max-width: 100%; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.badge-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; background: var(--surface); }
+.badge-card.focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+.badge-head { display: flex; align-items: center; gap: 12px; }
+.badge-icon { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; overflow: hidden;
+  background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold-deep); }
+.badge-icon img { width: 100%; height: 100%; object-fit: contain; }
+.badge-icon svg { width: 28px; height: 28px; }
+.badge-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.badge-title b { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.badge-head .pill { flex: none; align-self: flex-start; }
+.badge-rule { margin: 0; font-weight: 700; color: var(--text); }
+.badge-text { margin: 0; font-size: var(--fs-sm); color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+.badge-k { font-weight: 700; }
+.badge-meta { color: var(--muted); font-size: var(--fs-xs); }
+.badge-reject { margin: 0; font-size: var(--fs-sm); }
+.badge-actions { flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.badge-form { display: flex; flex-direction: column; gap: 12px; }
+.badge-form .field { display: flex; flex-direction: column; gap: 4px; }
+.badge-form-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .badge-form-row { grid-template-columns: 1fr; } }
+/* Chọn ảnh ngay trong form Tạo/Sửa huy hiệu. */
+.badge-icon-pick { display: flex; align-items: center; gap: 14px; }
+.badge-icon-pick .badge-icon { width: 72px; height: 72px; }
+.badge-icon-pick-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.badge-icon-pick-text .hint { overflow-wrap: anywhere; }
+.badge-icon-err { color: var(--danger); font-weight: 600; }

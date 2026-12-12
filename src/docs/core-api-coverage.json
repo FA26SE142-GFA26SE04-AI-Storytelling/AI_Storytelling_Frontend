@@ -175,8 +175,20 @@
     "controller": "AdminBadgesController.cs",
     "action": "List",
     "controllerLine": 14,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/badges",
+        "service": "adminBadgeService",
+        "operation": "list",
+        "file": "app/services/badgeService.ts",
+        "line": 64,
+        "callers": [
+          "app/features/staff/adminTodo.ts",
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -195,8 +207,19 @@
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
     "controllerLine": 22,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/badges/{}/decision",
+        "service": "adminBadgeService",
+        "operation": "decide",
+        "file": "app/services/badgeService.ts",
+        "line": 66,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -205,8 +228,19 @@
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
     "controllerLine": 27,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/badges/{}/retire",
+        "service": "adminBadgeService",
+        "operation": "retire",
+        "file": "app/services/badgeService.ts",
+        "line": 68,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -1209,7 +1243,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "Generate",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "POST /api/v1/BusinessReport/generate",
@@ -1230,7 +1264,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "Publish",
-    "controllerLine": 49,
+    "controllerLine": 51,
     "evidence": [
       {
         "key": "POST /api/v1/BusinessReport/{}/publish",
@@ -1251,7 +1285,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated",
     "controller": "BusinessReportController.cs",
     "action": "GetLatestPublished",
-    "controllerLine": 61,
+    "controllerLine": 63,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/latest-published",
@@ -1270,7 +1304,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "GetRevenue",
-    "controllerLine": 73,
+    "controllerLine": 75,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/admin/revenue",
@@ -1291,7 +1325,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "GetAccounts",
-    "controllerLine": 85,
+    "controllerLine": 87,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/admin/accounts",
@@ -1312,7 +1346,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "GetCreators",
-    "controllerLine": 98,
+    "controllerLine": 100,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/admin/creators",
@@ -1331,7 +1365,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "List",
-    "controllerLine": 110,
+    "controllerLine": 113,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/admin",
@@ -1352,7 +1386,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Authenticated; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "BusinessReportController.cs",
     "action": "GetById",
-    "controllerLine": 122,
+    "controllerLine": 125,
     "evidence": [
       {
         "key": "GET /api/v1/BusinessReport/admin/{}",
@@ -1602,7 +1636,7 @@
         "service": "childNotebookService",
         "operation": "collect",
         "file": "app/services/childReadingService.ts",
-        "line": 99,
+        "line": 101,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -1623,7 +1657,7 @@
         "service": "childNotebookService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 98,
+        "line": 100,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx",
           "app/features/kid/KidLobbySide.tsx"
@@ -1645,7 +1679,7 @@
         "service": "childNotebookService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 100,
+        "line": 102,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx"
         ]
@@ -3817,6 +3851,7 @@
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/EventCreatorView.tsx",
+          "app/features/staff/CreatorContentReports.tsx",
           "app/features/staff/CreatorMyStories.tsx"
         ]
       }
@@ -4403,6 +4438,7 @@
         "line": 6,
         "callers": [
           "app/features/staff/CreatorContentCheck.tsx",
+          "app/features/staff/CreatorContentReports.tsx",
           "app/features/staff/CreatorLibrary.tsx",
           "app/features/staff/CreatorMyStories.tsx",
           "app/features/staff/CreatorPublication.tsx"
@@ -6718,8 +6754,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "List",
     "controllerLine": 17,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/moderation/badges",
+        "service": "moderatorBadgeService",
+        "operation": "list",
+        "file": "app/services/badgeService.ts",
+        "line": 49,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -6728,8 +6775,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
     "controllerLine": 21,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/moderation/badges/criteria-types",
+        "service": "moderatorBadgeService",
+        "operation": "criteriaTypes",
+        "file": "app/services/badgeService.ts",
+        "line": 50,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -6748,8 +6806,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
     "controllerLine": 29,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges",
+        "service": "moderatorBadgeService",
+        "operation": "create",
+        "file": "app/services/badgeService.ts",
+        "line": 51,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "PUT",
@@ -6758,8 +6827,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
     "controllerLine": 36,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "PUT /api/v1/moderation/badges/{}",
+        "service": "moderatorBadgeService",
+        "operation": "update",
+        "file": "app/services/badgeService.ts",
+        "line": 52,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "DELETE",
@@ -6768,8 +6848,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
     "controllerLine": 40,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "DELETE /api/v1/moderation/badges/{}",
+        "service": "moderatorBadgeService",
+        "operation": "remove",
+        "file": "app/services/badgeService.ts",
+        "line": 53,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -6778,8 +6869,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
     "controllerLine": 49,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges/{}/icon",
+        "service": "moderatorBadgeService",
+        "operation": "uploadIcon",
+        "file": "app/services/badgeService.ts",
+        "line": 57,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -6788,8 +6890,19 @@
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
     "controllerLine": 62,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/moderation/badges/{}/submit-approval",
+        "service": "moderatorBadgeService",
+        "operation": "submit",
+        "file": "app/services/badgeService.ts",
+        "line": 59,
+        "callers": [
+          "app/features/staff/BadgeManagement.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -8334,11 +8447,32 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/ParentReadingFeedback/{childProfileId}/badges",
+    "authorization": "Permission = Permissions.Parent.FeedbackManage",
+    "controller": "ParentReadingFeedbackController.cs",
+    "action": "Badges",
+    "controllerLine": 29,
+    "evidence": [
+      {
+        "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
+        "service": "parentReadingFeedbackService",
+        "operation": "badges",
+        "file": "app/services/childReadingService.ts",
+        "line": 88,
+        "callers": [
+          "app/features/learning/learningData.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/ParentReadingFeedback/{childProfileId}",
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "List",
-    "controllerLine": 24,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}",
@@ -8359,14 +8493,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Quiz",
-    "controllerLine": 34,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/quiz",
         "service": "parentReadingFeedbackService",
         "operation": "quiz",
         "file": "app/services/childReadingService.ts",
-        "line": 87,
+        "line": 89,
         "callers": [
           "app/features/learning/QuizDetailDialog.tsx"
         ]
@@ -8380,14 +8514,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Overview",
-    "controllerLine": 43,
+    "controllerLine": 54,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/overview",
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 88,
+        "line": 90,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8397,7 +8531,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 88,
+        "line": 90,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8411,14 +8545,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "ReadAloudRecordings",
-    "controllerLine": 51,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud",
         "service": "parentReadingFeedbackService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 90,
+        "line": 92,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8432,14 +8566,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReadAloudRecording",
-    "controllerLine": 60,
+    "controllerLine": 71,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud/{}",
         "service": "parentReadingFeedbackService",
         "operation": "removeReadAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 91,
+        "line": 93,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8453,14 +8587,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Reflection",
-    "controllerLine": 68,
+    "controllerLine": 79,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection",
         "service": "parentReadingFeedbackService",
         "operation": "reflection",
         "file": "app/services/childReadingService.ts",
-        "line": 93,
+        "line": 95,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8474,14 +8608,14 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReflectionNote",
-    "controllerLine": 77,
+    "controllerLine": 88,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection/note",
         "service": "parentReadingFeedbackService",
         "operation": "removeReflectionNote",
         "file": "app/services/childReadingService.ts",
-        "line": 95,
+        "line": 97,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8738,7 +8872,7 @@
         "service": "parentStorySummaryService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 105,
+        "line": 107,
         "callers": [
           "app/features/learning/learningData.ts",
           "app/features/learning/SummaryPart.tsx"
@@ -8760,7 +8894,7 @@
         "service": "parentStorySummaryService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 108,
+        "line": 110,
         "callers": [
           "app/features/learning/SessionRetell.tsx"
         ]
@@ -8781,7 +8915,7 @@
         "service": "parentStorySummaryService",
         "operation": "answered",
         "file": "app/services/childReadingService.ts",
-        "line": 107,
+        "line": 109,
         "callers": [
           "app/features/learning/SummaryPart.tsx"
         ]

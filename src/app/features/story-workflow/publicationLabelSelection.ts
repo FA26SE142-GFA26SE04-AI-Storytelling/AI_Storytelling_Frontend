@@ -1,4 +1,11 @@
 import type { ContentCategory } from '@/app/types/childProfile';
+import { splitGenres } from '@/app/lib/storyRules';
+
+/** Thể loại "A, B" của truyện → id nhãn nội dung trùng tên (không phân biệt hoa thường). */
+export function labelIdsForGenre(genre: string, categories: ContentCategory[]) {
+  const names = new Set(splitGenres(genre).map(name => name.toLowerCase()));
+  return categories.filter(category => category.isActive && names.has(category.displayName.trim().toLowerCase())).map(category => category.id);
+}
 
 export type PublicationLabelSelection = { scope: string; ids: number[] } | null;
 

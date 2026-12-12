@@ -51,7 +51,9 @@ export function AdminSavedReports() {
     const r = await staffService.generateReport(period.start, period.end);
     setBusy(false);
     if (r.success && r.data) {
-      showToast("Đã tổng hợp báo cáo kỳ này.");
+      showToast(r.data.isFinalized === false
+        ? "Đã tạo báo cáo tạm tính. Số liệu sẽ tự chốt khi kỳ kết thúc."
+        : "Đã tổng hợp báo cáo kỳ này.");
       setSelectedId(r.data.id);
       if (pageIndex === 1) await loadReports(); else setPageIndex(1);
     } else if (r.status === 409) {
@@ -68,6 +70,9 @@ export function AdminSavedReports() {
     if (r.success) {
       showToast("Đã công bố báo cáo.");
       await loadReports();
+    } else if (r.status === 409) {
+      // Kỳ chưa kết thúc hoặc đã công bố từ trước: chặn có chủ đích, không phải lỗi.
+      showToast(r.message || "Báo cáo này chưa công bố được.", "warn");
     } else {
       showToast(r.message || "Không công bố được.", "err");
     }
@@ -94,7 +99,7 @@ export function AdminSavedReports() {
                   <button type="button" className={`sr-item${item.id === selected?.id ? " on" : ""}`}
                     aria-pressed={item.id === selected?.id} onClick={() => setSelectedId(item.id)}>
                     <b>{periodLabel(item)}</b>
-                    <ReportStatusPill status={item.status} />
+                    <ReportStatusPill report={item} />
                     {item.revenue && <span className="sr-item-rev">{money(item.revenue.totalRevenueVnd)}</span>}
                   </button>
                 </li>

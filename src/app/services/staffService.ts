@@ -40,7 +40,7 @@ export const staffService = {
   listReports: (pageIndex: number, pageSize = 10) => apiRequest<B.PagedResult<B.AdminBusinessReportDto>>(`/BusinessReport/admin${apiQuery({ pageIndex, pageSize })}`, 'Không tải được danh sách báo cáo.'),
   getReport: (id: number) => apiRequest<B.AdminBusinessReportDto>(`/BusinessReport/admin/${id}`, 'Không tải được báo cáo.'),
   latestReport: (): Promise<ApiResponse<BusinessReport>> => apiRequest('/BusinessReport/latest-published', 'Chưa có báo cáo.'),
-  generateReport: (periodStart: string, periodEnd: string): Promise<ApiResponse<BusinessReport>> =>
+  generateReport: (periodStart: string, periodEnd: string): Promise<ApiResponse<B.AdminBusinessReportDto>> =>
     apiRequest('/BusinessReport/generate', 'Không tổng hợp được báo cáo.', { method: 'POST', body: { periodStart, periodEnd } }),
   publishReport: (report: BusinessReport): Promise<ApiResponse<BusinessReport>> =>
     apiRequest(`/BusinessReport/${report.id}/publish`, 'Không công bố được.', { method: 'POST' }),

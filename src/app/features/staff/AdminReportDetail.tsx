@@ -17,11 +17,28 @@ import { fmt, fmtDay } from "./ui";
 /** Thống kê Creator đã chụp lúc tạo báo cáo (5e); hợp đồng sinh từ backend cũ chưa có trường này. */
 type ReportWithCreators = AdminBusinessReportDto & { creators?: AdminCreatorStatistics | null };
 
-const REPORT_STATUS: Record<string, [string, string]> = { Compiling: ["wait", "Bản nháp"], Published: ["ok", "Đã công bố"] };
+/** Tạm tính: kỳ chưa kết thúc, số liệu tính lại mỗi lần xem. Bản nháp: đã chốt, chưa công bố. */
+export type ReportState = "provisional" | "draft" | "published";
 
-export function ReportStatusPill({ status }: { status: string }) {
-  const [tone, label] = REPORT_STATUS[status] ?? ["draft", status];
+export function reportState(r: Pick<AdminBusinessReportDto, "status" | "isFinalized">): ReportState {
+  if (r.status === "Published") return "published";
+  return r.isFinalized ? "draft" : "provisional";
+}
+
+const REPORT_STATE: Record<ReportState, [string, string]> = {
+  provisional: ["wait", "Tạm tính"],
+  draft: ["draft", "Bản nháp"],
+  published: ["ok", "Đã công bố"],
+};
+
+export function ReportStatusPill({ report }: { report: Pick<AdminBusinessReportDto, "status" | "isFinalized"> }) {
+  const [tone, label] = REPORT_STATE[reportState(report)];
   return <span className={`pill ${tone}`}>{label}</span>;
+}
+
+/** Thời điểm của số liệu: tạm tính thì "tính đến", đã chốt thì "chốt". */
+export function reportAsOfText(r: Pick<AdminBusinessReportDto, "isFinalized" | "dataAsOf">): string {
+  return r.isFinalized ? `chốt ${fmt(r.dataAsOf)}` : `số liệu tính đến ${fmt(r.dataAsOf)}`;
 }
 
 /** "Tháng 12/2026" khi kỳ đúng trọn một tháng, còn lại "1/12/2026 – 15/12/2026". */
@@ -60,8 +77,11 @@ export default function AdminReportDetail({ reportId, previous, onPublish }: {
     setPublishing(true);
     try { await onPublish(report); } finally { setPublishing(false); }
   };
+  // Kỳ chưa đủ thì không so với kỳ trước (dễ hiểu nhầm là giảm mạnh) và chưa công bố được.
+  const provisional = reportState(report) === "provisional";
+  const compareWith = provisional ? null : previous;
   // Mốc so sánh ghi một lần ở đầu khung, thẻ KPI chỉ hiện mũi tên tăng/giảm.
-  const cmp = { previousLabel: "", showChange: !!previous };
+  const cmp = { previousLabel: "", showChange: !!compareWith };
   const { revenue, accounts, creators } = report;
   const aiShare = revenue && revenue.creditsGranted > 0 ? Math.min(100, Math.round((revenue.creditsUsed / revenue.creditsGranted) * 100)) : 0;
 
@@ -69,23 +89,25 @@ export default function AdminReportDetail({ reportId, previous, onPublish }: {
     <section ref={rootRef} className="st-card sr-detail" aria-label={`Báo cáo ${periodLabel(report)}`}>
       <div className="sr-detail-h">
         <h3 className="display">{periodLabel(report)}</h3>
-        <ReportStatusPill status={report.status} />
+        <ReportStatusPill report={report} />
+        <span className="sub">{reportAsOfText(report)}</span>
         {report.publishedAt && <span className="sub">công bố {fmt(report.publishedAt)}</span>}
-        {previous && <span className="sub">so với {periodLabel(previous)}</span>}
+        {compareWith && <span className="sub">so với {periodLabel(compareWith)}</span>}
         {report.status !== "Published" && (
-          <button type="button" className="btn btn-ok" disabled={publishing} onClick={() => void publish()}>
+          <button type="button" className="btn btn-ok" disabled={publishing || provisional}
+            title={provisional ? "Kỳ chưa kết thúc, chưa công bố được." : undefined} onClick={() => void publish()}>
             <Send className="ic" />Công bố
           </button>
         )}
       </div>
 
       <div className="sr-kpis">
-        {revenue && <KpiCard hero label="Doanh thu" format={money} {...cmp} showChange={!!previous?.revenue}
-          metric={metric(revenue.totalRevenueVnd, previous?.revenue?.totalRevenueVnd ?? null)} />}
-        <KpiCard label="Truyện được tạo" {...cmp} metric={metric(report.storiesGenerated, previous?.storiesGenerated ?? null)} />
-        <KpiCard label="Truyện được duyệt" {...cmp} metric={metric(report.storiesApproved, previous?.storiesApproved ?? null)} />
-        <KpiCard label="Bị từ chối / chặn" invert {...cmp} metric={metric(report.storiesRejected, previous?.storiesRejected ?? null)} />
-        <KpiCard label="Lượt đọc hoàn thành" {...cmp} metric={metric(report.readingSessionsCompleted, previous?.readingSessionsCompleted ?? null)} />
+        {revenue && <KpiCard hero label="Doanh thu" format={money} {...cmp} showChange={!!compareWith?.revenue}
+          metric={metric(revenue.totalRevenueVnd, compareWith?.revenue?.totalRevenueVnd ?? null)} />}
+        <KpiCard label="Truyện được tạo" {...cmp} metric={metric(report.storiesGenerated, compareWith?.storiesGenerated ?? null)} />
+        <KpiCard label="Truyện được duyệt" {...cmp} metric={metric(report.storiesApproved, compareWith?.storiesApproved ?? null)} />
+        <KpiCard label="Bị từ chối / chặn" invert {...cmp} metric={metric(report.storiesRejected, compareWith?.storiesRejected ?? null)} />
+        <KpiCard label="Lượt đọc hoàn thành" {...cmp} metric={metric(report.readingSessionsCompleted, compareWith?.readingSessionsCompleted ?? null)} />
       </div>
 
       {!revenue && !accounts && !creators && (

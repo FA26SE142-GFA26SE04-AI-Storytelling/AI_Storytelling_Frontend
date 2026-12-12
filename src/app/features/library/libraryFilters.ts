@@ -1,5 +1,6 @@
 import type * as B from "@/app/types/backendContracts";
 import { ageLabel, statusKey, type StoryCard } from "@/app/lib/storyView";
+import { splitGenres } from "@/app/lib/storyRules";
 
 /** Nhóm trạng thái hiển thị cho phụ huynh (Luồng 2 mục 6.9). */
 export const STATUS_GROUPS: { id: string; label: string; keys: string[] }[] = [
@@ -42,6 +43,19 @@ export function statusOf(story: StoryCard): string {
 
 export function topicOf(story: StoryCard): string {
   return story.topic.trim() || "Khác";
+}
+
+/** Từng thể loại của truyện: Creator có thể chọn nhiều, lưu dạng "A, B". */
+export function genresOf(story: StoryCard): string[] {
+  const genres = splitGenres(story.topic);
+  return genres.length ? genres : ["Khác"];
+}
+
+/** Thể loại kèm mọi chủ đề đã gắn cho truyện, không trùng lặp (dùng cho khung chi tiết). */
+export function topicsOf(story: StoryCard): string[] {
+  const named = (story.raw.categories ?? []).map((c) => c.trim()).filter(Boolean);
+  const genres = splitGenres(story.raw.genre);
+  return [...new Set(genres.length || named.length ? [...genres, ...named] : [topicOf(story)])];
 }
 
 export function sourceOf(story: StoryCard): StorySourceKey {
@@ -222,7 +236,7 @@ export function filterAndSortStories(sortedByNewest: StoryCard[], filters: Libra
   const needle = filters.query.trim().toLowerCase();
   const filtered = sortedByNewest.filter((story) =>
     (filters.status === "all" || statusOf(story) === filters.status) &&
-    (filters.genre === "all" || topicOf(story) === filters.genre) &&
+    (filters.genre === "all" || genresOf(story).includes(filters.genre)) &&
     storyMatchesAge(story, filters.age) &&
     (filters.source === "all" || sourceOf(story) === filters.source) &&
     (filters.duration === "all" || durationKey(story) === filters.duration) &&

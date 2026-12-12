@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ChevronRight, ChevronUp, Clock, Layers3, Pause, Play, Star, Tags } from "lucide-react";
 import { splitCover, storyAgeLabel, uncroppedCover, type StoryCard } from "@/app/lib/storyView";
-import { estimatedReadingMinutes, topicOf } from "./libraryFilters";
+import { estimatedReadingMinutes, genresOf, topicOf } from "./libraryFilters";
 
 const GENRE_ROW_LIMIT = 4;
 
@@ -133,8 +133,7 @@ export function LibraryGenreTiles({
   const visibleTopics = showAll ? topics : topics.slice(0, GENRE_ROW_LIMIT);
   const covers = new Map<string, string>();
   for (const story of stories) {
-    const topic = topicOf(story);
-    if (!covers.has(topic)) covers.set(topic, uncroppedCover(story.raw.coverImageUrl));
+    for (const topic of genresOf(story)) if (!covers.has(topic)) covers.set(topic, uncroppedCover(story.raw.coverImageUrl));
   }
   return (
     <section className="lib-section" aria-labelledby="lib-genre-heading">

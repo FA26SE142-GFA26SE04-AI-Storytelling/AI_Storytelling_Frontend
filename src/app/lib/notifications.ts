@@ -29,6 +29,8 @@ const TEXT: Record<string, string> = {
   roadmap_completed: "Con đã đọc hết truyện trong lộ trình",
   content_reported: "Báo cáo nội dung đã được gửi",
   content_report_resolved: "Báo cáo nội dung đã được xử lý",
+  badge_approval_requested: "Có huy hiệu mới chờ bạn duyệt",
+  badge_approval_decided: "Huy hiệu bạn gửi đã được xử lý",
   content_report_escalated: "Một báo cáo nội dung được chuyển lên quản trị viên",
   community_library_reviewed: "Truyện nộp thư viện cộng đồng đã được duyệt",
   creator_content_flagged: "Nội dung bạn tạo vừa bị gắn cờ",
@@ -53,6 +55,7 @@ const TEXT: Record<string, string> = {
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
   story_rating_moderated: "Đánh giá của bạn đã được kiểm duyệt",
   child_aged_up: "Bé vừa lên tuổi mới, hồ sơ đã được cập nhật",
+  child_badge_earned: "Bé vừa nhận một huy hiệu mới",
   child_age_range_exceeded: "Bé đã quá 10 tuổi, hồ sơ tiếp tục dùng nội dung của tuổi 10",
 };
 
@@ -153,10 +156,21 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
     }
     case "roadmap_template_review_requested":
       return `Lộ trình${quoted(p.roadmapName)} đang chờ bạn duyệt`;
+    case "badge_approval_requested":
+      return `Huy hiệu${quoted(p.name)} đang chờ bạn duyệt`;
+    case "badge_approval_decided":
+      return p.approved === true
+        ? `Huy hiệu${quoted(p.name)} đã được duyệt, bé đạt điều kiện sẽ bắt đầu nhận`
+        // Bỏ dấu câu cuối lý do để không thành "xoá.. Hãy sửa".
+        : `Huy hiệu${quoted(p.name)} bị từ chối${typeof p.reason === "string" && p.reason.trim() ? `: ${p.reason.trim().replace(/[.!?。…\s]+$/u, "")}` : ""}. Hãy sửa rồi gửi lại`;
     case "public_story_review_requested":
       return `Truyện${quoted(p.storyTitle)} ${p.isResubmission === true ? "được gửi duyệt lại" : "đang chờ bạn duyệt"}`;
     case "child_aged_up":
       return `${childName(p)} vừa tròn ${typeof p.age === "number" ? `${p.age} tuổi` : "tuổi mới"}.${p.ageBandChanged === true ? " Nhóm tuổi đã đổi, bạn nên xem lại chủ đề chặn và chế độ đọc của bé." : ""}`;
+    case "child_badge_earned":
+      return typeof p.badgeName === "string" && p.badgeName.trim()
+        ? `${childName(p)} vừa nhận huy hiệu${quoted(p.badgeName)}`
+        : `${childName(p)} vừa nhận một huy hiệu mới`;
     case "child_age_range_exceeded":
       return `${childName(p)} đã quá 10 tuổi. Hồ sơ vẫn dùng nội dung của tuổi 10, bạn nên xem lại cài đặt cho bé.`;
     case "creator_tier_changed":
@@ -279,6 +293,10 @@ export function staffNotificationAction(
 ): { page: string; target?: number | null; eventId?: number; query?: Record<string, string | number> } | null {
   const key = notificationKey(n.type);
   if (key === "roadmap_template_review_requested") return { page: "templates" };
+  if (key === "badge_approval_requested" || key === "badge_approval_decided") {
+    const badgeId = payloadId(n, "badgeId");
+    return badgeId ? { page: "badges", query: { badgeId } } : { page: "badges" };
+  }
   if (key.startsWith("event_")) {
     const eventId = notificationEventId(n);
     return eventId ? { page: "events", eventId } : { page: "events" };
@@ -323,7 +341,8 @@ export function staffNotificationAction(
 export function notificationTarget(n: AppNotification): WorkspaceId | null {
   const key = notificationKey(n.type);
   if (key.startsWith("event_")) return "events";
-  if (key.startsWith("roadmap_") || key === "story_summary_sent") return "roadmap";
+  // Huy hiệu của bé xem ở Học tập › Tổng quan.
+  if (key.startsWith("roadmap_") || key === "story_summary_sent" || key === "child_badge_earned") return "roadmap";
   if (key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   if (key.startsWith("child_")) return "children";
