@@ -15,6 +15,7 @@ import { Notice, Page, fmt, useAction } from "./ui";
 import CreatePlanDialog from "./CreatePlanDialog";
 import ParentPicker, { parentLabel } from "./ParentPicker";
 import PlanBenefitChips from "./PlanBenefitChips";
+import AddOnBenefitsSection from "./plan-settings/AddOnBenefitsSection";
 import PlanSettingsDialog from "./PlanSettingsDialog";
 import QuotaAdjustDialog from "./QuotaAdjustDialog";
 import QuotaSummary from "./QuotaSummary";
@@ -271,6 +272,11 @@ export function AdminPlans() {
             {limitField("Đọc to mỗi tháng", form.readAloudText, form.readAloudUnlimited, (v) => setForm({ ...form, readAloudText: v }), (v) => setForm({ ...form, readAloudUnlimited: v }))}
             <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.canCopy} onChange={(e) => setForm({ ...form, canCopy: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Cho sao chép lộ trình mẫu</label>
           </>}
+          {draft?.addOnEditable && <AddOnBenefitsSection
+            value={{ childProfiles: form.addOnChildProfiles, libraryStories: form.addOnLibraryStories, writingAssistPerDay: form.addOnWritingAssist }}
+            onChange={(a) => setForm({ ...form, addOnChildProfiles: a.childProfiles, addOnLibraryStories: a.libraryStories, addOnWritingAssist: a.writingAssistPerDay })}
+            error={draft.error} />}
+          {draft?.error && !draft.addOnEditable && <p className="notice warn" data-inline-notice>{draft.error}</p>}
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy"} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}
           <p className="notice">Thay đổi chỉ áp cho giao dịch tạo sau khi lưu; giao dịch đang chờ giữ giá cũ.</p>
