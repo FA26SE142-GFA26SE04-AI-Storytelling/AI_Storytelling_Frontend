@@ -10668,6 +10668,27 @@
           "app/features/staff/CreatorMyStories.tsx"
         ]
       },
+  {
+    "method": "GET",
+    "route": "/api/v1/Story/community/recommended",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "StoryCommunityController.cs",
+    "action": "GetRecommendedForChild",
+    "controllerLine": 42,
+    "evidence": [
+      {
+        "key": "GET /api/v1/Story/community/recommended",
+        "service": "storyService",
+        "operation": "getRecommendedForChild",
+        "file": "app/services/storyService.ts",
+        "line": 50,
+        "callers": [
+          "app/features/library/useChildRecommendedStories.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
       {
         "key": "GET /api/v1/creator/stories/published",
         "service": "creatorService",

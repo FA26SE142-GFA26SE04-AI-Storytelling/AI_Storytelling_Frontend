@@ -1,6 +1,6 @@
 import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryDto, StoryFilterRequest } from '@/app/types/story';
-import type { CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
+import type { ChildRecommendedStoriesDto, CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
 import type { CommunityLearningPreviewDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { apiRequest } from './apiClient';
 
@@ -36,6 +36,18 @@ export const storyService = {
     }
     const query = params.toString();
     return apiRequest(`/Story/community${query ? `?${query}` : ''}`, 'Không tải được thư viện cộng đồng.');
+  },
+
+  /**
+   * `GET /Story/community/recommended`: truyện cộng đồng khớp "Bé thích đọc về" của một bé, đúng tuổi và không thuộc
+   * danh mục phụ huynh đã chặn. Chỉ phụ huynh sở hữu hồ sơ bé gọi được (403 nếu không).
+   */
+  getRecommendedForChild(
+    childProfileId: number,
+    { pageSize = 6, signal }: { pageSize?: number; signal?: AbortSignal } = {}
+  ): Promise<ApiResponse<ChildRecommendedStoriesDto>> {
+    const params = new URLSearchParams({ childProfileId: String(childProfileId), pageIndex: '1', pageSize: String(pageSize) });
+    return apiRequest(`/Story/community/recommended?${params}`, 'Không tải được truyện đề xuất cho bé.', { signal });
   },
 
   /**
