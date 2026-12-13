@@ -2192,6 +2192,17 @@ export interface CommunityLibraryStoryDto extends StoryDto {
   'favoriteCount': number;
 }
 
+/**
+ * `GET /Story/community/recommended?childProfileId=`: truyện cộng đồng hợp với mục "Bé thích đọc về" của một bé.
+ * `hasInterests = false` nghĩa là bé chưa chọn chủ đề nào (khác với "đã chọn nhưng chưa có truyện khớp").
+ */
+export interface ChildRecommendedStoriesDto {
+  'childProfileId': number;
+  'interests': string[];
+  'hasInterests': boolean;
+  'stories': PagedResult<CommunityLibraryStoryDto>;
+}
+
 /** `orderBy` của thư viện cộng đồng; bỏ trống = theo ngày tạo. */
 export type CommunityStoryOrderBy = 'views' | 'favorites';
 

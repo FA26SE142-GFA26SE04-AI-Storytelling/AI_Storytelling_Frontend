@@ -661,6 +661,16 @@
   color: var(--text);
 }
 .lib-sec-ic { width: 20px; height: 20px; color: var(--link); }
+.lib-rec-kids { display: flex; align-items: center; gap: 8px; width: min(100%, 220px); min-width: 0; }
+.lib-rec-kids-ic { width: 18px; height: 18px; flex: none; color: var(--link); }
+.lib-rec-note {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 .lib-sec-meta { font-size: var(--fs-sm); color: var(--muted); }
 
 /* Lưới thẻ truyện & lộ trình */

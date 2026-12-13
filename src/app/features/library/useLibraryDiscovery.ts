@@ -4,7 +4,9 @@ import { useCallback, useMemo, useState } from "react";
 import { toCard, type StoryCard } from "@/app/lib/storyView";
 import type * as B from "@/app/types/backendContracts";
 import type { ChildProfile } from "@/app/types/childProfile";
+import type { LibraryRecommendation } from "./LibraryRecommendedShelf";
 import type { ActiveFilterChip } from "./LibraryStoriesFilterBar";
+import { useChildRecommendedStories } from "./useChildRecommendedStories";
 import { useCommunityStatShelves } from "./useCommunityStatShelves";
 import {
   canonicalAgeLabel,
@@ -17,8 +19,6 @@ import {
   filterAndSortStories,
   filterRoadmaps,
   isFocusedCatalog,
-  recommendedStories,
-  shouldShowRecommended,
   SORT_OPTIONS,
   sortByNewest,
   SOURCE_LABEL,
@@ -114,9 +114,23 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
         : "favorites";
   const spotlightCards = activeSpotlight === "views" ? viewedCards : favoritedCards;
 
-  const recommendedFor = useMemo(() => (pickKid ? [pickKid] : kids).map((kid) => ({ age: kid.age, ageBand: kid.ageBand })), [pickKid, kids]);
-  const recommended = useMemo(() => recommendedStories(sorted, recommendedFor, 6), [sorted, recommendedFor]);
-  const showRecommended = shouldShowRecommended(sorted, recommended, !!pickKid);
+  // Kệ "Đề xuất cho bé": truyện khớp "Bé thích đọc về" của bé đang chọn (mặc định bé đang chọn truyện, rồi bé đầu tiên).
+  const [recKidId, setRecKidId] = useState<number | null>(null);
+  const recKid = kids.find((kid) => kid.id === recKidId) ?? pickKid ?? kids[0] ?? null;
+  const recState = useChildRecommendedStories(recKid?.id ?? null, community && tab === "stories" && !focused);
+  const recommended = recState.cards;
+  const showRecommended = community && recKid !== null;
+  const recommendation = useMemo<LibraryRecommendation>(
+    () => ({
+      kids: kids.map((kid) => ({ id: kid.id, nickname: kid.nickname })),
+      kidId: recKid?.id ?? null,
+      loading: recState.loading,
+      hasInterests: recState.hasInterests,
+      error: recState.error,
+      onKidChange: setRecKidId,
+    }),
+    [kids, recKid?.id, recState.loading, recState.hasInterests, recState.error],
+  );
 
   const roadmapAgeOptions = useMemo(() => collectAgeOptions(templates ?? []), [templates]);
   const roadmapResults = useMemo(
@@ -190,6 +204,7 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
     spotlightCards,
     recommended,
     showRecommended,
+    recommendation,
     roadmapAgeOptions,
     roadmapResults,
     matchingRoadmapsCount,

@@ -167,6 +167,7 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
                   recommended={discovery.recommended}
                   showRecommended={discovery.showRecommended}
                   pickKidName={pickKid?.nickname ?? null}
+                  recommendation={discovery.recommendation}
                   authors={discovery.extraFilters}
                   matchingRoadmapsCount={discovery.matchingRoadmapsCount}
                   go={go}

@@ -18,6 +18,7 @@ import LibraryFilterPopover from "@/app/features/library/LibraryFilterPopover";
 import LibraryFilterSidebar from "@/app/features/library/LibraryFilterSidebar";
 import LibraryHeader from "@/app/features/library/LibraryHeader";
 import LibrarySpotlightSection from "@/app/features/library/LibrarySpotlightSection";
+import LibraryRecommendedShelf, { type LibraryRecommendation } from "@/app/features/library/LibraryRecommendedShelf";
 import LibraryStoriesFilterBar from "@/app/features/library/LibraryStoriesFilterBar";
 import LibraryStoriesView from "@/app/features/library/LibraryStoriesView";
 import LibraryRoadmapsView from "@/app/features/library/LibraryRoadmapsView";
@@ -58,6 +59,32 @@ function makeStory(overrides: Partial<StoryCard> & { raw?: Partial<StoryCard["ra
     },
   };
 }
+
+describe("LibraryRecommendedShelf", () => {
+  const kids = [{ id: 1, nickname: "Bé Bình" }, { id: 2, nickname: "minh" }];
+  const base = { kids, kidId: 2, loading: false, hasInterests: true, error: null, onKidChange: () => {} };
+  const render = (recommended: StoryCard[], recommendation: Partial<LibraryRecommendation> = {}) =>
+    renderToStaticMarkup(
+      <LibraryRecommendedShelf recommended={recommended} pickKidName={null} recommendation={{ ...base, ...recommendation }} onPickStory={() => {}} />,
+    );
+
+  it("offers a child dropdown showing the selected child", () => {
+    const html = render([makeStory()]);
+    expect(html).toContain("Đề xuất cho bé");
+    expect(html).toContain('aria-haspopup="listbox"');
+    expect(html).toContain('aria-label="Chọn bé để xem đề xuất"');
+    expect(html).toContain("<span class=\"\">minh</span>");
+    expect(html).toContain("Ếch con khám phá");
+    expect(html).not.toContain("lib-rec-note");
+  });
+
+  it("explains an empty shelf instead of showing unrelated stories", () => {
+    expect(render([], { hasInterests: false })).toContain("minh chưa chọn chủ đề yêu thích");
+    expect(render([])).toContain("Chưa có truyện nào khớp với sở thích của minh.");
+    expect(render([], { loading: true })).toContain("Đang tìm truyện hợp với sở thích của minh");
+    expect(render([], { error: "Lỗi mạng" })).toContain("Lỗi mạng");
+  });
+});
 
 describe("Library UI components", () => {
   it("uses the default cover when the URL is missing and preserves supplied URLs", () => {

@@ -11,6 +11,7 @@ import { heroStories, jumpToSection, LibraryGenreTiles, LibraryHero } from "./Li
 import { LibraryTopAuthors, type LibraryExtraFilterProps } from "./LibraryExtraFilters";
 import LibraryEventStoriesSection, { type EventStoryShelfItem } from "./LibraryEventStoriesSection";
 import LibrarySpotlightSection from "./LibrarySpotlightSection";
+import LibraryRecommendedShelf, { type LibraryRecommendation } from "./LibraryRecommendedShelf";
 import LibraryStoriesFilterBar, { type ActiveFilterChip } from "./LibraryStoriesFilterBar";
 import { rankForStory, statusOf, type AgeFilterOption, type LibrarySort } from "./libraryFilters";
 
@@ -36,6 +37,8 @@ export type LibraryStoriesViewProps = {
   recommended: StoryCard[];
   showRecommended: boolean;
   pickKidName: string | null;
+  /** Bộ chọn bé của kệ "Đề xuất cho bé"; bỏ trống thì chỉ hiện `recommended` như đã cho. */
+  recommendation?: LibraryRecommendation;
   /** Hàng "Tác giả nổi bật" ngay dưới banner; bấm tên để lọc theo tác giả. */
   authors: Pick<LibraryExtraFilterProps, "authors" | "author" | "onAuthor">;
   matchingRoadmapsCount: number;
@@ -76,6 +79,7 @@ export default function LibraryStoriesView({
   recommended,
   showRecommended,
   pickKidName,
+  recommendation,
   authors,
   matchingRoadmapsCount,
   go,
@@ -249,26 +253,12 @@ export default function LibraryStoriesView({
           <LibraryGenreTiles topics={topicEntries} stories={sorted} onGenreChange={onGenreChange} />
 
           {showRecommended && (
-            <section className="lib-section" aria-labelledby="lib-recommended-heading">
-              <div className="lib-sec-head">
-                <div className="lib-sec-title-group">
-                  <h3 id="lib-recommended-heading" className="display" tabIndex={-1}>
-                    <Sparkles className="ic lib-sec-ic" aria-hidden="true" />
-                    {pickKidName ? `Đề xuất cho ${pickKidName}` : "Đề xuất cho bé"}
-                  </h3>
-                </div>
-              </div>
-              <ShelfRow>
-                {recommended.slice(0, 4).map((story) => (
-                  <LibraryBookCard
-                    key={`rec-${story.id}`}
-                    story={story}
-                    compact
-                    onPick={(btn) => onPickStory(story.id, btn)}
-                  />
-                ))}
-              </ShelfRow>
-            </section>
+            <LibraryRecommendedShelf
+              recommended={recommended}
+              pickKidName={pickKidName}
+              recommendation={recommendation}
+              onPickStory={onPickStory}
+            />
           )}
 
           <section className="lib-section" aria-labelledby="lib-all-heading">
