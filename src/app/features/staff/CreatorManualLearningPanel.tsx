@@ -325,7 +325,7 @@ export default function CreatorManualLearningPanel({
                   </>
                 )}
               </div>
-              {pkg.vocabulary.issue && <p className="notice warn" role="status">{pkg.vocabulary.issue}</p>}
+              {pkg.vocabulary.issue && <p className="notice warn" role="status" data-inline-notice>{pkg.vocabulary.issue}</p>}
 
               {editing === 'vocabulary' ? (
                 <div className="cml-edit-wrap">
@@ -367,7 +367,7 @@ export default function CreatorManualLearningPanel({
                   </>
                 )}
               </div>
-              {pkg.quiz.issue && <p className="notice warn" role="status">{pkg.quiz.issue}</p>}
+              {pkg.quiz.issue && <p className="notice warn" role="status" data-inline-notice>{pkg.quiz.issue}</p>}
 
               {editing === 'quiz' ? (
                 <div className="cml-edit-wrap">
@@ -470,7 +470,7 @@ export default function CreatorManualLearningPanel({
               ) : (
                 <>
                   {pkg.listening.shortfallReason && (
-                    <p className="notice warn" role="status">{pkg.listening.shortfallReason}</p>
+                    <p className="notice warn" role="status" data-inline-notice>{pkg.listening.shortfallReason}</p>
                   )}
                   <ol className="li-types">
                     {pkg.listening.plan.map((planItem) => {

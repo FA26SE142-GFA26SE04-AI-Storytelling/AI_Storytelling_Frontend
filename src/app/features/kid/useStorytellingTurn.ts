@@ -253,7 +253,8 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
         openListeningWindow(active, CHILD_LISTENING_WINDOW_MS);
         return;
       }
-      if (response.clip && response.action === 'resume' && !response.replayPages?.length
+      // Câu báo mất mạng đã hứa "nghe truyện tiếp" nên không chờ bé hỏi thêm.
+      if (response.clip && response.clip.url !== OFFLINE_CLIP.url && response.action === 'resume' && !response.replayPages?.length
         && active.initiator === 'CHILD' && active.followUps < MAX_FOLLOW_UPS) {
         // Lời đáp vẫn hiện trên màn hình; bé nói tiếp thì thành câu hỏi mới, im lặng thì truyện kể tiếp.
         active.followUps += 1;

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { continuableSafetyZone, CreatorCheckResultPanel } from '@/app/features/staff/CreatorContentCheck';
+import { continuableSafetyZone, CreatorCheckResultPanel, CreatorManualConfirmSection } from '@/app/features/staff/CreatorContentCheck';
 import type * as B from '@/app/types/backendContracts';
+import type { CreatorDraft } from '@/app/types/creator';
 
 describe('CreatorCheckResultPanel', () => {
   it('accepts a current Safe or advisory GrayZone result and blocks pending, hard-blocked or stale results', () => {
@@ -66,5 +67,26 @@ describe('CreatorCheckResultPanel', () => {
 
     expect(html).toContain('data-inline-notice');
     expect(html).toContain('chưa có đoạn trích cụ thể');
+  });
+});
+
+describe('CreatorManualConfirmSection', () => {
+  it('keeps the blocking reason inline so re-checking safety does not pop it as a toast', () => {
+    const draft = { storyId: 7, selectedVersionId: 12, status: 'Draft', revisionToken: 'r' } as unknown as CreatorDraft;
+    const html = renderToStaticMarkup(
+      <CreatorManualConfirmSection
+        draft={draft}
+        disabled={false}
+        missing={[]}
+        safetyPassed={false}
+        readyToConfirm={false}
+        blockingReason="Hãy hoàn thành kiểm tra an toàn (An toàn) ở bước 2 trước khi tạo học liệu hoặc chốt nội dung."
+        onWorkingChange={vi.fn()}
+        onConfirmed={vi.fn()}
+        embedded
+      />,
+    );
+
+    expect(html).toMatch(/data-inline-notice[^>]*>Hãy hoàn thành kiểm tra an toàn/);
   });
 });

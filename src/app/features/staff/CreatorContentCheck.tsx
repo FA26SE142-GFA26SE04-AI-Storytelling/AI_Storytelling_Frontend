@@ -113,7 +113,8 @@ export function CreatorManualConfirmSection({
       <h4>{!embedded && <span className="pa-num">2</span>}Chốt nội dung và tạo tranh, giọng đọc</h4>
       <p className="sub">Chỉ chốt được khi kết quả kiểm tra an toàn là An toàn{readyToConfirm ? '.' : ' và đã đủ gói học liệu.'}</p>
       {note && <p className={`notice ${note.ok ? 'ok' : 'err'}`} role="status">{note.text}</p>}
-      {blockingReason && !confirmed && <p className="notice warn" role="status">{blockingReason}</p>}
+      {/* Điều kiện đang chặn (không phải kết quả thao tác) nên giữ tại chỗ; nếu thành toast sẽ bật lên mỗi lần bước 2 kiểm tra lại. */}
+      {blockingReason && !confirmed && <p className="notice warn" role="status" data-inline-notice>{blockingReason}</p>}
       <div className="seg" role="radiogroup" aria-label="Cách tạo tranh và giọng đọc" style={{ maxWidth: 420 }}>
         <button type="button" role="radio" aria-checked={mediaMode === 'auto'} className={mediaMode === 'auto' ? 'on' : ''} disabled={busy || !!pending || confirmed} onClick={() => setMediaMode('auto')} title="AI tạo mọi tranh và giọng đọc"><Sparkles className="ic" />AI tạo hết</button>
         <button type="button" role="radio" aria-checked={mediaMode === 'choose'} className={mediaMode === 'choose' ? 'on' : ''} disabled={busy || !!pending || confirmed} onClick={() => setMediaMode('choose')} title="Với từng tranh / đoạn: tải tệp của bạn lên hoặc nhờ AI tạo"><Upload className="ic" />Tự chọn từng phần</button>

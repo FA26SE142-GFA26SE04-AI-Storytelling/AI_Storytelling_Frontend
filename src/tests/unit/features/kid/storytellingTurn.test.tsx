@@ -2,6 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NarratorControls } from "@/app/features/kid/KidNarrator";
+import { failedTurnResponse } from "@/app/features/kid/KidStorytellingBar";
 import { FOLLOW_UP_WINDOW_MS, proactiveCueToOffer, storytellingReaderBlocked, storytellingVoiceModeAllows, useStorytellingTurn } from "@/app/features/kid/useStorytellingTurn";
 
 const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
@@ -285,6 +286,26 @@ describe("useStorytellingTurn orchestration", () => {
     }
     await act(async () => { await turn.respond(async () => ({ action: "resume", clip: answer })); });
     expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+  });
+
+  it("goes straight back to the story after telling the child Tale is offline", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { await turn.respond(async () => failedTurnResponse(0)); });
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+    expect(turn.phase).toBe("narrating");
+  });
+
+  it("goes straight back to the story when the server answers too late", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    let answered = false;
+    const pending = turn.respond(() => new Promise(() => {}));
+    await act(async () => { vi.advanceTimersByTime(20_000); });
+    await act(async () => { await pending; answered = true; });
+    expect(answered).toBe(true);
+    expect(hold).toHaveBeenCalledExactlyOnceWith("resume");
+    expect(turn.phase).toBe("narrating");
   });
 
   it("does not wait for a follow-up after the storyteller's own question or a safety pause", async () => {
