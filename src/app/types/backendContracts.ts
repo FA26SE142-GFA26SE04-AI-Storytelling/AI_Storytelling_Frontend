@@ -1,6 +1,6 @@
 /** DTO snapshot, updated against Core controllers and media models on 2026-10-22. */
 import type { MediaPackageState } from '@/app/types/aiStory';
-import type { PlanBenefitsInput } from '@/app/types/planSettings';
+import type { AddOnBenefits, PlanBenefitsInput } from '@/app/types/planSettings';
 export interface AIProposalDto {
   'proposalId': string;
   'requestedByUserId': number;
@@ -2208,6 +2208,17 @@ export interface CommunityLibraryStoryDto extends StoryDto {
   'favoriteCount': number;
 }
 
+/**
+ * `GET /Story/community/recommended?childProfileId=`: truyện cộng đồng hợp với mục "Bé thích đọc về" của một bé.
+ * `hasInterests = false` nghĩa là bé chưa chọn chủ đề nào (khác với "đã chọn nhưng chưa có truyện khớp").
+ */
+export interface ChildRecommendedStoriesDto {
+  'childProfileId': number;
+  'interests': string[];
+  'hasInterests': boolean;
+  'stories': PagedResult<CommunityLibraryStoryDto>;
+}
+
 /** `orderBy` của thư viện cộng đồng; bỏ trống = theo ngày tạo. */
 export type CommunityStoryOrderBy = 'views' | 'favorites';
 
@@ -2327,6 +2338,10 @@ export interface SubscriptionPlanDto {
   'audience'?: string;
   'submitCredits'?: number;
   'benefits'?: PlanBenefitsInput | null;
+  /** Phần cộng thêm của Gói bổ sung; null với gói khác. */
+  'addOnBenefits'?: AddOnBenefits | null;
+  /** Ngày phần cộng thêm hết hạn (= hết chu kỳ hiện tại); null khi chưa mua được. */
+  'addOnExpiresAt'?: string | null;
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */
@@ -2353,6 +2368,8 @@ export interface AdminSubscriptionPlanDto {
   'aiCredits': number;
   'isActive': boolean;
   'benefits'?: PlanBenefitsInput | null;
+  /** Phần cộng thêm (chỉ Gói bổ sung); null với gói khác. */
+  'addOnBenefits'?: AddOnBenefits | null;
 }
 
 export interface UpdateSubscriptionPlanRequestDto {
@@ -2361,6 +2378,8 @@ export interface UpdateSubscriptionPlanRequestDto {
   'aiCredits': number;
   'isActive': boolean;
   'benefits'?: PlanBenefitsInput;
+  /** Phần cộng thêm (chỉ Gói bổ sung); bỏ trống thì Backend giữ nguyên. */
+  'addOnBenefits'?: AddOnBenefits;
 }
 
 export interface QuotaPlanDto {
@@ -2938,6 +2957,7 @@ export interface PublishedContentItemDto {
   'id': number;
   'title': string;
   'ageBand': string;
+  'targetAge'?: number | null;
   'labels': (ReportedLabelDto)[];
   'publishedAt': string | null;
   'storyCount': number | null;
@@ -2963,6 +2983,7 @@ export interface PublishedRoadmapDto {
   'name': string;
   'description': string | null;
   'ageBand': string;
+  'targetAge'?: number | null;
   'categories': ReportedLabelDto[];
   'readingLevelMin': number;
   'readingLevelMax': number;

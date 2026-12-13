@@ -2,6 +2,7 @@
 import { confirmDialog } from "@/app/lib/confirm";
 import { useCallback, useEffect, useState } from 'react';
 import CreatorQuotaPanel from './CreatorQuotaPanel';
+import { addOnBenefitLines, addOnConfirm } from './addOnText';
 import { BookOpen, Check, CircleCheck, Clock, Copy, CreditCard, Package, Plus, Receipt, Sparkles, WandSparkles } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
@@ -34,7 +35,7 @@ function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: strin
 const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
   Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
   Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
-  AddOn: (p) => [`Thêm ${p.aiCredits} lượt tạo truyện AI`, 'Chỉ mua khi đang có gói', 'Hết hạn cùng chu kỳ gói hiện tại'],
+  AddOn: addOnBenefitLines,
   CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Chỉ trừ sau khi dùng hết lượt miễn phí của tháng'],
   Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
 };
@@ -49,7 +50,7 @@ function action(plan: SubscriptionPlanDto, quota: MyQuotaDto | null, quotaHidden
   if (plan.planType === 'CreatorPack') return { label: 'Mua gói', confirm: `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${plan.aiCredits} lượt tạo truyện AI và ${plan.submitCredits ?? 0} lượt gửi duyệt, không hết hạn.` };
   const cur = quota?.plan;
   const price = money(plan.priceVnd);
-  if (plan.planType === 'AddOn') return { label: 'Mua thêm lượt', confirm: `Mua ${plan.name} (${price}): thêm ${plan.aiCredits} lượt tạo truyện AI${cur ? `, hết hạn cùng gói ngày ${day(cur.endAt)}` : ''}.` };
+  if (plan.planType === 'AddOn') return { label: 'Mua thêm', confirm: addOnConfirm(plan, cur?.endAt ?? null) };
   // Không được xem gói hiện tại thì không biết là đăng ký mới hay gia hạn: không hứa ngày bắt đầu.
   if (quotaHidden) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
   if (!cur) return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.` };

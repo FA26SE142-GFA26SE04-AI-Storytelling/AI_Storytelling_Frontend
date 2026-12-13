@@ -10,6 +10,8 @@ const matrix = read('app/features/staff/PermissionMatrixView.tsx');
 const page = read('app/features/staff/AdminPermissions.tsx');
 const permCss = read('app/styles/features/staff/permissions.css');
 const css = read('app/styles/features/staff/staff.css');
+// .st-scroll / .st-table chuyển sang base.css để trang phụ huynh cũng dùng được (12/12/2026).
+const baseCss = read('app/styles/base.css');
 
 describe('AdminPermissions layout', () => {
   it('renders the role dropdown in a portal so later cards cannot cover it', () => {
@@ -24,7 +26,7 @@ describe('AdminPermissions layout', () => {
   });
 
   it('lets only the wide matrix scroll sideways, never vertically', () => {
-    expect(css).toMatch(/\.st-scroll\s*\{\s*overflow-x:\s*auto;\s*\}/);
+    expect(baseCss).toMatch(/\.st-scroll\s*\{\s*overflow-x:\s*auto;\s*\}/);
   });
 
   // Nút Lưu ở đầu trang bị cuộn khuất: bỏ tick ở cuối danh sách mà không thấy Lưu (25/11/2026).

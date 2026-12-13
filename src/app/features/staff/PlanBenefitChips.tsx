@@ -3,7 +3,10 @@ import type { AdminPlan } from "@/app/types/adminPlan";
 import { planBenefitItems, type BenefitKey } from "./planBenefits";
 import "@/app/styles/features/staff/PlanBenefitChips.css";
 
-const ICONS: Record<BenefitKey, LucideIcon> = { profiles: Users, library: Library, copy: Copy, assist: PenLine, readAloud: Volume2, submit: Send };
+const ICONS: Record<BenefitKey, LucideIcon> = {
+  profiles: Users, library: Library, copy: Copy, assist: PenLine, readAloud: Volume2, submit: Send,
+  addOnProfiles: Users, addOnLibrary: Library, addOnAssist: PenLine,
+};
 
 /** Quyền lợi của gói dạng chip nhỏ (icon + số); rê chuột hoặc đọc màn hình ra câu đầy đủ. */
 export default function PlanBenefitChips({ plan }: { plan: AdminPlan }) {

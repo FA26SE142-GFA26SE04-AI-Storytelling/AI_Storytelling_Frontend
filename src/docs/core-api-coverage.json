@@ -9285,7 +9285,7 @@
         "file": "app/services/paymentService.ts",
         "line": 31,
         "callers": [
-          "app/features/staff/PlanSettingsDialog.tsx"
+          "app/features/staff/plan-settings/usePlanSettingsDraft.ts"
         ]
       }
     ],
@@ -9306,7 +9306,7 @@
         "file": "app/services/paymentService.ts",
         "line": 32,
         "callers": [
-          "app/features/staff/PlanSettingsDialog.tsx"
+          "app/features/staff/plan-settings/usePlanSettingsDraft.ts"
         ]
       }
     ],
@@ -11054,11 +11054,32 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/Story/community/recommended",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "StoryCommunityController.cs",
+    "action": "GetRecommendedForChild",
+    "controllerLine": 42,
+    "evidence": [
+      {
+        "key": "GET /api/v1/Story/community/recommended",
+        "service": "storyService",
+        "operation": "getRecommendedForChild",
+        "file": "app/services/storyService.ts",
+        "line": 50,
+        "callers": [
+          "app/features/library/useChildRecommendedStories.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/creator/stories/published",
-    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Creator.CommunityManage",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Creator.CommunityManage",
     "controller": "StoryCommunityController.cs",
     "action": "GetMyPublishedStories",
-    "controllerLine": 42,
+    "controllerLine": 52,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/published",
@@ -11086,17 +11107,17 @@
   {
     "method": "GET",
     "route": "/api/v1/Story/community/{id}/media",
-    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Creator.CommunityManage",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Creator.CommunityManage",
     "controller": "StoryCommunityController.cs",
     "action": "GetStoryMedia",
-    "controllerLine": 51,
+    "controllerLine": 61,
     "evidence": [
       {
         "key": "GET /api/v1/Story/community/{}/media",
         "service": "storyService",
         "operation": "getCommunityStoryMedia",
         "file": "app/services/storyService.ts",
-        "line": 54,
+        "line": 66,
         "callers": [
           "app/features/library/usePreviewPages.ts"
         ]
@@ -11107,17 +11128,17 @@
   {
     "method": "GET",
     "route": "/api/v1/Story/community/{id}/learning",
-    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Creator.CommunityManage",
+    "authorization": "Permission = Permissions.Shared.CommunityView; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Creator.CommunityManage",
     "controller": "StoryCommunityController.cs",
     "action": "GetStoryLearning",
-    "controllerLine": 60,
+    "controllerLine": 70,
     "evidence": [
       {
         "key": "GET /api/v1/Story/community/{}/learning",
         "service": "storyService",
         "operation": "getCommunityLearning",
         "file": "app/services/storyService.ts",
-        "line": 58,
+        "line": 70,
         "callers": [
           "app/features/library/usePreviewLearning.ts"
         ]
@@ -11179,7 +11200,7 @@
         "service": "storyService",
         "operation": "getStoryById",
         "file": "app/services/storyService.ts",
-        "line": 62,
+        "line": 74,
         "callers": [
           "app/features/library/usePreviewPages.ts",
           "app/features/roadmap/roadmapData.ts",
@@ -11230,7 +11251,7 @@
         "service": "storyService",
         "operation": "updateStoryInfo",
         "file": "app/services/storyService.ts",
-        "line": 70,
+        "line": 82,
         "callers": [
           "app/features/created/CreatedStories.tsx"
         ]
@@ -11259,7 +11280,7 @@
         "service": "storyService",
         "operation": "deleteStory",
         "file": "app/services/storyService.ts",
-        "line": 77,
+        "line": 89,
         "callers": []
       }
     ],
@@ -11297,7 +11318,7 @@
         "service": "storyService",
         "operation": "setCover",
         "file": "app/services/storyService.ts",
-        "line": 46,
+        "line": 58,
         "callers": [
           "app/features/created/CoverPickerDialog.tsx"
         ]

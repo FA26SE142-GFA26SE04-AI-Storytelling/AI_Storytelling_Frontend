@@ -1,58 +1,37 @@
 "use client";
 
-import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import type { ReactNode } from "react";
+import type { DraftState } from "./planSettingsDraft";
 
-export type PlanTabId = "parent" | "creators" | "general";
 export type PlanTabStatus = "invalid" | "dirty" | null;
+export type DraftChange = <K extends keyof DraftState>(key: K, value: DraftState[K]) => void;
 
-/** Chia cài đặt gói theo đối tượng áp dụng; mỗi khóa của DraftState thuộc đúng một tab. */
-export const PLAN_TABS: { id: PlanTabId; label: string; hint: string; keys: (keyof DraftState)[] }[] = [
-  {
-    id: "parent",
-    label: "Phụ huynh",
-    hint: "Áp cho tài khoản phụ huynh chưa mua gói và tài khoản mới dùng thử.",
-    keys: [
-      "freeMaxChildProfiles", "freeWritingAssistPerDay", "freeWeeklyNewLibraryStories",
-      "freeCanCopyRoadmapTemplates", "freeReadAloudPerMonth", "trialAiCredits",
-    ],
-  },
-  {
-    id: "creators",
-    label: "Nhà sáng tạo & đối tác",
-    hint: "Áp cho tài khoản nhà sáng tạo và đối tác.",
-    keys: [
-      "readingFundPercent", "creativeFundPercent", "minimumPayoutVnd", "creatorPeriodCloseDay", "payoutAccountChangeHoldDays",
-      "minimumReadSeconds", "validReadsPerStoryPerChildPerDay", "validReadsPerChildPerDay", "validReadsPerFamilyPerMonth",
-      "creatorMonthlyAiCredits", "creatorMonthlySubmitCredits", "creatorWritingAssistPerDay",
-      "partnerMonthlyAiCredits", "partnerMonthlySubmitCredits", "partnerWritingAssistPerDay",
-      "partnerWindowDays", "partnerMinPublishedStories", "partnerMinCompletionPercent", "partnerMinValidReads",
-      "partnerMaxViolationRemovals",
-    ],
-  },
-  {
-    id: "general",
-    label: "Chung",
-    hint: "Áp cho mọi người tạo truyện.",
-    keys: ["outlineRegenerationLimit", "contentRegenerationLimit", "imageRegenerationLimit", "audioRegenerationLimit"],
-  },
-];
+/** Một tab của hộp cài đặt: các khóa DraftState nó phụ trách và phần giao diện của nó. */
+export type SettingsTab = {
+  id: string;
+  label: string;
+  hint: string;
+  keys: (keyof DraftState)[];
+  render: (draft: DraftState, onChange: DraftChange) => ReactNode;
+};
 
-export const planTabId = (id: PlanTabId) => `ps-tab-${id}`;
-export const planPanelId = (id: PlanTabId) => `ps-panel-${id}`;
+export const planTabId = (id: string) => `ps-tab-${id}`;
+export const planPanelId = (id: string) => `ps-panel-${id}`;
 
 const MARK: Record<Exclude<PlanTabStatus, null>, string> = {
   invalid: "có giá trị chưa hợp lệ",
   dirty: "có thay đổi chưa lưu",
 };
 
-export default function PlanSettingsTabs({ active, status, onSelect }: {
-  active: PlanTabId;
-  status: Record<PlanTabId, PlanTabStatus>;
-  onSelect: (id: PlanTabId) => void;
+export default function PlanSettingsTabs({ tabs, active, status, onSelect }: {
+  tabs: readonly SettingsTab[];
+  active: string;
+  status: Record<string, PlanTabStatus>;
+  onSelect: (id: string) => void;
 }) {
   return (
     <div className="seg ps-tabs" role="tablist" aria-label="Đối tượng áp dụng">
-      {PLAN_TABS.map((t) => {
+      {tabs.map((t) => {
         const mark = status[t.id];
         return (
           <button

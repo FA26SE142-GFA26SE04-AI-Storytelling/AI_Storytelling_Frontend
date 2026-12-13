@@ -16,14 +16,12 @@ export default function PublishedStoryDetail({
   story,
   coverUrl,
   publishedDate,
-  ageLabel,
   onZoom,
   report,
 }: {
   story: B.PublishedStoryContentDto;
   coverUrl: string | null;
   publishedDate: string | null;
-  ageLabel: string;
   onZoom: (url: string, alt: string) => void;
   /** Chỉ có khi người xem được tạo mục rà soát (Moderator). */
   report?: { busy: boolean; createdReportId: number | null; onCreate: () => void; onOpenReports?: () => void };
@@ -55,7 +53,6 @@ export default function PublishedStoryDetail({
         <div className="pr-facts">
           <div className="pr-cover" role="img" aria-label="Ảnh bìa" style={{ background: coverFor(coverUrl) }} />
           <div className="st-facts">
-            <div><small>Độ tuổi</small><b>{ageLabel}</b></div>
             <div><small>Mức đọc</small><b>{s.readingLevel ?? '—'}</b></div>
             <div><small>Thể loại</small><b>{s.genre ?? '—'}</b></div>
             {story.version?.versionNo != null && <div><small>Phiên bản</small><b>V{story.version.versionNo}</b></div>}

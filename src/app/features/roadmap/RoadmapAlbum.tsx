@@ -22,7 +22,7 @@ export default function RoadmapAlbum({ item, onOpen }: { item: B.RoadmapLibraryI
         <span className="bk-name display">{item.name}</span>
       </span>
       <span className="bk-title">{item.name}</span>
-      <span className="bk-meta">{ageLabel(item.ageBand)} · Mức {item.readingLevelMin}–{item.readingLevelMax}{item.categories.length ? ` · ${item.categories.map(c => c.displayName).join(", ")}` : ""}</span>
+      <span className="bk-meta">{item.targetAge != null ? `${item.targetAge} tuổi` : ageLabel(item.ageBand)} · Mức {item.readingLevelMin}–{item.readingLevelMax}{item.categories.length ? ` · ${item.categories.map(c => c.displayName).join(", ")}` : ""}</span>
     </button>
   );
 }
