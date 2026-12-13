@@ -118,7 +118,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         const problem = passwordProblem(f.password) ?? (f.password !== f.confirm ? "Mật khẩu nhập lại chưa khớp." : null);
         if (problem) { setMsg({ ok: false, text: problem }); return; }
         const r = await register({ username: f.username.trim(), email: f.email.trim(), fullName: f.fullName.trim(), password: f.password, confirmPassword: f.confirm });
-        if (r.success) { go("verify"); setMsg({ ok: true, text: `Đăng ký thành công. Nhập mã xác thực đã gửi tới ${f.email.trim()}.` }); }
+        if (r.success) { go("verify"); setMsg({ ok: true, text: `Đã tạo tài khoản. Nhập mã xác thực đã gửi tới ${f.email.trim()} để hoàn tất đăng ký.` }); }
         else setMsg({ ok: false, text: r.message });
       } else if (mode === "verify") {
         const r = await accountService.verifyEmail(f.email.trim(), f.token.trim());
