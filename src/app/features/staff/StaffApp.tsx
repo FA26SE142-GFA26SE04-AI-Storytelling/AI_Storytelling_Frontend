@@ -142,7 +142,8 @@ const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
     { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
-    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans"] },
+    { label: "Báo cáo & thống kê", icon: ChartColumn, items: ["business", "saved-reports"] },
+    { label: "Tài chính", icon: WalletCards, items: ["payments", "plans"] },
     { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events", "badges"] },
   ],
   Moderator: [
