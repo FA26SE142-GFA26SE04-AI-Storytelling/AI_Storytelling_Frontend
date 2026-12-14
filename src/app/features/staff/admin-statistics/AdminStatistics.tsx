@@ -8,6 +8,7 @@ import { Page } from '@/app/features/staff/ui';
 import { allTimeRange, bucketCount, DEFAULT_PRESET, MAX_BUCKETS, presetRange } from '@/app/lib/statPeriods';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { StatsMeta } from '@/app/types/adminStatistics';
+import { AiCostStatsFilters, AiCostStatsTab, DEFAULT_AI_COST_FILTERS } from './AiCostStatsTab';
 import { AiSafetyStatsFilters, AiSafetyStatsTab, DEFAULT_AI_SAFETY_FILTERS } from './AiSafetyStatsTab';
 import { DEFAULT_CREATORS_FILTERS, CreatorsStatsFilters, CreatorsStatsTab } from './CreatorsStatsTab';
 import { DEFAULT_LEARNING_FILTERS, LearningStatsFilters, LearningStatsTab } from './LearningStatsTab';
@@ -20,6 +21,7 @@ const tabs = [
   { id: 'overview', label: 'Toàn cảnh' },
   { id: 'learning', label: 'Bé học tập' },
   { id: 'aiSafety', label: 'AI & an toàn' },
+  { id: 'aiCost', label: 'Chi phí AI' },
   { id: 'revenue', label: 'Doanh thu' },
   { id: 'creators', label: 'Nhà sáng tạo' },
 ] as const;
@@ -38,6 +40,7 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
   const [creators, setCreators] = useState(DEFAULT_CREATORS_FILTERS);
   const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
   const [aiSafety, setAiSafety] = useState(DEFAULT_AI_SAFETY_FILTERS);
+  const [aiCost, setAiCost] = useState(DEFAULT_AI_COST_FILTERS);
   const [meta, setMeta] = useState<StatsMeta | null>(null);
 
   useEffect(() => {
@@ -82,6 +85,10 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
     filters: <AiSafetyStatsFilters filters={aiSafety} onFilters={setAiSafety} />,
     activeFilterCount: aiSafety.scopes.length,
     onClearFilters: () => setAiSafety(DEFAULT_AI_SAFETY_FILTERS),
+  } : tab === 'aiCost' ? {
+    filters: <AiCostStatsFilters filters={aiCost} onFilters={setAiCost} />,
+    activeFilterCount: aiCost.scopes.length,
+    onClearFilters: () => setAiCost(DEFAULT_AI_COST_FILTERS),
   } : tab === 'revenue' ? {
     filters: <RevenueStatsFilters filters={revenue} onFilters={setRevenue}
       planOptions={revenueResult.data?.planOptions ?? []} />,
@@ -102,6 +109,7 @@ export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
           {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
           {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
           {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
+          {tab === 'aiCost' && <AiCostStatsTab {...tabProps} filters={aiCost} />}
           {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} filters={revenue} />}
           {tab === 'creators' && <CreatorsStatsTab {...tabProps} filters={creators} onFilters={setCreators} />}
         </div>

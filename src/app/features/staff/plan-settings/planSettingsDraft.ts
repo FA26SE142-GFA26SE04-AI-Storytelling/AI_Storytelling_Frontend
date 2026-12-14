@@ -35,7 +35,27 @@ export interface DraftState {
   contentRegenerationLimit: number | string;
   imageRegenerationLimit: number | string;
   audioRegenerationLimit: number | string;
+  aiTokenBudgetPerCredit: number | string;
+  aiCreditRefundMaxUsedPercent: number | string;
+  aiInputPricePerMillionTokensVnd: number | string;
+  aiOutputPricePerMillionTokensVnd: number | string;
 }
+
+/** Khoảng ngân sách và đơn giá token AI, khớp backend (PlanSettingsService). */
+export const MIN_AI_TOKEN_BUDGET = 10_000;
+export const MAX_AI_TOKEN_BUDGET = 5_000_000;
+export const MAX_AI_TOKEN_PRICE_VND = 10_000_000;
+
+/** Giá trị mặc định khi API cũ chưa trả các trường ngân sách / đơn giá. */
+export const DEFAULT_AI_BUDGET = {
+  aiTokenBudgetPerCredit: 250000,
+  aiCreditRefundMaxUsedPercent: 30,
+  aiInputPricePerMillionTokensVnd: 0,
+  aiOutputPricePerMillionTokensVnd: 0,
+};
+
+type AiBudgetKey = keyof typeof DEFAULT_AI_BUDGET;
+const AI_PRICE_KEYS: ReadonlySet<keyof DraftState> = new Set(["aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd"]);
 
 export const DEFAULT_PARTNER_CRITERIA = {
   partnerWindowDays: 90,
@@ -76,6 +96,10 @@ export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "contentRegenerationLimit",
   "imageRegenerationLimit",
   "audioRegenerationLimit",
+  "aiTokenBudgetPerCredit",
+  "aiCreditRefundMaxUsedPercent",
+  "aiInputPricePerMillionTokensVnd",
+  "aiOutputPricePerMillionTokensVnd",
 ];
 
 export function toDraft(settings: PlanSettings): DraftState {
@@ -110,6 +134,10 @@ export function toDraft(settings: PlanSettings): DraftState {
     contentRegenerationLimit: settings.contentRegenerationLimit,
     imageRegenerationLimit: settings.imageRegenerationLimit,
     audioRegenerationLimit: settings.audioRegenerationLimit,
+    aiTokenBudgetPerCredit: settings.aiTokenBudgetPerCredit ?? DEFAULT_AI_BUDGET.aiTokenBudgetPerCredit,
+    aiCreditRefundMaxUsedPercent: settings.aiCreditRefundMaxUsedPercent ?? DEFAULT_AI_BUDGET.aiCreditRefundMaxUsedPercent,
+    aiInputPricePerMillionTokensVnd: settings.aiInputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiInputPricePerMillionTokensVnd,
+    aiOutputPricePerMillionTokensVnd: settings.aiOutputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiOutputPricePerMillionTokensVnd,
   };
 }
 
@@ -118,6 +146,15 @@ export const MAX_MINIMUM_PAYOUT_VND = 1_000_000_000;
 /** Ngày chốt kỳ muộn nhất: tháng nào cũng có ngày 28. */
 export const MAX_CREATOR_PERIOD_CLOSE_DAY = 28;
 export const MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS = 30;
+/** Đơn giá token: số trong [0, MAX_AI_TOKEN_PRICE_VND], tối đa 2 chữ số thập phân (database lưu 2 chữ số). */
+function isValidPrice(val: unknown): boolean {
+  if (typeof val !== "number" && typeof val !== "string") return false;
+  const text = String(val).trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return false;
+  const n = Number(text);
+  return Number.isFinite(n) && n >= 0 && n <= MAX_AI_TOKEN_PRICE_VND;
+}
+
 function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
   if (typeof val === "number") {
     return Number.isInteger(val) && val >= min && val <= max;
@@ -149,6 +186,8 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
   contentRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  aiTokenBudgetPerCredit: [MIN_AI_TOKEN_BUDGET, MAX_AI_TOKEN_BUDGET],
+  aiCreditRefundMaxUsedPercent: [0, 100],
   ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
   ...Object.fromEntries(partnerCriteriaFields.map(({ key, min, max }) => [key, [min, max] as const])),
 };
@@ -162,6 +201,7 @@ export function isFieldValid(draft: DraftState, key: keyof DraftState): boolean 
     case "freeCanCopyRoadmapTemplates":
       return typeof draft.freeCanCopyRoadmapTemplates === "boolean";
     default: {
+      if (AI_PRICE_KEYS.has(key)) return isValidPrice(draft[key]);
       const [min, max] = INTEGER_RANGES[key] ?? [0];
       return isValidInteger(draft[key], min, max);
     }
@@ -187,6 +227,8 @@ export function isFieldDirty(draft: DraftState, original: PlanSettings, key: key
   if (raw === "" || raw === null || raw === undefined) return true;
   const originalValue = key === "payoutAccountChangeHoldDays"
     ? original[key] ?? 0
+    : key in DEFAULT_AI_BUDGET
+      ? original[key as AiBudgetKey] ?? DEFAULT_AI_BUDGET[key as AiBudgetKey]
     : key in DEFAULT_PARTNER_CRITERIA
       ? original[key as keyof typeof DEFAULT_PARTNER_CRITERIA] ?? DEFAULT_PARTNER_CRITERIA[key as keyof typeof DEFAULT_PARTNER_CRITERIA]
       : original[key];
@@ -230,6 +272,10 @@ export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
     contentRegenerationLimit: Math.floor(Number(draft.contentRegenerationLimit)),
     imageRegenerationLimit: Math.floor(Number(draft.imageRegenerationLimit)),
     audioRegenerationLimit: Math.floor(Number(draft.audioRegenerationLimit)),
+    aiTokenBudgetPerCredit: Math.floor(Number(draft.aiTokenBudgetPerCredit)),
+    aiCreditRefundMaxUsedPercent: Math.floor(Number(draft.aiCreditRefundMaxUsedPercent)),
+    aiInputPricePerMillionTokensVnd: Number(draft.aiInputPricePerMillionTokensVnd),
+    aiOutputPricePerMillionTokensVnd: Number(draft.aiOutputPricePerMillionTokensVnd),
   };
 }
 

@@ -382,3 +382,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Tab Chi phí AI: khối mức dùng ngân sách và cấu hình hiện tại */
+.admin-ai-budget { display: flex; flex-direction: column; gap: 12px; }
+.admin-ai-budget-settings { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.admin-ai-budget-settings dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
+.admin-ai-budget-settings dt { color: var(--muted); }
+.admin-ai-budget-settings dd { margin: 0; font-weight: 700; }

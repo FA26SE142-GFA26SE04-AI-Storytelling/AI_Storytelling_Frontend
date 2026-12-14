@@ -1,4 +1,6 @@
 import type {
+  AiCostStats,
+  AiCostStatsQuery,
   AiSafetyStats,
   AiSafetyStatsQuery,
   CommonStatsQuery,
@@ -26,6 +28,8 @@ export const adminStatisticsService = {
     apiRequest<LearningStats>(`/AdminStatistics/learning${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê học tập.', { signal }),
   getAiSafety: (q: AiSafetyStatsQuery, signal?: AbortSignal) =>
     apiRequest<AiSafetyStats>(`/AdminStatistics/ai-safety${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê AI và an toàn.', { signal }),
+  getAiCost: (q: AiCostStatsQuery, signal?: AbortSignal) =>
+    apiRequest<AiCostStats>(`/AdminStatistics/ai-cost${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê chi phí AI.', { signal }),
   getRevenue: (q: RevenueStatsQuery, signal?: AbortSignal) =>
     apiRequest<RevenueStats>(`/AdminStatistics/revenue${revenueQuery(q)}`, 'Không tải được thống kê doanh thu.', { signal }),
   getCreators: (q: CreatorsRequest, signal?: AbortSignal) =>
