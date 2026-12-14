@@ -295,6 +295,10 @@ const settings: PlanSettings = {
   contentRegenerationLimit: 2,
   imageRegenerationLimit: 3,
   audioRegenerationLimit: 2,
+  aiTokenBudgetPerCredit: 250000,
+  aiCreditRefundMaxUsedPercent: 30,
+  aiInputPricePerMillionTokensVnd: 7500,
+  aiOutputPricePerMillionTokensVnd: 62500,
   updatedAt: null,
 };
 

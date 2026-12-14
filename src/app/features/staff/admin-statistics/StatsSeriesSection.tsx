@@ -90,6 +90,7 @@ export function StatsTabResults({
   metricLabels,
   summaryLabels,
   cardClassName,
+  notice,
 }: StatsTabProps & {
   data: AdminStatsBase | null;
   loading: boolean;
@@ -105,6 +106,8 @@ export function StatsTabResults({
   metricLabels?: Record<string, string>;
   summaryLabels?: Record<string, string>;
   cardClassName?: (key: string, metric: AdminStatsBase['summary'][string]) => string | undefined;
+  /** Ghi chú đặt trên lưới số liệu (ví dụ cảnh báo dữ liệu chưa đủ); không truyền thì không hiện gì. */
+  notice?: ReactNode;
 }) {
   const [metric, setMetric] = useState(metrics[0]);
   const empty = data && isAllZero(data.summary, keys);
@@ -119,6 +122,7 @@ export function StatsTabResults({
           <button type="button" className="btn btn-s" onClick={retry}>Thử lại</button>
         </div>
       )}
+      {data && notice}
       {loading && !data && <p className="pane admin-stats-loading" role="status">Đang tải…</p>}
       {data && (
         <div className={`admin-stats-grid${gridClassName ? ` ${gridClassName}` : ''}`} aria-busy={loading} ref={animRef}>

@@ -16,6 +16,7 @@ const host = vi.hoisted(() => {
     getOverview: vi.fn(),
     getLearning: vi.fn(),
     getAiSafety: vi.fn(),
+    getAiCost: vi.fn(),
     getRevenue: vi.fn(),
     getCreators: vi.fn(),
     showToast: vi.fn(),
@@ -208,7 +209,7 @@ describe('Khung thống kê v2', () => {
     host.getLearning.mockResolvedValue({ success: true, data: null });
     const page = renderPage();
     const tabs = page.filter(({ props }) => props.role === 'tab');
-    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Doanh thu', 'Nhà sáng tạo']);
+    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Doanh thu', 'Nhà sáng tạo']);
     expect(textOf(tabs.find(({ props }) => props['aria-selected']))).toBe('Toàn cảnh');
     expect(button(page, '30 ngày')['aria-checked']).toBe(true);
     await tick();

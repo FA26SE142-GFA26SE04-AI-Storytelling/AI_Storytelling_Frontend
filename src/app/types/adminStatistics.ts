@@ -35,6 +35,24 @@ export type AiSafetyStats = AdminStatsBase & {
   byAgeBand: StatBreakdownRow[];
 };
 
+/** Cấu hình ngân sách và đơn giá token đang áp dụng, trả kèm tab Chi phí AI. */
+export type AiCostBudgetSettings = {
+  tokenBudgetPerCredit: number;
+  refundMaxUsedPercent: number;
+  inputPricePerMillionVnd: number;
+  outputPricePerMillionVnd: number;
+};
+
+/** Tab Chi phí AI; các tỷ lệ trong summary (…Share, costToRevenueRate) ở dạng 0–1. */
+export type AiCostStats = AdminStatsBase & {
+  byOperationTokens: StatBreakdownRow[];
+  byOperationCost: StatBreakdownRow[];
+  byOutcome: StatBreakdownRow[];
+  byScope: StatBreakdownRow[];
+  budgetUsage: StatBreakdownRow[];
+  currentBudget: AiCostBudgetSettings;
+};
+
 export type RevenueStats = Omit<AdminStatsBase, 'summary'> & {
   summary: AdminStatsBase['summary'] & { undistributedFund?: StatMetric };
   byPlan: StatBreakdownRow[];
@@ -94,6 +112,8 @@ export type LearningStatsQuery = CommonStatsQuery & {
 };
 
 export type AiSafetyStatsQuery = CommonStatsQuery & { scopes?: ('Parent' | 'Creator')[] };
+
+export type AiCostStatsQuery = CommonStatsQuery & { scopes?: ('Parent' | 'Creator')[] };
 
 export type RevenueStatsQuery = CommonStatsQuery & {
   planIds?: number[];

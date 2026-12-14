@@ -14,6 +14,7 @@ const tabRoutes = [
   ['getOverview', 'overview'],
   ['getLearning', 'learning'],
   ['getAiSafety', 'ai-safety'],
+  ['getAiCost', 'ai-cost'],
   ['getRevenue', 'revenue'],
   ['getCreators', 'creators'],
 ] as const;
@@ -24,6 +25,12 @@ it.each(tabRoutes)('%s gọi route %s và luôn gửi compare=true', async (oper
   const [pathname, query] = path.split('?');
   expect(pathname).toBe(`/AdminStatistics/${route}`);
   expect(new URLSearchParams(query).getAll('compare')).toEqual(['true']);
+});
+
+it('ai-cost gửi từng phạm vi bằng tham số lặp', async () => {
+  await adminStatisticsService.getAiCost({ ...period, scopes: ['Parent', 'Creator'] });
+  const [[path]] = vi.mocked(apiRequest).mock.calls;
+  expect(new URLSearchParams(path.split('?')[1]).getAll('scopes')).toEqual(['Parent', 'Creator']);
 });
 
 it('gọi meta không kèm tham số', async () => {
