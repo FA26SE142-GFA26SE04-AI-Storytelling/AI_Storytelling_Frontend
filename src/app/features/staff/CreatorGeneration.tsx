@@ -276,7 +276,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     </StudioSteps>
     <TabActions.Provider value={controls}>
     <ApproveSlot.Provider value={setApprove}>
-      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} />}
+      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} onVersionChange={setSavedVersion} />}
       {/* Giữ cùng bộ theo dõi quyền khi bản chỉnh sửa chuyển từ lỗi học liệu sang màn duyệt. */}
       {!mediaStage && publication(true)}
       {mediaStage && flow.id !== null && (

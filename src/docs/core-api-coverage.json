@@ -10065,10 +10065,12 @@
         "operation": "updateListeningInteraction",
         "file": "app/services/aiStoryCreationService.ts",
         "line": 157,
-        "callers": []
+        "callers": [
+          "app/features/story-workflow/useStoryReview.ts"
+        ]
       }
     ],
-    "disposition": "SERVICE_ONLY"
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",

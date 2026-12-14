@@ -51,7 +51,7 @@ function makePkg(patch: Partial<B.PublicReviewPackageDto> = {}): B.PublicReviewP
       needsAtLeastOneAudio: false,
       requiredViewsComplete: true,
     },
-    checklist: {
+    checklist: { allPassed: false,
       safety: null,
       ageFit: null,
       education: null,

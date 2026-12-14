@@ -103,11 +103,11 @@ describe("Events UI components", () => {
     const value = '{"StoryIds":[21],"categoryIds":[4],"minReadSeconds":60}';
     const html = renderToStaticMarkup(<EventTaskFilterEditor value={value} verifierType="ReadEventStories"
       onChange={() => {}} onOpen={() => {}} options={{
-        stories: { success: true, data: [
+        stories: { success: true, message: "", data: [
           { id: 21, title: "Chiếc Đèn Lồng", source: "ModeratorSeed", canUseForReading: true, hasLearningContent: true },
           { id: 22, title: "Ngoài nguồn đọc", source: "CreatorSubmission", canUseForReading: false, hasLearningContent: true },
         ] },
-        categories: { success: true, data: [{ id: 4, label: "Truyện gia đình" }] },
+        categories: { success: true, message: "", data: [{ id: 4, label: "Truyện gia đình" }] },
       }} />);
     expect(html).toContain("Chiếc Đèn Lồng");
     expect(html).toContain("Truyện gia đình");
@@ -198,6 +198,7 @@ describe("Events UI components", () => {
       ],
         stories: [
           {
+            source: "ModeratorSeed",
             storyId: 42,
             title: "Chú Rùa Bông",
             genre: "Cổ tích",
@@ -506,6 +507,7 @@ describe("Events UI components", () => {
       configVersion: "ActivityBased",
       activities: [
         {
+          storySource: "Both",
           id: 1,
           activityType: "Submission",
           allowedAudience: "Both",
@@ -538,6 +540,7 @@ describe("Events UI components", () => {
           awardAllMissionCompleters: false,
         },
         {
+          storySource: "Both",
           id: 3,
           activityType: "Voting",
           allowedAudience: "Parent",
@@ -555,6 +558,7 @@ describe("Events UI components", () => {
       ],
       myActivityStates: [
         {
+          canDoMissions: false,
           activityId: 1,
           activityType: "Submission",
           allowedAudience: "Both",
@@ -569,6 +573,7 @@ describe("Events UI components", () => {
           maxSubmissionsPerUser: 3,
         },
         {
+          canDoMissions: false,
           activityId: 2,
           activityType: "ReadingMissions",
           allowedAudience: "Parent",
@@ -581,6 +586,7 @@ describe("Events UI components", () => {
           submissionsCount: 0,
         },
         {
+          canDoMissions: false,
           activityId: 3,
           activityType: "Voting",
           allowedAudience: "Parent",
@@ -696,7 +702,7 @@ describe("Events UI components", () => {
     expect(notificationText({
       id: 1,
       type: "EventAwardApproved",
-      isRead: false,
+      readAt: null, status: "Unread", payload: null,
       createdAt: "2026-11-25T00:00:00Z",
     })).toBe("Bạn đã trúng giải sự kiện");
 
@@ -1045,7 +1051,7 @@ describe("Events UI components", () => {
           eventId: 1, eventTitle: "Lễ hội", resultsPublishedAt: "2026-11-25T00:00:00Z",
           appealDeadlineAt: "2026-11-27T00:00:00Z", canAppeal: true,
           recap: { storiesRead: 0, submissions: 0, votes: 0, tasksCompleted: 0, tasksTotal: 0 },
-          activities: [{ activityType: "ReadingMissions", status: "VerificationFailed", reason: "Chưa xong nhiệm vụ: T02" }],
+          activities: [{ participationId: 1, canAppeal: false, activityType: "ReadingMissions", status: "VerificationFailed", reason: "Chưa xong nhiệm vụ: T02" }],
           awards: [],
         }}
         publicResults={null}
@@ -1137,6 +1143,7 @@ describe("Events UI components", () => {
       configVersion: "ActivityBased",
       activities: [
         {
+          storySource: "Both",
           id: 30,
           activityType: "Voting",
           allowedAudience: "Parent",
@@ -1154,6 +1161,7 @@ describe("Events UI components", () => {
       ],
       myActivityStates: [
         {
+          canDoMissions: false,
           activityId: 30,
           activityType: "Voting",
           allowedAudience: "Parent",
@@ -1202,6 +1210,7 @@ describe("Events UI components", () => {
       ...votingOnlyDetail,
       myActivityStates: [
         {
+          canDoMissions: false,
           activityId: 29,
           activityType: "ReadingMissions",
           allowedAudience: "Parent",

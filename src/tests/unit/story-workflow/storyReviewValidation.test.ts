@@ -25,13 +25,15 @@ const host = vi.hoisted(() => {
     },
     load: vi.fn(),
     validate: vi.fn(),
+    updateListening: vi.fn(),
   };
 });
 
 vi.mock('react', () => ({
   useState: host.useState, useRef: host.useRef, useEffect: host.useEffect, useCallback: (fn: unknown) => fn,
 }));
-vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { validateReview: host.validate } }));
+vi.mock('@/app/lib/toast', () => ({ showToast: vi.fn() }));
+vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { validateReview: host.validate, updateListeningInteraction: host.updateListening } }));
 vi.mock('@/app/features/story-workflow/storyReviewBundle', async importOriginal => ({
   ...await importOriginal<typeof import('@/app/features/story-workflow/storyReviewBundle')>(),
   loadStoryReviewBundle: host.load,
@@ -56,9 +58,39 @@ beforeEach(() => {
   host.reset();
   host.load.mockReset().mockResolvedValue(bundle);
   host.validate.mockReset();
+  host.updateListening.mockReset();
 });
 
 describe('review validation', () => {
+  it('saves the selected interaction and replaces the previous confirmation with the server result', async () => {
+    const listening = { storyId: 7, versionId: 1, required: true, reviewed: true, items: [], plan: [], issues: [] };
+    host.load.mockResolvedValueOnce({ ...bundle, listening });
+    host.validate.mockResolvedValue(result(true));
+    const review = await ready();
+    const saved = vi.fn();
+    const input = { versionId: 1, prompt: 'Bạn nghĩ sao?' };
+    host.updateListening.mockResolvedValueOnce({ success: true, data: { ...listening, reviewed: false } });
+    await review.saveListening(22, input, saved);
+    expect(host.updateListening).toHaveBeenCalledExactlyOnceWith(7, 22, input, expect.any(AbortSignal));
+    expect(RenderReview().bundle?.listening?.reviewed).toBe(false);
+    expect(saved).toHaveBeenCalledOnce();
+    expect(host.validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the editor open on stale versions and rejected changes', async () => {
+    host.load.mockResolvedValueOnce({ ...bundle, listening: { versionId: 1, reviewed: true } });
+    host.validate.mockResolvedValue(result(true));
+    const review = await ready();
+    const saved = vi.fn();
+    await review.saveListening(22, { versionId: 2, prompt: 'Sai bản' }, saved);
+    expect(host.updateListening).not.toHaveBeenCalled();
+    host.updateListening.mockResolvedValueOnce({ success: false, message: 'Câu không hợp lệ', data: null });
+    await review.saveListening(22, { versionId: 1, prompt: 'Thử lại' }, saved);
+    expect(RenderReview().error).toBe('Câu không hợp lệ');
+    expect(RenderReview().bundle?.listening?.reviewed).toBe(true);
+    expect(saved).not.toHaveBeenCalled();
+  });
+
   it('loads validation once the bundle has loaded', async () => {
     host.validate.mockResolvedValueOnce(result(true));
     await ready();

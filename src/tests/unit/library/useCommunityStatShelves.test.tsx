@@ -129,7 +129,7 @@ describe('useCommunityStatShelves', () => {
 
   it('enabled=true: gọi 2 lần với { orderBy: "views", isDescending: true, pageSize: 10 } và { orderBy: "favorites", isDescending: true, pageSize: 10 }', async () => {
     const spy = vi.spyOn(storyService, 'getCommunityStories').mockResolvedValue({
-      success: true,
+      success: true, message: "",
       data: {
         items: [],
         totalCount: 0,
@@ -173,7 +173,7 @@ describe('useCommunityStatShelves', () => {
     vi.spyOn(storyService, 'getCommunityStories').mockImplementation(async (filter) => {
       if (filter?.orderBy === 'views') {
         return {
-          success: true,
+          success: true, message: "",
           data: {
             items: viewedList,
             totalCount: viewedList.length,
@@ -187,7 +187,7 @@ describe('useCommunityStatShelves', () => {
       }
       if (filter?.orderBy === 'favorites') {
         return {
-          success: true,
+          success: true, message: "",
           data: {
             items: favoritedList,
             totalCount: favoritedList.length,
@@ -199,7 +199,7 @@ describe('useCommunityStatShelves', () => {
           },
         };
       }
-      return { success: false, message: 'Tham số không hợp lệ' };
+      return { success: false, data: null, message: 'Tham số không hợp lệ' };
     });
 
     const { result } = renderHook((enabled: boolean) => useCommunityStatShelves(enabled), {
@@ -224,7 +224,7 @@ describe('useCommunityStatShelves', () => {
 
   it('lỗi (success false) thì hai mảng rỗng', async () => {
     vi.spyOn(storyService, 'getCommunityStories').mockResolvedValue({
-      success: false,
+      success: false, data: null,
       message: 'Lỗi tải kệ cộng đồng',
     });
 
@@ -256,7 +256,7 @@ describe('useCommunityStatShelves', () => {
 
     // Cho promise giải quyết sau khi đã unmount
     resolvePending({
-      success: true,
+      success: true, message: "",
       data: {
         items: [makeStoryFixture({ id: 999, viewCount: 50, favoriteCount: 50 })],
       },

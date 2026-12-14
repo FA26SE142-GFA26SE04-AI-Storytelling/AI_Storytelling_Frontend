@@ -13,6 +13,7 @@ import {
 import type * as B from '@/app/types/backendContracts';
 
 const baseContext: B.CreatorAIStoryInputContextDto = {
+  availableOutputModes: ['reading_media_only', 'learning'],
   ageBand: '6-8',
   readingLevel: 2,
   defaultLanguage: 'vi',

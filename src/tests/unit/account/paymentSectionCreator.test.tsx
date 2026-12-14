@@ -111,7 +111,7 @@ vi.mock('@/app/lib/motion', () => ({
 
 import PaymentSection from '@/app/features/account/PaymentSection';
 
-type Node = { type: unknown; props: Record<string, unknown> };
+type Node = import('react').ReactElement<Record<string, unknown>>;
 
 function nodes(tree: ReactNode, predicate: (node: Node) => boolean): Node[] {
   if (Array.isArray(tree)) return tree.flatMap((child) => nodes(child, predicate));
@@ -222,6 +222,7 @@ const myQuotaData: MyQuotaDto = {
 };
 
 const createdTx: PaymentTransactionDto = {
+  planId: 1, planType: 'CreatorPack', paidAt: null, sepayTransactionId: null,
   id: 99,
   planName: 'Gói Creator',
   amount: 50000,

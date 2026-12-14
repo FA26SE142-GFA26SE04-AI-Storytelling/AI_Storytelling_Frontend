@@ -10,7 +10,8 @@ const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
 const ageKey = (a: Age | undefined) => a ?? null;
 
 /** Một loại tương tác trong bộ của một tuổi: tiêu đề, nút sinh lại riêng loại đó và nội dung soạn sẵn. */
-function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate }: {
+function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate, onEdit }: {
+  onEdit?: (item: ListeningInteractionDto) => void;
   type: string; items: ListeningInteractionDto[]; needsFix: boolean; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
 }) {
   const kind = type === "Checkpoint" ? checkpointKindLabel(items[0]?.kind ?? null) : null;
@@ -28,13 +29,24 @@ function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate 
       </div>
       {items.length === 0
         ? <p className="sub">Chưa có tương tác loại này.</p>
-        : items.map((it) => <ListeningItemDetails key={it.id} item={it} />)}
+        : items.map((it, index) => (
+          <div key={it.id}>
+            <ListeningItemDetails item={it} />
+            {onEdit && !it.isStale && it.targetAge != null && (
+              <button type="button" className="btn btn-s" disabled={busy}
+                aria-label={`Chỉnh sửa ${typeLabel(type)} ${index + 1}`} onClick={() => onEdit(it)}>
+                Chỉnh sửa
+              </button>
+            )}
+          </div>
+        ))}
     </li>
   );
 }
 
 /** Tab "Khi nghe": xem bộ tương tác lúc nghe của từng tuổi, sinh lại từng loại, rồi xác nhận (backend yêu cầu trước khi duyệt). */
-export default function ListeningPanel({ listening, busy, canConfirm, canRegenerate, onConfirm, onRegenerate }: {
+export default function ListeningPanel({ listening, busy, canConfirm, canRegenerate, onConfirm, onRegenerate, onEdit }: {
+  onEdit?: (item: ListeningInteractionDto) => void;
   listening: ListeningReviewDto; busy: boolean; canConfirm: boolean; canRegenerate: boolean;
   onConfirm: () => void; onRegenerate: (type: string, targetAge: Age) => void;
 }) {
@@ -101,7 +113,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
         : <ol key={String(group.targetAge)} className="li-types">
             {types.map((t) => (
               <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))}
-                canRegenerate={canRegenerate} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
+                canRegenerate={canRegenerate} onEdit={onEdit} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
             ))}
           </ol>}
     </article>

@@ -29,19 +29,15 @@ describe('AI story concurrency limit service mapping', () => {
 
     const limited = await aiStoryCreationService.submitInput({
       childProfileId: 1,
-      ageBand: '6-8',
-      readingLevel: 2,
       topic: 'Chủ đề 3',
       characterMode: 'ai_suggested',
       characters: [],
       settingMode: 'ai_suggested',
-      setting: null,
       lesson: 'Bài học',
       vocabularyLevel: 'level_1',
       language: 'vi',
       targetLength: 300,
       outputMode: 'reading_media_only',
-      existingStoryId: null,
       idempotencyKey: 'k3',
     });
 
@@ -64,19 +60,15 @@ describe('AI story concurrency limit service mapping', () => {
 
     const other = await aiStoryCreationService.submitInput({
       childProfileId: 1,
-      ageBand: '6-8',
-      readingLevel: 2,
       topic: 'Chủ đề 3',
       characterMode: 'ai_suggested',
       characters: [],
       settingMode: 'ai_suggested',
-      setting: null,
       lesson: 'Bài học',
       vocabularyLevel: 'level_1',
       language: 'vi',
       targetLength: 300,
       outputMode: 'reading_media_only',
-      existingStoryId: null,
       idempotencyKey: 'k4',
     });
 
@@ -99,19 +91,19 @@ describe('AI story concurrency limit service mapping', () => {
     );
 
     const res = await creatorInputService.submit({
+      setting: null, existingStoryId: null,
       ageBand: '6-8',
+      genre: 'adventure',
       readingLevel: 2,
       topic: 'Truyện 3',
       characterMode: 'ai_suggested',
       characters: [],
       settingMode: 'ai_suggested',
-      setting: null,
       lesson: 'Bài học',
       vocabularyLevel: 'level_1',
       language: 'vi',
       targetLength: 300,
       outputMode: 'reading_media_only',
-      existingStoryId: null,
       idempotencyKey: 'c3',
     });
 

@@ -135,7 +135,7 @@ describe('SessionListening', () => {
     const out = html([
       fb({
         type: 'CompareTable',
-        placements: [{ edgeIndex: 0, slotKey: 'column:2', cardText: 'Cả hai đều dũng cảm', matched: true }],
+        placements: [{ cardOptionId: 1, edgeIndex: 0, slotKey: 'column:2', cardText: 'Cả hai đều dũng cảm', matched: true }],
       }),
     ]);
     expect(out).toMatch(/Cả hai/);
@@ -148,7 +148,7 @@ describe('SessionListening', () => {
       fb({
         type: 'ProblemPlan',
         placements: [{
-          edgeIndex: 0,
+          cardOptionId: 1, edgeIndex: 0,
           slotKey: 'slot:1',
           cardText: 'Hỏi bạn bè',
           matched: true,
@@ -167,8 +167,8 @@ describe('SessionListening', () => {
       fb({
         type: 'ParallelTracks',
         placements: [
-          { edgeIndex: 0, slotKey: 'track:2:3', cardText: 'Gặp gỡ' },
-          { edgeIndex: 1, slotKey: 'meet', cardText: 'Về đích' },
+          { cardOptionId: 1, edgeIndex: 0, matched: null, slotKey: 'track:2:3', cardText: 'Gặp gỡ' },
+          { cardOptionId: 2, edgeIndex: 1, matched: null, slotKey: 'meet', cardText: 'Về đích' },
         ],
       }),
     ]);

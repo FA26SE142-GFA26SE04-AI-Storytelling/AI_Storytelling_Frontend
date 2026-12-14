@@ -81,6 +81,7 @@ afterEach(() => {
 });
 
 type Props = {
+  'aria-label'?: string;
   children?: ReactNode;
   onClick?: () => void;
   onChange?: (event: { target: { checked: boolean } }) => void;

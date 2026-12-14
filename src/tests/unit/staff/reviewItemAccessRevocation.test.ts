@@ -95,7 +95,7 @@ describe('useReviewItem event access revocation', () => {
     hookHost.pkg
       .mockResolvedValueOnce({
         success: true,
-        data: { kind: 'GrayZone', data: { itemId: 88 } },
+        data: { kind: 'GrayZoneStory', data: { itemId: 88 } },
       })
       .mockResolvedValueOnce({
         success: false,
@@ -105,12 +105,12 @@ describe('useReviewItem event access revocation', () => {
       });
 
     hookHost.begin();
-    let state = useReviewItem('GrayZone', 88, () => {});
+    let state = useReviewItem('GrayZoneStory', 88, () => {});
     hookHost.commit();
     await Promise.resolve();
 
     hookHost.begin();
-    state = useReviewItem('GrayZone', 88, () => {});
+    state = useReviewItem('GrayZoneStory', 88, () => {});
     hookHost.commit();
     expect(hookHost.pkg).toHaveBeenCalledTimes(1);
 
@@ -123,7 +123,7 @@ describe('useReviewItem event access revocation', () => {
     expect(ok).toBe(false);
 
     hookHost.begin();
-    state = useReviewItem('GrayZone', 88, () => {});
+    state = useReviewItem('GrayZoneStory', 88, () => {});
     hookHost.commit();
     await Promise.resolve();
 

@@ -26,7 +26,7 @@ import {
   type LibraryFilterState,
 } from "@/app/features/library/libraryFilters";
 
-function makeCard(overrides: Partial<StoryCard> & { raw?: Partial<StoryCard["raw"]> } = {}): StoryCard {
+function makeCard(overrides: Partial<Omit<StoryCard, "raw">> & { raw?: Partial<StoryCard["raw"]> } = {}): StoryCard {
   const { raw: rawOverrides, ...rest } = overrides;
   return {
     id: 1,

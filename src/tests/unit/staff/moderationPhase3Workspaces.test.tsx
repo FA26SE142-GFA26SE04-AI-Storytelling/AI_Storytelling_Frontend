@@ -62,7 +62,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const removalQueueItem: QueueItem = {
+const removalQueueItem = {
   id: 601,
   itemType: 'PublicStoryRemoval',
   status: 'Claimed',
@@ -82,7 +82,7 @@ const removalQueueItem: QueueItem = {
   claimedAt: '2026-11-11T09:00:00Z',
   claimExpiresAt: '2026-11-11T11:00:00Z',
   createdAt: '2026-11-10T07:00:00Z',
-};
+} satisfies QueueItem;
 
 describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
   it('spec 07: defines PublicStoryRemoval sections, renders Flags.requestReason cleanly without leaking private fields, and locks actions on conflict', () => {
@@ -196,7 +196,7 @@ describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
           ],
           checks: [{ code: 'min_stories', passed: false, message: 'Có truyện không còn đủ điều kiện', relatedRoadmapId: null }],
           checklist: [{ code: 'order', label: 'Thứ tự hợp lý', passed: true, note: null }],
-          blockers: [{ code: 'story_ineligible', message: 'Cần yêu cầu sửa vì truyện thành phần không còn đủ điều kiện' }],
+          blockers: [{ relatedRoadmapId: null, code: 'story_ineligible', message: 'Cần yêu cầu sửa vì truyện thành phần không còn đủ điều kiện' }],
           canApprove: false,
           claimExpiresAt: '2026-11-11T11:00:00Z',
         },
@@ -304,7 +304,7 @@ describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
         preview={{
           revisionToken: 'tok-1',
           page: null,
-          render: { guideId: 'ending_1', text: 'Bé Bông đã mỉm cười' },
+          render: { catalogVersion: '1.0', isPlainText: true, guideId: 'ending_1', text: 'Bé Bông đã mỉm cười' },
         }}
         previewValid={true}
         dirty={false}
@@ -323,7 +323,7 @@ describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
     const historyHtml = renderToStaticMarkup(
       <GuideHistorySection
         history={{
-          items: [{ versionId: 9, catalogVersion: '1.0', status: 'Published', publishedAt: '2026-11-10T08:00:00Z' }],
+          items: [{ versionId: 9, versionNo: 1, itemCount: 1, createdByUserId: 1, createdAt: '2026-11-09T00:00:00Z', updatedByUserId: null, updatedAt: null, publishedByUserId: 1, catalogVersion: '1.0', status: 'Published', publishedAt: '2026-11-10T08:00:00Z' }],
           totalCount: 1,
           pageIndex: 1,
           pageSize: 20,
@@ -333,7 +333,8 @@ describe('Moderator Phase 3 workspaces (specs 07-10, 12-13)', () => {
         }}
         page={1}
         version={{
-          version: { versionId: 9, catalogVersion: '1.0', status: 'Published', publishedAt: '2026-11-10T08:00:00Z' },
+          schemaVersion: 1,
+          version: { versionId: 9, versionNo: 1, itemCount: 1, createdByUserId: 1, createdAt: '2026-11-09T00:00:00Z', updatedByUserId: null, updatedAt: null, publishedByUserId: 1, catalogVersion: '1.0', status: 'Published', publishedAt: '2026-11-10T08:00:00Z' },
           items: [],
         }}
         hasDraft={false}

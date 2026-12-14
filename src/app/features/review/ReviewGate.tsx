@@ -16,6 +16,7 @@ import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
 import { useRiseIn, useSwap } from "@/app/lib/motion";
 import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
+import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import RevisionPanel from "./RevisionPanel";
@@ -23,7 +24,7 @@ import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
-import type { NarrationMode } from '@/app/types/aiStory';
+import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
 import ValidationChecks, { viIssues } from './ValidationChecks';
 
 type Tab = "story" | "listening" | ArtifactKind;
@@ -36,21 +37,26 @@ type Props = {
   ageBand: string;
   locked?: boolean;
   onApproved: () => void;
+  /** Báo phiên bản bản thảo hiện tại mỗi khi sửa tay/áp đề xuất tạo phiên bản mới. */
+  onVersionChange?: (versionId: number) => void;
 };
 
 /**
  * Cổng duyệt (Luồng 2 mục 6.6): đọc bản thảo và học liệu, chỉnh sửa theo chủ đích hoặc sửa tay,
  * sinh lại học liệu có xem trước, rồi Duyệt. Trả về 2 cột: vùng đọc và cột quyết định.
  */
-export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'parent', locked = false }: Props) {
+export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChange, actor = 'parent', locked = false }: Props) {
   const r = useStoryReview(storyId, actor);
   const { bundle, busy, aiTask, learningFeedback, error, validation, validating, proposal } = r;
+  const currentVersionId = bundle?.summary.storyVersionId;
+  useEffect(() => { if (currentVersionId) onVersionChange?.(currentVersionId); }, [currentVersionId, onVersionChange]);
   const generatingLearning = learningFeedback?.tone === 'pending';
   const [tab, setTab] = useState<Tab>("story");
   const [narrationMode, setNarrationMode] = useState<NarrationMode>("standard");
   const tabActions = useTabActions();
   const canDecide = useAccessLookup()("story.review.approve").state !== "Hidden" || actor !== "parent";
   const [selection, setSelection] = useState<StorySelection | null>(null);
+  const [listeningEdit, setListeningEdit] = useState<{ item: ListeningInteractionDto; versionId: number } | null>(null);
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<"learning" | null>(null);
   const docRef = useSwap<HTMLDivElement>(tab);
@@ -62,7 +68,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
     : locked ? "Truyện đang bị khóa, không thể chỉnh sửa hoặc xác nhận."
     : !canDecide ? "Quản trị viên đã tắt quyền duyệt truyện của bạn."
     : proposal ? "Hãy áp dụng hoặc bỏ đề xuất của AI trước khi duyệt."
-    : editing ? "Hãy lưu hoặc huỷ bản sửa tay trước khi duyệt."
+    : editing || listeningEdit ? "Hãy lưu hoặc huỷ bản sửa tay trước khi duyệt."
     : hasMissingLearning(bundle) ? "Còn thiếu học liệu cho bản thảo này."
     : bundle.listening?.required && !bundle.listening.reviewed ? "Hãy xem và xác nhận các tương tác khi nghe (tab \"Khi nghe\") trước khi duyệt."
     : !(actor === 'creator' ? bundle.summary.canConfirmContent : bundle.summary.canApprove) ? "Bạn chưa thể duyệt truyện này."
@@ -169,7 +175,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
             </article>
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
-              canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+              onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : (
             <article className="sheet">
               <div className="row">
@@ -250,6 +256,10 @@ export default function ReviewGate({ storyId, ageBand, onApproved, actor = 'pare
               {approveBlock ?? (approveInBar ? "Bấm dấu ✓ trên thanh tiến trình để duyệt. " : "") + (actor === 'creator' ? 'Xác nhận nội dung để chuẩn bị media. Gửi duyệt công khai là bước riêng sau khi sẵn sàng.' : 'Sau khi duyệt, hệ thống vẽ tranh và tạo giọng đọc. Bé thấy truyện khi mọi thứ sẵn sàng.')}
             </p>
           </div>
+          {listeningEdit && listening && (
+            <ListeningEditor item={listeningEdit.item} versionId={listeningEdit.versionId} review={r}
+              locked={!canEdit || listening.versionId !== listeningEdit.versionId} onClose={() => setListeningEdit(null)} />
+          )}
           {dialog === "learning" && <LearningEditor r={r} ageBand={ageBand} onClose={() => setDialog(null)} />}
       </AsidePane>
     </>

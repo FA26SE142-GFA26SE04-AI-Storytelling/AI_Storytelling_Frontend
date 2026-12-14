@@ -5,7 +5,7 @@ import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationSer
 import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
-import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
@@ -138,6 +138,21 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     onApproved();
   });
 
+  const saveListening = (interactionId: number, input: UpdateListeningInteractionRequestDto, onSaved: () => void) =>
+    run(async signal => {
+      if (!bundle?.listening || input.versionId !== bundle.summary.storyVersionId || input.versionId !== bundle.listening.versionId)
+        throw new Error('Bản thảo đã thay đổi. Hãy tải lại trước khi sửa.');
+      const updated = requireData(await api.updateListeningInteraction(storyId, interactionId, input, signal));
+      if (signal.aborted) return;
+      if (updated.storyId !== storyId || updated.versionId !== input.versionId)
+        throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trạng thái truyện.');
+      setBundle({ ...bundle, listening: updated });
+      setValidation(null);
+      void loadValidation(signal);
+      onSaved();
+      showToast('Đã lưu. Hãy xác nhận lại các tương tác khi nghe.', 'ok');
+    });
+
   /** Người duyệt xác nhận các tương tác khi nghe (POST /review/listening/complete), rồi tải lại để cập nhật trạng thái. */
   const confirmListening = () => run(async signal => {
     if (!bundle?.listening?.required) return;
@@ -203,7 +218,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     }
   });
 
-  return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, confirmListening, regenerateListening,
+  return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, confirmListening, regenerateListening,
     reviseStory, regenerateArtifact, saveStory,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

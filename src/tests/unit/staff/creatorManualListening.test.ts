@@ -26,6 +26,8 @@ const makePackage = (overrides: {
         { targetAge: 9, type: 'StoryEditor', count: 1, zones: [] },
       ],
       items: done.map((type, idx) => ({
+      kind: null, prompt: null, sourceQuote: null, characterName: null, hiddenWord: null, hint: null,
+      revealBlockId: null, explanation: null, matchFeedback: null, noMatchFeedback: null, waitFeedback: null,
         id: idx + 1,
         targetAge: 9,
         type,

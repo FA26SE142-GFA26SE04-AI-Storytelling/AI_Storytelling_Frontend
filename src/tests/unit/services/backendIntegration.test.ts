@@ -63,7 +63,7 @@ describe('Backend flow contracts', () => {
     expect(r.data?.added).toEqual([{ childProfileId: 10, itemId: 5, moved: true }]);
     await guardianService.reorderRoadmap(10, [[3, 4], [5]]);
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ stages: [[3, 4], [5]] });
-    const item = (id: number, position: number, status: 'completed' | 'open' | 'queued') => ({ id, childProfileId: 10, storyId: id, title: `T${id}`, position, status, source: 'parent' as const, sourceTemplateId: null, note: null, dueDays: null, dueAt: null, openedAt: null, completedAt: null, skipReason: undefined, isStoryAvailable: true });
+    const item = (id: number, position: number, status: 'completed' | 'open' | 'queued') => ({ id, childProfileId: 10, storyId: id, title: `T${id}`, position, status, source: 'parent' as const, sourceTemplateId: null, note: null, dueDays: null, dueAt: null, openedAt: null, completedAt: null, skipReason: null, isStoryAvailable: true });
     const stages = groupStages([item(1, 1, 'completed'), item(2, 2, 'completed'), item(3, 2, 'open'), item(4, 3, 'queued'), item(5, 3, 'queued')]);
     expect(stages.map(s => [s.number, s.status, s.items.map(i => i.id)])).toEqual([[1, 'done', [1]], [2, 'current', [2, 3]], [3, 'next', [4, 5]]]);
   });

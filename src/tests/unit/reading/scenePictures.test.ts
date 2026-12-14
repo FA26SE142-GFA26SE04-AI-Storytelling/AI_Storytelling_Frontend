@@ -6,9 +6,9 @@ const text = 'Thỏ ra vườn. Thỏ thấy cà rốt. Thỏ chia cho bạn.';
 const scene = (over: Partial<ReadingScene> = {}): ReadingScene => ({
   sceneId: 1, sceneIndex: 0, text, illustrationUrl: 'one.png', interaction: null, attemptedInSession: false,
   segments: [
-    { segmentOrder: 1, text: 'Thỏ ra vườn.', audioUrl: 'a1.mp3', wordTimingsJson: null },
-    { segmentOrder: 2, text: 'Thỏ thấy cà rốt.', audioUrl: 'a2.mp3', wordTimingsJson: null },
-    { segmentOrder: 3, text: 'Thỏ chia cho bạn.', audioUrl: 'a3.mp3', wordTimingsJson: null },
+    { segmentId: 1, segmentOrder: 1, text: 'Thỏ ra vườn.', audioUrl: 'a1.mp3', wordTimingsJson: null },
+    { segmentId: 2, segmentOrder: 2, text: 'Thỏ thấy cà rốt.', audioUrl: 'a2.mp3', wordTimingsJson: null },
+    { segmentId: 3, segmentOrder: 3, text: 'Thỏ chia cho bạn.', audioUrl: 'a3.mp3', wordTimingsJson: null },
   ],
   ...over,
 });

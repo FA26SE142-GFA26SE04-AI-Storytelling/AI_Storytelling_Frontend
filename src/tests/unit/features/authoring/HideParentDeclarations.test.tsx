@@ -11,6 +11,7 @@ const RIGHTS_COMMITMENT = 'Tôi cam kết là tác giả hoặc có quyền phá
 function makePending(content: string): ParentImportPending {
   return {
     preview: {
+      storyId: 1, inputMethod: 'File', sourceHash: 'hash', expiresAt: '2026-12-31T00:00:00Z',
       previewToken: 'prev-tok-9',
       content,
       fileName: 'truyen-cua-be.txt',
