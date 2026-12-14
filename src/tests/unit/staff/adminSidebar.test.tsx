@@ -20,20 +20,52 @@ const MOCK_GROUPS: SideGroup[] = [
 ];
 
 describe("AdminSidebar", () => {
-  // Thống kê và Báo cáo đã lưu có số liệu của nhiều mảng, nên nằm ở nhóm riêng thay vì Tài chính
-  // (spec docs/superpowers/specs/2026-12-14-admin-nav-reports-group-design.md).
+  // Menu Admin chia theo công việc (spec docs/superpowers/specs/2026-12-14-admin-nav-by-task-design.md);
+  // Thống kê và Báo cáo đã lưu ở nhóm riêng (spec 2026-12-14-admin-nav-reports-group-design.md).
   const adminNavSource = () => {
     const source = readFileSync("app/features/staff/StaffApp.tsx", "utf8");
     return { pages: source.split("const PAGES")[1].split("  Moderator:")[0], nav: source.split("const NAV")[1].split("  Moderator:")[0] };
   };
   const adminGroups = (nav: string) =>
     [...nav.matchAll(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/g)].map(([, label, items]) => ({ label, items: JSON.parse(items) as string[] }));
+  /** Toàn bộ menu Admin theo thứ tự: id trang đơn là chuỗi, nhóm là { label, items }. */
+  const adminEntries = (nav: string): (string | { label: string; items: string[] })[] =>
+    nav.split("\n").flatMap((line) => {
+      const single = line.match(/^\s+"([^"]+)",\s*$/);
+      if (single) return [single[1]];
+      const group = line.match(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/);
+      return group ? [{ label: group[1], items: JSON.parse(group[2]) as string[] }] : [];
+    });
 
-  it("puts statistics and saved reports in their own group, finance keeps payments and plans", () => {
-    const groups = adminGroups(adminNavSource().nav);
-    expect(groups.map((g) => g.label)).toEqual(["Người dùng", "Báo cáo & thống kê", "Tài chính", "Nội dung & kiểm duyệt"]);
-    expect(groups.find((g) => g.label === "Báo cáo & thống kê")!.items).toEqual(["business", "saved-reports"]);
-    expect(groups.find((g) => g.label === "Tài chính")!.items).toEqual(["payments", "plans"]);
+  it("groups admin pages by task, in order", () => {
+    expect(adminGroups(adminNavSource().nav)).toEqual([
+      { label: "Kiểm duyệt", items: ["queue", "published", "rubrics"] },
+      { label: "Nội dung cho bé", items: ["authoring-guides", "templates", "events", "badges"] },
+      { label: "Khách hàng", items: ["parents", "creators"] },
+      { label: "Tài chính", items: ["payments", "plans"] },
+      { label: "Báo cáo & thống kê", items: ["business", "saved-reports"] },
+      { label: "Hệ thống", items: ["staff", "permissions", "audit"] },
+    ]);
+  });
+
+  it("lists every admin page exactly once, with 2 to 4 pages per group", () => {
+    const { pages, nav } = adminNavSource();
+    const pageIds = [...pages.matchAll(/\{ id: "([^"]+)"/g)].map(([, id]) => id);
+    const entries = adminEntries(nav);
+    const navIds = entries.flatMap((e) => (typeof e === "string" ? [e] : e.items));
+    expect([...navIds].sort()).toEqual([...pageIds].sort());
+    expect(new Set(navIds).size).toBe(navIds.length);
+    for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeGreaterThanOrEqual(2);
+    for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeLessThanOrEqual(4);
+  });
+
+  it("shows only overview and finance to an admin with payment permission only", () => {
+    const entries = adminEntries(adminNavSource().nav);
+    const granted = new Set(["payment.manage"]);
+    expect(visibleNav(entries, (id) => canOpenPage("Administrator", id, granted))).toEqual([
+      "overview",
+      { label: "Tài chính", items: ["payments", "plans"] },
+    ]);
   });
 
   it.each([true, false])("gates the report group by report permission (permission: %s)", (hasPermission) => {
