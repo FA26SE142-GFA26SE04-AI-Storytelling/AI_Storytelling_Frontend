@@ -3,7 +3,7 @@ import { apiRequest } from '@/app/services/apiClient';
 import { authService } from '@/app/services/authService';
 import { guardianService } from '@/app/services/guardianService';
 import { roadmapService } from '@/app/services/roadmapService';
-import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { creatorInputService, creatorPublicationService } from '@/app/services/creatorPublicationService';
 import { moderationService } from '@/app/services/moderationService';
 import { groupStages, mergeRoadmapResults, moveInLayout } from '@/app/services/roadmapAdapters';
 import { parseLibraryPick } from '@/app/features/learning/learningIntent';
@@ -13,6 +13,12 @@ let fetcher: ReturnType<typeof vi.fn>;
 beforeEach(() => { fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher); vi.spyOn(authService, 'getStoredAccessToken').mockReturnValue('adult'); vi.spyOn(authService, 'getStoredRefreshToken').mockReturnValue('adult-refresh'); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('Transport isolation and response contracts', () => {
+  it('shows the accepted story idea message in Vietnamese and keeps its data', async () => {
+    const data = { storyId: 7, requestId: 9, inputStatus: 'input_accepted' };
+    fetcher.mockResolvedValue(new Response(JSON.stringify({ success: true, message: 'Input đã được chấp nhận và đang chờ bàn giao Generate Outline.', data }), { status: 202 }));
+    const r = await creatorInputService.submit({} as Parameters<typeof creatorInputService.submit>[0]);
+    expect(r).toMatchObject({ success: true, status: 202, message: 'Ý tưởng đã được chấp nhận. AI đang chuẩn bị viết dàn ý.', data });
+  });
   it('shows the specific validation reason instead of the generic message', async () => {
     const errors = ['Bài học từ 2 đến 500 ký tự.'];
     fetcher.mockResolvedValue(new Response(JSON.stringify({ success: false, message: 'Dữ liệu đầu vào không hợp lệ.', data: null, errors }), { status: 400 }));
