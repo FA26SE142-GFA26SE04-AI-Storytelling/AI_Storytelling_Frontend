@@ -1,6 +1,6 @@
 import type { ApiResponse } from '@/app/types/auth';
 import type { PagedResult, StoryDto, StoryFilterRequest } from '@/app/types/story';
-import type { ChildRecommendedStoriesDto, CommunityLibraryStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
+import type { ChildRecommendedStoriesDto, CommunityLibraryStoryDto, CommunityShowcaseStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
 import type { CommunityLearningPreviewDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { apiRequest } from './apiClient';
 
@@ -21,6 +21,11 @@ export const storyService = {
     }
     const query = params.toString();
     return apiRequest(`/Story${query ? `?${query}` : ''}`, 'Không tải được danh sách truyện.');
+  },
+
+  /** `GET /Story/community/showcase`: truyện cộng đồng xem nhiều nhất cho trang giới thiệu, không cần đăng nhập. */
+  getCommunityShowcase(pageSize = 12): Promise<ApiResponse<CommunityShowcaseStoryDto[]>> {
+    return apiRequest(`/Story/community/showcase?pageSize=${pageSize}`, 'Không tải được truyện cộng đồng.', { anonymous: true });
   },
 
   /**

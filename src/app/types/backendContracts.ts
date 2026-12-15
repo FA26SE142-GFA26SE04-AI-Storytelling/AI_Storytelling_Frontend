@@ -2206,6 +2206,15 @@ export interface ChildRecommendedStoriesDto {
 /** `orderBy` của thư viện cộng đồng; bỏ trống = theo ngày tạo. */
 export type CommunityStoryOrderBy = 'views' | 'favorites';
 
+/** `GET /Story/community/showcase`: truyện cộng đồng xem nhiều nhất cho khách chưa đăng nhập; chỉ tên, bìa, tuổi. */
+export interface CommunityShowcaseStoryDto {
+  'id': number;
+  'title': string;
+  'coverImageUrl': string | null;
+  'ageBand': string;
+  'targetAge': number | null;
+}
+
 export interface StoryFilterRequestDto {
   'pageIndex': number;
   'pageSize': number;
