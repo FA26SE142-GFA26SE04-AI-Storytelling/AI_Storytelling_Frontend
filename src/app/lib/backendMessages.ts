@@ -132,3 +132,16 @@ export function viBackendMessage(message: string | null | undefined) {
   const hit = PATTERNS.find(([re]) => re.test(text));
   return hit ? text.replace(hit[0], hit[1]) : text.replace(RULE_CODE, '');
 }
+
+/** Câu chung Backend trả khi dữ liệu gửi lên sai; lý do từng ô nằm trong `errors`. */
+const GENERIC_INVALID = "Dữ liệu đầu vào không hợp lệ.";
+const ERROR_CODE = /^[A-Z][A-Z0-9_]+$/;
+
+/** Như `viBackendMessage`, nhưng thay câu chung bằng các lý do cụ thể trong `errors` (bỏ mã lỗi và câu trùng). */
+export function detailedBackendMessage(message: string, errors: readonly string[] | null | undefined): string {
+  if (message.trim() !== GENERIC_INVALID) return viBackendMessage(message);
+  const details = (errors ?? []).map((e) => e.trim())
+    .filter((e) => e && e !== GENERIC_INVALID && !ERROR_CODE.test(e))
+    .map((e) => viBackendMessage(e));
+  return [...new Set(details)].join(" ") || GENERIC_INVALID;
+}

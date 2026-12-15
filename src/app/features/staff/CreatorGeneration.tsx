@@ -150,7 +150,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     // Mỗi nhân vật một dòng; để trống thì AI tự nghĩ (giống form của phụ huynh).
     const characters = characterList(charactersText);
     const place = setting.trim();
-    return { topic, genre: genre || null, characterMode: characters.length ? 'specified' : 'ai_suggested', characters, settingMode: place ? 'specified' : 'ai_suggested', setting: place || null, lesson, vocabularyLevel, language: 'vi', targetLength };
+    // Bỏ khoảng trắng hai đầu: backend đếm cả khoảng trắng vào giới hạn ký tự, còn form thì không.
+    return { topic: topic.trim(), genre: genre.trim() || null, characterMode: characters.length ? 'specified' : 'ai_suggested', characters, settingMode: place ? 'specified' : 'ai_suggested', setting: place || null, lesson: lesson.trim(), vocabularyLevel, language: 'vi', targetLength };
   };
   const start = () => {
     if (reuseError || (reuseFrom && sourceStoryId !== reuseFrom)) return;

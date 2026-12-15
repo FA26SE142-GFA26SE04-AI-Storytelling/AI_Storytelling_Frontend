@@ -13,6 +13,11 @@ let fetcher: ReturnType<typeof vi.fn>;
 beforeEach(() => { fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher); vi.spyOn(authService, 'getStoredAccessToken').mockReturnValue('adult'); vi.spyOn(authService, 'getStoredRefreshToken').mockReturnValue('adult-refresh'); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('Transport isolation and response contracts', () => {
+  it('shows the specific validation reason instead of the generic message', async () => {
+    const errors = ['Bài học từ 2 đến 500 ký tự.'];
+    fetcher.mockResolvedValue(new Response(JSON.stringify({ success: false, message: 'Dữ liệu đầu vào không hợp lệ.', data: null, errors }), { status: 400 }));
+    expect(await apiRequest('/creator/ai-story-input', '')).toMatchObject({ success: false, status: 400, message: errors[0], errors });
+  });
   it('keeps adult credentials when refresh temporarily fails', async () => {
     fetcher.mockResolvedValueOnce(new Response('', { status: 401 })).mockResolvedValueOnce(response(null, 503));
     const clear = vi.spyOn(authService, 'clearStoredAuth');

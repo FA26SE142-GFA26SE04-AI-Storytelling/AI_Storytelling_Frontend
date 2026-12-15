@@ -1,7 +1,7 @@
 import type { ApiResponse } from '@/app/types/auth';
 import { authService } from './authService';
 import { API_BASE_URL } from './apiConfig';
-import { viBackendMessage } from '@/app/lib/backendMessages';
+import { detailedBackendMessage, viBackendMessage } from '@/app/lib/backendMessages';
 
 export type ApiOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -47,7 +47,7 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
       const isConcurrencyLimit = response.status === 409 && errors?.includes(AI_STORY_CONCURRENCY_LIMIT_CODE);
       const message = isConcurrencyLimit
         ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
-        : typeof parsed.message === 'string' ? viBackendMessage(parsed.message) : success ? '' : fallback;
+        : typeof parsed.message === 'string' ? detailedBackendMessage(parsed.message, errors) : success ? '' : fallback;
       return { success, status: response.status, message, data: (parsed.data ?? null) as T | null, errors };
     }
     if (response.ok && !text.trim() && (opts.emptyResponse || response.status === 204)) {
