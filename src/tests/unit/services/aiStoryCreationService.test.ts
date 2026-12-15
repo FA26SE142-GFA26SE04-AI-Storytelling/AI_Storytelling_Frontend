@@ -37,6 +37,13 @@ const submitRequest: SubmitAIStoryInputRequestDto = {
 afterEach(() => vi.restoreAllMocks());
 
 describe('AI workflow API contracts', () => {
+  it('shows the specific validation reason instead of the generic message', async () => {
+    const errors = ['Bài học từ 2 đến 500 ký tự.'];
+    vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(new Response(JSON.stringify({ success: false, message: 'Dữ liệu đầu vào không hợp lệ.', data: null, errors }), { status: 400 }));
+    const r = await aiStoryCreationService.submitInput(submitRequest);
+    expect(r).toMatchObject({ success: false, status: 400, message: errors[0], errors });
+  });
+
   it.each([
     ['list', () => aiStoryCreationService.getOutlineVersions(23), '/stories/23/outline/versions', []],
     ['detail', () => aiStoryCreationService.getOutlineVersion(23, 2), '/stories/23/outline/versions/2', { id: 12, versionNo: 2, title: 'Tình bạn', opening: 'Mở đầu', development: 'Diễn biến', ending: 'Kết thúc', isCurrent: true }],
