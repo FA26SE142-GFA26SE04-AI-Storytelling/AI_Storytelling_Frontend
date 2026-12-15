@@ -3,7 +3,7 @@
 .lr-pane { gap: 28px; }
 
 /* Thanh tab: số điều ước đang chờ */
-.lr-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 800; background: var(--lotus-deep, var(--primary)); color: #fff; animation: lr-pop .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+.lr-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 800; background: var(--lotus-deep, var(--primary)); color: var(--on-primary); animation: lr-pop .3s cubic-bezier(.3, 1.5, .5, 1) both; }
 
 /* Mục nội dung: không khung, tách nhau bằng tiêu đề và khoảng cách để thẻ bên trong là lớp khung duy nhất (không lồng thẻ). */
 .lr-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -97,9 +97,8 @@
 .lr-sum-h .ic { width: 16px; height: 16px; color: var(--primary); }
 /* Thanh đo của một lần đọc (SessionRings); 3 tông xanh của thanh chia đoạn đã qua validator dataviz cả hai theme. */
 /* Mỗi chỉ số một màu riêng để cha mẹ nhìn là phân biệt được; tương tác khi nghe chia 3 màu theo cách bé trả lời. */
-.lr-meters { display: grid; gap: 14px; --m-done: #7c5cf0; --m-read: var(--sky); --m-listen: var(--primary); --m-aloud: #ec4899; --m-quiz: #f97316;
-  --seg-ok: var(--primary); --seg-wait: var(--gold-deep); --seg-draft: #ef6f6c; }
-:root[data-theme="dark"] .lr-meters { --m-done: #a78bfa; --m-read: #5cc4fa; --m-aloud: #f472b6; --m-quiz: #fb923c; --seg-wait: #f59e0b; --seg-draft: #ff8a80; }
+.lr-meters { display: grid; gap: 14px; --m-done: var(--chart-violet); --m-read: var(--chart-sky); --m-listen: var(--primary); --m-aloud: var(--chart-pink); --m-quiz: var(--chart-orange);
+  --seg-ok: var(--primary); --seg-wait: var(--gold-deep); --seg-draft: var(--chart-coral); }
 .lr-meter-row[data-metric="done"] { --m: var(--m-done); } .lr-meter-row[data-metric="read"] { --m: var(--m-read); }
 .lr-meter-row[data-metric="listen"] { --m: var(--m-listen); } .lr-meter-row[data-metric="aloud"] { --m: var(--m-aloud); }
 .lr-meter-row[data-metric="quiz"] { --m: var(--m-quiz); }

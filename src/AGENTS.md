@@ -45,10 +45,10 @@ tests/unit/        Vitest, cấu trúc thư mục giống app/
 
 ## 3. Giao diện
 
-- **Màu**: chỉ dùng biến trong `styles/tokens.css` (`--primary`, `--surface`, `--line`…). Không viết mã màu cứng trong component; cần tông nhạt thì dùng `color-mix(in srgb, var(--primary) 14%, transparent)`.
+- **Màu**: chỉ dùng biến trong `styles/tokens.css` (`--primary`, `--surface`, `--line`…). Không viết mã màu cứng trong component; cần tông nhạt thì dùng `color-mix(in srgb, var(--primary) 14%, transparent)` (ngoại lệ được giữ: `#000` trong mask, nền trắng của mã QR, màu hình vẽ minh hoạ và ảnh xuất canvas).
 - **Theme tối**: tự có khi dùng biến. Kiểm tra cả hai theme khi thêm giao diện.
 - **Khung**: vùng lớn dùng `.pane` (`.pb` nội dung cuộn). Không dùng thanh tên ở đầu khung; tiêu đề mục dùng `.sec-h`, hàng nút của khung dùng `.pane-tools`. Nút dùng `.btn` + `.btn-p|s|g|ok|no|k`, đã có sẵn vân lá.
-- **Cỡ chữ**: chỉ dùng thang `--fs-xs|sm|md|lg|xl|2xl` trong `styles/tokens.css`, không ghi px trực tiếp.
+- **Cỡ chữ**: chỉ dùng thang `--fs-3xs|2xs|xs|sm|md|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl` trong `styles/tokens.css` (bậc 3xl trở lên chỉ cho số/emoji hiển thị lớn), không ghi px trực tiếp.
 - **Ảnh**: dùng `components/SafeImage` thay cho `<img>`, ảnh lỗi tự hiện `public/default-image.svg`.
 - **Form và xác nhận**: form điền thông tin dùng `components/Dialog` (popup); xoá, gỡ, lưu trữ phải qua `confirmDialog`; thông báo kết quả/lỗi sau thao tác hiện dạng toast (ToastHost tự chuyển `.notice`, thêm `data-inline-notice` nếu cần giữ tại chỗ); nút Lưu chỉ hiện khi form có thay đổi.
 - **Chữ**: tiêu đề `.display` (Baloo 2), nội dung Nunito. Toàn bộ chữ hiển thị bằng tiếng Việt.

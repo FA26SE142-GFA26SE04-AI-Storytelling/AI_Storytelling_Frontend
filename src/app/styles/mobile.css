@@ -75,7 +75,7 @@
   .shelf-row > .bk { flex-basis: 132px; }
   .shelf-arrow { display: none; }
   .bk-name { font-size: var(--fs-md); }
-  .bk-rank { font-size: 42px; }
+  .bk-rank { font-size: var(--fs-4xl); }
   .bk-cover:has(.bk-rank) .bk-name { left: 34px; }
 
   /* Báo cáo */

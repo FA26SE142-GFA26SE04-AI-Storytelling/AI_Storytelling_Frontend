@@ -179,7 +179,7 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
               {READING_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.optionLabel}</option>)}
             </select>
             {levelAboveAge(form.ageBand, form.readingLevel) && (
-              <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
+              <small className="hint" style={{ color: "var(--gold-deep)" }}>
                 Mức {form.readingLevel} cao hơn mặt bằng 6–8 tuổi, phù hợp bé đã tự đọc tốt.
               </small>
             )}

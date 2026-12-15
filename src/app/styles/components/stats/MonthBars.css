@@ -97,7 +97,7 @@
 
 /* Cột của tháng đang chọn / hiện tại (Tone vàng hoàng hôn sen) */
 .ce-bar-fill.on {
-  background: linear-gradient(180deg, #ffe082 0%, var(--gold) 40%, var(--gold-deep) 100%);
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 40%, var(--gold-deep) 100%);
   box-shadow: 0 6px 22px -2px color-mix(in srgb, var(--gold-deep) 65%, transparent), 0 0 12px 0 color-mix(in srgb, var(--gold) 35%, transparent);
 }
 
@@ -184,7 +184,7 @@
 }
 
 .ce-bar-month-y {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--muted);
 }

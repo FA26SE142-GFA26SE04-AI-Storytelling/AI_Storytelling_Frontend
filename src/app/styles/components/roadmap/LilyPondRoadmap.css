@@ -97,11 +97,11 @@
 @keyframes lily-glow-goal {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 2px color-mix(in srgb, #ffd166 30%, transparent));
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--gold) 30%, transparent));
   }
   50% {
     transform: scale(1.06);
-    filter: drop-shadow(0 0 6px color-mix(in srgb, #ffd166 70%, transparent));
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 70%, transparent));
   }
 }
 
@@ -141,8 +141,8 @@
   margin-top: 14px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #8fe0dc 55%, transparent),
-    color-mix(in srgb, #2aa6a8 40%, transparent)
+    color-mix(in srgb, var(--pond-teal-light) 55%, transparent),
+    color-mix(in srgb, var(--pond-teal) 40%, transparent)
   );
   box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--shadow) 30%, transparent);
 }
@@ -304,7 +304,7 @@
   display: grid;
   place-items: center;
   background: var(--primary-strong);
-  color: var(--on-primary, #fff);
+  color: var(--on-primary);
   border: 2px solid var(--surface);
   z-index: 2;
 }
@@ -352,8 +352,8 @@
   padding: 0 6px;
   border-radius: 11px;
   background: var(--primary-strong);
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-primary);
+  font-size: var(--fs-xs);
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -430,7 +430,7 @@
   margin-left: -35px;
   margin-top: -35px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, #ffffff 80%, transparent);
+  border: 2px solid color-mix(in srgb, var(--on-primary) 80%, transparent);
   pointer-events: none;
   z-index: 3;
   animation: lily-splash-ring 0.7s ease-out 1 forwards;
@@ -445,7 +445,7 @@
   position: relative;
   transform-origin: center;
   animation: lily-glow-goal 2.4s ease-in-out infinite;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, #ffd166 70%, transparent));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 70%, transparent));
   pointer-events: none;
 }
 
@@ -475,7 +475,7 @@
 /* Vòng gợn nước */
 .lily-ripple-ring {
   fill: none;
-  stroke: color-mix(in srgb, #ffffff 60%, transparent);
+  stroke: color-mix(in srgb, var(--on-primary) 60%, transparent);
   stroke-width: 1.5;
   transform-box: fill-box;
   transform-origin: center;

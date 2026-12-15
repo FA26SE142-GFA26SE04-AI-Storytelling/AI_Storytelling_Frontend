@@ -61,7 +61,7 @@ button { cursor: pointer; border: 0; background: none; }
 .btn:hover::before { opacity: .17; }
 .btn:disabled::before { opacity: .04; }
 
-.btn-p { background: var(--primary-strong); color: #fff; border-radius: 18px 7px 18px 7px; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--primary) 80%, transparent); }
+.btn-p { background: var(--primary-strong); color: var(--on-primary); border-radius: 18px 7px 18px 7px; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--primary) 80%, transparent); }
 .btn-p:hover { background: color-mix(in srgb, var(--primary-strong) 85%, #000); }
 .btn-p:disabled {
   background: color-mix(in srgb, var(--primary-strong) 25%, var(--surface-2));
@@ -163,7 +163,7 @@ select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg 
 .seg button.on { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 4px color-mix(in srgb, var(--shadow) 15%, transparent); }
 
 .tog { width: 32px; height: 18px; border-radius: 999px; background: var(--line-2); position: relative; transition: background .2s; flex: none; }
-.tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
+.tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--on-primary); transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
 .tog.on { background: var(--primary-strong); }
 .tog.on::after { transform: translateX(14px); }
 
@@ -327,7 +327,7 @@ select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg 
 .handover-kid b { font-size: var(--fs-md); }
 .handover-why { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
 .handover-why .ic { width: 14px; height: 14px; flex: none; }
-.handover-go { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-strong); color: var(--on-primary, #fff); }
+.handover-go { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-strong); color: var(--on-primary); }
 .handover-go svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .handover-kid { transition: none; } .handover-kid:hover:not(:disabled) { transform: none; } }
 

@@ -167,7 +167,7 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
               </small>
             )}
             {levelAboveAge(ageBand, readingLevel) && (
-              <small className="hint" style={{ color: "var(--warning, #d97706)" }}>
+              <small className="hint" style={{ color: "var(--gold-deep)" }}>
                 Mức {readingLevel} tương đương lớp {readingLevel} (dành cho bé 6–8 tuổi đã tự đọc tốt; độ dài gợi ý khoảng {storyLengthFor(ageBand, readingLevel).target.toLocaleString("vi-VN")} từ và lượng học liệu tăng theo chuẩn 9–10 tuổi).
               </small>
             )}
