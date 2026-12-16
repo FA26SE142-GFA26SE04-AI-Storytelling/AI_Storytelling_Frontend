@@ -487,6 +487,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
                 {quota && !quota.isUnlimited && (
                   <span className={`pill ${(quota.remaining ?? 0) <= 1 ? "brief-quota-low" : "draft"}`} title="Mỗi truyện có 3 lần sửa bằng AI miễn phí">Còn {quota.remaining ?? 0} lượt AI</span>
                 )}
+                {quota && !quota.isUnlimited && <span className="hint">Khi AI đã tạo dàn ý, lượt sẽ không được hoàn lại. Nếu hệ thống lỗi, bạn được thử lại miễn phí.</span>}
               </div>
             </div>
           )}

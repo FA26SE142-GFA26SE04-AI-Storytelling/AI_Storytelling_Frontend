@@ -48,6 +48,11 @@ describe('studio progress bar', () => {
     expect(studioProgress('outline_wait', null, null, 'AI_PROVIDER_ACCESS_DENIED')).toMatchObject({ mode: 'error', caption: 'Nhà cung cấp AI từ chối yêu cầu' });
   });
 
+  it('does not invite a retry when the request itself was refused', () => {
+    expect(studioProgress('outline_wait', null, null, 'MODERATION_HARD_BLOCK', null, true)).toMatchObject({ mode: 'error', caption: 'Yêu cầu chưa phù hợp' });
+    expect(studioProgress('outline_wait', null, null, 'MODERATION_HARD_BLOCK').caption).toBe('Có lỗi, hãy thử lại');
+  });
+
   it('marks earlier steps done and later ones todo', () => {
     const p = studioProgress('outline', null);
     expect([0, 1, 2, 3].map((i) => stepMode(i, p))).toEqual(['done', 'done', 'you', 'todo']);
@@ -67,6 +72,11 @@ describe('studio progress bar', () => {
     expect(studioActions('media')).toMatchObject({ startNew: true, cancelWith: null });
     // Có thể bấm thì không còn lý do chờ.
     for (const stage of ['outline', 'review', 'blocked', 'media', 'stopped'] as const) expect(studioActions(stage).waitReason).toBeNull();
+  });
+
+  it('moves a story whose AI step failed to the trash, because the archive API refuses it', () => {
+    for (const stage of ['checking', 'outline_wait', 'generating'] as const) expect(studioActions(stage, true).cancelWith).toBe('trash');
+    expect(studioActions('review', true).cancelWith).toBe('archive');
   });
 
   it('fills the bar one step at a time and jumps straight back', () => {

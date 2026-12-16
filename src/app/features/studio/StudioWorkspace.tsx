@@ -88,7 +88,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
     onNew(idea);
   };
   // Lỗi cũ của bước viết truyện không áp cho bước media.
-  const progress = useSteppedProgress(studioProgress(p.stage, p.snapshot, media.data, p.stage === "media" ? null : p.errorCode, p.flow.values?.outputMode));
+  const progress = useSteppedProgress(studioProgress(p.stage, p.snapshot, media.data, p.stage === "media" ? null : p.errorCode, p.flow.values?.outputMode, p.refused));
 
   // Cột phải thu gọn ở mọi state; cột lưới co giãn mượt bằng CSS (studio.css) và khung bên trong là AsidePane.
   const aside = useMemo(() => ({ collapsed: asideCollapsed, toggle: onToggleAside }), [asideCollapsed, onToggleAside]);
@@ -100,7 +100,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
   // Cụm nút điều khiển nằm ở góc phải thanh tab của khung đang hiện (xem story-workflow/tabActions).
   const controls = (
       <>
-        <StudioControls key={p.stage} stage={p.stage} valuesKnown={p.flow.valuesKnown} onEditIdea={p.flow.editInput} onRestart={restart} onLeave={leave} onStartNew={() => onNew()} approve={approve} failed={p.errorCode !== null} />
+        <StudioControls key={p.stage} storyId={p.storyId} stage={p.stage} valuesKnown={p.flow.valuesKnown} onEditIdea={p.flow.editInput} onRestart={restart} onLeave={leave} onStartNew={() => onNew()} approve={approve} failed={p.errorCode !== null} />
       </>
   );
   return (
@@ -125,11 +125,15 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
           storyId={p.storyId}
           snapshot={p.snapshot}
           errorCode={p.errorCode}
+          errorSource={p.errorSource}
           timedOut={p.timedOut}
           statusError={p.statusError}
           retryFailed={p.retryFailed}
           refresh={p.refresh}
           onOutlineApproved={() => { setApproved(true); p.refresh(); }}
+          // Bản mới chưa duyệt: bỏ dấu đã duyệt của bản trước để quay về bước duyệt dàn ý.
+          onOutlineChanged={() => { setApproved(false); p.refresh(); }}
+          outlineReopened={p.outlineReopened}
           onOutlineRegenerated={p.applyOutlineProgress}
           kidName={child?.nickname ?? "Bé"}
           onChangeKid={p.storyId === null && kids.length > 1 ? onChangeKid : undefined}

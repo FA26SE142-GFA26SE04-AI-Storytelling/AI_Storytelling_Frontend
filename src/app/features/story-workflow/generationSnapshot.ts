@@ -1,5 +1,5 @@
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
-import type { AIStoryInputProgressDto, ContentGenerationProgressDto, MediaProgressDto, OutlineProgressDto } from '@/app/types/aiStory';
+import type { AIStoryInputProgressDto, ContentGenerationProgressDto, ErrorSource, MediaProgressDto, OutlineProgressDto } from '@/app/types/aiStory';
 import type { StoryDto } from '@/app/types/story';
 import type { ApiResponse } from '@/app/types/auth';
 import { normalizeStoryStatus, outlineReady } from './storyGenerationFlow';
@@ -44,19 +44,29 @@ export function outlineJobRunning(snap: StatusSnapshot): boolean {
     ['generate_outline','regenerate_outline'].includes(normalizeStoryStatus(snap.outline?.activeOperation ?? ''));
 }
 
+export type PipelineFailure = { kind:'outline'|'generation'; code:string; source:ErrorSource|null };
+
 /** Only a terminal failure in the current phase can stop the UI. Historical error text is insufficient. */
-export function pipelineFailure(snap: StatusSnapshot | null, stage: Stage): {kind:'outline'|'generation';code:string} | null {
+export function pipelineFailure(snap: StatusSnapshot | null, stage: Stage): PipelineFailure | null {
   if (!snap) return null;
   if (stage === 'outline_wait' || stage === 'outline') {
     if (outlineJobRunning(snap) || snap.outline?.currentVersion?.outlineApprovedAt) return null;
-    return snap.outline?.lastErrorCode ? {kind:'outline',code:snap.outline.lastErrorCode} : null;
+    return snap.outline?.lastErrorCode ? {kind:'outline',code:snap.outline.lastErrorCode,source:snap.outline.lastErrorSource ?? null} : null;
   }
   if (stage === 'generating' && !snap.generation?.waitingForModeration && !snap.generation?.isComplete &&
       snap.generation?.currentStep?.startsWith('failed_')) {
-    return {kind:'generation',code:snap.generation.lastErrorCode ?? 'CONTENT_GENERATION_FAILED'};
+    return {kind:'generation',code:snap.generation.lastErrorCode ?? 'CONTENT_GENERATION_FAILED',source:snap.generation.lastErrorSource ?? null};
   }
   return null;
 }
+
+/** Dàn ý bị chặn vì yêu cầu không phù hợp với trẻ: backend không cho thử lại, người dùng phải sửa ý tưởng. */
+export const retryRefused = (failure: PipelineFailure) =>
+  failure.kind === 'outline' && failure.code === 'MODERATION_HARD_BLOCK' && failure.source === 'user';
+
+/** Nội dung bị chặn vì phần dàn ý người dùng tự sửa: thử lại y nguyên sẽ lại bị chặn, backend mở lại dàn ý để sửa. */
+export const needsOutlineEdit = (snap: StatusSnapshot | null, failure: PipelineFailure | null) =>
+  failure?.kind === 'generation' && failure.source === 'user' && !!snap?.outline?.currentVersion && snap.generation?.content !== 'stable';
 
 export const keepSnapshotPolling = (snap:StatusSnapshot, approvedLocally=false) => {
   const stage=snapshotStage(snap,approvedLocally);

@@ -17,7 +17,7 @@ import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { useSwap } from "@/app/lib/motion";
 import { providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
-import type { OutlineProgressDto } from '@/app/types/aiStory';
+import type { ErrorSource, OutlineProgressDto } from '@/app/types/aiStory';
 
 type Props = {
   flow: UseAIStoryInputFlowResult;
@@ -25,12 +25,18 @@ type Props = {
   storyId: number | null;
   snapshot: StatusSnapshot | null;
   errorCode: string | null;
+  /** Lỗi do hệ thống hay do yêu cầu của người dùng; null khi backend cũ chưa trả. */
+  errorSource?: ErrorSource | null;
   timedOut: boolean;
   statusError: string | null;
   /** Có khi bước AI vừa lỗi và backend cho thử lại (viết truyện / học liệu, dàn ý lần đầu). */
   retryFailed?: () => Promise<{ success: boolean; message: string }>;
   refresh: () => void;
   onOutlineApproved: () => void;
+  /** Vừa lưu bản dàn ý mới. */
+  onOutlineChanged: () => void;
+  /** Nội dung bị chặn vì phần dàn ý người dùng tự sửa: dàn ý đã duyệt được mở lại để sửa. */
+  outlineReopened?: boolean;
   onOutlineRegenerated?: (progress: OutlineProgressDto) => void;
   /** Tên bé đang được tạo truyện, hiện ở đầu cột phải. */
   kidName: string;
@@ -126,7 +132,7 @@ function autoView(stage: Stage): View {
   return "status";
 }
 
-export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, timedOut, statusError, retryFailed, refresh, onOutlineApproved, onOutlineRegenerated, kidName, onChangeKid, onOpenStory, capacity }: Props) {
+export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, errorSource, timedOut, statusError, retryFailed, refresh, onOutlineApproved, onOutlineChanged, outlineReopened = false, onOutlineRegenerated, kidName, onChangeKid, onOpenStory, capacity }: Props) {
   // Lựa chọn tab chỉ có hiệu lực trong bước đã chọn; sang bước mới thì quay về view mặc định.
   const [choice, setChoice] = useState<{ stage: Stage; view: View } | null>(null);
   const hasOutline = !!snapshot?.outline?.currentVersion && storyId !== null;
@@ -173,19 +179,24 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
             {/* Luôn dựng khi đã có dàn ý (ẩn khi xem tab khác) để nút duyệt trên thanh tiến trình còn đó. */}
             {hasOutline && storyId !== null && (
               <div className="plan-scroll" hidden={view !== "outline"}>
-                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} editable={stage === "outline"} visible={view === "outline"} onReveal={() => pick("outline")} onApproved={onOutlineApproved} onChanged={refresh} onRegenerated={onOutlineRegenerated} />
+                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} lastErrorSource={snapshot?.outline?.lastErrorSource ?? null} editable={stage === "outline" || outlineReopened} reopened={outlineReopened} visible={view === "outline"} onReveal={() => pick("outline")}
+                  // Duyệt lại dàn ý mở lại không đổi bước, nên phải tự về thẻ tiến trình.
+                  onApproved={() => { setChoice(null); onOutlineApproved(); }} onChanged={onOutlineChanged} onRegenerated={onOutlineRegenerated} />
               </div>
             )}
             {view === "status" && (
               <StageProgress
                 outputMode={flow.values?.outputMode}
                 stage={stage}
+                storyId={storyId}
                 snapshot={snapshot}
                 message={blocked ? flow.errorMessage : statusError}
                 errorCode={errorCode}
+                errorSource={errorSource}
                 timedOut={timedOut || flow.isPollingTimedOut}
                 onRetry={blocked && flow.canRetryInput ? () => void flow.retry() : flow.isPollingTimedOut ? () => void flow.checkStatus() : refresh}
                 onRetryFailed={retryFailed}
+                onEditOutline={outlineReopened ? () => pick("outline") : undefined}
                 onEdit={blocked && flow.valuesKnown ? flow.editInput : undefined}
               />
             )}

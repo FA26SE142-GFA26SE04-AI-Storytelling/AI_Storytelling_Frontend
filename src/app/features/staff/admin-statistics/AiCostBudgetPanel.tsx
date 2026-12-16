@@ -27,7 +27,7 @@ export default function AiCostBudgetPanel({ data, canEdit, onEdit }: {
         <h3 className="sec-h">Cấu hình hiện tại</h3>
         <dl>
           <dt>Ngân sách</dt><dd>{count(budget.tokenBudgetPerCredit)} token / lượt</dd>
-          <dt>Trả lượt</dt><dd>khi bỏ truyện mà dùng dưới {count(budget.refundMaxUsedPercent)}%</dd>
+          <dt>Trả lượt</dt><dd>chỉ khi hệ thống lỗi hoặc AI chưa tạo gì</dd>
           <dt>Giá token vào</dt><dd>{priceText(budget.inputPricePerMillionVnd)}</dd>
           <dt>Giá token ra</dt><dd>{priceText(budget.outputPricePerMillionVnd)}</dd>
         </dl>

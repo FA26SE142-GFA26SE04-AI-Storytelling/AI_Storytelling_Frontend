@@ -113,7 +113,6 @@ const settings: PlanSettings = {
   imageRegenerationLimit: 3,
   audioRegenerationLimit: 2,
   aiTokenBudgetPerCredit: 250000,
-  aiCreditRefundMaxUsedPercent: 30,
   aiInputPricePerMillionTokensVnd: 7500,
   aiOutputPricePerMillionTokensVnd: 62500,
   updatedAt: null,
@@ -271,6 +270,7 @@ describe("StoryAiSettingsDialog", () => {
     expect(panelOf(tree, budgetTab)?.hidden).toBe(false);
     expect(panelOf(tree, tab(tree, "Sinh lại"))?.hidden).toBe(true);
     expect(input(tree, "Ngân sách token mỗi lượt *")?.value).toBe(250000);
+    expect(input(tree, "Trả lượt khi bỏ truyện mà dùng dưới *")).toBeUndefined();
     expect(String(titles(panelOf(tree, tab(tree, "Sinh lại")))[0])).toContain("Giới hạn sinh lại");
     expect(input(tree, "Dàn ý (lần) *")?.value).toBe(3);
     expect(input(tree, "Audio (lần) *")?.value).toBe(2);

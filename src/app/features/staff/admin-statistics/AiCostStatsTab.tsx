@@ -8,7 +8,7 @@ import type { AiCostStats, AiCostStatsQuery } from '@/app/types/adminStatistics'
 import AiCostBudgetPanel from './AiCostBudgetPanel';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
-import { AI_OPERATION_LABEL, formatMetric, optionsOf, STORY_SCOPE_LABEL } from './statLabels';
+import { AI_OPERATION_LABEL, FAILURE_SOURCE_LABEL, formatMetric, optionsOf, STORY_SCOPE_LABEL } from './statLabels';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
 
 type AiCostFilters = Required<Pick<AiCostStatsQuery, 'scopes'>>;
@@ -89,6 +89,12 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
               <RankedBars rows={data.byScope} title="Chi phí theo phạm vi" format={money}
                 labelOf={(key, label) => STORY_SCOPE_LABEL[key] ?? label} />
             </section>
+            {data.failuresBySource?.some((row) => row.value > 0) && (
+              <section className="pane admin-stats-section admin-stats-detail">
+                <RankedBars rows={data.failuresBySource} title="Lỗi theo nguồn" format={count} sort={false}
+                  labelOf={(key, label) => FAILURE_SOURCE_LABEL[key] ?? label} />
+              </section>
+            )}
           </>
         )}
       </StatsTabResults>

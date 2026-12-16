@@ -23,7 +23,7 @@ const props = (scopes: ('Parent' | 'Creator')[] = []) => ({
 });
 
 function render(summary: Record<string, number> = {}, budget: Partial<AiCostStats['currentBudget']> = {},
-  scopes: ('Parent' | 'Creator')[] = [], usage: number[] = [0, 0, 0, 0, 0]) {
+  scopes: ('Parent' | 'Creator')[] = [], usage: number[] = [0, 0, 0, 0, 0], failures?: number[]) {
   const values: Record<string, number> = {
     totalCostVnd: 143, totalTokens: 6250, costPerCompletedStoryVnd: 0, p90TokensPerStory: 0, medianTokensPerStory: 0,
     failedTokenShare: 0.472, uncostedTokenShare: 0, costToRevenueRate: 0.0009, completedStories: 0,
@@ -37,8 +37,9 @@ function render(summary: Record<string, number> = {}, budget: Partial<AiCostStat
     byOutcome: [],
     byScope: [{ key: 'Parent', label: 'Phụ huynh', value: 143, share: 1 }, { key: 'Creator', label: 'Nhà sáng tạo', value: 0, share: 0 }],
     budgetUsage: BUDGET_KEYS.map((key, index) => ({ key, label: key, value: usage[index], share: null })),
+    failuresBySource: failures && ['system', 'user', 'unknown'].map((key, index) => ({ key, label: key, value: failures[index], share: null })),
     currentBudget: {
-      tokenBudgetPerCredit: 250000, refundMaxUsedPercent: 30, inputPricePerMillionVnd: 7500, outputPricePerMillionVnd: 62500, ...budget,
+      tokenBudgetPerCredit: 250000, inputPricePerMillionVnd: 7500, outputPricePerMillionVnd: 62500, ...budget,
     },
   };
   state.result = { data, loading: false, error: false, forbidden: false, retry: vi.fn() };
@@ -86,7 +87,17 @@ it('hiện cấu hình hiện tại', () => {
   expect(html).toContain('7.500 đ / 1 triệu token');
   expect(html).toContain('62.500 đ / 1 triệu token');
   expect(html).toContain('250.000 token / lượt');
-  expect(html).toContain('dưới 30%');
+  expect(html).toContain('chỉ khi hệ thống lỗi hoặc AI chưa tạo gì');
+});
+
+it('hiện lỗi theo nguồn; backend cũ hoặc không có lỗi thì ẩn khối', () => {
+  const html = render({}, {}, [], undefined, [2, 1, 1]);
+  const block = html.slice(html.indexOf('Lỗi theo nguồn'));
+  const positions = ['Hệ thống', 'Người dùng', 'Chưa rõ'].map((label) => block.indexOf(label));
+  expect(positions.every((position) => position > 0)).toBe(true);
+  expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  expect(render()).not.toContain('Lỗi theo nguồn');
+  expect(render({}, {}, [], undefined, [0, 0, 0])).not.toContain('Lỗi theo nguồn');
 });
 
 it('mức dùng ngân sách giữ đúng thứ tự API, không sắp theo giá trị', () => {
