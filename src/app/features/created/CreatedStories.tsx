@@ -8,7 +8,7 @@ import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
 import { useUrlQuery } from "@/app/lib/urlQuery";
 import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Route, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
-import { moveStoryToTrash, purgeStory } from "@/app/features/trash/trashActions";
+import { moveStoryToTrash, purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -243,6 +243,15 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     if (done) setTrashItems((items) => items.filter((entry) => entry.storyId !== item.storyId));
   };
 
+  // Xóa ngay toàn bộ thùng rác; dùng busyId = -1 để khóa các nút trong lúc đang xóa.
+  const purgeAll = async () => {
+    if (restoringId != null || trashItems.length === 0) return;
+    setRestoringId(-1);
+    const done = await purgeAllStories("parent", trashItems);
+    setRestoringId(null);
+    if (done) await loadTrash(true);
+  };
+
   const restore = async (item: CreatorTrashedStoryDto) => {
     if (restoringId != null) return;
     setRestoringId(item.storyId);
@@ -280,7 +289,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
           </div>
         </div>
 
-        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} /> : <>
+        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} onPurgeAll={() => void purgeAll()} /> : <>
         {error && <p className="notice err" role="alert">{error}</p>}
         {loading && !all.length && <p className="sub" role="status">Đang tải truyện đã tạo…</p>}
 

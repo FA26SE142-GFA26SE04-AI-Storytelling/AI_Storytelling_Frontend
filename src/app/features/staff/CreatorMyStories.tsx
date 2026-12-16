@@ -9,7 +9,7 @@ import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { useUrlQuery } from "@/app/lib/urlQuery";
-import { purgeStory } from "@/app/features/trash/trashActions";
+import { purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
@@ -551,6 +551,15 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     }
   };
 
+  // Xóa ngay toàn bộ thùng rác; dùng busyId = -1 để khóa các nút trong lúc đang xóa.
+  const purgeAllFromTrash = async () => {
+    if (restoringId !== null || trashItems.length === 0) return;
+    setRestoringId(-1);
+    const done = await purgeAllStories("creator", trashItems);
+    setRestoringId(null);
+    if (done) void loadTrash(undefined, true);
+  };
+
   if (sel && reading) return <CreatorPreview story={{ ...sel, hasSavedInput: pub?.allowedActions?.hasSavedInput ?? sel.hasSavedInput, canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea, allowedActions: pub?.allowedActions ?? sel.allowedActions }} onReuseIdea={canReuse ? () => void reuseIdea(sel) : undefined} onClose={() => setReading(false)} />;
 
   return (
@@ -594,6 +603,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               onReload={() => void loadTrash()}
               onRestore={(item) => void restoreFromTrash(item)}
               onPurge={(item) => void purgeFromTrash(item)}
+              onPurgeAll={() => void purgeAllFromTrash()}
             />
           ) : (
             <>

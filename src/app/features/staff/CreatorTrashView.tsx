@@ -19,6 +19,7 @@ export default function CreatorTrashView({
   onReload,
   onRestore,
   onPurge,
+  onPurgeAll,
   nowMs,
   parent = false,
 }: {
@@ -30,6 +31,8 @@ export default function CreatorTrashView({
   onRestore: (item: CreatorTrashedStoryDto) => void;
   /** Xóa ngay khỏi thùng rác (không khôi phục được); không truyền thì ẩn nút. */
   onPurge?: (item: CreatorTrashedStoryDto) => void;
+  /** Xóa ngay toàn bộ thùng rác; không truyền thì ẩn nút "Xóa tất cả". */
+  onPurgeAll?: () => void;
   nowMs?: number;
   parent?: boolean;
 }) {
@@ -46,9 +49,16 @@ export default function CreatorTrashView({
         <span>
           Bạn có thể khôi phục truyện trong <b>15 ngày</b> kể từ lúc chuyển vào thùng rác. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
         </span>
-        <button type="button" className="btn btn-g" disabled={loading} onClick={onReload}>
-          <RefreshCw className="ic" />Tải lại thùng rác
-        </button>
+        <div className="row st-wrap" style={{ gap: 8 }}>
+          {onPurgeAll && items.length > 0 && (
+            <button type="button" className="btn btn-no" disabled={loading || busyId !== null} onClick={onPurgeAll}>
+              <Trash2 className="ic" />Xóa tất cả
+            </button>
+          )}
+          <button type="button" className="btn btn-g" disabled={loading} onClick={onReload}>
+            <RefreshCw className="ic" />Tải lại thùng rác
+          </button>
+        </div>
       </div>
 
       {error && <p className="notice err" role="alert">{error}</p>}
