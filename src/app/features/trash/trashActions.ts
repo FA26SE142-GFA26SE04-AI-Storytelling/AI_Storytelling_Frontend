@@ -33,6 +33,38 @@ export async function purgeStory(role: TrashRole, storyId: number, title: string
   return true;
 }
 
+/**
+ * Xóa ngay toàn bộ truyện trong thùng rác (không khôi phục được) sau một lần xác nhận. Phụ huynh: các truyện bé đã đọc
+ * bị backend trả 409 `STORY_USED_BY_CHILD` được gom lại, hỏi thêm một lần rồi xóa với `confirm=true`.
+ * Trả true khi có ít nhất một truyện đã bị xóa (để màn hình tải lại danh sách).
+ */
+export async function purgeAllStories(role: TrashRole, stories: { storyId: number }[]): Promise<boolean> {
+  if (stories.length === 0) return false;
+  if (!(await confirmDialog(`Xóa ngay tất cả ${stories.length} truyện trong thùng rác? Truyện sẽ biến mất vĩnh viễn và bạn không khôi phục được.`))) return false;
+
+  let deleted = 0;
+  let failed = 0;
+  const usedByChild: number[] = [];
+  for (const s of stories) {
+    const r = await storyTrashService.purge(role, s.storyId);
+    if (r.success) deleted++;
+    else if (needsChildConfirm(r)) usedByChild.push(s.storyId);
+    else failed++;
+  }
+
+  if (usedByChild.length > 0
+    && await confirmDialog(`Bé đã đọc hoặc được chọn ${usedByChild.length} truyện. Vẫn xóa ngay? Truyện sẽ biến mất vĩnh viễn, lịch sử đọc của bé vẫn được giữ.`)) {
+    for (const storyId of usedByChild) {
+      const r = await storyTrashService.purge(role, storyId, true);
+      if (r.success) deleted++; else failed++;
+    }
+  }
+
+  if (failed > 0) showToast(`Đã xóa ${deleted} truyện, ${failed} truyện chưa xóa được.`, "err");
+  else if (deleted > 0) showToast(`Đã xóa ${deleted} truyện.`);
+  return deleted > 0;
+}
+
 /** Khôi phục truyện từ thùng rác về lại danh sách. Trả true khi thành công. */
 export async function restoreStory(role: TrashRole, storyId: number): Promise<boolean> {
   const r = await storyTrashService.restore(role, storyId);
