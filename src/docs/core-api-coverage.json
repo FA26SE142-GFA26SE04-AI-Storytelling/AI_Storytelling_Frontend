@@ -10639,8 +10639,20 @@
     "controller": "StoryAiBudgetController.cs",
     "action": "Get",
     "controllerLine": 25,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/ai-budget",
+        "service": "storyAiBudgetService",
+        "operation": "get",
+        "file": "app/services/storyAiBudgetService.ts",
+        "line": 7,
+        "callers": [
+          "app/features/staff/CreatorMyStories.tsx",
+          "app/features/story-workflow/useStoryAiBudget.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "POST",
@@ -10649,8 +10661,19 @@
     "controller": "StoryAiBudgetController.cs",
     "action": "TopUp",
     "controllerLine": 32,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/ai-budget/top-up",
+        "service": "storyAiBudgetService",
+        "operation": "topUp",
+        "file": "app/services/storyAiBudgetService.ts",
+        "line": 10,
+        "callers": [
+          "app/features/story-workflow/CreditFailureActions.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",

@@ -25,7 +25,8 @@ import CreatorPublication from './CreatorPublication';
 import StudioSteps from '@/app/features/studio/StudioSteps';
 import { studioProgress } from '@/app/features/studio/studioProgress';
 import { useSteppedProgress } from '@/app/features/studio/useSteppedProgress';
-import type { Stage } from '@/app/features/story-workflow/generationSnapshot';
+import { needsOutlineEdit, retryRefused, type Stage } from '@/app/features/story-workflow/generationSnapshot';
+import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
 import { TabActions } from '@/app/features/story-workflow/tabActions';
 import StudioControls from '@/app/features/studio/StudioControls';
 import StageProgress from '@/app/features/studio/StageProgress';
@@ -36,7 +37,7 @@ import { buildReuseBriefSeed, canReuseStoryIdea, isIdeaReuseDeniedResponse } fro
 import { canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from './creatorPublicationState';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
-import { generationFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import { generationFailureMessage, OUTLINE_EDIT_FAILURE_MESSAGE } from '@/app/features/story-workflow/storyGenerationFlow';
 const continueMedia = mediaKeepPolling;
 
 /** Ý tưởng đã nhập, giữ lại khi quay về form (sửa ý tưởng); null = form trống. */
@@ -92,6 +93,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const [contextError, setContextError] = useState('');
   const [approve, setApprove] = useState<ApproveAction | null>(null);
   const [locked, setLocked] = useState(true);
+  // Phiên bản dàn ý đã duyệt đang được mở lại để sửa (nội dung bị chặn vì phần người dùng sửa).
+  const [reopenedVersionId, setReopenedVersionId] = useState<number | null>(null);
   const [savedStatus, setSavedStatus] = useState('');
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [publicationStatus, setPublicationStatus] = useState<B.CreatorPublicationStatus | null>(null);
@@ -174,6 +177,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
       .finally(notifyCreatorQuotaChanged);
   };
   const outline = flow.snapshot?.outline?.currentVersion ?? null;
+  const outlineReopened = needsOutlineEdit(flow.snapshot, flow.failure);
+  const editingReopened = outlineReopened && outline?.id === reopenedVersionId;
   const storyStatus = media.data?.storyStatus ?? savedStatus;
   const versionId = media.data?.approvedStoryVersionId ?? savedVersion;
   const reviewIncompleteRevision = flow.stage === 'generating'
@@ -182,7 +187,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const stage: Stage = flow.id === null ? 'brief'
     : flow.input && flow.input.inputStatus !== 'input_accepted' ? (['input_blocked', 'input_check_failed'].includes(flow.input.inputStatus) ? 'blocked' : 'checking')
     : reviewIncompleteRevision ? 'review' : flow.stage;
-  const baseProgress = studioProgress(stage, flow.snapshot, media.data, stage === 'media' ? null : failed);
+  const baseProgress = studioProgress(stage, flow.snapshot, media.data, stage === 'media' ? null : failed, undefined, outlineReopened || flow.failure !== null && retryRefused(flow.failure));
   const publicationState = publicationStatus?.storyId === flow.id && publicationStatus.versionId === versionId
     ? creatorPublicationState(publicationStatus) : null;
   const progress = useSteppedProgress(baseProgress.mode === 'done'
@@ -199,7 +204,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const waiting = flow.id !== null && !flow.failure && ['checking', 'outline_wait', 'generating', 'moderation'].includes(stage);
   // Thử lại bước AI vừa lỗi (như phụ huynh): viết truyện / học liệu qua generation/retry, hoặc tạo dàn ý lần đầu qua outline/retry.
   // Lỗi khi viết lại dàn ý đã có thì không có ở đây: bấm "Viết lại" trong dàn ý.
-  const canRetry = !effectiveLocked && flow.id !== null && flow.failure !== null && (flow.failure.kind === 'generation' || !outline);
+  const canRetry = !effectiveLocked && flow.id !== null && flow.failure !== null && (flow.failure.kind === 'generation' || !outline) && !retryRefused(flow.failure) && !outlineReopened;
   const retryFailed = async () => {
     if (flow.id === null || !flow.failure) return;
     const storyId = flow.id, kind = flow.failure.kind;
@@ -213,9 +218,10 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     {(flow.message || flow.error || contextError) && <p className="notice" role="status">{flow.error || contextError || flow.message}</p>}
     {flow.timedOut && <p className="notice" role="status">Đã dừng theo dõi tự động. Kiểm tra trạng thái trước khi gửi lệnh khác.</p>}
     {flow.input && flow.input.inputStatus !== 'input_accepted' && <><p>{flow.input.fallbackMessage ?? 'Đang kiểm tra ý tưởng…'}</p>{flow.input.canRetry && submitted && <button className="btn btn-s" disabled={flow.busy} onClick={() => void flow.retry(submitted!)}>Kiểm tra lại</button>}</>}
-    {flow.failure && <div className="notice err" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-      <span title={`Mã lỗi: ${flow.failure.code}`}>{generationFailureMessage(flow.failure.code)}</span>
-      {canRetry && <button type="button" className="btn btn-s" disabled={flow.busy} onClick={() => void retryFailed()}>{flow.busy ? 'Đang gửi yêu cầu…' : 'Thử lại'}</button>}
+    {flow.failure && !editingReopened && <div className="notice err" role="alert" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+      <span title={`Mã lỗi: ${flow.failure.code}`}>{outlineReopened ? OUTLINE_EDIT_FAILURE_MESSAGE : generationFailureMessage(flow.failure.code, flow.failure.source)}</span>
+      {flow.id !== null && <CreditFailureActions storyId={flow.id} source={flow.failure.source} retrying={flow.busy} onRetry={canRetry ? retryFailed : undefined} onToppedUp={notifyCreatorQuotaChanged}
+        onEditOutline={outlineReopened && outline && !effectiveLocked ? () => setReopenedVersionId(outline.id) : undefined} />}
     </div>}
     {flow.stage === 'stopped' && <p className="notice" role="status">Quá trình đã dừng và sẽ không tự thử lại.</p>}
     {moderationLocked && (
@@ -253,7 +259,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   // "Bỏ truyện" xoá hẳn truyện chưa hoàn chỉnh (không khôi phục được) để trả lại chỗ trong giới hạn 2 truyện cùng lúc;
   // "Quay lại ý tưởng" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
   const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId };
-  const controls = <StudioControls stage={stage} valuesKnown={submitted !== null} localOnly failed={failed !== null}
+  const controls = <StudioControls storyId={flow.id} stage={stage} valuesKnown={submitted !== null} localOnly failed={failed !== null}
     onEditIdea={() => onReset(currentSeed)}
     onRestart={async (keepIdea) => {
       if (!keepIdea && flow.id !== null) {
@@ -323,7 +329,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
         {waiting && <div style={{ height: '100%', minHeight: 380 }}><StageProgress stage={stage} snapshot={flow.snapshot} outputMode={outputMode} message={flow.error || flow.message} onRetry={refreshState} /></div>}
         <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
           {notices}
-          {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!effectiveLocked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
+          {flow.id !== null && (flow.stage === 'outline' || editingReopened) && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!effectiveLocked} reopened={editingReopened} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} onToppedUp={notifyCreatorQuotaChanged} /></div>}
         </div>
       </div></div></div>}
     </ApproveSlot.Provider>

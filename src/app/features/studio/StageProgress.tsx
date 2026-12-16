@@ -4,23 +4,30 @@ import { useState } from "react";
 import Frog from "@/app/components/brand/Frog";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { studioProgress } from "./studioProgress";
-import { generationFailureMessage, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import { generationFailureMessage, OUTLINE_EDIT_FAILURE_MESSAGE, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
+import { retryRefused } from '@/app/features/story-workflow/generationSnapshot';
+import type { ErrorSource } from '@/app/types/aiStory';
 import { useRiseIn } from "@/app/lib/motion";
 
 type Props = {
   stage: Stage;
+  storyId?: number | null;
   snapshot: StatusSnapshot | null;
   message?: string | null;
   errorCode?: string | null;
+  errorSource?: ErrorSource | null;
   timedOut?: boolean;
   onRetry?: () => void;
   /** Gọi API thử lại của backend cho bước AI vừa lỗi. */
   onRetryFailed?: () => Promise<{ success: boolean; message: string }>;
   onEdit?: () => void;
+  /** Có khi nội dung bị chặn vì phần dàn ý người dùng tự sửa: mở lại dàn ý để sửa. */
+  onEditOutline?: () => void;
   outputMode?: string;
 };
 
-export default function StageProgress({ stage, snapshot, message, errorCode, timedOut, onRetry, onRetryFailed, onEdit, outputMode }: Props) {
+export default function StageProgress({ stage, storyId = null, snapshot, message, errorCode, errorSource = null, timedOut, onRetry, onRetryFailed, onEdit, onEditOutline, outputMode }: Props) {
   const emptyRef = useRiseIn<HTMLDivElement>(":scope > *", [stage], { delay: 70 });
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -32,7 +39,8 @@ export default function StageProgress({ stage, snapshot, message, errorCode, tim
     setRetrying(false);
     if (!r.success) setRetryError(r.message || "Chưa thử lại được.");
   };
-  const progress = studioProgress(stage, snapshot, null, errorCode ?? null, outputMode);
+  const progress = studioProgress(stage, snapshot, null, errorCode ?? null, outputMode,
+    !!onEditOutline || !!errorCode && stage === "outline_wait" && retryRefused({ kind: "outline", code: errorCode, source: errorSource }));
   const providerError = providerFailureMessage(errorCode);
   // Khung thẻ và chú ếch đứng yên; chỉ phần chữ đổi theo bước mới hiện dần, nên không nháy cả thẻ.
   const textRef = useRiseIn<HTMLDivElement>(".pipe-text > *", [progress.current, progress.mode], { delay: 40, distance: 8 });
@@ -75,14 +83,18 @@ export default function StageProgress({ stage, snapshot, message, errorCode, tim
         <div ref={textRef} className="pipe-text">
           <h3 className="display">{waitingUser ? "Dàn ý đã sẵn sàng" : progress.caption}</h3>
           <p className="sub">{waitingUser ? "Mở tab Dàn ý để xem và duyệt, rồi AI sẽ viết truyện." : errorCode
-            ? generationFailureMessage(errorCode)
+            ? onEditOutline ? OUTLINE_EDIT_FAILURE_MESSAGE : generationFailureMessage(errorCode, errorSource)
             : 'Đang chờ kết quả. Bạn có thể rời màn hình rồi quay lại kiểm tra.'}</p>
         </div>
-        {errorCode && (
+        {errorCode && providerError && (
           <div className="notice err row" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-            <span title={`Mã lỗi: ${errorCode}`}>{providerError ? "Cần quản trị viên xử lý trước khi tiếp tục." : "Bạn có thể thử lại bước này."}</span>
-            {providerError ? onRetry && <button className="btn btn-s" onClick={onRetry}>Kiểm tra lại trạng thái</button>
-              : onRetryFailed && <button className="btn btn-s" disabled={retrying} onClick={() => void retry()}>{retrying ? "Đang thử lại…" : "Thử lại"}</button>}
+            <span title={`Mã lỗi: ${errorCode}`}>Cần quản trị viên xử lý trước khi tiếp tục.</span>
+            {onRetry && <button className="btn btn-s" onClick={onRetry}>Kiểm tra lại trạng thái</button>}
+          </div>
+        )}
+        {errorCode && !providerError && storyId !== null && (onRetryFailed || errorSource === "user") && (
+          <div className="notice err" role="alert" data-inline-notice style={{ textAlign: "start" }} title={`Mã lỗi: ${errorCode}`}>
+            <CreditFailureActions storyId={storyId} source={errorSource} retrying={retrying} onRetry={onRetryFailed && retry} onEditOutline={onEditOutline} />
           </div>
         )}
         {retryError && <div className="notice err" role="alert">{retryError}</div>}

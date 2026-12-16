@@ -33,13 +33,15 @@ export function studioProgress(
   media: MediaProgressDto | null = null,
   errorCode: string | null = null,
   outputMode?: string | null,
+  /** Yêu cầu bị từ chối hẳn, không thử lại được: không mời thử lại. */
+  refused = false,
 ): StudioProgress {
   const readingOnly = isReadingOnly(snapshot?.generation?.outputMode ?? snapshot?.story?.outputMode ?? snapshot?.input?.outputMode ?? outputMode);
   const steps = readingOnly ? STUDIO_STEPS.filter((_, i) => i !== 4) : STUDIO_STEPS;
   const at = (current: number, mode: StepMode, caption: string): StudioProgress =>
     ({ current: readingOnly && current > 4 ? current - 1 : current, steps,
       mode: errorCode && mode === "run" ? "error" : mode,
-      caption: errorCode && mode === "run" ? providerFailureMessage(errorCode) ? "Nhà cung cấp AI từ chối yêu cầu" : "Có lỗi, hãy thử lại" : caption });
+      caption: errorCode && mode === "run" ? refused ? "Yêu cầu chưa phù hợp" : providerFailureMessage(errorCode) ? "Nhà cung cấp AI từ chối yêu cầu" : "Có lỗi, hãy thử lại" : caption });
 
   switch (stage) {
     case "brief": return at(0, "you", "Nhập ý tưởng để bắt đầu");
@@ -72,7 +74,7 @@ export function studioProgress(
  */
 export interface StudioActions {
   /** API dùng để huỷ truyện hiện tại; null nếu không huỷ được ở bước này. */
-  cancelWith: "reject_outline" | "archive" | null;
+  cancelWith: "reject_outline" | "archive" | "trash" | null;
   /** Ý tưởng bị chặn: sửa ngay trên truyện nháp, không cần huỷ. */
   editInPlace: boolean;
   /** Truyện đã xong hoặc đã dừng: chỉ cần mở form mới, không huỷ gì. */
@@ -83,8 +85,8 @@ export interface StudioActions {
 
 export function studioActions(stage: Stage, failed = false): StudioActions {
   const none: StudioActions = { cancelWith: null, editInPlace: false, startNew: false, waitReason: null };
-  // Bước AI bị lỗi hẳn (không còn chạy): cho quay lại hoặc huỷ bằng cách lưu trữ bản nháp, không bắt chờ.
-  if (failed && (stage === "checking" || stage === "outline_wait" || stage === "generating")) return { ...none, cancelWith: "archive" };
+  // Bước AI bị lỗi hẳn (không còn chạy): cho quay lại hoặc huỷ bằng cách đưa bản nháp vào thùng rác (backend không cho lưu trữ ở các bước này).
+  if (failed && (stage === "checking" || stage === "outline_wait" || stage === "generating")) return { ...none, cancelWith: "trash" };
   switch (stage) {
     case "brief": return { ...none, waitReason: "Chưa có truyện để quay lại hoặc huỷ." };
     // AI đang chạy: nút vẫn hiện nhưng mờ, không bấm được.

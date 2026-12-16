@@ -79,6 +79,7 @@ export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
+  RefundGrace: 'Lượt trả lại do lỗi AI (dùng thêm 7 ngày)',
 };
 
 export function formatMetric(key: string, value: number): string {
@@ -152,6 +153,13 @@ export const BUDGET_USAGE_LABEL: Record<string, string> = {
   '30to50': '30–50%',
   '50to100': '50–100%',
   exhausted: 'Hết ngân sách',
+};
+
+/** Nguồn lỗi của bước AI bị lỗi. */
+export const FAILURE_SOURCE_LABEL: Record<string, string> = {
+  system: 'Hệ thống',
+  user: 'Người dùng',
+  unknown: 'Chưa rõ',
 };
 
 /** Loại việc của lần gọi AI (khoá do backend nhóm theo endpoint). */

@@ -11,7 +11,7 @@ const TABS: SettingsTab[] = [
     id: "aiBudget",
     label: "Ngân sách & chi phí",
     hint: "Áp cho lượt tạo truyện AI mới.",
-    keys: ["aiTokenBudgetPerCredit", "aiCreditRefundMaxUsedPercent", "aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd"],
+    keys: ["aiTokenBudgetPerCredit", "aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd"],
     render: (draft, onChange) => <PlanAiBudgetSection draft={draft} onChange={onChange} />,
   },
   {

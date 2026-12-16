@@ -34,7 +34,6 @@ const settings: PlanSettings = {
   imageRegenerationLimit: 3,
   audioRegenerationLimit: 2,
   aiTokenBudgetPerCredit: 250000,
-  aiCreditRefundMaxUsedPercent: 30,
   aiInputPricePerMillionTokensVnd: 7500,
   aiOutputPricePerMillionTokensVnd: 62500,
   updatedAt: "2026-12-09T09:08:00Z",
@@ -72,10 +71,10 @@ describe("planSettingsDraft", () => {
     expect(isFieldDirty(draft, old as PlanSettings, "partnerWindowDays")).toBe(false);
   });
 
-  it("giữ đủ 4 trường ngân sách / đơn giá, giá thập phân giữ nguyên", () => {
+  it("giữ đủ 3 trường ngân sách / đơn giá, giá thập phân giữ nguyên", () => {
     const body = toRequest(toDraft({ ...settings, aiInputPricePerMillionTokensVnd: 7500.5 }));
     expect(body).toMatchObject({
-      aiTokenBudgetPerCredit: 250000, aiCreditRefundMaxUsedPercent: 30,
+      aiTokenBudgetPerCredit: 250000,
       aiInputPricePerMillionTokensVnd: 7500.5, aiOutputPricePerMillionTokensVnd: 62500,
     });
   });
@@ -84,8 +83,6 @@ describe("planSettingsDraft", () => {
     ["aiTokenBudgetPerCredit", 9999, false], ["aiTokenBudgetPerCredit", 10000, true],
     ["aiTokenBudgetPerCredit", 5000000, true], ["aiTokenBudgetPerCredit", 5000001, false],
     ["aiTokenBudgetPerCredit", "10000.5", false],
-    ["aiCreditRefundMaxUsedPercent", -1, false], ["aiCreditRefundMaxUsedPercent", 0, true],
-    ["aiCreditRefundMaxUsedPercent", 100, true], ["aiCreditRefundMaxUsedPercent", 101, false],
     ...(["aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd"] as const).flatMap((key) => [
       [key, -0.01, false], [key, 0, true], [key, "7500.12", true], [key, "7500.123", false],
       [key, 10000000, true], [key, "10000000.01", false], [key, "", false],
@@ -94,19 +91,24 @@ describe("planSettingsDraft", () => {
     expect(isFieldValid({ ...toDraft(settings), [key]: value }, key)).toBe(valid);
   });
 
-  it("API cũ thiếu 4 trường ngân sách thì dùng mặc định và không coi là đã đổi", () => {
+  it("API cũ thiếu 3 trường ngân sách thì dùng mặc định và không coi là đã đổi", () => {
     const old = { ...settings } as Partial<PlanSettings>;
     delete old.aiTokenBudgetPerCredit;
-    delete old.aiCreditRefundMaxUsedPercent;
     delete old.aiInputPricePerMillionTokensVnd;
     delete old.aiOutputPricePerMillionTokensVnd;
     const draft = toDraft(old as PlanSettings);
-    expect([draft.aiTokenBudgetPerCredit, draft.aiCreditRefundMaxUsedPercent,
-      draft.aiInputPricePerMillionTokensVnd, draft.aiOutputPricePerMillionTokensVnd]).toEqual([250000, 30, 0, 0]);
-    for (const key of ["aiTokenBudgetPerCredit", "aiCreditRefundMaxUsedPercent",
+    expect([draft.aiTokenBudgetPerCredit,
+      draft.aiInputPricePerMillionTokensVnd, draft.aiOutputPricePerMillionTokensVnd]).toEqual([250000, 0, 0]);
+    for (const key of ["aiTokenBudgetPerCredit",
       "aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd"] as const) {
       expect(isFieldDirty(draft, old as PlanSettings, key)).toBe(false);
     }
+  });
+
+  it("backend cũ còn trả ngưỡng trả lượt đã bỏ thì không gửi lại", () => {
+    const old = { ...settings, aiCreditRefundMaxUsedPercent: 30 } as PlanSettings;
+    expect(toRequest(toDraft(old))).not.toHaveProperty("aiCreditRefundMaxUsedPercent");
+    expect(mergeForSave(old, toDraft(old), ["trialAiCredits"])).not.toHaveProperty("aiCreditRefundMaxUsedPercent");
   });
 
   it("lưu ở tab khác giữ ngân sách theo bản mới nhất", () => {

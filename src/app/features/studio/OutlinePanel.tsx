@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Check, Flag, Flower2, Footprints, RefreshCw, Save, type LucideIcon } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
-import type { OutlineProgressDto, OutlineVersionDto, RegenerationCounter } from "@/app/types/aiStory";
+import { TopUpButton } from "@/app/features/story-workflow/CreditFailureActions";
+import { failureSourceNote, outlineEditNote, useRetryLock, useStoryAiBudget } from "@/app/features/story-workflow/useStoryAiBudget";
+import type { ErrorSource, OutlineProgressDto, OutlineVersionDto, RegenerationCounter } from "@/app/types/aiStory";
 import { regenerationMessage } from "@/app/lib/storyRules";
 import { generationFailureMessage } from "@/app/features/story-workflow/storyGenerationFlow";
 import OutlineHistory from './OutlineHistory';
@@ -23,13 +25,18 @@ type Props = {
   regeneration?: RegenerationCounter | null;
   /** Mã lỗi của lần viết lại dàn ý gần nhất (nếu job nền thất bại). */
   lastErrorCode?: string | null;
+  lastErrorSource?: ErrorSource | null;
   editable: boolean;
+  /** Dàn ý đã duyệt được mở lại vì phần người dùng sửa làm nội dung bị chặn: phải sửa rồi mới duyệt lại được. */
+  reopened?: boolean;
   /** Tab dàn ý đang được xem. Panel vẫn được dựng khi ẩn để nút duyệt trên thanh tiến trình không biến mất. */
   visible: boolean;
   onReveal: () => void;
   onApproved: () => void;
   onChanged: () => void;
   onRegenerated?: (progress: OutlineProgressDto) => void;
+  /** Vừa dùng thêm 1 lượt cho truyện này. */
+  onToppedUp?: () => void;
 };
 
 const createOperationKey = () =>
@@ -37,11 +44,14 @@ const createOperationKey = () =>
     ? crypto.randomUUID()
     : `op-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, editable, visible, onReveal, onApproved, onChanged, onRegenerated }: Props) {
+export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, lastErrorSource, editable, reopened = false, visible, onReveal, onApproved, onChanged, onRegenerated, onToppedUp }: Props) {
   const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "" });
   const [busyAction, setBusyAction] = useState<"save" | "regenerate" | "approve" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const busy = busyAction !== null;
+  const { budget, refresh: refreshBudget } = useStoryAiBudget(storyId, editable && version !== null);
+  const retryLock = useRetryLock(budget);
+  const sourceNote = failureSourceNote(lastErrorSource, budget);
 
   useEffect(() => {
     if (version) {
@@ -51,6 +61,8 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   const dirty = !!version && (draft.title !== version.title || draft.opening !== version.opening || draft.development !== version.development || draft.ending !== version.ending);
   const incomplete = BEATS.some(([k]) => !draft[k].trim()) || !draft.title.trim();
+  const blockReason = incomplete ? "Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc."
+    : reopened && !dirty ? "Hãy sửa phần chưa phù hợp trước khi duyệt lại." : null;
   const run = async <T,>(
     action: "save" | "regenerate" | "approve",
     fn: () => Promise<{ success: boolean; message: string; data?: T | null }>,
@@ -61,7 +73,10 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
     setErr(null);
     try {
       const r = await fn();
-      if (!r.success) setErr(regenerationMessage(r.message));
+      if (!r.success) {
+        setErr(regenerationMessage(r.message));
+        refreshBudget();
+      }
       else after(r.data);
     } catch {
       setErr("Không thể gửi yêu cầu. Vui lòng thử lại.");
@@ -76,7 +91,10 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       if (dirty) {
         const saved = await api.editOutline(storyId, version.versionNo, draft);
         if (!saved.success || !saved.data) return { success: false, message: saved.message, data: null };
-        return api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
+        const approved = await api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
+        // Đã lưu thành bản mới nhưng chưa duyệt được: tải bản mới để lần bấm sau không sửa trên bản cũ.
+        if (!approved.success) onChanged();
+        return approved;
       }
       return api.approveOutline(storyId, version.versionNo, { approvalKey: createOperationKey() });
     }, () => onApproved());
@@ -84,9 +102,9 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   // Nút duyệt nằm trên thanh tiến trình. Đang xem tab khác thì bấm sẽ đưa về tab dàn ý để xem trước khi duyệt.
   const approveInBar = useRegisterApprove(editable && version ? {
-    label: visible ? "Duyệt dàn ý và viết truyện" : "Xem dàn ý để duyệt",
-    disabled: visible ? busy || incomplete : false,
-    reason: visible && incomplete ? "Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc." : null,
+    label: visible ? "Duyệt dàn ý và viết truyện" : reopened ? "Sửa dàn ý" : "Xem dàn ý để duyệt",
+    disabled: visible ? busy || blockReason !== null : false,
+    reason: visible ? blockReason : null,
     run: () => (visible ? approve() : onReveal()),
   } : null);
 
@@ -115,13 +133,15 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       </div>
       <OutlineHistory key={storyId} storyId={storyId}/>
       {err && <div className="notice err" role="alert">{err}</div>}
-      {!err && lastErrorCode && <div className="notice err" role="alert">{generationFailureMessage(lastErrorCode)}</div>}
+      {!err && lastErrorCode && <div className="notice err" role="alert">{generationFailureMessage(lastErrorCode, lastErrorSource)}{sourceNote && <> {sourceNote}</>}</div>}
+      {editable && reopened && <div className="notice err" role="alert" data-inline-notice>{outlineEditNote(budget)}</div>}
+      {editable && retryLock && <div className="notice warn" role="status" data-inline-notice>{retryLock}</div>}
       {editable && incomplete && <div className="notice warn">Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc.</div>}
       {editable && (
         <>
           <div className="row">
             {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
-            <button type="button" className="btn btn-s grow btn-c" disabled={busy || regeneration?.remaining === 0}
+            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || retryLock !== null || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
               <RefreshCw className="ic" />
@@ -130,11 +150,11 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
                 : regeneration
                   ? `Viết lại (còn ${regeneration.remaining})`
                   : "Viết lại"}
-            </button>
+            </button>}
           </div>
           {approveInBar
             ? <p className="hint">Hài lòng với dàn ý thì bấm dấu ✓ trên thanh tiến trình, AI sẽ viết truyện.</p>
-            : <button type="button" className="btn btn-ok btn-c" disabled={busy || incomplete} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
+            : <button type="button" className="btn btn-ok btn-c" disabled={busy || blockReason !== null} title={blockReason ?? undefined} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
         </>
       )}
     </div>

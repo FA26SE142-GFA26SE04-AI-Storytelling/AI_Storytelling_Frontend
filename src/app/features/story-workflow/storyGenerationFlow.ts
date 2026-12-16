@@ -1,4 +1,4 @@
-import { ContentGenerationProgressDto, OutlineProgressDto } from '@/app/types/aiStory';
+import { ContentGenerationProgressDto, ErrorSource, OutlineProgressDto } from '@/app/types/aiStory';
 
 export function providerFailureMessage(code?: string | null): string | null {
   if (code === 'AI_PROVIDER_ACCESS_DENIED')
@@ -22,7 +22,15 @@ const GENERATION_FAILURE_VI: Record<string, string> = {
   CONTENT_TECHNICAL_GENERATION_FAILED: 'Có trục trặc kỹ thuật khi AI viết truyện. Bạn vui lòng thử lại sau ít phút.',
 };
 
-export function generationFailureMessage(code?: string | null): string {
+const BLOCKED_CODES = ['MODERATION_HARD_BLOCK', 'CONTENT_SAFETY_BLOCKED'];
+
+/** Nội dung bị chặn vì phần dàn ý người dùng tự sửa; cách xử lý nằm ở câu ngay bên dưới. */
+export const OUTLINE_EDIT_FAILURE_MESSAGE = 'AI đã dừng viết truyện vì nội dung không phù hợp với trẻ.';
+
+/** `source` là nguồn lỗi backend báo: bị chặn mà không do yêu cầu của người dùng thì mời thử lại thay vì bảo sửa ý tưởng. */
+export function generationFailureMessage(code?: string | null, source?: ErrorSource | null): string {
+  if (code && BLOCKED_CODES.includes(code) && (source === 'system' || source === 'unknown'))
+    return 'AI viết ra nội dung chưa phù hợp với trẻ nên đã bị chặn. Bạn bấm Thử lại để AI viết lại an toàn hơn.';
   return providerFailureMessage(code)
     ?? (code ? GENERATION_FAILURE_VI[code] : undefined)
     ?? 'Bước này chưa hoàn thành do có sự cố khi xử lý. Bạn bấm Thử lại; nếu vẫn lỗi, hãy thử lại sau ít phút hoặc liên hệ quản trị viên.';

@@ -38,7 +38,6 @@ export type AiSafetyStats = AdminStatsBase & {
 /** Cấu hình ngân sách và đơn giá token đang áp dụng, trả kèm tab Chi phí AI. */
 export type AiCostBudgetSettings = {
   tokenBudgetPerCredit: number;
-  refundMaxUsedPercent: number;
   inputPricePerMillionVnd: number;
   outputPricePerMillionVnd: number;
 };
@@ -50,6 +49,8 @@ export type AiCostStats = AdminStatsBase & {
   byOutcome: StatBreakdownRow[];
   byScope: StatBreakdownRow[];
   budgetUsage: StatBreakdownRow[];
+  /** Số bước AI lỗi theo nguồn (system, user, unknown); backend cũ chưa trả. */
+  failuresBySource?: StatBreakdownRow[];
   currentBudget: AiCostBudgetSettings;
 };
 

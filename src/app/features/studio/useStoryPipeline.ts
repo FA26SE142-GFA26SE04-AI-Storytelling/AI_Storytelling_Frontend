@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
+import { storyTrashService } from "@/app/services/storyTrashService";
 import type { MediaProgressDto, OutlineProgressDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { readStorySession, writeStorySession } from "@/app/features/story-workflow/storyStudioSession";
@@ -12,7 +13,7 @@ import { useStoryProgressPolling } from "@/app/features/story-workflow/useStoryP
 import { mediaKeepPolling } from "@/app/features/story-workflow/mediaPackage";
 import { providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 
-import { loadSnapshot, snapshotStage, keepSnapshotPolling, pipelineFailure, type Stage, type StatusSnapshot } from '@/app/features/story-workflow/generationSnapshot';
+import { loadSnapshot, snapshotStage, keepSnapshotPolling, needsOutlineEdit, pipelineFailure, retryRefused, type Stage, type StatusSnapshot } from '@/app/features/story-workflow/generationSnapshot';
 import { loadResumeSnapshot } from '@/app/features/story-workflow/resumeStory';
 export { snapshotStage, type Stage, type StatusSnapshot } from '@/app/features/story-workflow/generationSnapshot';
 
@@ -50,7 +51,8 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
 
   const failure = pipelineFailure(snapshot,stage);
   const errorCode = failure?.code ?? null;
-  /** Huỷ truyện hiện tại trên backend (từ chối dàn ý hoặc lưu trữ) trước khi làm lại. */
+  const outlineReopened = needsOutlineEdit(snapshot, failure);
+  /** Huỷ truyện hiện tại trên backend (từ chối dàn ý, lưu trữ hoặc đưa vào thùng rác) trước khi làm lại. */
   const cancel = async (): Promise<ApiResponse<unknown>> => {
     const how = studioActions(stage, failure !== null).cancelWith;
     if (storyId === null || !how) return { success: false, data: null, message: "Chưa thể huỷ ở bước này." };
@@ -59,8 +61,9 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
       if (!version) return { success: false, data: null, message: "Chưa tải được dàn ý để huỷ." };
       return api.rejectOutline(storyId, version, { reason: "Phụ huynh huỷ để làm lại từ ý tưởng" });
     }
+    if (how === "trash") return storyTrashService.move("parent", storyId);
     const r = await api.archiveStory(storyId, { reason: "supervisor_preference" });
-    // 409: backend chỉ cho huỷ khi truyện đang ở bước duyệt nội dung; lúc AI vừa lỗi thì chưa huỷ được.
+    // 409: backend chỉ cho huỷ khi truyện đang ở bước duyệt nội dung.
     if (!r.success && r.status === 409) return { ...r, message: "Truyện chưa huỷ được ở bước này. Bấm Thử lại để AI làm tiếp, hoặc huỷ khi truyện tới bước Duyệt." };
     return r;
   };
@@ -69,8 +72,8 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
    * Thử lại bước AI vừa lỗi: viết truyện / học liệu (`generation/retry`) hoặc tạo dàn ý lần đầu (`outline/retry`).
    * Lỗi khi viết lại dàn ý đã có thì không có ở đây: phụ huynh bấm "Viết lại" trong tab Dàn ý.
    */
-  const generationFailed = failure?.kind === 'generation';
-  const outlineFailed = failure?.kind === 'outline' && !snapshot?.outline?.currentVersion;
+  const generationFailed = failure?.kind === 'generation' && !outlineReopened;
+  const outlineFailed = failure?.kind === 'outline' && !snapshot?.outline?.currentVersion && !retryRefused(failure);
   const retryFailed = storyId !== null && !providerFailureMessage(errorCode) && (generationFailed || outlineFailed) ? async () => {
     if(retryBusy.current)return {success:false,data:null,message:'Đang gửi yêu cầu thử lại.'};
     retryBusy.current=true;
@@ -104,7 +107,7 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
     statusRefresh();
   }, [statusData, statusRefresh]);
 
-  return { cancel, flow, storyId, stage, snapshot, resumed:!!resumed, statusError: status.error, timedOut: status.timedOut, errorCode, retryFailed, applyOutlineProgress, refresh: status.refresh };
+  return { cancel, flow, storyId, stage, snapshot, resumed:!!resumed, statusError: status.error, timedOut: status.timedOut, errorCode, errorSource: failure?.source ?? null, refused: outlineReopened || failure !== null && retryRefused(failure), outlineReopened, retryFailed, applyOutlineProgress, refresh: status.refresh };
 }
 
 const mediaContinue = mediaKeepPolling;

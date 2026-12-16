@@ -27,6 +27,9 @@ import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import StoryDetailDock from "@/app/features/created/StoryDetailDock";
 import Frog from "@/app/components/brand/Frog";
+import { storyAiBudgetService } from "@/app/services/storyAiBudgetService";
+import { notifyCreatorQuotaChanged } from "@/app/services/paymentService";
+import { creditNote } from "@/app/features/story-workflow/useStoryAiBudget";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
@@ -504,10 +507,17 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
+    // Chờ tối đa 3 giây để báo trước về lượt; chậm hoặc lỗi thì vẫn hỏi với câu dự phòng.
+    const budget = isAi(s) ? await storyAiBudgetService.get(s.storyId, AbortSignal.timeout(3000)) : null;
+    const credit = budget && creditNote(budget.data, !budget.success);
+    if (!(await confirmDialog(`Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp.${credit ? ` ${credit}` : ""}`))) {
+      setTrashing(false);
+      return;
+    }
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);
+    if (r.ok) notifyCreatorQuotaChanged();
     if (!r.ok) {
       showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err");
       setPubTick((n) => n + 1);

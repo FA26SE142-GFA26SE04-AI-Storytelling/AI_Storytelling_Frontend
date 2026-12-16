@@ -113,6 +113,23 @@ export interface OutlineVersionDto {
   outlineApprovedAt: string | null;
   createdAt: string;
 }
+/** Nguồn của lỗi AI gần nhất: hệ thống, yêu cầu của người dùng, hoặc chưa xác định. */
+export type ErrorSource = 'system' | 'user' | 'unknown';
+/** Ngân sách AI của lượt đang giữ cho truyện. Không hiện số token cho phụ huynh và nhà sáng tạo. */
+export interface StoryAiBudgetDto {
+  /** false: truyện không còn giữ lượt nào có ngân sách (đã viết xong, đã trừ, hoặc truyện cũ). */
+  hasBudget: boolean;
+  budgetTokens: number;
+  usedTokens: number;
+  usedPercent: number;
+  exhausted: boolean;
+  /** Bỏ truyện ngay bây giờ thì có được trả lượt còn dùng được không. */
+  refundOnAbandon: boolean;
+  /** Hạn dùng (UTC) của lượt sau khi trả; null khi không hết hạn hoặc không được trả. Backend cũ chưa trả trường này. */
+  refundUsableUntil?: string | null;
+  /** Tạm khoá thử lại tới thời điểm này (UTC); null khi không khoá. */
+  retryAvailableAt?: string | null;
+}
 export interface OutlineProgressDto {
   storyId: number;
   /** Bé của truyện; null với truyện của Creator. Backend cũ chưa trả trường này. */
@@ -122,6 +139,8 @@ export interface OutlineProgressDto {
   activeOperation: string | null;
   activeJobStatus: string | null;
   lastErrorCode: string | null;
+  /** Lỗi do ai; backend cũ chưa trả trường này. */
+  lastErrorSource?: ErrorSource | null;
   /** Số lần sinh lại dàn ý đã dùng / giới hạn của truyện (Admin cấu hình); backend cũ không trả. */
   regeneration?: RegenerationCounter | null;
 }
@@ -149,6 +168,8 @@ export interface ContentGenerationProgressDto {
   quiz: string;
   isComplete: boolean;
   lastErrorCode: string | null;
+  /** Lỗi do ai; backend cũ chưa trả trường này. */
+  lastErrorSource?: ErrorSource | null;
   qualityFailure: ContentQualityFailureDto | null;
   stableStoryVersionId: number | null;
 }

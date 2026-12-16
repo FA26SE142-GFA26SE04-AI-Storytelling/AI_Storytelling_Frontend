@@ -6,11 +6,15 @@ import type { UseAIStoryInputFlowResult } from '@/app/features/story-workflow/us
 vi.mock('react', async importActual => ({ ...await importActual<typeof import('react')>(),
   useState: <T,>(initial: T) => [initial, vi.fn()] }));
 vi.mock('@/app/lib/motion', () => ({ useRiseIn: () => null, useSwap: () => null }));
+vi.mock('@/app/features/story-workflow/CreditFailureActions', () => ({
+  CreditFailureActions: ({ onRetry }: { onRetry?: () => void }) => onRetry ? <button onClick={onRetry}>Thử lại</button> : <p>Không thử lại</p>,
+}));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/components/brand/PondBackdrop', () => ({ default: () => null }));
 vi.mock('@/app/components/shell/AsidePane', () => ({ default: ({ children }: { children: ReactNode }) => <aside>{children}</aside> }));
 vi.mock('@/app/features/studio/BriefForm', () => ({ default: () => <div data-testid="brief-form" /> }));
 vi.mock('@/app/features/studio/OutlinePanel', () => ({ default: () => null }));
+import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
 import StageProgress from '@/app/features/studio/StageProgress';
 import StudioPlan from '@/app/features/studio/StudioPlan';
 
@@ -25,7 +29,7 @@ function nodes(node: ReactNode): Node[] {
 describe('provider access failure UI', () => {
   it.each(['AI_PROVIDER_ACCESS_DENIED', 'AI_PROVIDER_CONFIGURATION_REJECTED'])('refreshes status without retrying generation for %s', async errorCode => {
     const refresh = vi.fn(); const retry = vi.fn(async () => ({ success: true, message: '' }));
-    const element = StageProgress({ stage: 'outline_wait', snapshot: null, errorCode, timedOut: true, onRetry: refresh, onRetryFailed: retry });
+    const element = StageProgress({ stage: 'outline_wait', storyId: 7, snapshot: null, errorCode, timedOut: true, onRetry: refresh, onRetryFailed: retry });
     const buttons = nodes(element).filter(n => n.type === 'button');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.children).toBe('Kiểm tra lại trạng thái');
@@ -38,11 +42,17 @@ describe('provider access failure UI', () => {
 
   it('keeps generation retry available for an ordinary failure', async () => {
     const retry = vi.fn(async () => ({ success: true, message: '' }));
-    const element = StageProgress({ stage: 'outline_wait', snapshot: null, errorCode: 'OUTLINE_GENERATION_FAILED', onRetryFailed: retry });
-    const button = nodes(element).find(n => n.type === 'button')!;
-    expect(button.props.children).toBe('Thử lại');
-    button.props.onClick?.(); await Promise.resolve();
+    const element = StageProgress({ stage: 'outline_wait', storyId: 7, snapshot: null, errorCode: 'OUTLINE_GENERATION_FAILED', onRetryFailed: retry });
+    const actions = nodes(element).find(n => n.type === CreditFailureActions) as ReactElement<{ onRetry?: () => unknown }>;
+    expect(renderToStaticMarkup(element)).toContain('Thử lại</button>');
+    void actions.props.onRetry?.(); await Promise.resolve();
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains a blocked request without offering a retry', () => {
+    const html = renderToStaticMarkup(<StageProgress stage="outline_wait" storyId={7} snapshot={null} errorCode="MODERATION_HARD_BLOCK" errorSource="user" />);
+    expect(html).toContain('Không thử lại');
+    expect(html).not.toContain('<button');
   });
 
   it('shows the child topic rules as readable names with counts instead of raw category codes', () => {

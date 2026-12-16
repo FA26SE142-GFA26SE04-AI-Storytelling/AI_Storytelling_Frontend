@@ -52,6 +52,17 @@ describe('OutlinePanel & outline regeneration state', () => {
     expect(exhaustedHtml).toMatch(/<button[^>]+disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*Viết lại/);
   });
 
+  it('reopened outline: asks for a change before approving and hides Viết lại', () => {
+    const html = renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={{ ...BASE_VERSION, outlineApprovedAt: '2026-12-16T00:00:00Z' }} regeneration={{ used: 0, limit: 3, remaining: 3 }}
+        editable reopened visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    expect(html).toContain('Phần dàn ý bạn đã sửa có nội dung chưa phù hợp với trẻ.');
+    expect(html).not.toContain('Viết lại');
+    expect(html).toMatch(/<button[^>]+disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*Duyệt dàn ý và viết truyện/);
+    expect(html).not.toMatch(/<textarea[^>]+disabled/);
+  });
+
   it('displays background regeneration failure error via generationFailureMessage', () => {
     const failedHtml = renderToStaticMarkup(
       <OutlinePanel

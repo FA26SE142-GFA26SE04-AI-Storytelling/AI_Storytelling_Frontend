@@ -36,7 +36,6 @@ export interface DraftState {
   imageRegenerationLimit: number | string;
   audioRegenerationLimit: number | string;
   aiTokenBudgetPerCredit: number | string;
-  aiCreditRefundMaxUsedPercent: number | string;
   aiInputPricePerMillionTokensVnd: number | string;
   aiOutputPricePerMillionTokensVnd: number | string;
 }
@@ -49,7 +48,6 @@ export const MAX_AI_TOKEN_PRICE_VND = 10_000_000;
 /** Giá trị mặc định khi API cũ chưa trả các trường ngân sách / đơn giá. */
 export const DEFAULT_AI_BUDGET = {
   aiTokenBudgetPerCredit: 250000,
-  aiCreditRefundMaxUsedPercent: 30,
   aiInputPricePerMillionTokensVnd: 0,
   aiOutputPricePerMillionTokensVnd: 0,
 };
@@ -97,7 +95,6 @@ export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "imageRegenerationLimit",
   "audioRegenerationLimit",
   "aiTokenBudgetPerCredit",
-  "aiCreditRefundMaxUsedPercent",
   "aiInputPricePerMillionTokensVnd",
   "aiOutputPricePerMillionTokensVnd",
 ];
@@ -135,7 +132,6 @@ export function toDraft(settings: PlanSettings): DraftState {
     imageRegenerationLimit: settings.imageRegenerationLimit,
     audioRegenerationLimit: settings.audioRegenerationLimit,
     aiTokenBudgetPerCredit: settings.aiTokenBudgetPerCredit ?? DEFAULT_AI_BUDGET.aiTokenBudgetPerCredit,
-    aiCreditRefundMaxUsedPercent: settings.aiCreditRefundMaxUsedPercent ?? DEFAULT_AI_BUDGET.aiCreditRefundMaxUsedPercent,
     aiInputPricePerMillionTokensVnd: settings.aiInputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiInputPricePerMillionTokensVnd,
     aiOutputPricePerMillionTokensVnd: settings.aiOutputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiOutputPricePerMillionTokensVnd,
   };
@@ -187,7 +183,6 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
   imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   aiTokenBudgetPerCredit: [MIN_AI_TOKEN_BUDGET, MAX_AI_TOKEN_BUDGET],
-  aiCreditRefundMaxUsedPercent: [0, 100],
   ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
   ...Object.fromEntries(partnerCriteriaFields.map(({ key, min, max }) => [key, [min, max] as const])),
 };
@@ -273,7 +268,6 @@ export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
     imageRegenerationLimit: Math.floor(Number(draft.imageRegenerationLimit)),
     audioRegenerationLimit: Math.floor(Number(draft.audioRegenerationLimit)),
     aiTokenBudgetPerCredit: Math.floor(Number(draft.aiTokenBudgetPerCredit)),
-    aiCreditRefundMaxUsedPercent: Math.floor(Number(draft.aiCreditRefundMaxUsedPercent)),
     aiInputPricePerMillionTokensVnd: Number(draft.aiInputPricePerMillionTokensVnd),
     aiOutputPricePerMillionTokensVnd: Number(draft.aiOutputPricePerMillionTokensVnd),
   };
