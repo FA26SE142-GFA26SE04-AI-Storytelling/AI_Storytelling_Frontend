@@ -1,12 +1,10 @@
 import { apiRequest, apiQuery } from './apiClient';
 import type {
   MyStoryRatingDto,
-  ReportStoryRatingRequest,
   StoryRatingDecisionResultDto,
   StoryRatingListDto,
   StoryRatingModerationDetailDto,
   StoryRatingQuery,
-  StoryRatingReportResultDto,
   UpsertStoryRatingRequest,
 } from '@/app/types/storyRating';
 
@@ -18,8 +16,6 @@ export const storyRatingService = {
     apiRequest<MyStoryRatingDto>(`/StoryRating/story/${storyId}/me`, 'Không gửi được đánh giá.', { method: 'PUT', body }),
   deleteMine: (storyId: number) =>
     apiRequest<boolean>(`/StoryRating/story/${storyId}/me`, 'Không xoá được đánh giá.', { method: 'DELETE' }),
-  report: (ratingId: number, body: ReportStoryRatingRequest) =>
-    apiRequest<StoryRatingReportResultDto>(`/StoryRating/${ratingId}/reports`, 'Không gửi được báo cáo đánh giá.', { method: 'POST', body }),
 
   listForCreator: (storyId: number, query: StoryRatingQuery = {}, signal?: AbortSignal) =>
     apiRequest<StoryRatingListDto>(`/creator/stories/${storyId}/ratings${apiQuery(query)}`, 'Không tải được đánh giá của truyện.', { signal }),

@@ -129,7 +129,7 @@ const publicStoryItem: ChangeReviewItem = {
     flags: [],
     allFlagsResolved: true,
     progress: { totalScenes: 2, missingSceneIds: [], audioHeardCount: 2, missingWarningSegmentIds: [], needsAtLeastOneAudio: false, requiredViewsComplete: true },
-    checklist: { safety: true, ageFit: true, education: true, language: true, copyright: true, image: true, audio: true, interaction: true },
+    checklist: { allPassed: true, safety: true, ageFit: true, education: true, language: true, copyright: true, image: true, audio: true, interaction: true },
     approveBlockers: [],
     canApprove: true,
     previousModeratorName: null,

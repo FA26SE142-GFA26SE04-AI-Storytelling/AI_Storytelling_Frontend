@@ -101,6 +101,9 @@
 .li-panel { display: flex; flex-direction: column; gap: 12px; }
 .li-issues { display: flex; flex-direction: column; gap: 8px; }
 .li-fixes { flex-wrap: wrap; gap: 8px; }
+/* Hộp sửa tay một tương tác khi nghe */
+.li-edit-fields { display: grid; gap: 12px; border: 0; padding: 0; min-width: 0; }
+.li-edit-input { width: 100%; }
 .li-issue-msg { display: flex; gap: 8px; align-items: flex-start; }
 .li-issue-msg .ic { flex: none; margin-top: 2px; }
 .li-ages { width: fit-content; max-width: 100%; flex-wrap: wrap; }

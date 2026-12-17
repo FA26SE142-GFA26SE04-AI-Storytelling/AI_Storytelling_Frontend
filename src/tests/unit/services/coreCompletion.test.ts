@@ -36,7 +36,7 @@ describe('Remaining Core contracts',()=>{
   expect(fetcher.mock.calls[1][1].signal).toBe(signal);
  });
  it('creates configuration with POST, distinct from existing PUT updates',async()=>{
-  const learning={readingLevel:2,readingMode:'ReadFirst' as const,comprehensionGoal:null,topics:[]};
+  const learning={readingLevel:2,readingMode:'ReadFirst' as const,topics:[]};
   await profiles.createLearning(10,learning);expect(fetcher.mock.calls[0][1].method).toBe('POST');expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(learning);
   const safety={maxStoryLength:1500,requiredApprovalMode:'AlwaysManual' as const,parentalGateEnabled:true,consentRecorded:true,categories:[]};
   await profiles.createSafety(10,safety);expect(fetcher.mock.calls[1][0]).toMatch(/\/SafetyPolicy\/10$/);expect(fetcher.mock.calls[1][1].method).toBe('POST');

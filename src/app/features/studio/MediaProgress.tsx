@@ -38,9 +38,9 @@ function ProgressRow({ icon, label, done, total, state }: { icon: ReactNode; lab
  * checklist tranh / giọng đọc / xác nhận, lý do lỗi, tạo lại media, và mục "Ảnh và âm thanh thực tế".
  * `active`: đã có job media cho bản này. Chưa có thì hiện `idle` (ví dụ nút bắt đầu tạo).
  */
-export default function MediaProgress({ storyId, versionId, active, disabled, stepNo, idle, onChanged, onWorkingChange, onReady, selectable = false }: {
+export default function MediaProgress({ storyId, versionId, active, disabled, stepNo, idle, onChanged, onWorkingChange, onReady, onProgress, selectable = false }: {
   storyId: number; versionId: number | null; active: boolean; disabled: boolean; stepNo: number; idle?: ReactNode; selectable?: boolean;
-  onChanged?: () => void; onWorkingChange?: (value: boolean) => void; onReady?: (progress: MediaProgressDto) => void;
+  onChanged?: () => void; onWorkingChange?: (value: boolean) => void; onReady?: (progress: MediaProgressDto) => void; onProgress?: (progress: MediaProgressDto | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -51,6 +51,7 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
   const working = busy || active && (!current || continuePolling(current) || current.isAwaitingConfirmation);
   useEffect(() => { onWorkingChange?.(working); return () => onWorkingChange?.(false); }, [working, onWorkingChange]);
   useEffect(() => { if (current?.isReady) onReady?.(current); }, [current, onReady]);
+  useEffect(() => { onProgress?.(current); }, [current, onProgress]);
 
   const retry = async () => {
     if (busy) return; setBusy(true);

@@ -18,7 +18,7 @@ import {
 } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
-import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import { useElementSuggestion, useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
 import InputWarningsNotice from "./InputWarningsNotice";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { useRiseIn } from "@/app/lib/motion";
@@ -52,10 +52,12 @@ type GenreGroupItem = { id: string; label: string; names: string[] };
  * nên mô tả nhân vật có dấu phẩy vẫn giữ nguyên. `value` lưu mỗi nhân vật một dòng (xem `characterList`).
  * Enter thêm nhân vật ngay sau ô đang gõ; Backspace ở ô trống thì bỏ ô đó.
  */
-export function CharacterFields({ id, value, disabled, showError = true, onChange }: {
+export function CharacterFields({ id, value, disabled, showError = true, learning = false, onChange }: {
   id: string;
   value: string;
   disabled?: boolean;
+  /** Truyện có tương tác lúc nghe: đã nhập thì cần ít nhất 2 nhân vật. */
+  learning?: boolean;
   /** Tắt khi màn cha tự hiện lỗi. */
   showError?: boolean;
   onChange: (next: string) => void;
@@ -77,7 +79,7 @@ export function CharacterFields({ id, value, disabled, showError = true, onChang
   const add = (at: number) => { if (!full) set([...rows.slice(0, at), "", ...rows.slice(at)], at); };
   const remove = (at: number) => set(rows.length === 1 ? [""] : rows.filter((_, i) => i !== at), Math.max(0, at - 1));
   const filled = characterList(value).length;
-  const error = characterError(value);
+  const error = characterError(value, learning);
   const errId = `${id}-err`;
   return (
     <div className="char-fields">
@@ -87,7 +89,7 @@ export function CharacterFields({ id, value, disabled, showError = true, onChang
             <span className="char-no" aria-hidden>{i + 1}</span>
             <textarea id={i === 0 ? id : `${id}-${i + 1}`} className="inp char-inp" rows={1} autoComplete="off" disabled={disabled}
               maxLength={CHARACTER_MAX_LENGTH} value={row} aria-label={`Nhân vật ${i + 1}`}
-              placeholder={i === 0 ? "Ví dụ: Sóc Bông, chú sóc nhỏ hay giúp đỡ bạn bè" : "Tên hoặc mô tả nhân vật"}
+              placeholder={i === 0 ? "Ví dụ: Sóc Bông – chú sóc nhỏ hay giúp đỡ bạn bè" : "Tên – mô tả ngắn của nhân vật"}
               {...(error && showError ? { "aria-invalid": true as const, "aria-describedby": errId } : {})}
               onChange={(e) => {
                 // Dán nhiều dòng thì mỗi dòng thành một nhân vật.
@@ -316,7 +318,11 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     ...(serverField ? { [serverField.field]: serverField.message } : {}),
     ...(values ? briefFieldErrors(values, submitted) : {}),
   };
-  const charError = values ? characterError(values.charactersText) : null;
+  const learning = values?.outputMode === "learning";
+  const charError = values ? characterError(values.charactersText, learning) : null;
+  // Ô Nhân vật/Bối cảnh trống thì nhờ AI gợi ý để phụ huynh xem trước; không để AI chọn ngầm lúc viết truyện.
+  const suggestion = useElementSuggestion(values, { childProfileId: context?.childProfileId },
+    aiStoryCreationService.suggestElements, (next) => updateValues(next));
   const invalidCount = Object.keys(fieldErrors).length + (charError ? 1 : 0);
 
   // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
@@ -324,7 +330,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     warningsBody(values?.topic ?? "", values?.charactersText ?? "", values?.outputMode ?? "learning"),
     aiStoryCreationService.getInputWarnings,
   );
-  const submitDisabled = !loaded || isBusy || warnGate.checking || outOfQuota;
+  const submitDisabled = !loaded || isBusy || warnGate.checking || !!suggestion.busy || outOfQuota;
   const submitReason = !loaded ? "Đang tải cấu hình của bé…"
     : outOfQuota ? "Bạn đã hết lượt tạo truyện AI."
     : invalidCount > 0 ? `Còn ${invalidCount} ô cần sửa (đánh dấu đỏ).`
@@ -334,6 +340,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     const first = BRIEF_FIELDS.find((k) => blocking[k]);
     if (!first && charError) { document.getElementById("brief-charactersText")?.focus(); return; }
     if (first) { setSubmitted(true); focusField(first); return; }
+    if (!(await suggestion.fillMissing())) return;
     if (await warnGate.passes()) void submit();
   };
   const formRef = useRiseIn<HTMLFormElement>(".kv, .field, button[type=submit], .btn-p", [!!values && !!context], { delay: 50 });
@@ -402,7 +409,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
                 <span>Ý tưởng câu chuyện</span>
                 <small className="brief-count" aria-live="polite">{values.topic.trim().length} ký tự</small>
               </label>
-              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…"
+              <textarea id="brief-topic" name="topic" className="inp brief-topic" rows={4} disabled={locked} required value={values.topic} onChange={(e) => updateValues({ topic: e.target.value })} placeholder="Ví dụ: Làm vỡ chiếc bình của mẹ và dám nhận lỗi… (chỉ ghi sự việc chính; nhân vật, bối cảnh, bài học nhập ở ô riêng)"
                 {...invalidProps("topic", fieldErrors.topic)} />
               <FieldError field="topic" message={fieldErrors.topic} />
             </div>
@@ -424,12 +431,19 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
           </fieldset>
 
           <fieldset className="brief-group">
-            <legend className="display">Thêm chi tiết <span className="pill draft">Không bắt buộc</span> <InfoTip text="Để trống thì AI tự nghĩ." /></legend>
+            <legend className="display">Nhân vật và bối cảnh <InfoTip text="Để trống thì bấm Gợi ý, hoặc khi bấm tạo AI sẽ gợi ý để bạn xem lại trước." /></legend>
             <div className="field">
-              <label className="lbl" htmlFor="brief-charactersText">Nhân vật</label>
-              <CharacterFields id="brief-charactersText" value={values.charactersText} disabled={locked} onChange={(charactersText) => updateValues({ charactersText })} />
+              <label className="lbl row" htmlFor="brief-charactersText" style={{ justifyContent: "space-between" }}>
+                <span>Nhân vật{learning ? ` (ít nhất 2)` : ""}</span>
+                {!locked && <button type="button" className="btn btn-g" disabled={!!suggestion.busy} onClick={() => void suggestion.suggest(["characters"])}>
+                  <Sparkles className="ic" />{suggestion.busy?.includes("characters") ? "Đang gợi ý…" : "Gợi ý"}</button>}
+              </label>
+              <CharacterFields id="brief-charactersText" value={values.charactersText} disabled={locked} learning={learning} onChange={(charactersText) => updateValues({ charactersText })} />
             </div>
-            {text("setting", "Bối cảnh", "Ví dụ: Khu rừng tre ven hồ sen…", { multiline: true })}
+            {text("setting", "Bối cảnh", "Ví dụ: Khu rừng tre ven hồ sen, buổi chiều…", { multiline: true })}
+            {!locked && <button type="button" className="btn btn-g" disabled={!!suggestion.busy} onClick={() => void suggestion.suggest(["setting"])}>
+              <Sparkles className="ic" />{suggestion.busy?.includes("setting") ? "Đang gợi ý bối cảnh…" : "Gợi ý bối cảnh"}</button>}
+            {suggestion.message && <div className={`notice ${suggestion.message.tone}`} role={suggestion.message.tone === "err" ? "alert" : "status"} data-inline-notice>{suggestion.message.text}</div>}
           </fieldset>
 
           {copyright.length > 0 && (

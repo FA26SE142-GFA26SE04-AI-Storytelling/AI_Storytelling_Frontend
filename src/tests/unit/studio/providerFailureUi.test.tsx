@@ -85,7 +85,7 @@ describe('provider access failure UI', () => {
       timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}}
       kidName="Bé An" onOpenStory={() => {}}
       capacity={{
-        capacity: { activeCount: 1, limit: 2, canStartNewStory: true, activeStories: [{ storyId: 91, title: 'Chú ếch qua cầu' }] },
+        capacity: { activeCount: 1, limit: 2, canStartNewStory: true, activeStories: [{ activityMode: 'FullCreation', storyStatus: 'ContentReview', storyId: 91, title: 'Chú ếch qua cầu' }] },
         loading: false,
         error: null,
         refresh: vi.fn(),

@@ -21,7 +21,7 @@ describe('Manual authoring contracts and actor boundaries', () => {
   });
   it.each([202,409,503])('preserves HTTP %s for queued/conflicted/uncertain assistance commands',async(status)=>{
     fetcher.mockResolvedValueOnce(new Response(JSON.stringify({success:status===202,message:'fixture',data:{taskId:9,taskRevision:2}}),{status}));
-    const result=await parentAssistanceService.suggestions(7,9,{operationId:'same-op',expectedTaskRevision:1});
+    const result=await parentAssistanceService.suggestions(7,9,{operationId:'same-op',expectedTaskRevision:1,answerStepId:null});
     expect(result.status).toBe(status);expect(result.success).toBe(status===202);
   });
   it('confirms Creator Manual with the saved version and revision, never Parent confirmation', async () => {

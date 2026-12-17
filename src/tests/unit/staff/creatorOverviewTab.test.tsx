@@ -94,7 +94,7 @@ vi.mock('@/app/lib/toast', () => ({
   showToast: host.showToast,
 }));
 
-type Node = { type: unknown; props: Record<string, unknown> };
+type Node = import('react').ReactElement<Record<string, unknown>>;
 
 function nodes(tree: ReactNode, predicate: (node: Node) => boolean): Node[] {
   if (Array.isArray(tree)) return tree.flatMap((child) => nodes(child, predicate));

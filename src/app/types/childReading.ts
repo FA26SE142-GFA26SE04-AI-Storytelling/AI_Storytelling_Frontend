@@ -171,6 +171,19 @@ export type ReadAloudHint = 'tone'|'unclear'|'different';
 export interface ReadAloudWord { index:number; text:string; status:ReadAloudStatus; hint:ReadAloudHint|null }
 export interface ReadAloudResult { sessionId:number; segmentId:number; interactionId?:number; lineId?:number; words:ReadAloudWord[]; goodCount:number; retryCount:number; skippedCount:number; totalCount:number; message:string }
 export interface ReadingScene {
+  storytellingCue?: {
+    cueId: string;
+    segmentId: number;
+    trigger: string;
+    progressRatio: number;
+    promptText: string;
+    promptAudioUrl: string | null;
+    /** Câu trả lời lời mời này chấp nhận (vd AGREE, DECLINE, SKIP). */
+    acceptedIntents?: StorytellingIntent[];
+    timeoutMs: number;
+    /** Bé được bỏ qua lời mời không. */
+    skippable?: boolean;
+  } | null;
   sceneId:number; sceneIndex:number; text:string; illustrationUrl:string|null;
   /** 1–3 tranh theo thứ tự; Backend cũ không trả trường này thì chỉ có illustrationUrl. */
   illustrations?:SceneIllustration[];
@@ -182,7 +195,7 @@ export interface ReadingScene {
   attemptedInSession:boolean;
 }
 /** readAloudPractice: trang luyện đọc to sau cảnh cuối; null khi truyện không có. */
-export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string}[]; readAloudPractice?:ReadAloudPractice|null }
+export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string}[]; readAloudPractice?:ReadAloudPractice|null }
 export type ReadingMode = 'ReadFirst'|'ListenFirst';
 export interface ReadingProgress { sessionId:number; page:number; readingMode:string|null; timeSpentSeconds:number }
 /** expGained = 0 khi đọc lại hoặc gọi lần hai; newBadges là mã huy hiệu vừa mở. */
@@ -296,3 +309,57 @@ export interface ReadingSignal { shouldExit:boolean; returnTo:string|null; messa
 export interface VocabularyDefinition { vocabularyId:number; term:string; definition:string; isCollected:boolean }
 export interface NotebookEntry { entryId:number; vocabularyId:number; term:string; definition:string; storyId:number; storyTitle:string; sceneIndex:number|null; collectedAt:string }
 export type ReadingEvent = 'PageCompleted'|'TtsStarted'|'TtsCompleted'|'LibrarySearched';
+
+export type StorytellingInitiator = 'CHILD'|'STORYTELLER';
+export type StorytellingVoiceInputMode = 'Off'|'WindowOnly'|'PushToTalk'|'WindowAndPushToTalk'|'HandsFree';
+/** Bé đổi tốc độ hoặc tắt hội thoại thì nhớ cho lần sau; trường bỏ trống = giữ nguyên. */
+export interface StorytellingPreferencesUpdate { playbackRate?:number; conversationMuted?:boolean }
+export interface StorytellingPreferences { playbackRate:number|null; conversationMuted:boolean }
+export type StorytellingIntent =
+  | 'REPEAT'|'SLOW_DOWN'|'SPEED_UP'|'PAUSE'|'RESUME'|'STOP'
+  | 'EXPLAIN'|'RECAP'|'WORD_MEANING'|'CHARACTER_INFO'
+  | 'AGREE'|'DECLINE'|'AFRAID'|'PARTICIPATE'|'SKIP';
+export type StorytellingAction =
+  | 'PLAY_APPROVED_RESPONSE'|'REPLAY_SEGMENT'|'SET_PLAYBACK_RATE'|'PAUSE'|'RESUME'|'STOP'|'CONTINUE'|'FALLBACK';
+export interface StorytellingInteractRequest {
+  packageRevision?: number | null;
+  clientEventId:string;
+  turnId:string;
+  initiator:StorytellingInitiator;
+  cueId?:string|null;
+  intent:StorytellingIntent;
+  targetText?:string|null;
+  sceneId:number;
+  segmentId:number;
+  playbackTimeMs:number;
+  /** Phần chữ (0–1) của đoạn đang kể bé đã nghe liền mạch từ đầu; null = chưa rõ. */
+  heardTextRatio?:number|null;
+  currentPlaybackRate?:number;
+}
+/** Rảnh tay: có gọi "Tale ơi" không; hasQuestion = bé hỏi luôn trong cùng câu; câu nhắc chỉ có khi gói đã duyệt có mục đó. */
+export interface StorytellingWakeCheck { addressed:boolean; hasQuestion:boolean; promptText:string|null; promptAudioUrl:string|null; /** Nghe giống tiếng gọi nhưng không chắc: Tale hỏi lại bé. Máy chủ cũ không gửi. */ unsure?:boolean }
+export interface StorytellingInteractResponse {
+  turnId:string;
+  resolvedIntent:string;
+  action:StorytellingAction;
+  responseText:string|null;
+  responseAudioUrl:string|null;
+  playbackRate:number|null;
+  isFallback:boolean;
+  duplicate:boolean;
+  resume:{ sceneId:number; segmentId:number; playbackTimeMs:number };
+  /** Mục trong gói kể chuyện đã duyệt mà câu trả lời lấy từ đó; null khi không dùng gói. */
+  approvedItemId?:string|null;
+  /** true khi audio/chữ trả về là lời đã được người tạo truyện duyệt trong gói kể chuyện. */
+  isApprovedResponse?:boolean;
+  /** Nguồn lời đáp: approved_bank | grounded_ai | fixed_reply | story_data | fallback. */
+  answerSource?:string|null;
+  /** Danh sách mã dữ kiện đã duyệt làm căn cứ cho lời đáp Gemini. */
+  citedFactIds?:string[]|null;
+  /** Số trang bé xin nghe lại, theo thứ tự; chỉ gồm trang đã tới. */
+  replayPages?:number[]|null;
+  /** Câu đáp định sẵn: tên file giọng đọc trong /audio/tale/. */
+  replyKey?:string|null;
+  /** Nói xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
+  listenAgain?:boolean;
+}

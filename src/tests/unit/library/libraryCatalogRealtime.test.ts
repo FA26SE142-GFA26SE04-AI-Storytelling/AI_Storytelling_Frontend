@@ -115,17 +115,17 @@ const communityStory = (id: number, title: string): CommunityLibraryStoryDto => 
   id,
   title,
   description: 'Mô tả truyện',
+  content: null, coverImageUrl: null, moralLesson: null, targetAge: null,
+  source: 'Manual', authorUserId: 1, authorName: null, updatedAt: null, publishedAt: null,
   genre: 'fable',
   ageBand: '6-8',
   language: 'vi',
   outputMode: 'reading',
   status: 'Ready',
   isPublished: true,
-  scope: 'Creator',
   createdAt: '2026-11-30T08:00:00Z',
   viewCount: 0,
   favoriteCount: 0,
-  categories: [],
 });
 
 const flush = async () => {

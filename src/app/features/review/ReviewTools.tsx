@@ -8,6 +8,7 @@ import type { useStoryReview } from "@/app/features/story-workflow/useStoryRevie
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
+import { NeedsReviewPill } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -53,7 +54,9 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
     const versionId = b.summary.storyVersionId;
     const res: ApiResponse<unknown> = tab === "vocabulary" ? await api.updateVocabularyReview(b.summary.storyId, { versionId, items: draft.vocabulary as VocabularyItemDto[] }, signal)
       : await api.updateQuizReview(b.summary.storyId, { versionId, items: (draft.quiz as QuizQuestionDto[]).map((q) => ({ ...q, type: normalizeQuizType(q.type) ?? q.type, correctAnswer: normalizeQuizType(q.type) === "TrueFalse" ? (normalizeTrueFalse(q.correctAnswer) ?? q.correctAnswer) : q.correctAnswer, choices: q.choices?.filter((c) => c.trim()) ?? null })) }, signal);
-    r.requireData(res);
+    const fresh = r.requireData(res) as { items?: Item[] } | null;
+    // Lấy lại danh sách vừa lưu (id mới, nhãn "Cần xem lại" đã tính lại) để hộp thoại không giữ bản nháp cũ.
+    if (fresh?.items) setDraft((d) => ({ ...d, [tab]: fresh.items! }));
     await r.load(signal);
     setSaved(`Đã lưu ${ARTIFACT_LABEL[tab].toLowerCase()}.`);
   });
@@ -80,6 +83,8 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
               <>
                 <input className="inp" value={v.term} onChange={(e) => patch(i, { term: e.target.value })} placeholder="Từ" aria-label="Từ" style={{ maxWidth: 180 }} />
                 <input className="inp" value={v.definition} onChange={(e) => patch(i, { definition: e.target.value })} placeholder="Nghĩa, phù hợp tuổi của bé" aria-label="Nghĩa" />
+                <NeedsReviewPill on={v.needsReview} />
+                {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
               </>
             ); })()}
             {tab === "quiz" && (() => { const q = it as QuizQuestionDto; return (
@@ -92,6 +97,8 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
                     {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                   </select>
                   <input className="inp" value={q.question} onChange={(e) => patch(i, { question: e.target.value })} placeholder="Câu hỏi" aria-label="Câu hỏi" />
+                  <NeedsReviewPill on={q.needsReview} />
+                  {q.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
                 </div>
                 {normalizeQuizType(q.type) === "MultipleChoice" && (
                   <div className="row" style={{ flexWrap: "wrap" }}>

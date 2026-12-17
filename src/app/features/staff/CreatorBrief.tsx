@@ -13,7 +13,7 @@ import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengt
 import { BRIEF_FIELDS, briefFieldErrors, type BriefField, characterError, clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, vocabularyTone, type LengthPreset } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { detectPii, piiMessage } from "@/app/features/story-workflow/piiHints";
 import CreatorQuotaChip from "./CreatorQuotaChip";
-import { useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
+import { useElementSuggestion, useInputWarningsGate, warningsBody } from "@/app/features/story-workflow/useInputWarningsGate";
 import InputWarningsNotice from "@/app/features/studio/InputWarningsNotice";
 import { creatorInputService } from "@/app/services/creatorPublicationService";
 
@@ -63,14 +63,17 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
   const missingText = !values.topic.trim() || !values.lesson.trim() || !values.genre.trim();
+  const learning = values.outputMode === "learning";
   // Quá dài thì báo ngay dưới ô; mọi lỗi (kể cả quá ngắn) đều nêu cạnh nút gửi. Không đặt maxLength vì trình duyệt sẽ âm thầm cắt nội dung dán.
   const fieldErrors = briefFieldErrors(values, false);
   const blocking = briefFieldErrors(values, true);
   const invalidReason = BRIEF_FIELDS.filter((k) => blocking[k]).map((k) => `${FIELD_LABEL[k]}: ${blocking[k]}`).join(" ")
-    || characterError(values.charactersText);
-  // Nhắc khi ý tưởng dễ làm truyện thiếu tương tác (không có thoại trong ngoặc kép / nhân vật có tên); vẫn cho tạo.
+    || characterError(values.charactersText, learning);
+  // Báo sớm khi các ô lấn vai trò của nhau (lời thoại trong Ý tưởng, thiếu nhân vật cho lời thoại).
   const warnGate = useInputWarningsGate(warningsBody(values.topic, values.charactersText, values.outputMode), creatorInputService.inputWarnings);
-  const disabled = !loaded || busy || warnGate.checking || missingText || !!reuseError || !!invalidReason;
+  // Ô Nhân vật/Bối cảnh trống thì nhờ AI gợi ý để Creator xem trước; không để AI chọn ngầm lúc viết truyện.
+  const suggestion = useElementSuggestion(values, { ageBand, readingLevel }, creatorInputService.suggestElements, (next) => onChange(next));
+  const disabled = !loaded || busy || warnGate.checking || !!suggestion.busy || missingText || !!reuseError || !!invalidReason;
   const reason = !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : invalidReason;
   // Còn ô sai thì hiện lại nút gửi đang khoá kèm lý do, không cho "Vẫn viết dàn ý".
   const warnings = invalidReason ? [] : warnGate.warnings;
@@ -84,7 +87,11 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
   const vocabTone = vocabularyTone(values.vocabularyLevel as VocabularyLevel, defaultVocab);
 
   return (
-    <form className="pb brief" onSubmit={(e) => { e.preventDefault(); if (!disabled) void warnGate.passes().then((ok) => { if (ok) onSubmit(); }); }}>
+    <form className="pb brief" onSubmit={(e) => {
+      e.preventDefault();
+      if (disabled) return;
+      void suggestion.fillMissing().then((filled) => filled ? warnGate.passes() : false).then((ok) => { if (ok) onSubmit(); });
+    }}>
       <div className="brief-head">
         <h3 className="display">Truyện mẫu mới</h3>
         <CreatorQuotaChip kind="ai" onBuy={onBuyCredits} />
@@ -111,7 +118,10 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
           <legend className="display">Câu chuyện về điều gì?</legend>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-topic">Ý tưởng câu chuyện</label>
-            <textarea id="cbrief-topic" className="inp brief-topic" rows={4} required value={values.topic} onChange={(e) => onChange({ topic: e.target.value })} placeholder="Ví dụ: Rùa Bông mang đèn lồng đến hội Trung thu…" />
+            <textarea id="cbrief-topic" className="inp brief-topic" rows={4} required value={values.topic} onChange={(e) => onChange({ topic: e.target.value })}
+              placeholder="Ví dụ: Làm vỡ chiếc bình và dám nhận lỗi… (chỉ ghi sự việc chính; nhân vật, bối cảnh, bài học nhập ở ô riêng)"
+              {...invalidProps("topic", fieldErrors.topic, "cbrief")} />
+            <FieldError field="topic" message={fieldErrors.topic} prefix="cbrief" />
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-lesson">Bài học muốn gửi tới các bé</label>
@@ -128,10 +138,14 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
         </fieldset>
 
         <fieldset className="brief-group">
-          <legend className="display">Thêm chi tiết <small>không bắt buộc, để trống thì AI tự nghĩ</small></legend>
+          <legend className="display">Nhân vật và bối cảnh <small>để trống thì bấm Gợi ý, hoặc AI gợi ý khi bấm tạo để bạn xem lại</small></legend>
           <div className="field">
-            <label className="lbl" htmlFor="cbrief-characters">Nhân vật</label>
-            <CharacterFields id="cbrief-characters" value={values.charactersText} disabled={busy} onChange={(charactersText) => onChange({ charactersText })} />
+            <label className="lbl row" htmlFor="cbrief-characters" style={{ justifyContent: "space-between" }}>
+              <span>Nhân vật{learning ? " (ít nhất 2)" : ""}</span>
+              <button type="button" className="btn btn-g" disabled={busy || !!suggestion.busy} onClick={() => void suggestion.suggest(["characters"])}>
+                <Sparkles className="ic" />{suggestion.busy?.includes("characters") ? "Đang gợi ý…" : "Gợi ý"}</button>
+            </label>
+            <CharacterFields id="cbrief-characters" value={values.charactersText} disabled={busy} learning={learning} onChange={(charactersText) => onChange({ charactersText })} />
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-setting">Bối cảnh</label>
@@ -139,7 +153,10 @@ export default function CreatorBrief({ values, context, contextError, busy, ageB
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault(); }}
               onChange={(e) => onChange({ setting: e.target.value.replace(/\r?\n/g, " ") })} {...invalidProps("setting", fieldErrors.setting, "cbrief")} />
             <FieldError field="setting" message={fieldErrors.setting} prefix="cbrief" />
+            <button type="button" className="btn btn-g" disabled={busy || !!suggestion.busy} onClick={() => void suggestion.suggest(["setting"])}>
+              <Sparkles className="ic" />{suggestion.busy?.includes("setting") ? "Đang gợi ý bối cảnh…" : "Gợi ý bối cảnh"}</button>
           </div>
+          {suggestion.message && <div className={`notice ${suggestion.message.tone}`} role={suggestion.message.tone === "err" ? "alert" : "status"} data-inline-notice>{suggestion.message.text}</div>}
         </fieldset>
 
         {copyright.length > 0 && <div className="notice err" role="status"><CircleAlert className="ic" /> “{copyright.join(", ")}” là nhân vật có bản quyền. AI sẽ không tái tạo nhân vật này, hãy dùng nhân vật của riêng bạn.</div>}

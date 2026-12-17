@@ -25,7 +25,7 @@ import LibraryRoadmapsView from "@/app/features/library/LibraryRoadmapsView";
 import LibraryWorkspace, { Preview, Shelf, ShelfRow } from "@/app/features/library/LibraryWorkspace";
 import type { ChildProfile } from "@/app/types/childProfile";
 
-function makeStory(overrides: Partial<StoryCard> & { raw?: Partial<StoryCard["raw"]> } = {}): StoryCard {
+function makeStory(overrides: Partial<Omit<StoryCard, "raw">> & { raw?: Partial<StoryCard["raw"]> } = {}): StoryCard {
   const { raw: rawOverrides, ...rest } = overrides;
   return {
     id: 7,
@@ -520,6 +520,7 @@ describe("Library UI components", () => {
     const kid = { id: 5, nickname: "Bé Bông", avatarId: "frog", ageBand: "6-8" } as unknown as ChildProfile;
     const storiesHeaderHtml = renderToStaticMarkup(
       <LibraryHeader
+        filterCount={0}
         pickKid={kid}
         pickStage="new"
         tab="stories"
@@ -556,6 +557,7 @@ describe("Library UI components", () => {
 
     const roadmapsHeaderHtml = renderToStaticMarkup(
       <LibraryHeader
+        filterCount={0}
         pickKid={null}
         pickStage={undefined}
         tab="roadmaps"

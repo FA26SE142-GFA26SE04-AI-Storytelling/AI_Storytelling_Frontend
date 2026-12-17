@@ -21,6 +21,7 @@ const acceptedProgress: AIStoryInputProgressDto = {
 };
 
 const submitRequest: SubmitAIStoryInputRequestDto = {
+  outputMode: 'learning',
   topic: 'Tình bạn',
   genre: 'Kỳ ảo',
   characterMode: 'ai_suggested',
@@ -107,7 +108,7 @@ describe('input warnings before creating a story', () => {
     ['one warning', [{ code: 'NO_QUOTED_DIALOGUE', message: 'Ý tưởng chưa có lời thoại.' }]],
   ] as const)('posts the idea to input-warnings and accepts %s as a valid payload', async (_name, data) => {
     const spy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(new Response(JSON.stringify({ success: true, message: 'OK', data })));
-    const body = { topic: 'Mít chia bánh', characterMode: 'specified', characters: ['Mít'], outputMode: 'learning' } as const;
+    const body = { topic: 'Mít chia bánh', characterMode: 'specified' as const, characters: ['Mít'], outputMode: 'learning' as const };
     const result = await aiStoryCreationService.getInputWarnings(body);
     expect(result.success).toBe(true);
     expect(result.data).toEqual(data);

@@ -1,6 +1,6 @@
 import type * as B from '@/app/types/backendContracts';
 import { apiRequest, apiQuery } from './apiClient';
-export interface ParentMediaGenerateRequest extends B.CreatorVersionCommand { contentConfirmationId: number }
+export interface ParentMediaGenerateRequest extends B.CreatorVersionCommand { contentConfirmationId: number; narrationMode?: 'standard' | 'directed' }
 export interface ParentMediaGeneration { storyId:number; storyVersionId:number; jobId:number; packageRevision:number; progressUrl:string; packageUrl:string }
 export const parentAuthoringService = {
   create: (body: B.CreateParentDraftRequest, signal?: AbortSignal) => apiRequest<B.ParentDraftDto>(`/parent/stories/manual`, 'Không thực hiện được thao tác.', { method: 'POST', signal, body }),

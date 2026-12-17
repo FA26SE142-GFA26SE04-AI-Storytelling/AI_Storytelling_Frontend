@@ -4,7 +4,7 @@ import { confirmDialog } from '@/app/lib/confirm';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { childAccessService } from '@/app/services/childAccessService';
 import { childNotebookService } from '@/app/services/childReadingService';
-import type { NotebookEntry } from '@/app/types/childReading';
+import type { NotebookEntry, ReadingContent, ReadingStart } from '@/app/types/childReading';
 import { useChildReader } from './useChildReader';
 import ChildReader from './ChildReader';
 import KidRewards from './KidRewards';
@@ -36,6 +36,7 @@ export default function ChildReadingLibrary({
   journey,
   libraryExtra,
   onStoryOpened,
+  onStaticFallback,
   onLockChange,
   onOpenStory,
   onReadClosed,
@@ -43,16 +44,17 @@ export default function ChildReadingLibrary({
   onTimeBlocked,
   onExit,
   onRewardsChange,
-  readUrl,
+  readHref,
 }: {
   childId: number;
   pane?: LibraryPane;
-  story?: { storyId: number; familyConfirmationId?: number; local?: import('@/app/types/childReading').ReadingContent } | null;
+  story?: ReadingStart | null;
   unlockTitle?: string;
   lobby?: ReactNode;
   journey?: ReactNode;
   libraryExtra?: ReactNode;
   onStoryOpened?: () => void;
+  onStaticFallback?: (target: ReadingStart) => Promise<ReadingContent | null>;
   onLockChange?: (lock: { locked: boolean; unlockStoryId: number | null }) => void;
   /** Bé bấm truyện trong kệ sách / sổ tay: trang cha đổi đường dẫn sang /kid/read/<id>, rồi trả truyện về qua `story`. */
   onOpenStory?: (storyId: number) => void;
@@ -66,7 +68,7 @@ export default function ChildReadingLibrary({
   /** Cây vừa được tưới: trang cha tải lại phần thưởng cho HUD. */
   onRewardsChange?: () => void;
   /** Đường dẫn hiện tại là /kid/read/...: đường dẫn quyết định có đang đọc hay không. */
-  readUrl: boolean;
+  readHref: string | null;
 }) {
   const session = childAccessService.readSession();
   const token = session?.childProfileId === childId ? session.accessToken : '';
@@ -93,36 +95,53 @@ export default function ChildReadingLibrary({
   }, [controlledPane]);
 
   // Trang bé muốn mở khi bấm truyện từ kệ sách / sổ tay: giữ qua lần đổi đường dẫn tới lúc `story` về.
-  const pendingPage = useRef<number | undefined>(undefined);
-  const openStory = (storyId: number, page?: number) => { pendingPage.current = page; onOpenStory?.(storyId); };
+  const pendingPage = useRef<{ storyId: number; page?: number } | null>(null);
+  const openStory = (storyId: number, page?: number) => { pendingPage.current = { storyId, page }; onOpenStory?.(storyId); };
+  const sawActive = useRef(false);
+  const openAttempt = useRef<symbol | null>(null);
 
-  // Đường dẫn /kid/read/... đã giải ra truyện cần mở thì mở đọc luôn (backend vẫn tự kiểm quyền đọc).
+  // Back hoặc chuyển sang truyện khác phải hủy cả lần mở đang chờ nội dung dự phòng.
   useEffect(() => {
-    if (!story) return;
-    if (story.local) reader.openLocal(story.local);
-    else if (story.familyConfirmationId) void reader.open({ familyConfirmationId: story.familyConfirmationId });
-    else { void reader.open({ storyId: story.storyId }, pendingPage.current); pendingPage.current = undefined; }
+    sawActive.current = false;
+    if (!readHref) pendingPage.current = null;
+    if (reader.content || reader.busy) reader.close();
+    return () => { openAttempt.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readHref]);
+
+  useEffect(() => {
+    if (!readHref || !story) return;
+    const pending = pendingPage.current;
+    pendingPage.current = null;
+    const page = pending && pending.storyId === story.storyId ? pending.page : undefined;
+    const attempt = Symbol();
+    openAttempt.current = attempt;
+    void (async () => {
+      const result = await reader.open(story, page);
+      if (openAttempt.current !== attempt) return;
+      if (!result.ok && result.code === 'FAMILY_STORY_TEXT_ONLY') {
+        const fallback = await onStaticFallback?.(story);
+        if (openAttempt.current !== attempt) return;
+        if (fallback) {
+          reader.openLocal(fallback);
+          openAttempt.current = null;
+          return;
+        }
+        showToast('Truyện chưa sẵn sàng hoặc quyền đọc đã thay đổi.', 'info');
+      }
+      openAttempt.current = null;
+      if (!result.ok) { sawActive.current = false; onReadClosed?.(false); }
+    })();
     onStoryOpened?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [story?.storyId]);
+  }, [readHref, story?.storyId, story?.familyConfirmationId, story?.communitySubmissionId]);
 
   // Đóng trang đọc thì đường dẫn phải rời /kid/read (và ngược lại): đường dẫn là nguồn sự thật, Back cũng đóng trang đọc.
-  const sawActive = useRef(false);
   useEffect(() => {
-    if (readUrl && (reader.busy || reader.content)) sawActive.current = true;
-  }, [readUrl, reader.busy, reader.content]);
-  useEffect(() => {
-    if (!readUrl || !sawActive.current || reader.busy || reader.content) return;
-    // Mọi cách đóng (thoát, lỗi 401/403/404, tín hiệu thoát, mở thất bại) đều dồn về đây.
-    sawActive.current = false;
-    onReadClosed?.(false);
-  }, [readUrl, reader.busy, reader.content, onReadClosed]);
-  useEffect(() => {
-    if (readUrl) return;
-    sawActive.current = false;
-    if (reader.content || reader.busy) reader.close();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readUrl, reader.content, reader.busy]);
+    if (!readHref || openAttempt.current || reader.busy) return;
+    if (reader.content) sawActive.current = true;
+    else if (sawActive.current) { sawActive.current = false; onReadClosed?.(false); }
+  }, [readHref, reader.busy, reader.content, onReadClosed]);
 
   useEffect(() => {
     onReadingChange?.(reading);

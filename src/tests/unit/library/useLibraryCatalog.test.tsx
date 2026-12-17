@@ -154,11 +154,11 @@ describe("useLibraryCatalog & loadAllPages", () => {
     const fetchOk = vi
       .fn()
       .mockResolvedValueOnce({
-        success: true,
+        success: true, message: "",
         data: { items: [makeStoryDto({ id: 1 })], hasNextPage: true, totalCount: 2 },
       })
       .mockResolvedValueOnce({
-        success: true,
+        success: true, message: "",
         data: { items: [makeStoryDto({ id: 2 })], hasNextPage: false, totalCount: 2 },
       });
 
@@ -170,7 +170,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
     const fetchFail = vi
       .fn()
       .mockResolvedValueOnce({
-        success: true,
+        success: true, message: "",
         data: { items: [makeStoryDto({ id: 1 })], hasNextPage: true, totalCount: 3 },
       })
       .mockResolvedValueOnce({
@@ -199,7 +199,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
     const commOnly = makeCommunityDto({ id: 4, title: "Truyện cộng đồng", viewCount: 90, favoriteCount: 15 });
 
     const getMineSpy = vi.spyOn(storyService, "getStories").mockResolvedValue({
-      success: true,
+      success: true, message: "",
       data: {
         items: [mineStory, draftStory, overlapStory],
         totalCount: 3,
@@ -211,7 +211,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       },
     });
     const getCommSpy = vi.spyOn(storyService, "getCommunityStories").mockResolvedValue({
-      success: true,
+      success: true, message: "",
       data: {
         items: [overlapComm, commOnly],
         totalCount: 2,
@@ -223,7 +223,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       },
     });
 
-    const first = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42);
+    const first = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42 as number);
     await vi.waitFor(() => {
       expect(first.result.current.storiesLoading).toBe(false);
     });
@@ -240,7 +240,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
     // Mở lại cùng user trong 30 giây: dùng bộ nhớ đệm, không gọi lại API
     first.unmount();
     host.reset();
-    const second = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42);
+    const second = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42 as number);
     expect(second.result.current.storiesLoading).toBe(false);
     expect(second.result.current.stories.map((s) => s.id)).toEqual([1, 3, 4]);
     expect(getMineSpy).toHaveBeenCalledTimes(1);
@@ -257,7 +257,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
   it("communityOnly (Thư viện Creator) loads only GET /Story/community and keeps its own cache", async () => {
     const getMineSpy = vi.spyOn(storyService, "getStories");
     const getCommSpy = vi.spyOn(storyService, "getCommunityStories").mockResolvedValue({
-      success: true,
+      success: true, message: "",
       data: { items: [makeCommunityDto({ id: 5, viewCount: 9 })], totalCount: 1, pageIndex: 1, pageSize: 100, totalPages: 1, hasPreviousPage: false, hasNextPage: false },
     });
 
@@ -271,8 +271,8 @@ describe("useLibraryCatalog & loadAllPages", () => {
     // Bộ nhớ đệm của Thư viện Creator không dùng chung với thư viện phụ huynh của cùng tài khoản.
     hook.unmount();
     host.reset();
-    getMineSpy.mockResolvedValue({ success: true, data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false } });
-    renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42);
+    getMineSpy.mockResolvedValue({ success: true, message: "", data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false } });
+    renderHook((uid: number | undefined) => useLibraryCatalog(uid), 42 as number);
     await vi.waitFor(() => {
       expect(getMineSpy).toHaveBeenCalledTimes(1);
       expect(getCommSpy).toHaveBeenCalledTimes(2);
@@ -282,7 +282,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
   it("handles rejected requests cleanly and supports retryStories", async () => {
     vi.spyOn(storyService, "getStories").mockRejectedValueOnce(new Error("Mất kết nối mạng"));
     vi.spyOn(storyService, "getCommunityStories").mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
 
@@ -293,7 +293,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
     expect(hook.result.current.error).toBe("Mất kết nối mạng");
 
     vi.spyOn(storyService, "getStories").mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: {
         items: [makeStoryDto({ id: 88, title: "Truyện tải lại" })],
         totalCount: 1,
@@ -305,7 +305,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       },
     });
     vi.spyOn(storyService, "getCommunityStories").mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
 
@@ -325,7 +325,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       }) as never,
     );
     vi.spyOn(storyService, "getCommunityStories").mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
 
@@ -333,7 +333,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
     lateHook.unmount();
 
     resolveLate({
-      success: true,
+      success: true, message: "",
       data: {
         items: [makeStoryDto({ id: 999, title: "Truyện đến muộn" })],
         totalCount: 1,
@@ -351,11 +351,11 @@ describe("useLibraryCatalog & loadAllPages", () => {
     host.reset();
     getStoriesSpy.mockClear();
     getStoriesSpy.mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
     vi.spyOn(storyService, "getCommunityStories").mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
     renderHook((uid: number | undefined) => useLibraryCatalog(uid), 55);
@@ -374,7 +374,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       data: null,
     });
 
-    const hook = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 77);
+    const hook = renderHook((uid: number | undefined) => useLibraryCatalog(uid), 77 as number);
     await vi.waitFor(() => {
       expect(hook.result.current.storiesLoading).toBe(false);
     });
@@ -389,7 +389,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
       }) as never,
     );
     getCommSpy.mockResolvedValueOnce({
-      success: true,
+      success: true, message: "",
       data: { items: [], totalCount: 0, pageIndex: 1, pageSize: 100, totalPages: 0, hasPreviousPage: false, hasNextPage: false },
     });
     hook.rerender(88);
@@ -398,7 +398,7 @@ describe("useLibraryCatalog & loadAllPages", () => {
 
     // Hoàn tất tải cho user 88 để tạo cache
     resolveNextUser({
-      success: true,
+      success: true, message: "",
       data: {
         items: [makeStoryDto({ id: 501, title: "Truyện đã lưu đệm" })],
         totalCount: 1,

@@ -26,7 +26,11 @@ export async function toWav(blob: Blob): Promise<Blob> {
   source.connect(offline.destination);
   source.start();
   const samples = (await offline.startRendering()).getChannelData(0);
+  return encodeMonoWav(samples);
+}
 
+/** Encode mono PCM samples already captured at WAV_SAMPLE_RATE. */
+export function encodeMonoWav(samples: Float32Array): Blob {
   const view = new DataView(new ArrayBuffer(HEADER_BYTES + samples.length * 2));
   const text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i)); };
   text(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); text(8, 'WAVE');

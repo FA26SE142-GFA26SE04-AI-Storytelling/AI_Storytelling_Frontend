@@ -84,7 +84,7 @@ const basePublicPackage: PublicReviewPackageDto = {
     needsAtLeastOneAudio: false,
     requiredViewsComplete: false,
   },
-  checklist: {
+  checklist: { allPassed: false,
     safety: null,
     ageFit: null,
     education: null,

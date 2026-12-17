@@ -20,6 +20,46 @@ const BASE_VERSION: OutlineVersionDto = {
 };
 
 describe('OutlinePanel & outline regeneration state', () => {
+  it('shows editable characters/setting and blocks approval until the outline is refreshed', () => {
+    const elements = { characters: ['Mít – cậu bé tò mò', 'Na – cô bé chăm chỉ'], setting: 'Sân trường', edited: true, needsOutlineRefresh: true, minimumCharacters: 2 };
+    const html = renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={BASE_VERSION} regeneration={{ used: 0, limit: 3, remaining: 3 }} storyElements={elements}
+        editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    expect(html).toContain('Nhân vật và bối cảnh (đã sửa)');
+    expect(html).toContain('Mít – cậu bé tò mò');
+    expect(html).toContain('value="Sân trường"');
+    expect(html).toContain('Nhân vật (ít nhất 2)');
+    expect(html).toContain('Hãy bấm Viết lại hoặc sửa dàn ý');
+
+    const fresh = renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={BASE_VERSION} storyElements={{ ...elements, needsOutlineRefresh: false }}
+        editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    expect(fresh).not.toContain('Hãy bấm Viết lại hoặc sửa dàn ý');
+  });
+
+  it('locks saving and rewriting the outline while character edits are unsaved', () => {
+    // Tên còn khoảng trắng thừa nên ô nhập khác bản trên máy chủ, tương đương người dùng đang sửa dở.
+    const render = (characters: string[]) => renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={BASE_VERSION} regeneration={{ used: 0, limit: 3, remaining: 3 }}
+        storyElements={{ characters, setting: 'Sân trường', edited: true, needsOutlineRefresh: false, minimumCharacters: 2 }}
+        editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    const disabled = (html: string, label: string) =>
+      html.split('<button').some((button) => button.includes(label) && /^[^>]*disabled=""/.test(button));
+
+    const unsaved = render(['Mít ', 'Na']);
+    expect(unsaved).toContain('Hãy lưu nhân vật và bối cảnh trước khi lưu');
+    expect(disabled(unsaved, 'Lưu chỉnh sửa')).toBe(true);
+    expect(disabled(unsaved, 'Viết lại (còn 3)')).toBe(true);
+
+    const saved = render(['Mít', 'Na']);
+    expect(saved).not.toContain('Hãy lưu nhân vật và bối cảnh trước khi lưu');
+    expect(disabled(saved, 'Lưu chỉnh sửa')).toBe(false);
+    expect(disabled(saved, 'Viết lại (còn 3)')).toBe(false);
+  });
+
   it('renders Viết lại (còn 3) enabled when remaining=3 and disables it when remaining=0', () => {
     const enabledHtml = renderToStaticMarkup(
       <OutlinePanel

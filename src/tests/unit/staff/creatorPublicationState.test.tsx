@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { canCreateRevisionFromPub, canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from '@/app/features/staff/creatorPublicationState';
+import { canPrepareConversationAfterPublishing, canCreateRevisionFromPub, canEditCreatorMedia, canReviewRevisionMissingListening, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from '@/app/features/staff/creatorPublicationState';
 import { creatorShelfOf, resolveStoryDisplayState } from '@/app/features/staff/creatorStoryShelves';
 import { CreatorStoryCard, CreatorStoryDetailMeta } from '@/app/features/staff/CreatorMyStories';
 import { notificationText } from '@/app/lib/notifications';
@@ -176,5 +176,25 @@ describe('Creator publication lifecycle', () => {
     };
     expect(creatorShelfOf(v2Pending).id).toBe('pending_review');
     expect(creatorPublicationState(v2Pending)?.kind).toBe('pending');
+  });
+});
+
+describe('hội thoại của truyện đã công khai', () => {
+  const published = { storyId: 44, versionId: 101, isPublished: true, reviewStatus: 'Approved', openItemId: null, openItemType: null, openItemStatus: null };
+
+  it('cho tác giả mở phần duyệt khi truyện đang công khai và không bị giữ', () => {
+    expect(canPrepareConversationAfterPublishing(published)).toBe(true);
+  });
+
+  it.each([
+    ['chưa công khai', { isPublished: false }],
+    ['đang có yêu cầu gỡ', { openItemId: 91 }],
+    ['đã bị gỡ và khóa', { moderationOutcome: 'RemoveAndLock' }],
+  ])('không mở khi %s', (_name, over) => {
+    expect(canPrepareConversationAfterPublishing({ ...published, ...over })).toBe(false);
+  });
+
+  it('chưa có trạng thái phát hành thì chưa hiện nút', () => {
+    expect(canPrepareConversationAfterPublishing(null)).toBe(false);
   });
 });

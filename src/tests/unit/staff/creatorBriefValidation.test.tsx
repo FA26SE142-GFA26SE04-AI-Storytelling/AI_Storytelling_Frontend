@@ -8,7 +8,7 @@ const context: B.CreatorAIStoryInputContextDto = {
   maximumLength: 2000, recommendedTargetLength: 550, requiredApprovalMode: 'manual', safetyScoreThreshold: 70, blockedCategoryCodes: [],
 };
 const valid: CreatorBriefValues = {
-  topic: 'Chú mèo nhỏ đi tìm quả bóng', lesson: 'Biết chia sẻ với bạn', genre: 'Động vật', charactersText: 'Mèo Mướp',
+  topic: 'Chú mèo nhỏ đi tìm quả bóng', lesson: 'Biết chia sẻ với bạn', genre: 'Động vật', charactersText: 'Mèo Mướp\nCún Bông',
   setting: 'Khu vườn xanh', targetLength: 550, vocabularyLevel: 'level_2', outputMode: 'learning',
 };
 

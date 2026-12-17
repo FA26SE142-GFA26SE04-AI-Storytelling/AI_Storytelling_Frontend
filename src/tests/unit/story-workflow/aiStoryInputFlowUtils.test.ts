@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AIStoryInputContextDto, AIStoryInputProgressDto } from '@/app/types/aiStory';
 import {
+  applyElementSuggestion,
+  missingElementFields,
+  TOPIC_DIALOGUE_ERROR,
   BRIEF_LIMITS,
   briefFieldErrors,
   briefFieldOfMessage,
@@ -247,5 +250,33 @@ describe('lỗi theo từng ô của form ý tưởng (khớp backend)', () => {
     expect(briefFieldOfMessage('Thể loại tối đa 50 ký tự.')).toBe('genre');
     expect(briefFieldOfMessage('Bạn đã hết lượt tạo truyện AI.')).toBeNull();
     expect(briefFieldOfMessage(null)).toBeNull();
+  });
+});
+
+describe('field separation (mỗi ô một vai trò)', () => {
+  it('does not prefill characters by default', () => {
+    expect(createDefaultFormValues(context).charactersText).toBe('');
+  });
+
+  it('blocks quoted dialogue in the idea field immediately', () => {
+    const values = { topic: 'Mít nói “xin lỗi mẹ”', lesson: 'Dám nhận lỗi', genre: 'Đời thường', setting: '' };
+    expect(briefFieldErrors(values, false).topic).toBe(TOPIC_DIALOGUE_ERROR);
+    expect(briefFieldErrors({ ...values, topic: 'Làm vỡ bình và nhận lỗi' }, false).topic).toBeUndefined();
+    expect(briefFieldOfMessage(TOPIC_DIALOGUE_ERROR)).toBe('topic');
+  });
+
+  it('needs at least two characters for learning stories once the field is filled', () => {
+    expect(characterError('Mít', true)).toContain('ít nhất 2 nhân vật');
+    expect(characterError('Mít', false)).toBeNull();
+    expect(characterError('', true)).toBeNull();
+    expect(characterError('Mít\nNa', true)).toBeNull();
+  });
+
+  it('lists empty character/setting fields and merges suggestions without overwriting user input', () => {
+    expect(missingElementFields({ charactersText: '', setting: ' ' })).toEqual(['characters', 'setting']);
+    expect(missingElementFields({ charactersText: 'Mít', setting: 'Vườn' })).toEqual([]);
+    const merged = applyElementSuggestion({ charactersText: 'Mít – cậu bé tò mò', setting: 'Sân trường' },
+      { characters: [{ text: 'Na – cô bé chăm chỉ' }], setting: 'Khu rừng' });
+    expect(merged).toEqual({ charactersText: 'Mít – cậu bé tò mò\nNa – cô bé chăm chỉ', setting: 'Sân trường' });
   });
 });

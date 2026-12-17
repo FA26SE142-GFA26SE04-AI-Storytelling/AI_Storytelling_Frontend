@@ -70,7 +70,7 @@ const accounts = ["Active", "Suspended", "AwaitingApproval", "Registered"].map(
 );
 const [active, suspended, awaitingApproval, registered] = accounts;
 
-type ElementProps = { children?: ReactNode; onClick?: () => void };
+type ElementProps = { 'aria-label'?: string; children?: ReactNode; onClick?: () => void };
 
 function findElements(node: ReactNode, tag: string): ReactElement<ElementProps>[] {
   return Children.toArray(node).flatMap((child) => {

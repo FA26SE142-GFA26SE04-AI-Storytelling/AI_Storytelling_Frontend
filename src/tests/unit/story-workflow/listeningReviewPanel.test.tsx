@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { listeningChanges } from '@/app/features/review/ListeningEditor';
 import ListeningPanel from '@/app/features/review/ListeningPanel';
 import ListeningItemDetails, { letterUnits } from '@/app/features/review/ListeningItemDetails';
 import ProposalCard from '@/app/features/review/ProposalCard';
@@ -71,6 +72,24 @@ describe('ListeningPanel', () => {
     storyId: 1, versionId: 2, required: true, reviewed: false, items: [], issues: [],
     plan: [{ targetAge: 6, type: 'WhoSaidIt', count: 1, zones: [] }, { targetAge: 7, type: 'TrueFalse', count: 1, zones: [] }],
   };
+
+  it('sends only changed text with the current version and original option IDs', () => {
+    const original = item(12, 'Checkpoint', { prompt: 'Vì sao?', options: [opt(8), opt(5, { isMatch: true })] });
+    expect(listeningChanges(original, 3, { prompt: ' Vì sao? ' })).toBeNull();
+    expect(listeningChanges(original, 3, { prompt: 'Vì sao bạn cười?', '5.text': ' Vì vui ', '9.text': 'Lạ' }))
+      .toEqual({ versionId: 3, prompt: 'Vì sao bạn cười?', options: [{ id: 5, text: 'Vì vui' }] });
+  });
+
+  it('only offers edits for current interactions when the reviewer can edit', () => {
+    const render = (canEdit: boolean, isStale: boolean) => renderToStaticMarkup(
+      <ListeningPanel listening={{ ...base, items: [item(1, 'WhoSaidIt', { isStale, targetAge: 6, sourceQuote: 'Xin chào' })],
+        ageSets: [{ targetAge: 6, items: [item(1, 'WhoSaidIt', { isStale, targetAge: 6, sourceQuote: 'Xin chào' })] }] }}
+        busy={false} canConfirm canRegenerate={canEdit} onConfirm={vi.fn()} onRegenerate={vi.fn()}
+        onEdit={canEdit ? vi.fn() : undefined} />);
+    expect(render(true, false)).toContain('Chỉnh sửa');
+    expect(render(false, false)).not.toContain('Chỉnh sửa');
+    expect(render(true, true)).not.toContain('Chỉnh sửa');
+  });
 
   it('chia tab theo tuổi khi có ageSets, nút sinh lại kèm tuổi của loại bị lỗi', () => {
     const six = item(1, 'WhoSaidIt', { targetAge: 6, sourceQuote: 'Tớ đói quá!', options: [opt(1, { text: 'Gấu', isMatch: true })] });

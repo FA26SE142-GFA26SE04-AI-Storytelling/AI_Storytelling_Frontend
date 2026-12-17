@@ -6,7 +6,6 @@ export type MyStoryRatingStatus = 'Published' | 'PendingModeration' | 'Hidden';
 export type StoryRatingReportReason = 'Offensive' | 'Spam' | 'PersonalInfo' | 'Irrelevant' | 'Other';
 
 export const RATING_COMMENT_MAX = 1000;
-export const RATING_REPORT_NOTE_MAX = 500;
 export const RATING_HIDE_REASON_MAX = 1000;
 
 export interface StoryRatingQuery { pageIndex?: number; pageSize?: number; orderBy?: StoryRatingOrder }
@@ -46,8 +45,6 @@ export interface StoryRatingListDto {
 }
 
 export interface UpsertStoryRatingRequest { rating: number; comment?: string | null }
-export interface ReportStoryRatingRequest { reason: StoryRatingReportReason; note?: string | null }
-export interface StoryRatingReportResultDto { ratingId: number; status: string }
 
 export interface StoryRatingReportItemDto { reason: StoryRatingReportReason | string; note?: string | null; createdAt: string }
 

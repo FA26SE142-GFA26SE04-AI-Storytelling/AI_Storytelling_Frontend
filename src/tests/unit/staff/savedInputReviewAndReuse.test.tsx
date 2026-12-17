@@ -250,13 +250,10 @@ describe('Wave 2 SavedInputReviewCard & Idea Reuse', () => {
           readingLevel: 2,
           recommendedTargetLength: 500,
           ageBand: '6-8',
-          defaultVocabularyLevel: 'basic',
           defaultLanguage: 'vi',
-          allowedCategoryCodes: [],
-          restrictedCategoryCodes: [],
           blockedCategoryCodes: [],
-          characterModes: ['specified'],
-          settingModes: ['specified'],
+          requiredApprovalMode: 'AlwaysManual',
+          safetyScoreThreshold: 80,
         }}
         contextError=""
         busy={false}

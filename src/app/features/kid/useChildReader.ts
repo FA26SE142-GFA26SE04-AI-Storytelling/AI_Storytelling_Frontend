@@ -17,16 +17,37 @@ import type { ReadingTimeStatus } from '@/app/types/readingSchedule';
  */
 const MEDIA_CACHE = new Map<number, { illustrationUrl: string | null; audio: Record<number, string | null>; at: number }>();
 const MEDIA_TTL_MS = 5 * 60_000;
-function reuseMedia(content: D.ReadingContent): D.ReadingContent {
+export function isProxyMediaUrl(url: string | null | undefined): boolean {
+  return !!url && url.includes('/child/manual-stories/');
+}
+export function reuseMedia(content: D.ReadingContent): D.ReadingContent {
   const now = Date.now();
   return { ...content, scenes: content.scenes.map(scene => {
+    const hasProxyMedia = isProxyMediaUrl(scene.illustrationUrl) || scene.segments.some(g => isProxyMediaUrl(g.audioUrl));
+    if (hasProxyMedia) return scene;
     const hit = MEDIA_CACHE.get(scene.sceneId);
     if (hit && now - hit.at < MEDIA_TTL_MS) {
-      return { ...scene, illustrationUrl: hit.illustrationUrl ?? scene.illustrationUrl, segments: scene.segments.map(g => ({ ...g, audioUrl: hit.audio[g.segmentOrder] ?? g.audioUrl })) };
+      return { ...scene, illustrationUrl: hit.illustrationUrl ?? scene.illustrationUrl, segments: contentSceneSegments(scene, hit.audio) };
     }
     MEDIA_CACHE.set(scene.sceneId, { illustrationUrl: scene.illustrationUrl, audio: Object.fromEntries(scene.segments.map(g => [g.segmentOrder, g.audioUrl])), at: now });
     return scene;
   }) };
+}
+function contentSceneSegments(scene: D.ReadingScene, audio: Record<number, string | null>) {
+  return scene.segments.map(g => ({ ...g, audioUrl: audio[g.segmentOrder] ?? g.audioUrl }));
+}
+
+/**
+ * Người duyệt xác nhận lại bộ câu đáp khi bé đang đọc: máy chủ từ chối bản cũ (409). Tải bản mới rồi gửi lại đúng một lần,
+ * nếu không bé hỏi gì cũng im lặng cho tới khi mở lại truyện. `reload` trả null khi không tải được.
+ */
+export async function sendWithFreshPackage<T>(
+  send:(revision:number|null|undefined)=>Promise<ApiResponse<T>>, revision:number|null|undefined, reload:()=>Promise<number|null|undefined>,
+): Promise<ApiResponse<T>> {
+  const first=await send(revision);
+  if (first.success || first.status!==409) return first;
+  const fresh=await reload();
+  return fresh==null||fresh===revision ? first : send(fresh);
 }
 
 /** onTimeBlocked: gọi khi backend chặn mở truyện vì giờ đọc (READING_TIME_*), để trang của bé hỏi lại trạng thái ngay. */
@@ -108,28 +129,31 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     }
     apply(r.data); return true;
   };
-  const open = async (target:D.ReadingStart, targetPage?:number) => {
-    if (lock.current) return;
+  const open = async (target:D.ReadingStart, targetPage?:number): Promise<{ ok: boolean; code?: string }> => {
+    if (lock.current) return { ok: false };
     setBlocked(false); setDone(false); setCompleted(null); setContent(null); setSession(null); setDefinition(null); setAttempted([]);
     activeSeconds.current=0;
     lock.current=true; setBusy(true); setNote(''); const run=++scope.current; const mine=++ticket.current;
     // Lần mở bị thay thế giữa chừng vẫn phải nhả khóa nếu chưa có thao tác mới giữ, kẻo mọi lần mở sau bị chặn.
     const release = () => { if (ticket.current===mine) { lock.current=false; setBusy(false); } };
     const started=await api.start(token,target);
-    if (run!==scope.current) { release(); return; }
+    if (run!==scope.current) { release(); return { ok: false }; }
     if (!started.success || !started.data || target.storyId != null && started.data.storyId!==target.storyId) {
-      lock.current=false; setBusy(false); setNote(started.message || 'Không mở được truyện.');
+      const code = started.errors?.[0];
+      lock.current=false; setBusy(false);
+      if (code !== 'FAMILY_STORY_TEXT_ONLY') setNote(started.message || 'Không mở được truyện.');
       if (blockedStateOf(started.errors)) onTimeBlocked?.();
-      return;
+      return { ok: false, code };
     }
     const loaded=await api.content(token,started.data.sessionId);
-    if (run!==scope.current) { release(); return; }
+    if (run!==scope.current) { release(); return { ok: false }; }
     lock.current=false; setBusy(false);
-    if (!loaded.success || !loaded.data || loaded.data.sessionId!==started.data.sessionId || loaded.data.storyId!==started.data.storyId) { setNote(loaded.message || 'Nội dung không khớp phiên đọc.'); return; }
+    if (!loaded.success || !loaded.data || loaded.data.sessionId!==started.data.sessionId || loaded.data.storyId!==started.data.storyId) { setNote(loaded.message || 'Nội dung không khớp phiên đọc.'); return { ok: false }; }
     const desired=targetPage ?? started.data.lastPage;
     setPage(loaded.data.scenes.some(s=>s.sceneIndex+1===desired)?desired:(loaded.data.scenes[0]?.sceneIndex ?? 0)+1);
     setMode(started.data.lastReadingMode==='ListenFirst'?'ListenFirst':'ReadFirst');
     setSession(started.data); setContent(reuseMedia(loaded.data));
+    return { ok: true };
   };
   // Tải sẵn tranh và giọng đọc của cảnh đang đọc và cảnh kế tiếp để lật trang không phải chờ.
   // Mọi tranh của cảnh (truyện mới có nhiều tranh mỗi cảnh) và giọng đọc đầu cảnh; URL cần token vào bộ nhớ chung của useAuthedMediaUrl.
@@ -159,7 +183,8 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);onLibrary();});
   };
   /** "Chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
-  const listenOnly = session?.listenOnly ?? content?.listenOnly ?? false;
+  // Trước giờ ngủ (EP-07) luôn coi như Chỉ nghe: không dừng hỏi bài, không tự mở micro.
+  const listenOnly = content?.storytellingBedtimeMode === true || (session?.listenOnly ?? content?.listenOnly ?? false);
   const flag = async (kind:'bookmark'|'favorite'|'listenOnly') => {
     if (!session || session.sessionId < 0) return;
     const call = kind==='bookmark' ? api.bookmark(token,session.sessionId,!session.isBookmarked)
@@ -237,6 +262,31 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     setSession({sessionId:-1,storyId:local.storyId,resumed:false,lastPage:1,lastReadingMode:null,isBookmarked:false,isFavorited:false});
     setContent(local);
   };
+  const reloadStorytellingPackage = async () => {
+    if (!session) return null;
+    const run=scope.current; const loaded=await api.content(token,session.sessionId);
+    const fresh=loaded.data;
+    if (run!==scope.current || !loaded.success || !fresh || fresh.sessionId!==session.sessionId) return null;
+    setContent(c=>c?{...c,storytellingPackageRevision:fresh.storytellingPackageRevision,
+      scenes:c.scenes.map(s=>({...s,storytellingCue:fresh.scenes.find(f=>f.sceneId===s.sceneId)?.storytellingCue}))}:c);
+    return fresh.storytellingPackageRevision;
+  };
+  const storytellingInteract = async (body:D.StorytellingInteractRequest, signal?:AbortSignal) => {
+    if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
+    return sendWithFreshPackage(packageRevision=>api.storytellingInteract(token, session.sessionId, {...body,packageRevision}, signal), body.packageRevision, reloadStorytellingPackage);
+  };
+  const storytellingPreferences = async (body:D.StorytellingPreferencesUpdate) => {
+    if (!token || !session) return null;
+    return api.storytellingPreferences(token, session.sessionId, body);
+  };
+  const storytellingInteractVoice = async (payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number; calledByName?:boolean; pagesPerScene?:number[]; currentPage?:number}, signal?:AbortSignal) => {
+    if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
+    return sendWithFreshPackage(packageRevision=>api.storytellingInteractVoice(token, session.sessionId, {...payload,packageRevision}, signal), payload.packageRevision, reloadStorytellingPackage);
+  };
+  const storytellingWakeCheck = async (audio:Blob, signal?:AbortSignal) => {
+    if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
+    return api.storytellingWakeCheck(token, session.sessionId, audio, signal);
+  };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
 }

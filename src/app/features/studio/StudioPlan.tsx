@@ -179,7 +179,7 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
             {/* Luôn dựng khi đã có dàn ý (ẩn khi xem tab khác) để nút duyệt trên thanh tiến trình còn đó. */}
             {hasOutline && storyId !== null && (
               <div className="plan-scroll" hidden={view !== "outline"}>
-                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} lastErrorSource={snapshot?.outline?.lastErrorSource ?? null} editable={stage === "outline" || outlineReopened} reopened={outlineReopened} visible={view === "outline"} onReveal={() => pick("outline")}
+                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} lastErrorSource={snapshot?.outline?.lastErrorSource ?? null} storyElements={snapshot?.outline?.storyElements ?? null} editable={stage === "outline" || outlineReopened} reopened={outlineReopened} visible={view === "outline"} onReveal={() => pick("outline")}
                   // Duyệt lại dàn ý mở lại không đổi bước, nên phải tự về thẻ tiến trình.
                   onApproved={() => { setChoice(null); onOutlineApproved(); }} onChanged={onOutlineChanged} onRegenerated={onOutlineRegenerated} />
               </div>
