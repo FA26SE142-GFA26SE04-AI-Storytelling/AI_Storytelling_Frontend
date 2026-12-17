@@ -4,6 +4,7 @@ export function validStoryPayload(path: string, value: unknown): boolean {
   const positiveId = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
   // Cảnh báo ý tưởng trả về một mảng (có thể rỗng), không phải tiến trình của một yêu cầu.
   if (path.endsWith('/input-warnings')) return Array.isArray(value);
+  if (path.endsWith('/suggest-elements')) return !!data && Array.isArray(data.characters);
   if (path.startsWith('/ai-story-input/')) {
     if (path.endsWith('/context')) return !!data && positiveId(data.childProfileId) && typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     return !!data && positiveId(data.storyId) && positiveId(data.requestId) &&
@@ -23,7 +24,7 @@ export function validStoryPayload(path: string, value: unknown): boolean {
     (positiveId(data.versionId) && ['Approved', 'MediaProcessing'].includes(String(data.status)) && typeof data.confirmedAt === 'string' ||
       data.storyStatus === 'OutlineReview' && typeof data.currentStep === 'string' && typeof data.isComplete === 'boolean');
   if (path.endsWith('/media/package')) return !!data && positiveId(data.storyId) && positiveId(data.storyVersionId) && Array.isArray(data.scenes);
-  if (/\/outline$/.test(path) || /\/outline\/.*\/(regenerate|approve|reject)$/.test(path) || path.endsWith('/outline/retry')) {
+  if (/\/outline$/.test(path) || /\/outline\/.*\/(regenerate|approve|reject)$/.test(path) || path.endsWith('/outline/retry') || path.endsWith('/outline/story-elements')) {
     if (!data || !positiveId(data.storyId) || typeof data.storyStatus !== 'string') return false;
     const version = data.currentVersion;
     if (version === null) return true;

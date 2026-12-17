@@ -3,6 +3,7 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import CreatorBrief from '@/app/features/staff/CreatorBrief';
+import * as inputSuggestions from '@/app/features/story-workflow/useInputWarningsGate';
 import {
   READING_LEVELS,
   levelAboveAge,
@@ -38,6 +39,24 @@ const baseValues = {
 };
 
 describe('Reading level display labels & hints', () => {
+  it('renders AI suggestion errors as persistent alerts in the form', () => {
+    const message = 'AI phản hồi quá lâu. Hãy bấm Gợi ý để thử lại hoặc tự nhập.';
+    const suggestion = vi.spyOn(inputSuggestions, 'useElementSuggestion').mockReturnValue({
+      busy: null,
+      message: { tone: 'err', text: message },
+      suggest: vi.fn(async () => false),
+      fillMissing: vi.fn(async () => false),
+      clearMessage: vi.fn(),
+    });
+    try {
+      const html = renderToStaticMarkup(<CreatorBrief values={baseValues} context={baseContext} contextError="" busy={false}
+        ageBand="6-8" age={6} onAge={vi.fn()} readingLevel={2} onAudience={vi.fn()} onChange={vi.fn()} onSubmit={vi.fn()} />);
+      expect(html).toContain(`role="alert" data-inline-notice="true">${message}`);
+    } finally {
+      suggestion.mockRestore();
+    }
+  });
+
   it('provides descriptive option labels, short labels, badge text, and normalized age-band checks', () => {
     expect(READING_LEVELS).toHaveLength(5);
     expect(READING_LEVELS[0].shortLabel).toBe('Mức 1 · Lớp 1 (Mới tập đọc)');

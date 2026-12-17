@@ -322,7 +322,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
         {waiting && <div style={{ height: '100%', minHeight: 380 }}><StageProgress stage={stage} snapshot={flow.snapshot} outputMode={outputMode} message={flow.error || flow.message} onRetry={refreshState} /></div>}
         <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
           {notices}
-          {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} editable={!effectiveLocked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
+          {flow.id !== null && flow.stage === 'outline' && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} storyElements={flow.snapshot?.outline?.storyElements ?? null} editable={!effectiveLocked} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} /></div>}
         </div>
       </div></div></div>}
     </ApproveSlot.Provider>

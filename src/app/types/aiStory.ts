@@ -46,10 +46,32 @@ export interface AIStoryCreativeInputDto {
   targetLength: number;
 }
 
-/** Cảnh báo ý tưởng dễ làm truyện thiếu tương tác; chỉ để nhắc, không chặn việc tạo truyện. */
+/** Cảnh báo sớm khi các ô lấn vai trò của nhau (trùng quy tắc chặn lúc gửi). */
 export interface AIStoryInputWarningDto {
-  code: 'NO_QUOTED_DIALOGUE' | 'NO_NAMED_CHARACTER' | string;
+  code: 'TOPIC_HAS_DIALOGUE' | 'NOT_ENOUGH_CHARACTERS' | string;
   message: string;
+}
+
+export type StoryElementField = 'characters' | 'setting';
+
+/** Gợi ý cho ô Nhân vật/Bối cảnh còn trống; người dùng xem và sửa trước khi gửi. */
+export interface SuggestStoryElementsRequestDto {
+  topic: string;
+  lesson: string;
+  genre?: string;
+  fields: StoryElementField[];
+  existingCharacters: string[];
+  outputMode: string;
+  /** Phụ huynh. */
+  childProfileId?: number;
+  /** Creator. */
+  ageBand?: string;
+  readingLevel?: number;
+}
+
+export interface StoryElementSuggestionDto {
+  characters: { name: string; description: string; text: string }[];
+  setting: string | null;
 }
 
 export interface AIStoryInputWarningsRequestDto {
@@ -124,7 +146,20 @@ export interface OutlineProgressDto {
   lastErrorCode: string | null;
   /** Số lần sinh lại dàn ý đã dùng / giới hạn của truyện (Admin cấu hình); backend cũ không trả. */
   regeneration?: RegenerationCounter | null;
+  /** Nhân vật/bối cảnh đang dùng để viết truyện; backend cũ không trả. */
+  storyElements?: StoryElementsDto | null;
 }
+/** Ô Nhân vật/Bối cảnh sửa được ở bước dàn ý. */
+export interface StoryElementsDto {
+  characters: string[];
+  setting: string | null;
+  edited: boolean;
+  /** Dàn ý hiện tại viết trước lần sửa gần nhất: phải viết lại hoặc sửa dàn ý rồi mới duyệt. */
+  needsOutlineRefresh: boolean;
+  /** 2 với truyện học tập (cần lời thoại), 0 với truyện chỉ đọc/nghe. */
+  minimumCharacters: number;
+}
+export interface UpdateStoryElementsRequestDto { versionNo: number; characters: string[]; setting: string | null }
 /** Số lần sinh lại miễn phí trong một truyện: đã dùng, giới hạn, còn lại. */
 export interface RegenerationCounter { used: number; limit: number; remaining: number }
 export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string }
@@ -172,8 +207,12 @@ export interface StoryReviewDto {
   readabilityFre: number | null;
   safetyWarnings?: StorySafetyWarningDto[];
 }
-export interface VocabularyItemDto { id?: number | null; term: string; definition: string }
-export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null }
+/**
+ * needsReview: chỉ đọc, đoạn truyện liên quan đã bị sửa nên người duyệt phải xem lại mục này trước khi duyệt.
+ * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
+ */
+export interface VocabularyItemDto { id?: number | null; term: string; definition: string; needsReview?: boolean; reviewed?: boolean }
+export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }
 export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }

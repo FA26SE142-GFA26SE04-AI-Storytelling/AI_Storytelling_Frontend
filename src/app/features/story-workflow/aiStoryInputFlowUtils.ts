@@ -51,12 +51,45 @@ export const CHARACTER_MAX_LENGTH = 500;
  */
 export const characterList = (text: string): string[] => text.split('\n').map((c) => c.trim()).filter(Boolean);
 export const joinCharacters = (list: readonly string[]): string => list.join('\n');
-/** Lỗi của ô nhân vật (null khi hợp lệ); để trống là hợp lệ, AI tự nghĩ nhân vật. */
-export function characterError(text: string): string | null {
+/** Truyện học tập cần ít nhất 2 nhân vật để có lời thoại cho tương tác lúc nghe (khớp backend). */
+export const LEARNING_MIN_CHARACTERS = 2;
+/**
+ * Lỗi của ô nhân vật (null khi hợp lệ). Để trống là hợp lệ: form sẽ nhờ AI gợi ý trước khi gửi.
+ * `learning`: truyện có tương tác lúc nghe thì đã nhập thì phải có ít nhất 2 nhân vật.
+ */
+export function characterError(text: string, learning = false): string | null {
   const list = characterList(text);
   if (list.length > CHARACTER_MAX_COUNT) return `Tối đa ${CHARACTER_MAX_COUNT} nhân vật. Hãy bớt ${list.length - CHARACTER_MAX_COUNT} nhân vật.`;
   const long = list.findIndex((c) => c.length > CHARACTER_MAX_LENGTH);
-  return long >= 0 ? `Nhân vật ${long + 1} dài quá ${CHARACTER_MAX_LENGTH} ký tự.` : null;
+  if (long >= 0) return `Nhân vật ${long + 1} dài quá ${CHARACTER_MAX_LENGTH} ký tự.`;
+  if (learning && list.length > 0 && list.length < LEARNING_MIN_CHARACTERS)
+    return `Truyện học tập cần ít nhất ${LEARNING_MIN_CHARACTERS} nhân vật để có lời thoại. Hãy thêm nhân vật hoặc bấm Gợi ý.`;
+  return null;
+}
+
+/** Ô Ý tưởng chỉ là sự việc chính; lời thoại do AI viết từ ô Nhân vật nên không nhận dấu ngoặc kép. */
+export const TOPIC_DIALOGUE_ERROR = 'Ô Ý tưởng không chứa lời thoại trong dấu ngoặc kép. Lời thoại sẽ do AI viết từ các nhân vật trong ô Nhân vật.';
+export const topicHasDialogue = (topic: string): boolean => /["“”«»]/.test(topic);
+
+/** Ô Nhân vật/Bối cảnh đang trống (cần gợi ý trước khi gửi). */
+export function missingElementFields(values: { charactersText: string; setting: string }): ('characters' | 'setting')[] {
+  return [
+    ...(characterList(values.charactersText).length === 0 ? ['characters' as const] : []),
+    ...(values.setting.trim() === '' ? ['setting' as const] : []),
+  ];
+}
+
+/** Ghép gợi ý vào form: thêm nhân vật vào sau các nhân vật đã có, chỉ điền bối cảnh khi ô đang trống. */
+export function applyElementSuggestion(
+  values: { charactersText: string; setting: string },
+  suggestion: { characters: { text: string }[]; setting: string | null },
+): { charactersText: string; setting: string } {
+  const characters = [...characterList(values.charactersText), ...suggestion.characters.map((c) => c.text.trim()).filter(Boolean)]
+    .slice(0, CHARACTER_MAX_COUNT);
+  return {
+    charactersText: joinCharacters(characters),
+    setting: values.setting.trim() ? values.setting : (suggestion.setting ?? '').slice(0, 300),
+  };
 }
 
 /** Các ô của form ý tưởng có kiểm tra độ dài, theo thứ tự hiển thị trên form. */
@@ -81,7 +114,8 @@ export function briefFieldErrors(
     const length = values[key].trim().length;
     const required = BRIEF_REQUIRED[key];
     const limit = BRIEF_LIMITS[key];
-    if (limit !== undefined && length > limit) errors[key] = `Tối đa ${limit} ký tự (đang có ${length}).`;
+    if (key === 'topic' && topicHasDialogue(values.topic)) errors[key] = TOPIC_DIALOGUE_ERROR;
+    else if (limit !== undefined && length > limit) errors[key] = `Tối đa ${limit} ký tự (đang có ${length}).`;
     else if (submitted && required && length === 0) errors[key] = required;
     else if (submitted && required && length < BRIEF_MIN) errors[key] = `Cần ít nhất ${BRIEF_MIN} ký tự.`;
   }
@@ -90,7 +124,7 @@ export function briefFieldErrors(
 
 // Lỗi backend bắt đầu bằng nhãn tiếng Việt của DTO ("Ý tưởng câu chuyện từ 2…") hoặc tên trường ("Topic: tối đa…").
 const BRIEF_MESSAGE_PREFIXES: [BriefField, string[]][] = [
-  ['topic', ['ý tưởng câu chuyện', 'topic:']],
+  ['topic', ['ý tưởng câu chuyện', 'ô ý tưởng', 'topic:']],
   ['lesson', ['bài học', 'lesson:']],
   ['genre', ['thể loại', 'genre:']],
   ['setting', ['bối cảnh', 'setting:']],
@@ -141,7 +175,8 @@ export function createDefaultFormValues(context: AIStoryInputContextDto): AIStor
     topic: interest ? `Chuyến phiêu lưu của những người bạn về chủ đề ${interest}` : '',
     genre: 'Phiêu lưu',
     lesson: 'Lòng dũng cảm và sự sẻ chia cùng bạn bè',
-    charactersText: joinCharacters(['Sóc Bông', 'Thỏ Trắng']),
+    // Không điền sẵn nhân vật: nhân vật chỉ đến từ người dùng hoặc nút Gợi ý, không gửi kèm ngầm.
+    charactersText: '',
     setting: '',
     vocabularyLevel: context.defaultVocabularyLevel,
     targetLength: lengthPresets(context.maximumLength, context.readingLevel, context.recommendedTargetLength).medium,
