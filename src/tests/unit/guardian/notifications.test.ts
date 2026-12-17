@@ -173,6 +173,21 @@ describe('thông báo trong app', () => {
     expect(manual).toMatch(/Không có nhà sáng tạo nào cần chi\.$/);
     expect(notificationText(closed({ closedBy: 'Admin', closedByName: null }))).toContain('(tự động)');
     expect(notificationText(closed({ distributedVnd: undefined }))).toBe('Một kỳ thu nhập nhà sáng tạo vừa được chốt');
+    expect(notificationText(closed({ missingAccountCreators: 1, missingAccountTotalVnd: 7169 })))
+      .toBe('Đã chốt kỳ 01/12/2026–11/12/2026 (tự động): chia 1.127 đ cho 2 nhà sáng tạo. 1 nhà sáng tạo chờ chi, tổng 763 đ. 1 nhà sáng tạo chưa có thông tin nhận tiền (7.169 đ).');
+    expect(notificationText(closed({ missingAccountCreators: 0, missingAccountTotalVnd: 0 })))
+      .toBe('Đã chốt kỳ 01/12/2026–11/12/2026 (tự động): chia 1.127 đ cho 2 nhà sáng tạo. 1 nhà sáng tạo chờ chi, tổng 763 đ.');
+  });
+
+  it('chốt kỳ: nhắc Creator bổ sung thông tin nhận tiền', () => {
+    const required = (extra: Record<string, unknown>) => n('CreatorPayoutAccountRequired', {
+      payload: JSON.stringify({ periodId: 12, periodStart: '2026-12-12', periodEnd: '2026-12-17', balanceVnd: 7169, minimumPayoutVnd: 0, ...extra }),
+    });
+    expect(notificationText(required({})))
+      .toBe('Kỳ 12/12/2026–17/12/2026 đã chốt. Bạn đang có 7.169 đ chờ chi nhưng chưa có thông tin nhận tiền. Hãy nhập ngân hàng, số tài khoản và tên chủ tài khoản ngay để được chi trả.');
+    expect(notificationText(required({ balanceVnd: undefined }))).toBe('Hãy bổ sung thông tin nhận tiền để được chi trả');
+    expect(notificationText(n('CreatorPayoutAccountRequired'))).toBe('Hãy bổ sung thông tin nhận tiền để được chi trả');
+    expect(staffNotificationAction(n('CreatorPayoutAccountRequired'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
   });
 
   it('chốt kỳ: bấm thông báo mở tab Nhận tiền / Chi trả', () => {

@@ -15,8 +15,8 @@ const todayVn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0,
 
 /**
  * Chi trả cho Creator (5h): hệ thống không chuyển tiền. Admin chuyển khoản đúng bằng số dư bằng ứng dụng ngân hàng, rồi đánh
- * dấu Đã chi kèm mã giao dịch và ngày chuyển. Danh sách chỉ gồm Creator đang hoạt động, có số dư đạt mức chi tối thiểu (Admin đặt trong Cài đặt nhà sáng tạo, tab Thu nhập) và đã nhập
- * thông tin nhận tiền. Số tiền là số trước thuế.
+ * dấu Đã chi kèm mã giao dịch và ngày chuyển. Danh sách gồm Creator đang hoạt động, có số dư đạt mức chi tối thiểu (Admin đặt trong Cài đặt nhà sáng tạo, tab Thu nhập).
+ * Creator chưa nhập thông tin nhận tiền vẫn hiện để theo dõi nhưng chưa chi được. Số tiền là số trước thuế.
  */
 export function AdminCreatorPayouts() {
   const [rows, setRows] = useState<CreatorPayoutDue[]>([]);
@@ -44,7 +44,7 @@ export function AdminCreatorPayouts() {
     const row = nextRows.find((candidate) => candidate.creatorUserId === previous.creatorUserId);
     setPayment((current) => {
       if (current !== payment) return current;
-      if (!row || row.holdUntil != null) return null;
+      if (!row || !row.hasPayoutAccount || row.holdUntil != null) return null;
       const accountChanged = payment.accountChanged || row.bankName !== previous.bankName
         || row.accountNumber !== previous.accountNumber || row.accountHolderName !== previous.accountHolderName;
       return { row, accountChanged };
@@ -53,7 +53,13 @@ export function AdminCreatorPayouts() {
   const paying = payment?.row;
   const actionBusy = busy || submitting;
 
-  const total = rows.reduce((sum, r) => sum + r.balanceVnd, 0);
+  const payable = rows.filter((r) => r.hasPayoutAccount);
+  const missing = rows.filter((r) => !r.hasPayoutAccount);
+  const sumOf = (list: CreatorPayoutDue[]) => list.reduce((sum, r) => sum + r.balanceVnd, 0);
+  const summary = [
+    payable.length > 0 ? `${payable.length} nhà sáng tạo có thể chi · tổng ${formatVnd(sumOf(payable))}` : "",
+    missing.length > 0 ? `${missing.length} chờ bổ sung thông tin nhận tiền (${formatVnd(sumOf(missing))})` : "",
+  ].filter(Boolean).join(" · ");
 
   return (
     <div className="st-card st-scroll">
@@ -61,7 +67,7 @@ export function AdminCreatorPayouts() {
       {loadError && <div className="notice err" role="status">{loadError}</div>}
       <div className="row">
         <h3 className="grow">Danh sách chi</h3>
-        {rows.length > 0 && <span className="sub">{rows.length} nhà sáng tạo · tổng {formatVnd(total)}</span>}
+        {summary && <span className="sub">{summary}</span>}
         <button className="btn btn-g" disabled={actionBusy} onClick={async () => {
           if (!(await confirmDialog("Chốt thu nhập của nhà sáng tạo đến hết hôm nay và cộng vào số dư ngay, không chờ ngày chốt hằng tháng? Lượt đọc còn lại của hôm nay sẽ không được tính; lần chốt sau bắt đầu từ ngày mai."))) return;
           let text = "";
@@ -74,7 +80,7 @@ export function AdminCreatorPayouts() {
           }).then((ok) => { if (ok && text) setNote({ ok: true, text }); });
         }}><CalendarCheck className="ic" />Chốt kỳ ngay</button>
       </div>
-      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt trong Cài đặt nhà sáng tạo (mặc định ngày 8 hằng tháng). Chỉ hiện nhà sáng tạo có số dư đạt mức chi tối thiểu đặt trong Cài đặt nhà sáng tạo (nút bánh răng đầu trang); số dư thấp hơn được cộng dồn sang kỳ sau.</p>
+      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt trong Cài đặt nhà sáng tạo (mặc định ngày 8 hằng tháng). Chỉ hiện nhà sáng tạo có số dư đạt mức chi tối thiểu đặt trong Cài đặt nhà sáng tạo (nút bánh răng đầu trang); số dư thấp hơn được cộng dồn sang kỳ sau. Nhà sáng tạo chưa nhập thông tin nhận tiền vẫn được liệt kê để theo dõi nhưng chưa chi được; hệ thống nhắc họ bổ sung mỗi lần chốt kỳ.</p>
 
       {payment && paying && <Dialog title={`Đã chi cho ${paying.fullName}`} onClose={() => setPayment(null)}>
         {payment.accountChanged && <div className="notice" data-inline-notice role="status">Thông tin nhận tiền vừa thay đổi. Kiểm tra tài khoản dưới đây trước khi xác nhận; nếu đã chuyển vào tài khoản cũ, hãy liên hệ nhà sáng tạo.</div>}
@@ -97,9 +103,10 @@ export function AdminCreatorPayouts() {
               amountVnd: paying.balanceVnd,
               bankTransactionCode: code.trim(),
               transferredOn: day,
-              expectedBankName: paying.bankName,
-              expectedAccountNumber: paying.accountNumber,
-              expectedAccountHolderName: paying.accountHolderName,
+              // Hộp thoại chỉ mở cho dòng có thông tin nhận tiền, nên ba trường này luôn có giá trị.
+              expectedBankName: paying.bankName ?? "",
+              expectedAccountNumber: paying.accountNumber ?? "",
+              expectedAccountHolderName: paying.accountHolderName ?? "",
             });
             if (result.success) setPayment((current) => current === payment ? null : current);
             return result;
@@ -117,14 +124,16 @@ export function AdminCreatorPayouts() {
               <td data-label="Nhà sáng tạo"><b>{r.fullName}</b><br /><small className="sub">{r.username}</small></td>
               <td data-label="Số dư">
                 <b>{formatVnd(r.balanceVnd)}</b>
+                {!r.hasPayoutAccount && <><br /><span className="pill wait">Chưa có thông tin nhận tiền</span></>}
                 {r.holdUntil != null && <><br /><span className="pill wait">Chờ xác minh đến {fmt(r.holdUntil)}</span></>}
               </td>
-              <td data-label="Ngân hàng">{r.bankName}</td>
-              <td data-label="Số tài khoản">{r.accountNumber}</td>
-              <td data-label="Chủ tài khoản">{r.accountHolderName}</td>
+              <td data-label="Ngân hàng">{r.bankName ?? "—"}</td>
+              <td data-label="Số tài khoản">{r.accountNumber ?? "—"}</td>
+              <td data-label="Chủ tài khoản">{r.accountHolderName ?? "—"}</td>
               <td data-label="" style={{ whiteSpace: "nowrap" }}>
-                <button className="btn btn-p" disabled={actionBusy || r.holdUntil != null}
-                  title={r.holdUntil != null ? `Creator vừa đổi thông tin nhận tiền; tạm giữ chi trả đến ${fmt(r.holdUntil)}` : undefined}
+                <button className="btn btn-p" disabled={actionBusy || !r.hasPayoutAccount || r.holdUntil != null}
+                  title={!r.hasPayoutAccount ? "Nhà sáng tạo chưa nhập thông tin nhận tiền; hệ thống đã nhắc họ bổ sung khi chốt kỳ."
+                    : r.holdUntil != null ? `Creator vừa đổi thông tin nhận tiền; tạm giữ chi trả đến ${fmt(r.holdUntil)}` : undefined}
                   onClick={() => { setCode(""); setDay(todayVn()); setPayment({ row: r, accountChanged: false }); }}><Banknote className="ic" />Đã chi</button>
                 <button className="btn btn-g" onClick={() => setHistoryOf({ id: r.creatorUserId, name: r.fullName })}><History className="ic" />Lịch sử</button>
               </td>

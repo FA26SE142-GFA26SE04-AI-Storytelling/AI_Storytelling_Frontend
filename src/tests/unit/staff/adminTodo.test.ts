@@ -28,7 +28,10 @@ describe('adminTodo', () => {
     api.applications.mockImplementation(() => paged(4));
     api.transactions.mockImplementation(() => paged(2));
     api.reconciliation.mockImplementation(() => paged(5));
-    api.payoutsDue.mockImplementation(() => ok([{ creatorUserId: 1 }, { creatorUserId: 2 }, { creatorUserId: 3 }]));
+    api.payoutsDue.mockImplementation(() => ok([
+      { creatorUserId: 1, hasPayoutAccount: true }, { creatorUserId: 2, hasPayoutAccount: true },
+      { creatorUserId: 3, hasPayoutAccount: true },
+    ]));
     api.staff.mockImplementation(() => ok([{ status: 'invited' }, { status: 'active' }, { status: 'deactivated' }]));
     api.badges.mockImplementation(() => paged(6));
   });
@@ -41,6 +44,14 @@ describe('adminTodo', () => {
     expect(api.applications).toHaveBeenCalledWith({ status: 'Pending', pageSize: 1 });
     expect(api.transactions).toHaveBeenCalledWith({ pageIndex: 1, pageSize: 1, status: 'MismatchAmount' });
     expect(api.reconciliation).toHaveBeenCalledWith('Open', 1);
+  });
+
+  it('counts only payouts that can be paid now, not creators still missing payout details', async () => {
+    api.payoutsDue.mockImplementation(() => ok([
+      { creatorUserId: 1, hasPayoutAccount: true }, { creatorUserId: 2, hasPayoutAccount: false },
+      { creatorUserId: 3, hasPayoutAccount: true },
+    ]));
+    expect((await loadAdminTodo()).payoutsDue).toBe(2);
   });
 
   it('marks only the failed item as unknown', async () => {

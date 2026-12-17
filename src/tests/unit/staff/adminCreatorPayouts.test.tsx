@@ -90,6 +90,7 @@ const creator: CreatorPayoutDue = {
   username: "creator",
   fullName: "Nhà sáng tạo A",
   balanceVnd: 125000,
+  hasPayoutAccount: true,
   bankName: " Ngân hàng A ",
   accountNumber: "001234",
   accountHolderName: " TÊN CHỦ TÀI KHOẢN ",
@@ -189,6 +190,44 @@ describe("AdminCreatorPayouts", () => {
   it("closes the dialog if the creator is no longer due a payout", async () => {
     host.payoutsDue.mockResolvedValueOnce({ success: true, data: [] });
 
+    expect(dialog(await submit())).toBeUndefined();
+  });
+
+  it("lists a creator without payout details but blocks payment and keeps history", async () => {
+    const missing: CreatorPayoutDue = {
+      ...creator, creatorUserId: 44, balanceVnd: 7169, hasPayoutAccount: false,
+      bankName: null, accountNumber: null, accountHolderName: null, holdUntil: null,
+    };
+    host.payoutsDue.mockReset().mockResolvedValue({ success: true, data: [{ ...creator, balanceVnd: 945 }, missing] });
+    render();
+    await settle();
+    const tree = render();
+    const [, row] = Children.toArray(find(tree, (type) => type === "tbody")?.children);
+    expect(find(row, (_, props) => props.className === "pill wait")?.children).toBe("Chưa có thông tin nhận tiền");
+    expect(payButton(row, "Đã chi")?.disabled).toBe(true);
+    expect(payButton(row, "Đã chi")?.title)
+      .toBe("Nhà sáng tạo chưa nhập thông tin nhận tiền; hệ thống đã nhắc họ bổ sung khi chốt kỳ.");
+    expect(payButton(row, "Lịch sử")?.disabled).toBeFalsy();
+    for (const label of ["Ngân hàng", "Số tài khoản", "Chủ tài khoản"]) {
+      expect(find(row, (type, props) => type === "td" && (props as { "data-label"?: string })["data-label"] === label)?.children)
+        .toBe("—");
+    }
+    const summary = find(tree, (type, props) => type === "span" && props.className === "sub")?.children;
+    expect(summary).toBe(`1 nhà sáng tạo có thể chi · tổng ${formatVnd(945)} · 1 chờ bổ sung thông tin nhận tiền (${formatVnd(7169)})`);
+  });
+
+  it("summarises only the payable part when every creator has payout details", async () => {
+    render();
+    await settle();
+    expect(find(render(), (type, props) => type === "span" && props.className === "sub")?.children)
+      .toBe(`1 nhà sáng tạo có thể chi · tổng ${formatVnd(creator.balanceVnd)}`);
+  });
+
+  it("closes the payment dialog when the refreshed row has lost its payout details", async () => {
+    host.payoutsDue.mockResolvedValueOnce({
+      success: true,
+      data: [{ ...creator, hasPayoutAccount: false, bankName: null, accountNumber: null, accountHolderName: null }],
+    });
     expect(dialog(await submit())).toBeUndefined();
   });
 
