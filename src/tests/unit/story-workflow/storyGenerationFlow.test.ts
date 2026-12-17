@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentGenerationProgressDto, OutlineProgressDto } from '@/app/types/aiStory';
-import { contentDestination, generationDisplayPhase, normalizeStoryStatus, outlineReady, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import { contentDestination, generationDisplayPhase, generationFailureMessage, normalizeStoryStatus, outlineReady, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 
 const content: ContentGenerationProgressDto = {
   storyId: 7, storyStatus: 'outline_review', currentStep: 'generating_vocabulary', content: 'stable',
@@ -17,6 +17,14 @@ describe('backend-driven story transitions', () => {
     expect(providerFailureMessage('AI_PROVIDER_ACCESS_DENIED')).toContain('Google');
     expect(providerFailureMessage('AI_PROVIDER_CONFIGURATION_REJECTED')).toContain('cấu hình');
     expect(providerFailureMessage('OUTLINE_GENERATION_FAILED')).toBeNull();
+  });
+  it.each(['MODERATION_HARD_BLOCK', 'CONTENT_SAFETY_BLOCKED'])('%s: invites a retry only when the request was not the cause', code => {
+    for (const source of ['system', 'unknown'] as const) expect(generationFailureMessage(code, source)).toContain('bấm Thử lại');
+    for (const source of ['user', undefined, null] as const) {
+      expect(generationFailureMessage(code, source)).toContain('sửa ý tưởng');
+      expect(generationFailureMessage(code, source)).not.toContain('bấm Thử lại');
+    }
+    expect(generationFailureMessage('AI_TIMEOUT', 'system')).toBe(generationFailureMessage('AI_TIMEOUT'));
   });
   it('normalizes PascalCase without changing already normalized values', () => {
     expect(normalizeStoryStatus('MediaProcessing')).toBe('media_processing');

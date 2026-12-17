@@ -112,6 +112,9 @@ const settings: PlanSettings = {
   contentRegenerationLimit: 2,
   imageRegenerationLimit: 3,
   audioRegenerationLimit: 2,
+  aiTokenBudgetPerCredit: 250000,
+  aiInputPricePerMillionTokensVnd: 7500,
+  aiOutputPricePerMillionTokensVnd: 62500,
   updatedAt: null,
 };
 
@@ -257,14 +260,41 @@ describe("StoryAiSettingsDialog", () => {
     vi.resetAllMocks();
   });
 
-  it("không có thanh tab, có 4 ô sinh lại", async () => {
+  // Thay ca "không có thanh tab, có 4 ô sinh lại" theo spec 2026-12-14-ai-cost-tab-design.md mục 8: hộp nay có 2 tab.
+  it("có 2 tab, tab đầu Ngân sách & chi phí đang mở; tab Sinh lại vẫn có 4 ô", async () => {
     const { tree } = await open(StoryAiSettingsDialog);
-    expect(find(tree, (_, props) => props.role === "tablist")).toBeUndefined();
-    const panel = find(tree, (_, props) => props.role === "tabpanel");
-    expect(panel?.hidden).toBe(false);
-    expect(String(titles(panel)[0])).toContain("Giới hạn sinh lại");
+    expect(find(tree, (_, props) => props.role === "tablist")).toBeDefined();
+    expect(findAll(tree, (_, props) => props.role === "tab")).toHaveLength(2);
+    const budgetTab = tab(tree, "Ngân sách & chi phí");
+    expect(budgetTab).toBeDefined();
+    expect(panelOf(tree, budgetTab)?.hidden).toBe(false);
+    expect(panelOf(tree, tab(tree, "Sinh lại"))?.hidden).toBe(true);
+    expect(input(tree, "Ngân sách token mỗi lượt *")?.value).toBe(250000);
+    expect(input(tree, "Trả lượt khi bỏ truyện mà dùng dưới *")).toBeUndefined();
+    expect(String(titles(panelOf(tree, tab(tree, "Sinh lại")))[0])).toContain("Giới hạn sinh lại");
     expect(input(tree, "Dàn ý (lần) *")?.value).toBe(3);
     expect(input(tree, "Audio (lần) *")?.value).toBe(2);
+  });
+
+  it("lưu ngân sách và giá", async () => {
+    let { tree } = await open(StoryAiSettingsDialog);
+    input(tree, "Ngân sách token mỗi lượt *")?.onChange?.("300000");
+    ({ tree } = render());
+    input(tree, "Giá token vào *")?.onChange?.("7600.5");
+    ({ tree } = render());
+    expect(saveButton(tree)).toBeDefined();
+    const { form } = render();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      aiTokenBudgetPerCredit: 300000, aiInputPricePerMillionTokensVnd: 7600.5,
+    }));
+  });
+
+  it("giá 3 chữ số thập phân thì ẩn Lưu", async () => {
+    let { tree } = await open(StoryAiSettingsDialog);
+    input(tree, "Giá token ra *")?.onChange?.("62500.123");
+    ({ tree } = render());
+    expect(saveButton(tree)).toBeUndefined();
   });
 
   it("ô sai thì ẩn nút Lưu", async () => {

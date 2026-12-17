@@ -12,7 +12,7 @@
 .rm-album:hover .rm-album-layer.l1 { transform: translate(9px, -7px) rotate(3.5deg); }
 .rm-album:hover .rm-album-layer.l0 { transform: translateY(-3px); }
 .rm-album .bk-name { z-index: 2; }
-.rm-album-count { position: absolute; top: 10px; right: 10px; z-index: 2; padding: 3px 10px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 800; background: var(--primary-strong); color: var(--on-primary, #fff); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--shadow) 60%, transparent); }
+.rm-album-count { position: absolute; top: 10px; right: 10px; z-index: 2; padding: 3px 10px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 800; background: var(--primary-strong); color: var(--on-primary); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--shadow) 60%, transparent); }
 .shelf-row > .rm-album { flex: 0 0 216px; scroll-snap-align: start; }
 
 /* Cột các bé bên phải */
@@ -46,7 +46,7 @@
 .rm-step-n .ic { width: 16px; height: 16px; }
 .rm-step-cover { width: 44px; height: 58px; flex: none; border-radius: 10px; box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--shadow) 70%, transparent); }
 .rm-step.done { opacity: .8; }
-.rm-step.done .rm-step-n { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary, #fff); }
+.rm-step.done .rm-step-n { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary); }
 .rm-step.now { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .rm-step.now .rm-step-n { background: var(--gold); border-color: var(--gold-deep, var(--gold)); color: var(--warn-ink); animation: rm-now 1.8s ease-in-out infinite; }
 .rm-step.off { opacity: .6; }
@@ -91,7 +91,7 @@
 .atr-what { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 18px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .atr-what .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .atr-what b { font-size: var(--fs-md); line-height: 1.35; }
-.atr-what-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--primary-strong); color: var(--on-primary, #fff); }
+.atr-what-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--primary-strong); color: var(--on-primary); }
 /* Lựa chọn đang bật phải nhìn ra ngay: nền màu chính nhạt, chữ đậm màu chính. */
 .atr-seg { border: 2px solid var(--line-2); padding: 3px; }
 .atr-seg button { min-height: 38px; font-size: var(--fs-sm); }
@@ -122,7 +122,7 @@
 .atr-res { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2px solid var(--line-2); border-radius: 18px; background: color-mix(in srgb, var(--surface) 85%, transparent); animation: rm-step-in .3s cubic-bezier(.2, .8, .3, 1) both; }
 .atr-res-h { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .atr-res-h b { font-size: var(--fs-md); }
-.atr-res-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.atr-res-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--on-primary); }
 .atr-res-ic.ok { background: var(--primary-strong); animation: lr-pop-in .35s cubic-bezier(.3, 1.5, .5, 1) both; }
 .atr-res-ic.no { background: var(--danger); }
 .atr-res-ic .ic { width: 16px; height: 16px; }

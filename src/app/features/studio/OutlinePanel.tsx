@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Check, Flag, Flower2, Footprints, RefreshCw, Save, Users, type LucideIcon } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import { useRegisterApprove } from "@/app/features/story-workflow/approveSlot";
-import type { OutlineProgressDto, OutlineVersionDto, RegenerationCounter, StoryElementsDto } from "@/app/types/aiStory";
+import { TopUpButton } from "@/app/features/story-workflow/CreditFailureActions";
+import { failureSourceNote, outlineEditNote, useRetryLock, useStoryAiBudget } from "@/app/features/story-workflow/useStoryAiBudget";
+import type { ErrorSource, OutlineProgressDto, OutlineVersionDto, RegenerationCounter, StoryElementsDto } from "@/app/types/aiStory";
 import { characterError, characterList, joinCharacters } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { CharacterFields } from "./BriefForm";
 import { regenerationMessage } from "@/app/lib/storyRules";
@@ -25,15 +27,20 @@ type Props = {
   regeneration?: RegenerationCounter | null;
   /** Mã lỗi của lần viết lại dàn ý gần nhất (nếu job nền thất bại). */
   lastErrorCode?: string | null;
+  lastErrorSource?: ErrorSource | null;
   /** Nhân vật/bối cảnh đang dùng; có thì cho sửa ngay ở bước dàn ý. */
   storyElements?: StoryElementsDto | null;
   editable: boolean;
+  /** Dàn ý đã duyệt được mở lại vì phần người dùng sửa làm nội dung bị chặn: phải sửa rồi mới duyệt lại được. */
+  reopened?: boolean;
   /** Tab dàn ý đang được xem. Panel vẫn được dựng khi ẩn để nút duyệt trên thanh tiến trình không biến mất. */
   visible: boolean;
   onReveal: () => void;
   onApproved: () => void;
   onChanged: () => void;
   onRegenerated?: (progress: OutlineProgressDto) => void;
+  /** Vừa dùng thêm 1 lượt cho truyện này. */
+  onToppedUp?: () => void;
 };
 
 const createOperationKey = () =>
@@ -41,7 +48,7 @@ const createOperationKey = () =>
     ? crypto.randomUUID()
     : `op-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, storyElements, editable, visible, onReveal, onApproved, onChanged, onRegenerated }: Props) {
+export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, lastErrorSource, storyElements, editable, reopened = false, visible, onReveal, onApproved, onChanged, onRegenerated, onToppedUp }: Props) {
   const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "" });
   const [busyAction, setBusyAction] = useState<"save" | "regenerate" | "approve" | "elements" | null>(null);
   const elementsOf = (value?: StoryElementsDto | null) => ({ charactersText: joinCharacters(value?.characters ?? []), setting: value?.setting ?? "" });
@@ -49,6 +56,9 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
   const [elementsNote, setElementsNote] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const busy = busyAction !== null;
+  const { budget, refresh: refreshBudget } = useStoryAiBudget(storyId, editable && version !== null);
+  const retryLock = useRetryLock(budget);
+  const sourceNote = failureSourceNote(lastErrorSource, budget);
 
   useEffect(() => {
     if (version) {
@@ -73,6 +83,13 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   const dirty = !!version && (draft.title !== version.title || draft.opening !== version.opening || draft.development !== version.development || draft.ending !== version.ending);
   const incomplete = BEATS.some(([k]) => !draft[k].trim()) || !draft.title.trim();
+  const blockReason = incomplete ? "Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc."
+    : reopened && !dirty ? "Hãy sửa phần chưa phù hợp trước khi duyệt lại."
+    : elementsDirty ? "Hãy lưu nhân vật và bối cảnh trước khi duyệt."
+    : needsRefresh && !dirty ? "Nhân vật hoặc bối cảnh vừa đổi: hãy viết lại hoặc sửa dàn ý trước khi duyệt." : null;
+  // Dàn ý mở lại (đã duyệt) chỉ sửa được phần chữ, không đổi nhân vật/bối cảnh (backend cũng chặn).
+  const elementsEditable = editable && !reopened;
+  const canRewrite = !reopened && !budget?.exhausted && retryLock === null && regeneration?.remaining !== 0;
   const run = async <T,>(
     action: "save" | "regenerate" | "approve" | "elements",
     fn: () => Promise<{ success: boolean; message: string; data?: T | null }>,
@@ -83,7 +100,10 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
     setErr(null);
     try {
       const r = await fn();
-      if (!r.success) setErr(regenerationMessage(r.message));
+      if (!r.success) {
+        setErr(regenerationMessage(r.message));
+        refreshBudget();
+      }
       else after(r.data);
     } catch {
       setErr("Không thể gửi yêu cầu. Vui lòng thử lại.");
@@ -98,7 +118,10 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       if (dirty) {
         const saved = await api.editOutline(storyId, version.versionNo, draft);
         if (!saved.success || !saved.data) return { success: false, message: saved.message, data: null };
-        return api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
+        const approved = await api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
+        // Đã lưu thành bản mới nhưng chưa duyệt được: tải bản mới để lần bấm sau không sửa trên bản cũ.
+        if (!approved.success) onChanged();
+        return approved;
       }
       return api.approveOutline(storyId, version.versionNo, { approvalKey: createOperationKey() });
     }, () => onApproved());
@@ -106,12 +129,9 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   // Nút duyệt nằm trên thanh tiến trình. Đang xem tab khác thì bấm sẽ đưa về tab dàn ý để xem trước khi duyệt.
   const approveInBar = useRegisterApprove(editable && version ? {
-    label: visible ? "Duyệt dàn ý và viết truyện" : "Xem dàn ý để duyệt",
-    disabled: visible ? busy || incomplete || (needsRefresh && !dirty) || elementsDirty : false,
-    reason: !visible ? null
-      : incomplete ? "Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc."
-      : elementsDirty ? "Hãy lưu nhân vật và bối cảnh trước khi duyệt."
-      : needsRefresh && !dirty ? "Nhân vật hoặc bối cảnh vừa đổi: hãy viết lại hoặc sửa dàn ý trước khi duyệt." : null,
+    label: visible ? "Duyệt dàn ý và viết truyện" : reopened ? "Sửa dàn ý" : "Xem dàn ý để duyệt",
+    disabled: visible ? busy || blockReason !== null : false,
+    reason: visible ? blockReason : null,
     run: () => (visible ? approve() : onReveal()),
   } : null);
 
@@ -124,23 +144,23 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
     (data) => (onRegenerated && data ? onRegenerated(data) : onChanged()),
   );
 
-  // Lưu nhân vật/bối cảnh rồi viết lại dàn ý theo dàn nhân vật mới; hết lượt viết lại thì để người dùng sửa dàn ý bằng tay.
+  // Lưu nhân vật/bối cảnh rồi viết lại dàn ý theo dàn nhân vật mới; chưa viết lại bằng AI được thì để người dùng sửa dàn ý bằng tay.
   const saveElements = () => run("elements", async () => {
     const saved = await api.updateStoryElements(storyId, {
       versionNo: version.versionNo,
       characters: characterList(elements.charactersText),
       setting: elements.setting.trim() || null,
     });
-    if (!saved.success || regeneration?.remaining === 0) return saved;
+    if (!saved.success || !canRewrite) return saved;
     const regenerated = await api.regenerateOutline(storyId, version.versionNo, { operationKey: createOperationKey() });
     // Nhân vật/bối cảnh đã lưu dù viết lại lỗi: tải lại để màn hình khớp và nhắc làm mới dàn ý.
     if (!regenerated.success) onChanged();
     return regenerated;
   }, (data) => {
-    setElementsNote(regeneration?.remaining === 0
-      ? "Đã lưu. Đã hết lượt viết lại dàn ý, bạn sửa dàn ý cho khớp nhân vật mới rồi bấm Lưu chỉnh sửa."
+    setElementsNote(!canRewrite
+      ? "Đã lưu. Hiện chưa viết lại dàn ý bằng AI được, bạn sửa dàn ý cho khớp nhân vật mới rồi bấm Lưu chỉnh sửa."
       : null);
-    if (onRegenerated && data && regeneration?.remaining !== 0) onRegenerated(data);
+    if (onRegenerated && data && canRewrite) onRegenerated(data);
     else onChanged();
   });
 
@@ -159,17 +179,17 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
         ))}
       </div>
       {storyElements && (
-        <details className="field" open={editable && (needsRefresh || elementsDirty || storyElements.characters.length === 0)}>
+        <details className="field" open={elementsEditable && (needsRefresh || elementsDirty || storyElements.characters.length === 0)}>
           <summary className="lbl"><Users className="ic" /> Nhân vật và bối cảnh{storyElements.edited ? " (đã sửa)" : ""}</summary>
           <span className="lbl">Nhân vật{learning ? " (ít nhất 2)" : ""}</span>
-          <CharacterFields id="outline-characters" value={elements.charactersText} disabled={!editable || busy} learning={learning}
+          <CharacterFields id="outline-characters" value={elements.charactersText} disabled={!elementsEditable || busy} learning={learning}
             onChange={(charactersText) => setElements({ ...elements, charactersText })} />
           <label className="field"><span className="lbl">Bối cảnh</span>
-            <input className="inp" maxLength={300} disabled={!editable || busy} value={elements.setting} placeholder="Nơi và thời gian diễn ra câu chuyện"
+            <input className="inp" maxLength={300} disabled={!elementsEditable || busy} value={elements.setting} placeholder="Nơi và thời gian diễn ra câu chuyện"
               onChange={(e) => setElements({ ...elements, setting: e.target.value })} /></label>
-          {editable && elementsDirty && (
+          {elementsEditable && elementsDirty && (
             <button type="button" className="btn btn-s btn-c" disabled={busy || !!elementsError} onClick={() => void saveElements()}>
-              <RefreshCw className="ic" />{busyAction === "elements" ? "Đang lưu…" : regeneration?.remaining === 0 ? "Lưu nhân vật và bối cảnh" : "Lưu và viết lại dàn ý"}
+              <RefreshCw className="ic" />{busyAction === "elements" ? "Đang lưu…" : !canRewrite ? "Lưu nhân vật và bối cảnh" : "Lưu và viết lại dàn ý"}
             </button>
           )}
           {elementsNote && <div className="notice warn" role="status">{elementsNote}</div>}
@@ -180,14 +200,16 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       )}
       <OutlineHistory key={storyId} storyId={storyId}/>
       {err && <div className="notice err" role="alert">{err}</div>}
-      {!err && lastErrorCode && <div className="notice err" role="alert">{generationFailureMessage(lastErrorCode)}</div>}
+      {!err && lastErrorCode && <div className="notice err" role="alert">{generationFailureMessage(lastErrorCode, lastErrorSource)}{sourceNote && <> {sourceNote}</>}</div>}
+      {editable && reopened && <div className="notice err" role="alert" data-inline-notice>{outlineEditNote(budget)}</div>}
+      {editable && retryLock && <div className="notice warn" role="status" data-inline-notice>{retryLock}</div>}
       {editable && incomplete && <div className="notice warn">Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc.</div>}
       {editable && (
         <>
           {elementsDirty && <div className="notice warn" role="status">Hãy lưu nhân vật và bối cảnh trước khi lưu hoặc viết lại dàn ý.</div>}
           <div className="row">
             {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy || elementsDirty} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
-            <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || regeneration?.remaining === 0}
+            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
               <RefreshCw className="ic" />
@@ -196,11 +218,11 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
                 : regeneration
                   ? `Viết lại (còn ${regeneration.remaining})`
                   : "Viết lại"}
-            </button>
+            </button>}
           </div>
           {approveInBar
             ? <p className="hint">Hài lòng với dàn ý thì bấm dấu ✓ trên thanh tiến trình, AI sẽ viết truyện.</p>
-            : <button type="button" className="btn btn-ok btn-c" disabled={busy || incomplete || (needsRefresh && !dirty) || elementsDirty} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
+            : <button type="button" className="btn btn-ok btn-c" disabled={busy || blockReason !== null} title={blockReason ?? undefined} onClick={approve}><Check className="ic" />Duyệt dàn ý và viết truyện</button>}
         </>
       )}
     </div>

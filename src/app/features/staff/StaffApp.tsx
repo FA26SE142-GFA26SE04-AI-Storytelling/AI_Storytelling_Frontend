@@ -141,9 +141,12 @@ const PAGES: Record<StaffRole, PageDef[]> = {
 const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
-    { label: "Người dùng", icon: Users, items: ["staff", "creators", "parents", "permissions", "audit"] },
-    { label: "Tài chính", icon: WalletCards, items: ["business", "saved-reports", "payments", "plans"] },
-    { label: "Nội dung & kiểm duyệt", icon: BookOpenText, items: ["queue", "published", "rubrics", "authoring-guides", "templates", "events", "badges"] },
+    { label: "Kiểm duyệt", icon: ShieldAlert, items: ["queue", "published", "rubrics"] },
+    { label: "Nội dung cho bé", icon: BookOpenText, items: ["authoring-guides", "templates", "events", "badges"] },
+    { label: "Khách hàng", icon: Users, items: ["parents", "creators"] },
+    { label: "Tài chính", icon: WalletCards, items: ["payments", "plans"] },
+    { label: "Báo cáo & thống kê", icon: ChartColumn, items: ["business", "saved-reports"] },
+    { label: "Hệ thống", icon: Shield, items: ["staff", "permissions", "audit"] },
   ],
   Moderator: [
     "overview",

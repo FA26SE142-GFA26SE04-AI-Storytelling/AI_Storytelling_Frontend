@@ -4,10 +4,13 @@ import { useState } from "react";
 import { Check, PenLine, Plus, Sparkles, Undo2, X } from "lucide-react";
 import { usePop } from "@/app/lib/motion";
 import type { ApproveAction } from "@/app/features/story-workflow/approveSlot";
+import { creditNote, useStoryAiBudget } from "@/app/features/story-workflow/useStoryAiBudget";
 import type { Stage } from "./useStoryPipeline";
 import { studioActions } from "./studioProgress";
 
 type Props = {
+  /** Truyện đang mở, để báo trước khi bỏ truyện có được trả lượt không; null khi chưa tạo truyện. */
+  storyId: number | null;
   stage: Stage;
   /** Còn giữ được ý tưởng đã gửi để điền lại (mất khi tải lại trang vì không lưu vào trình duyệt). */
   valuesKnown: boolean;
@@ -44,12 +47,15 @@ const WHAT_IS_LOST: Partial<Record<Stage, string>> = {
  * Luôn hiện để vị trí cố định; bước đầu và lúc AI đang chạy thì mờ và không bấm được (tooltip nói lý do).
  * Luôn hỏi lại trước khi huỷ.
  */
-export default function StudioControls({ stage, valuesKnown, onEditIdea, onRestart, onLeave, onStartNew, approve, failed = false, localOnly = false }: Props) {
+export default function StudioControls({ storyId, stage, valuesKnown, onEditIdea, onRestart, onLeave, onStartNew, approve, failed = false, localOnly = false }: Props) {
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const popRef = usePop<HTMLDivElement>(pending ?? "", 0.95);
   const a = studioActions(stage, failed);
+  // "Quay lại ý tưởng" của nhà sáng tạo không bỏ truyện nên không liên quan tới lượt.
+  const { budget, failed: budgetFailed } = useStoryAiBudget(storyId, pending !== null && !(localOnly && pending === "back"));
+  const credit = creditNote(budget, budgetFailed);
 
   if (a.startNew) {
     return <div className="ss-actions"><button className="btn btn-s" onClick={onStartNew}><Plus className="ic" />Tạo truyện mới</button></div>;
@@ -98,6 +104,7 @@ export default function StudioControls({ stage, valuesKnown, onEditIdea, onResta
               ? valuesKnown ? "Bạn sẽ về form Ý tưởng với nội dung cũ để sửa và gửi lại." : "Trang đã được tải lại nên không còn ý tưởng cũ, form sẽ để trống."
               : "Bạn sẽ bắt đầu một truyện mới với form trống."}
           </p>
+          {credit && <p><b>{credit}</b></p>}
           {err && <div className="notice err" role="alert">{err}</div>}
           {err && failed && <button className="btn btn-s btn-c" disabled={busy} onClick={() => { onLeave(pending === "back"); setPending(null); setErr(null); }}>{pending === "back" ? "Rời truyện lỗi và sửa ý tưởng" : "Rời truyện lỗi, làm truyện mới"}</button>}
           <div className="row">

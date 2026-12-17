@@ -51,6 +51,7 @@ const TEXT: Record<string, string> = {
   creator_payout_cancelled: "Một lần chi trả đã bị huỷ, số dư được cộng lại",
   creator_period_earning_credited: "Thu nhập kỳ vừa chốt đã được cộng vào số dư",
   creator_earning_period_closed: "Một kỳ thu nhập nhà sáng tạo vừa được chốt",
+  creator_payout_account_required: "Hãy bổ sung thông tin nhận tiền để được chi trả",
   story_credit_released: "Lượt AI giữ cho một truyện bỏ dở đã được trả lại",
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
   story_rating_moderated: "Đánh giá của bạn đã được kiểm duyệt",
@@ -198,7 +199,16 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       const due = typeof p.dueCreators === "number" && p.dueCreators > 0
         ? `${p.dueCreators} nhà sáng tạo chờ chi, tổng ${vnd(p.dueTotalVnd)}.`
         : "Không có nhà sáng tạo nào cần chi.";
-      return `Đã chốt kỳ ${start}–${end} (${who}): chia ${vnd(p.distributedVnd)} cho ${p.creditedCreators} nhà sáng tạo. ${due}`;
+      const missing = typeof p.missingAccountCreators === "number" && p.missingAccountCreators > 0
+        ? ` ${p.missingAccountCreators} nhà sáng tạo chưa có thông tin nhận tiền (${vnd(p.missingAccountTotalVnd)}).`
+        : "";
+      return `Đã chốt kỳ ${start}–${end} (${who}): chia ${vnd(p.distributedVnd)} cho ${p.creditedCreators} nhà sáng tạo. ${due}${missing}`;
+    }
+    case "creator_payout_account_required": {
+      const start = dayVn(p.periodStart);
+      const end = dayVn(p.periodEnd);
+      if (!start || !end || typeof p.balanceVnd !== "number") return null;
+      return `Kỳ ${start}–${end} đã chốt. Bạn đang có ${vnd(p.balanceVnd)} chờ chi nhưng chưa có thông tin nhận tiền. Hãy nhập ngân hàng, số tài khoản và tên chủ tài khoản ngay để được chi trả.`;
     }
     case "story_credit_released":
       return `Đã trả lại ${typeof p.credits === "number" ? p.credits : 1} lượt AI của truyện${quoted(p.title ?? p.storyTitle)} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt`;

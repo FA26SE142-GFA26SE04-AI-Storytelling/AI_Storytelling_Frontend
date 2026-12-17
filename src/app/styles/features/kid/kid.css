@@ -15,7 +15,7 @@ body:has(.kid) .shell { overflow: clip; }
 .ktabs button { padding: 8px 20px; border-radius: 999px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: var(--muted); }
 .ktabs button { transition: background-color .15s, color .15s; }
 .ktabs button:hover:not(.on) { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--text); }
-.ktabs button.on { background: var(--primary-strong); color: #fff; }
+.ktabs button.on { background: var(--primary-strong); color: var(--on-primary); }
 .kstat { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: var(--fs-md); }
 
 .kshelf { display: flex; gap: 12px; padding: 0 20px 6px; overflow-x: auto; }

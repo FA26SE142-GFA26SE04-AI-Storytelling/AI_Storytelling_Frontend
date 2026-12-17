@@ -9,7 +9,7 @@ import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { useUrlQuery } from "@/app/lib/urlQuery";
-import { purgeStory } from "@/app/features/trash/trashActions";
+import { purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
 import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
@@ -28,6 +28,9 @@ import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import StoryDetailDock from "@/app/features/created/StoryDetailDock";
 import Frog from "@/app/components/brand/Frog";
+import { storyAiBudgetService } from "@/app/services/storyAiBudgetService";
+import { notifyCreatorQuotaChanged } from "@/app/services/paymentService";
+import { creditNote } from "@/app/features/story-workflow/useStoryAiBudget";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
 import { coverFor } from "@/app/lib/storyView";
@@ -506,10 +509,17 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const moveToTrash = async (s: CreatorDraft) => {
     if (trashing) return;
-    if (!(await confirmDialog("Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp."))) return;
     setTrashing(true);
+    // Chờ tối đa 3 giây để báo trước về lượt; chậm hoặc lỗi thì vẫn hỏi với câu dự phòng.
+    const budget = isAi(s) ? await storyAiBudgetService.get(s.storyId, AbortSignal.timeout(3000)) : null;
+    const credit = budget && creditNote(budget.data, !budget.success);
+    if (!(await confirmDialog(`Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp.${credit ? ` ${credit}` : ""}`))) {
+      setTrashing(false);
+      return;
+    }
     const r = await creatorService.moveToTrash(s.storyId);
     setTrashing(false);
+    if (r.ok) notifyCreatorQuotaChanged();
     if (!r.ok) {
       showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err");
       setPubTick((n) => n + 1);
@@ -551,6 +561,15 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
       void loadTrash(undefined, true);
     }
+  };
+
+  // Xóa ngay toàn bộ thùng rác; dùng busyId = -1 để khóa các nút trong lúc đang xóa.
+  const purgeAllFromTrash = async () => {
+    if (restoringId !== null || trashItems.length === 0) return;
+    setRestoringId(-1);
+    const done = await purgeAllStories("creator", trashItems);
+    setRestoringId(null);
+    if (done) void loadTrash(undefined, true);
   };
 
   if (sel && reading) return <CreatorPreview story={{ ...sel, hasSavedInput: pub?.allowedActions?.hasSavedInput ?? sel.hasSavedInput, canReuseIdea: pub?.allowedActions?.canReuseIdea ?? sel.canReuseIdea, allowedActions: pub?.allowedActions ?? sel.allowedActions }} onReuseIdea={canReuse ? () => void reuseIdea(sel) : undefined} onClose={() => setReading(false)} />;
@@ -596,6 +615,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               onReload={() => void loadTrash()}
               onRestore={(item) => void restoreFromTrash(item)}
               onPurge={(item) => void purgeFromTrash(item)}
+              onPurgeAll={() => void purgeAllFromTrash()}
             />
           ) : (
             <>

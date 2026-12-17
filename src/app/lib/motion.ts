@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from "react";
-import { animate, stagger } from "animejs";
+import { animate, stagger, svg } from "animejs";
 import { flushSync } from "react-dom";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -444,4 +444,82 @@ export function useAutoScroll<T extends HTMLElement = HTMLElement>(ref: RefObjec
     on.forEach(([e, f]) => zone.addEventListener(e, f, { passive: true }));
     return () => { window.clearInterval(id); on.forEach(([e, f]) => zone.removeEventListener(e, f)); };
   }, [ref, enabled, intervalMs, idleMs]);
+}
+
+/** Vẽ dần các nét SVG khớp selector (mũi tên vẽ tay), lần lượt từng nét sau `delay` ms. */
+export function useDrawIn<T extends HTMLElement = HTMLElement>(selector: string, deps: DependencyList, delay = 900): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useIsoLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || entranceOff()) return;
+    const paths = Array.from(root.querySelectorAll<SVGGeometryElement>(selector));
+    if (paths.length === 0) return;
+    const anim = animate(svg.createDrawable(paths), { draw: ["0 0", "0 1"], delay: stagger(220, { start: delay }), duration: 800, ease: "inOutQuad" });
+    return () => { anim.revert(); };
+  }, deps);
+  return ref;
+}
+
+/**
+ * Dải thẻ chạy ngang vô tận (danh sách được render 2 lần liền nhau trong `.ld-reel-track`) và uốn cong theo vị trí:
+ * mỗi `.ld-reel-card` nhận --bend (-1..1, âm = bên trái) và --bend-abs để CSS xoay/phóng. Dừng khi rê chuột hoặc focus vào dải.
+ * Giảm chuyển động: không chạy, chỉ uốn cong một lần.
+ */
+export function useReelMarquee<T extends HTMLElement = HTMLElement>(enabled: boolean, pxPerSecond = 36): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    const track = root?.querySelector<HTMLElement>(".ld-reel-track");
+    if (!root || !track || !enabled) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".ld-reel-card"));
+    let centers: number[] = [], loop = 0, half = 1, x = 0, last = 0, raf = 0, hold = false;
+    const measure = () => {
+      centers = cards.map((c) => c.offsetLeft + c.offsetWidth / 2);
+      loop = track.scrollWidth / 2;
+      half = root.clientWidth / 2 || 1;
+    };
+    const bend = () => {
+      cards.forEach((c, i) => {
+        const d = Math.max(-1.2, Math.min(1.2, (centers[i] + x - half) / half));
+        c.style.setProperty("--bend", d.toFixed(3));
+        c.style.setProperty("--bend-abs", Math.abs(d).toFixed(3));
+      });
+    };
+    const still = prefersReducedMotion();
+    const frame = (t: number) => {
+      const dt = last ? Math.min(t - last, 64) : 0;
+      last = t;
+      if (!hold && loop > 0) {
+        x -= (pxPerSecond * dt) / 1000;
+        if (x <= -loop) x += loop;
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+      }
+      bend();
+      raf = requestAnimationFrame(frame);
+    };
+    measure();
+    if (still) { x = -(loop - root.clientWidth) / 2; track.style.transform = `translate3d(${x}px, 0, 0)`; bend(); }
+    else raf = requestAnimationFrame(frame);
+    const ro = new ResizeObserver(() => { measure(); bend(); });
+    ro.observe(root);
+    const stop = () => { hold = true; };
+    const go = () => { hold = false; };
+    const onEnter = (e: PointerEvent) => { if (e.pointerType === "mouse") stop(); };
+    const onOut = (e: FocusEvent) => { if (!root.contains(e.relatedTarget as Node | null)) go(); };
+    root.addEventListener("pointerenter", onEnter);
+    root.addEventListener("pointerleave", go);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("focusout", onOut);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      root.removeEventListener("pointerenter", onEnter);
+      root.removeEventListener("pointerleave", go);
+      root.removeEventListener("focusin", stop);
+      root.removeEventListener("focusout", onOut);
+      track.style.removeProperty("transform");
+      cards.forEach((c) => { c.style.removeProperty("--bend"); c.style.removeProperty("--bend-abs"); });
+    };
+  }, [enabled, pxPerSecond]);
+  return ref;
 }

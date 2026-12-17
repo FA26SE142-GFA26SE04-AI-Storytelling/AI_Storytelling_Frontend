@@ -108,7 +108,7 @@
 .ss-pad { width: 26px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 800; color: var(--faint); background: var(--surface-2); border: 1.5px solid var(--line-2); transition: background .3s, color .3s, border-color .3s, scale .3s; }
 .ss-pad svg { width: 12px; height: 12px; stroke-width: 3; }
 .ss-label { font-size: var(--fs-xs); color: var(--faint); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.ss.done .ss-pad { background: var(--primary); border-color: var(--primary-strong); color: #fff; }
+.ss.done .ss-pad { background: var(--primary); border-color: var(--primary-strong); color: var(--on-primary); }
 .ss.done .ss-label { color: var(--muted); }
 .ss.run .ss-pad, .ss.you .ss-pad, .ss.error .ss-pad { scale: 1.18; }
 /* Lá kế tiếp sáng lên khi đường nối gần chạy tới (thanh fill dần từng bước) */
@@ -150,7 +150,7 @@
 .ss-icon { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
 .ss-icon .ic { width: 18px; height: 18px; }
 /* Nút duyệt sáng lên khi duyệt được; bước khác thì mờ như hai nút còn lại */
-.ss-approve { background: var(--primary-strong); color: #fff; border-color: transparent; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--primary) 80%, transparent); }
+.ss-approve { background: var(--primary-strong); color: var(--on-primary); border-color: transparent; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--primary) 80%, transparent); }
 .ss-approve:hover { background: color-mix(in srgb, var(--primary-strong) 85%, #000); }
 .ss-actions .ss-cancel:not(:disabled):hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .ss-confirm { position: absolute; top: calc(100% + 12px); right: 0; width: 300px; z-index: 40; background: var(--panel); border: 1px solid var(--line-2); border-radius: 20px 6px 20px 20px; padding: 14px; box-shadow: 0 24px 50px -18px color-mix(in srgb, var(--shadow) 55%, transparent); display: flex; flex-direction: column; gap: 8px; }
@@ -303,9 +303,9 @@
 .tab-actions .ss-icon:not(.ss-approve) { color: var(--muted); }
 /* Thanh tab (.tabs, .gate-tabs) có style riêng cho nút tab; trả lại style nút thường cho cụm điều khiển và hộp xác nhận bên trong. */
 .tab-actions .ss-confirm .btn { padding: 6px 12px; margin: 0; font-size: var(--fs-sm); border-radius: 14px; white-space: normal; }
-.tab-actions .ss-confirm .btn-p { color: #fff; border-bottom: 0; }
+.tab-actions .ss-confirm .btn-p { color: var(--on-primary); border-bottom: 0; }
 .tab-actions .ss-confirm .btn-no { color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
-.tab-actions .ss-approve, .tab-actions .ss-approve:hover { color: #fff; background: var(--primary-strong); }
+.tab-actions .ss-approve, .tab-actions .ss-approve:hover { color: var(--on-primary); background: var(--primary-strong); }
 .tab-actions .ss-confirm { text-align: left; font-weight: 400; }
 
 /* Danh sách media cần kiểm tra: các mục đang chờ thử lại gom thành một khối, mục lỗi hẳn là thẻ riêng. */
@@ -437,10 +437,10 @@
   font-weight: 700;
   transition: all .15s;
 }
-.genre-tab small { padding: 0 5px; border-radius: 999px; background: var(--surface-2); font-size: 11px; }
+.genre-tab small { padding: 0 5px; border-radius: 999px; background: var(--surface-2); font-size: var(--fs-2xs); }
 .genre-tab:hover { border-color: var(--primary); color: var(--text); }
 .genre-tab.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, var(--paper)); color: var(--primary-strong); }
-.genre-tab.on small { background: var(--primary-strong); color: #fff; }
+.genre-tab.on small { background: var(--primary-strong); color: var(--on-primary); }
 
 .genre-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; padding: 2px 0; }
 .genre-chip { padding: 5px 11px; font-size: var(--fs-xs); }

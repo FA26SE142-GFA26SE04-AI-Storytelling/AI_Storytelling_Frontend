@@ -30,7 +30,7 @@
   display: grid;
   place-items: center;
   background: var(--primary-strong);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .ce-stat-ic svg {
@@ -69,7 +69,7 @@
 
 .stat-card-gold .ce-stat-ic {
   background: var(--gold-deep);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 /* Số liệu không khung: icon bên trái, nhãn trên số. */

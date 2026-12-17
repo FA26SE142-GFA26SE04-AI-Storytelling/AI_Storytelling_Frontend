@@ -148,7 +148,7 @@
 
 .adm-badge {
   flex: none; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box;
-  border-radius: 999px; background: var(--rose); color: #ffffff; font-size: var(--fs-xs);
+  border-radius: 999px; background: var(--rose); color: var(--on-primary); font-size: var(--fs-xs);
   font-weight: 800; display: grid; place-items: center; line-height: 1;
   box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--rose) 60%, transparent);
 }
@@ -161,7 +161,7 @@
 .adm-side.collapsed .adm-item.on { border-left-width: 1px; }
 .adm-side.collapsed .adm-badge.adm-badge-dot {
   position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px;
-  padding: 0 4px; font-size: 10px; border: 2px solid var(--chrome);
+  padding: 0 4px; font-size: var(--fs-3xs); border: 2px solid var(--chrome);
 }
 
 /* Tooltip nổi khi hover item trong sidebar thu gọn */
@@ -206,7 +206,7 @@
 .adm-kpis .ce-stat-ic {
   width: 44px; height: 44px; border-radius: 14px;
   background: linear-gradient(135deg, var(--primary), var(--primary-strong));
-  color: #ffffff; box-shadow: 0 4px 14px -3px color-mix(in srgb, var(--primary-strong) 45%, transparent);
+  color: var(--on-primary); box-shadow: 0 4px 14px -3px color-mix(in srgb, var(--primary-strong) 45%, transparent);
   display: grid; place-items: center;
 }
 .adm-kpis .ce-stat-name { font-size: var(--fs-sm); font-weight: 800; color: var(--muted); }

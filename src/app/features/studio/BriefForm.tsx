@@ -40,11 +40,11 @@ function focusField(field: BriefField) {
   el?.focus({ preventScroll: true });
 }
 
-/** Dòng lỗi ngay dưới ô; id dùng cho aria-describedby của ô. */
-const FieldError = ({ field, message }: { field: BriefField; message?: string }) =>
-  message ? <small id={`brief-${field}-err`} className="field-err" role="alert"><CircleAlert aria-hidden />{message}</small> : null;
-const invalidProps = (field: BriefField, message?: string) =>
-  message ? { "aria-invalid": true as const, "aria-describedby": `brief-${field}-err` } : {};
+/** Dòng lỗi ngay dưới ô; id dùng cho aria-describedby của ô. Form creator dùng chung với `prefix` riêng. */
+export const FieldError = ({ field, message, prefix = "brief" }: { field: BriefField; message?: string; prefix?: string }) =>
+  message ? <small id={`${prefix}-${field}-err`} className="field-err" role="alert"><CircleAlert aria-hidden />{message}</small> : null;
+export const invalidProps = (field: BriefField, message?: string, prefix = "brief") =>
+  message ? { "aria-invalid": true as const, "aria-describedby": `${prefix}-${field}-err` } : {};
 type GenreGroupItem = { id: string; label: string; names: string[] };
 
 /**
@@ -501,6 +501,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
                 {quota && !quota.isUnlimited && (
                   <span className={`pill ${(quota.remaining ?? 0) <= 1 ? "brief-quota-low" : "draft"}`} title="Mỗi truyện có 3 lần sửa bằng AI miễn phí">Còn {quota.remaining ?? 0} lượt AI</span>
                 )}
+                {quota && !quota.isUnlimited && <span className="hint">Khi AI đã tạo dàn ý, lượt sẽ không được hoàn lại. Nếu hệ thống lỗi, bạn được thử lại miễn phí.</span>}
               </div>
             </div>
           )}

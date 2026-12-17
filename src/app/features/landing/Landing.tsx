@@ -7,10 +7,9 @@ import { ArrowUpRight, Moon, ScanQrCode, Sun } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import Lotus from "@/app/components/brand/Lotus";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
-import SafeImage from "@/app/components/SafeImage";
 import { useTheme } from "@/app/context/ThemeContext";
-import { circleReveal, useFloat, useRiseIn } from "@/app/lib/motion";
-import LandingStoryShelf from "./LandingStoryShelf";
+import { circleReveal, useDrawIn, useRiseIn } from "@/app/lib/motion";
+import LandingReel from "./LandingReel";
 import KidQrScanner from "@/app/features/kid/KidQrScanner";
 
 export default function Landing({ onStart, onKidCode }: {
@@ -20,7 +19,7 @@ export default function Landing({ onStart, onKidCode }: {
   const { theme, toggleTheme } = useTheme();
   const [scan, setScan] = useState(false);
   const heroRef = useRiseIn<HTMLElement>(".ld-rise", [], { delay: 70, distance: 12 });
-  const heroArtRef = useFloat<HTMLDivElement>(".ld-hero-books");
+  const ctaRef = useDrawIn<HTMLDivElement>(".ld-draw", [], 1300);
   const flipTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme);
@@ -48,22 +47,21 @@ export default function Landing({ onStart, onKidCode }: {
       </header>
       {scan && <KidQrScanner onCode={(code) => { setScan(false); onKidCode(code); }} onClose={() => setScan(false)} />}
       <main id="top">
-        <section ref={heroRef} className="ld-hero ld-hero-centered" aria-labelledby="ld-title">
-          <div className="ld-hero-text">
-            <h1 id="ld-title" className="display ld-rise">Mỗi câu chuyện,<br />một khoảnh khắc <em>bên con.</em></h1>
-            <p className="ld-lead ld-rise">Nền tảng kể chuyện để bố mẹ tự viết hoặc cùng AI sáng tạo câu chuyện từ đời sống. Biến một tình huống quen thuộc thành lời kể gần gũi, giúp con hiểu và biết cách ứng xử.</p>
-            <button type="button" className="ld-text-action ld-explore ld-rise" onClick={() => onStart("register")}>
-              Khám phá Taletale <ArrowUpRight size={22} aria-hidden />
+        <section ref={heroRef} className="ld-hero ld-hero-reel" aria-labelledby="ld-title">
+          <span className="ld-chip ld-rise">Truyện cho bé 6–10 tuổi</span>
+          <h1 id="ld-title" className="display ld-rise">Mỗi câu chuyện,<br />một khoảnh khắc <em>bên con.</em></h1>
+          <p className="ld-lead ld-rise">Nền tảng kể chuyện để bố mẹ tự viết hoặc cùng AI sáng tạo câu chuyện từ đời sống. Biến một tình huống quen thuộc thành lời kể gần gũi, giúp con hiểu và biết cách ứng xử.</p>
+          <LandingReel onPick={() => onStart("register")} />
+          <div ref={ctaRef} className="ld-cta-row ld-rise">
+            <span className="ld-cta-note" aria-hidden="true">
+              <span className="display">Bố mẹ duyệt, bé mới đọc</span>
+              <svg viewBox="0 0 60 40" width="60" height="40"><path className="ld-draw" d="M4 30 C 20 6, 40 6, 54 18" /><path className="ld-draw" d="M44 12 L55 19 L46 28" /></svg>
+            </span>
+            <button type="button" className="ld-cta" onClick={() => onStart("register")}>
+              Khám phá Taletale <ArrowUpRight size={20} aria-hidden />
             </button>
           </div>
-          <div ref={heroArtRef} className="ld-hero-art ld-rise" aria-hidden="true">
-            <span className="ld-pond-glow" />
-
-            <SafeImage className="ld-hero-books" src="/landing-storybooks.png" alt="" width={1536} height={1024} loading="eager" />
-          </div>
-
         </section>
-        <LandingStoryShelf />
         <section id="tuong-tuong" className="ld-editorial" aria-labelledby="ld-imagine-title">
           <div className="ld-flower-art" aria-hidden="true">
             <span className="ld-water-ring" /><Lotus size={180} /><Lotus size={78} />

@@ -14,7 +14,7 @@
 .doc { margin: 0 auto; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); min-width: 0; }
 .doc .c { color: var(--faint); white-space: nowrap; }
 .child-pick { width: auto; min-width: 190px; font-weight: 700; }
-.av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-xs); flex: none; background: var(--primary); color: #fff; }
+.av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-xs); flex: none; background: var(--primary); color: var(--on-primary); }
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; border-radius: 28px; }
 .rail button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); position: relative; transition: background .15s, color .15s; }
@@ -25,7 +25,7 @@
 .rail button.on { width: 46px; border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%; background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--gold-deep) 85%, transparent); }
 .rail button[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50px; top: 50%; transform: translateY(-50%); background: var(--tooltip); color: var(--bg); font-size: var(--fs-xs); padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 50; pointer-events: none; }
 .rail .sep { width: 24px; height: 1px; background: var(--line-2); margin: 4px 0; }
-.rail .badge { position: absolute; top: 3px; right: 3px; min-width: 15px; height: 15px; border-radius: 99px; background: var(--rose); color: #fff; font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
+.rail .badge { position: absolute; top: 3px; right: 3px; min-width: 15px; height: 15px; border-radius: 99px; background: var(--rose); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
 
 /* Khung phụ huynh: điều hướng nằm ngang trên header, không còn thanh bên. */
 .shell.top-nav { grid-template-columns: minmax(0, 1fr); }
@@ -40,7 +40,7 @@
 .topnav button:hover { background: var(--surface); color: var(--text); }
 .topnav button.on { background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--gold-deep) 85%, transparent); }
 .topnav .sep { width: 1px; height: 22px; background: var(--line-2); margin: 0 6px; flex: none; }
-.topnav .badge { position: absolute; top: -2px; right: -2px; min-width: 15px; height: 15px; border-radius: 99px; background: var(--rose); color: #fff; font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
+.topnav .badge { position: absolute; top: -2px; right: -2px; min-width: 15px; height: 15px; border-radius: 99px; background: var(--rose); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
 .top-gap { display: none; }
 
 /* Nút Cho bé đọc kèm danh sách chọn bé */
@@ -66,7 +66,7 @@
 .nav-menu .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .nav-menu b { font-size: var(--fs-sm); }
 .nav-menu small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.35; }
-.nav-menu-badge { flex: none; min-width: 20px; height: 20px; border-radius: 99px; background: var(--rose); color: #fff; font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 6px; }
+.nav-menu-badge { flex: none; min-width: 20px; height: 20px; border-radius: 99px; background: var(--rose); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 800; display: grid; place-items: center; padding: 0 6px; }
 
 /* Avatar mở menu tài khoản */
 .acc-pick { position: relative; flex: none; }
@@ -129,7 +129,7 @@
 
 /* Chuông thông báo */
 .notif { position: relative; }
-.notif-dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--danger); color: #fff; font-size: var(--fs-xs); font-weight: 800; line-height: 1; display: grid; place-items: center; pointer-events: none; box-shadow: 0 0 0 2px var(--chrome); }
+.notif-dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--danger); color: var(--on-primary); font-size: var(--fs-xs); font-weight: 800; line-height: 1; display: grid; place-items: center; pointer-events: none; box-shadow: 0 0 0 2px var(--chrome); }
 .notif-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(340px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 12px; box-shadow: 0 20px 50px -20px color-mix(in srgb, var(--shadow) 60%, transparent); display: flex; flex-direction: column; gap: 8px; }
 .notif-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .notif-panel li button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; font-size: var(--fs-sm); }

@@ -20,21 +20,68 @@ const MOCK_GROUPS: SideGroup[] = [
 ];
 
 describe("AdminSidebar", () => {
-  it.each([true, false])("gates both report menu entries (report permission: %s)", (hasPermission) => {
+  // Menu Admin chia theo công việc (spec docs/superpowers/specs/2026-12-14-admin-nav-by-task-design.md);
+  // Thống kê và Báo cáo đã lưu ở nhóm riêng (spec 2026-12-14-admin-nav-reports-group-design.md).
+  const adminNavSource = () => {
     const source = readFileSync("app/features/staff/StaffApp.tsx", "utf8");
-    const adminPages = source.split("const PAGES")[1].split("  Moderator:")[0];
-    const adminNav = source.split("const NAV")[1].split("  Moderator:")[0];
-    const finance = adminNav.match(/label: "Tài chính"[^\n]+items: (\[[^\]]+\])/);
-    const ids: string[] = JSON.parse(finance![1]);
-    expect(ids).toEqual(["business", "saved-reports", "payments", "plans"]);
+    return { pages: source.split("const PAGES")[1].split("  Moderator:")[0], nav: source.split("const NAV")[1].split("  Moderator:")[0] };
+  };
+  const adminGroups = (nav: string) =>
+    [...nav.matchAll(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/g)].map(([, label, items]) => ({ label, items: JSON.parse(items) as string[] }));
+  /** Toàn bộ menu Admin theo thứ tự: id trang đơn là chuỗi, nhóm là { label, items }. */
+  const adminEntries = (nav: string): (string | { label: string; items: string[] })[] =>
+    nav.split("\n").flatMap((line) => {
+      const single = line.match(/^\s+"([^"]+)",\s*$/);
+      if (single) return [single[1]];
+      const group = line.match(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/);
+      return group ? [{ label: group[1], items: JSON.parse(group[2]) as string[] }] : [];
+    });
+
+  it("groups admin pages by task, in order", () => {
+    expect(adminGroups(adminNavSource().nav)).toEqual([
+      { label: "Kiểm duyệt", items: ["queue", "published", "rubrics"] },
+      { label: "Nội dung cho bé", items: ["authoring-guides", "templates", "events", "badges"] },
+      { label: "Khách hàng", items: ["parents", "creators"] },
+      { label: "Tài chính", items: ["payments", "plans"] },
+      { label: "Báo cáo & thống kê", items: ["business", "saved-reports"] },
+      { label: "Hệ thống", items: ["staff", "permissions", "audit"] },
+    ]);
+  });
+
+  it("lists every admin page exactly once, with 2 to 4 pages per group", () => {
+    const { pages, nav } = adminNavSource();
+    const pageIds = [...pages.matchAll(/\{ id: "([^"]+)"/g)].map(([, id]) => id);
+    const entries = adminEntries(nav);
+    const navIds = entries.flatMap((e) => (typeof e === "string" ? [e] : e.items));
+    expect([...navIds].sort()).toEqual([...pageIds].sort());
+    expect(new Set(navIds).size).toBe(navIds.length);
+    for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeGreaterThanOrEqual(2);
+    for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeLessThanOrEqual(4);
+  });
+
+  it("shows only overview and finance to an admin with payment permission only", () => {
+    const entries = adminEntries(adminNavSource().nav);
+    const granted = new Set(["payment.manage"]);
+    expect(visibleNav(entries, (id) => canOpenPage("Administrator", id, granted))).toEqual([
+      "overview",
+      { label: "Tài chính", items: ["payments", "plans"] },
+    ]);
+  });
+
+  it.each([true, false])("gates the report group by report permission (permission: %s)", (hasPermission) => {
+    const { pages: adminPages, nav: adminNav } = adminNavSource();
     const granted = new Set(["payment.manage", ...(hasPermission ? ["report.business.view"] : [])]);
-    const nav = visibleNav([{ label: "Tài chính", items: ids }], (id) => canOpenPage("Administrator", id, granted));
+    const nav = visibleNav(adminGroups(adminNav), (id) => canOpenPage("Administrator", id, granted));
+    const labels = nav.flatMap((group) => typeof group === "string" ? [] : [group.label]);
+    expect(labels.includes("Báo cáo & thống kê")).toBe(hasPermission);
+    expect(labels).toContain("Tài chính");
     const pages = new Map([...adminPages.matchAll(/id: "([^"]+)", label: "([^"]+)"/g)].map(([, id, label]) => [id, label]));
     const groups = nav.flatMap((group) => typeof group === "string" ? [] : [{
       label: group.label,
       items: group.items.map((id) => ({ id, label: pages.get(id)!, icon: Receipt })),
     }]);
     const html = renderToStaticMarkup(<AdminSidebar groups={groups} pageId="overview" onPage={vi.fn()} label="Trang quản trị" />);
+    expect(html.includes("Báo cáo &amp; thống kê")).toBe(hasPermission);
     expect(html.includes("Thống kê")).toBe(hasPermission);
     expect(html.includes("Báo cáo đã lưu")).toBe(hasPermission);
     expect(html).toContain("Thanh toán");

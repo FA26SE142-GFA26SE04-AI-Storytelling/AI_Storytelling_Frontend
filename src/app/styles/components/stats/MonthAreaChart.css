@@ -59,7 +59,7 @@
 
 .mac-axis-txt {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   font-family: var(--font-ui);
   user-select: none;
@@ -118,7 +118,7 @@
 
 .mac-point-group.is-active .mac-point-dot {
   fill: var(--primary);
-  stroke: #ffffff;
+  stroke: var(--on-primary);
   stroke-width: 2.5;
 }
 
@@ -153,8 +153,8 @@
 }
 
 .mac-tip-txt {
-  fill: #ffffff;
-  font-size: 13px;
+  fill: var(--on-primary);
+  font-size: var(--fs-sm);
   font-weight: 800;
   font-family: var(--font-display);
   letter-spacing: 0.02em;
@@ -170,7 +170,7 @@
 
 .mac-month-m {
   fill: var(--ink-warm);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   font-family: var(--font-ui);
   transition: fill 0.15s;
@@ -178,7 +178,7 @@
 
 .mac-month-y {
   fill: var(--muted);
-  font-size: 10px;
+  font-size: var(--fs-3xs);
   font-weight: 600;
   font-family: var(--font-ui);
 }
@@ -189,7 +189,7 @@
 
 .mac-x-label.is-active .mac-month-m {
   fill: var(--primary-strong);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 900;
 }
 
@@ -203,9 +203,9 @@
     height: 240px;
   }
   .mac-axis-txt {
-    font-size: 9.5px;
+    font-size: var(--fs-3xs);
   }
   .mac-month-m {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
   }
 }

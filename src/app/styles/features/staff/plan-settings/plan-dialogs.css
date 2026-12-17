@@ -131,6 +131,11 @@
   gap: 12px;
 }
 
+/* Nhãn dài xuống dòng thì ô nhập vẫn thẳng hàng với ô bên cạnh. */
+.ps-grid > .cp-field {
+  justify-content: flex-end;
+}
+
 @media (max-width: 640px) {
   .ps-grid {
     grid-template-columns: 1fr;

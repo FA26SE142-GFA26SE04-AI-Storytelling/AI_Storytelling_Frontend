@@ -40,7 +40,8 @@ async function fetchAdminTodo(can: Can): Promise<AdminTodo> {
     when("pendingApplications", () => settle(adminCreatorService.applications({ status: "Pending", pageSize: 1 }), (d) => d.totalCount)),
     when("mismatchedPayments", () => settle(adminPaymentService.transactions({ pageIndex: 1, pageSize: 1, status: "MismatchAmount" }), (d) => d.totalCount)),
     when("openReconciliations", () => settle(adminPaymentService.reconciliation("Open", 1), (d) => d.totalCount)),
-    when("payoutsDue", () => settle(creatorAdminService.payoutsDue(), (d) => d.length)),
+    // Chỉ đếm Creator chi được ngay; người chưa nhập thông tin nhận tiền vẫn hiện trong Danh sách chi nhưng chưa phải việc của Admin.
+    when("payoutsDue", () => settle(creatorAdminService.payoutsDue(), (d) => d.filter((row) => row.hasPayoutAccount).length)),
     when("pendingInvites", () => settle(staffService.staff(), (d) => d.filter((s) => s.status === "invited").length)),
     when("pendingBadges", () => settle(adminBadgeService.list({ status: "PendingApproval", pageIndex: 1, pageSize: 1 }), (d) => d.totalCount)),
   ]);

@@ -11,7 +11,7 @@
 .kcover.big .cover { position: relative; aspect-ratio: 4/3; }
 .kcover.big b { font-size: var(--fs-md); }
 .kcover.locked { opacity: .55; cursor: not-allowed; }
-.kcover .lock { position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; color: #fff; }
+.kcover .lock { position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; color: var(--on-scrim); }
 .kcover em.kpill { position: absolute; left: 6px; bottom: 6px; }
 .kpill { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--panel); color: var(--ink-warm); box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--shadow) 40%, transparent); margin-left: 8px; }
 .kcover em.kpill { margin: 0; }
@@ -48,7 +48,7 @@
 .kword.hl { background: color-mix(in srgb, var(--gold) 55%, transparent); }
 .kbtn.on { background: color-mix(in srgb, var(--primary) 20%, var(--surface-2)); color: var(--primary-strong); }
 .kbtn.small { height: 44px; min-width: 44px; font-size: var(--fs-md); padding: 0 14px; }
-.kbtn.primary { background: var(--primary-strong); color: #fff; }
+.kbtn.primary { background: var(--primary-strong); color: var(--on-primary); }
 
 .kpop-backdrop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: end center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: color-mix(in srgb, #000 30%, transparent); overscroll-behavior: contain; }
 .kpop { width: min(520px, 100%); background: var(--paper); border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--ink-warm); animation: wsin .2s; }
@@ -57,7 +57,7 @@
 /* Sau khi đọc */
 .reactions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
 .reaction { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 22px; background: var(--panel); border: 2px solid var(--line); font-weight: 800; font-size: var(--fs-md); }
-.reaction span { font-size: 44px; line-height: 1; }
+.reaction span { font-size: var(--fs-4xl); line-height: 1; }
 .reaction:hover { border-color: var(--primary); transform: translateY(-2px); }
 .kexp { margin: 0; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; color: var(--gold-deep); }
 .kinput { font-size: var(--fs-lg); padding: 12px 16px; border-radius: 16px; }
@@ -66,8 +66,8 @@
 .seq-order .seq-item { flex: 1; display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--mint) 14%, var(--panel)); font-weight: 700; font-size: var(--fs-md); transition: background-color .12s; }
 .seq-order .seq-item:hover:not(:disabled) { background: color-mix(in srgb, var(--rose) 14%, var(--panel)); }
 .seq-order .seq-item:disabled { cursor: default; }
-.seq-order b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #fff; flex: none; }
-.tree-emoji { font-size: 84px; line-height: 1; }
+.seq-order b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: var(--on-primary); flex: none; }
+.tree-emoji { font-size: var(--fs-7xl); line-height: 1; }
 .kbadge { margin: 0; font-weight: 800; font-size: var(--fs-lg); color: var(--ink-warm); }
 
 /* Sổ tay & Cây */
@@ -78,7 +78,7 @@
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .badge-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 12px; border-radius: 20px; background: var(--panel); opacity: .5; filter: grayscale(.8); }
 .badge-card.on { opacity: 1; filter: none; border: 2px solid var(--gold); }
-.badge-card span { font-size: 38px; }
+.badge-card span { font-size: var(--fs-4xl); }
 .badge-card small { color: var(--muted); font-size: var(--fs-xs); }
 .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .word-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 20px; background: var(--panel); font-size: var(--fs-md); color: var(--ink-warm); }

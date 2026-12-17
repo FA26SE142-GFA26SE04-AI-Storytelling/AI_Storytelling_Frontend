@@ -108,9 +108,11 @@ export interface CreatorPayoutDue {
   username: string;
   fullName: string;
   balanceVnd: number;
-  bankName: string;
-  accountNumber: string;
-  accountHolderName: string;
+  /** false: Creator chưa nhập thông tin nhận tiền; vẫn liệt kê để theo dõi nhưng chưa chi được (ba trường ngân hàng là null). */
+  hasPayoutAccount: boolean;
+  bankName: string | null;
+  accountNumber: string | null;
+  accountHolderName: string | null;
   holdUntil?: string | null;
 }
 

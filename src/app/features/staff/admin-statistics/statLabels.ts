@@ -26,9 +26,27 @@ export const SUMMARY_LABEL: Record<string, string> = {
   validReads: 'Lượt đọc hợp lệ',
   repeatRate: 'Tỉ lệ mua lại',
   aiCreditsUsed: 'Lượt AI đã dùng',
+  totalCostVnd: 'Chi phí AI',
+  totalTokens: 'Token đã dùng',
+  costPerCompletedStoryVnd: 'Chi phí / truyện hoàn thành',
+  p90TokensPerStory: 'Token / truyện (p90)',
+  medianTokensPerStory: 'Token / truyện (trung vị)',
+  failedTokenShare: 'Token từ lần gọi lỗi',
+  uncostedTokenShare: 'Token chưa có giá',
+  costToRevenueRate: 'Chi phí / doanh thu',
+  completedStories: 'Truyện hoàn thành',
+  budgetExhausted: 'Lượt hết ngân sách',
+  toppedUp: 'Lượt dùng thêm',
+  abandonedCharged: 'Bỏ dở bị trừ lượt',
+  abandonedRefunded: 'Bỏ dở được trả lượt',
 };
 
-const MONEY_KEYS: ReadonlySet<string> = new Set(['revenue', 'averageOrderValue', 'creatorFund', 'platformProfit']);
+const MONEY_KEYS: ReadonlySet<string> = new Set([
+  'revenue', 'averageOrderValue', 'creatorFund', 'platformProfit', 'totalCostVnd', 'costPerCompletedStoryVnd', 'costVnd',
+]);
+
+/** Tỷ lệ của tab Chi phí AI: API trả dạng 0–1 (khác các khoá …Rate cũ dạng 0–100), hiện ×100 tới 2 chữ số để 0,09% không thành 0%. */
+export const RATIO_KEYS: ReadonlySet<string> = new Set(['failedTokenShare', 'uncostedTokenShare', 'costToRevenueRate']);
 
 export const PLAN_TYPE_LABEL: Record<string, string> = {
   Reading: 'Gói Đọc',
@@ -61,12 +79,16 @@ export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
+  RefundGrace: 'Lượt trả lại do lỗi AI (dùng thêm 7 ngày)',
 };
 
 export function formatMetric(key: string, value: number): string {
   const unit = key === 'avgReviewHours' ? 'giờ' : key === 'avgMinutesPerChild' ? 'phút' : '';
   if (unit) return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ${unit}`;
   if (MONEY_KEYS.has(key)) return money(value);
+  if (RATIO_KEYS.has(key)) {
+    return `${(value * 100).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
+  }
   if (/(?:Rate|Accuracy)$/.test(key)) {
     return `${value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   }
@@ -119,7 +141,37 @@ export const REVIEW_OUTCOME_LABEL: Record<string, string> = {
   Closed: 'Đã đóng',
 };
 
-export const INVERT_KEYS = new Set(['avgReviewHours', 'guardrailBlocked', 'contentReports']);
+export const INVERT_KEYS = new Set([
+  'avgReviewHours', 'guardrailBlocked', 'contentReports',
+  'totalCostVnd', 'costPerCompletedStoryVnd', 'p90TokensPerStory', 'failedTokenShare', 'costToRevenueRate',
+]);
+
+/** Nhóm % ngân sách token đã dùng của lượt AI, theo đúng thứ tự API trả. */
+export const BUDGET_USAGE_LABEL: Record<string, string> = {
+  lt10: 'Dưới 10%',
+  '10to30': '10–30%',
+  '30to50': '30–50%',
+  '50to100': '50–100%',
+  exhausted: 'Hết ngân sách',
+};
+
+/** Nguồn lỗi của bước AI bị lỗi. */
+export const FAILURE_SOURCE_LABEL: Record<string, string> = {
+  system: 'Hệ thống',
+  user: 'Người dùng',
+  unknown: 'Chưa rõ',
+};
+
+/** Loại việc của lần gọi AI (khoá do backend nhóm theo endpoint). */
+export const AI_OPERATION_LABEL: Record<string, string> = {
+  outline: 'Dàn ý',
+  content: 'Nội dung',
+  vocabulary: 'Từ vựng',
+  quiz: 'Câu hỏi',
+  listening: 'Tương tác nghe',
+  grayZone: 'Kiểm duyệt vùng xám',
+  other: 'Khác',
+};
 
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);
