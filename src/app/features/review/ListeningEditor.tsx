@@ -45,7 +45,7 @@ export default function ListeningEditor({ item, versionId, review, locked, onClo
   const field = (key: string, label: string, original: string | null | undefined) => original?.trim() ? (
     <label key={key} className="field">
       {label}
-      <textarea className="inp" rows={2} required value={values[key] ?? original} style={{ width: "100%" }}
+      <textarea className="inp li-edit-input" rows={2} required value={values[key] ?? original}
         onChange={e => setValues({ ...values, [key]: e.target.value })} />
     </label>
   ) : null;
@@ -58,7 +58,7 @@ export default function ListeningEditor({ item, versionId, review, locked, onClo
         setSubmitted(true);
         void review.saveListening(item.id, changes, onClose);
       }}>
-        <fieldset disabled={review.busy || locked} style={{ display: "grid", gap: 12, border: 0, padding: 0, minWidth: 0 }}>
+        <fieldset className="li-edit-fields" disabled={review.busy || locked}>
           {(Object.keys(fields) as (keyof typeof fields)[]).map(key => field(key, fields[key], item[key]))}
           {item.options.map((option, index) => (
             <div key={option.id}>

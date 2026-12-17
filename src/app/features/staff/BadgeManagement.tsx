@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import SafeImage from "@/app/components/SafeImage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Check, ImageUp, PencilLine, Plus, Send, Trash2, X, Ban } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
@@ -245,7 +245,7 @@ export default function BadgeManagement({ role }: { role: Role }) {
           return (
             <article key={b.id} id={`badge-${b.id}`} className={`badge-card${focusId === b.id ? " focus" : ""}`}>
               <div className="badge-head">
-                <div className="badge-icon">{b.iconUrl ? <Image unoptimized width={48} height={48} src={b.iconUrl} alt="" /> : <Award aria-hidden="true" />}</div>
+                <div className="badge-icon">{b.iconUrl ? <SafeImage src={b.iconUrl} alt="" /> : <Award aria-hidden="true" />}</div>
                 <div className="badge-title">
                   <b>{b.name}</b>
                 </div>
@@ -284,7 +284,7 @@ export default function BadgeManagement({ role }: { role: Role }) {
           <div className="badge-form">
             <div className="field"><span className="lbl">Ảnh huy hiệu</span>
               <div className="badge-icon-pick">
-                <div className="badge-icon">{iconPreview || editing.iconUrl ? <Image unoptimized width={48} height={48} src={iconPreview ?? editing.iconUrl ?? ""} alt="Ảnh huy hiệu đã chọn" /> : <Award aria-hidden="true" />}</div>
+                <div className="badge-icon">{iconPreview || editing.iconUrl ? <SafeImage src={iconPreview ?? editing.iconUrl ?? ""} alt="Ảnh huy hiệu đã chọn" /> : <Award aria-hidden="true" />}</div>
                 <div className="badge-icon-pick-text">
                   <button type="button" className="btn btn-g" disabled={busy} onClick={() => fileRef.current?.click()}>
                     <ImageUp className="ic" />{iconPreview || editing.iconUrl ? "Đổi ảnh" : "Chọn ảnh"}

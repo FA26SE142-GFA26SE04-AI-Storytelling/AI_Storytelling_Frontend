@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import SafeImage from "@/app/components/SafeImage";
 import { Award, BookOpen, BookOpenCheck, ChevronRight, Mic, Route } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
 import Meter from "@/app/components/Meter";
@@ -96,7 +96,7 @@ export default function OverviewTab({ child, items, counts, onTab }: {
             <ul className="lr-medals">
               {shelf.earned.map((b) => (
                 <li key={b.code} className="lr-medal" title={b.description}>
-                  <span className="lr-medal-icon" aria-hidden>{b.iconUrl ? <Image unoptimized width={48} height={48} src={b.iconUrl} alt="" /> : <Award />}</span>
+                  <span className="lr-medal-icon" aria-hidden>{b.iconUrl ? <SafeImage src={b.iconUrl} alt="" /> : <Award />}</span>
                   <span className="lr-medal-text">
                     <b>{b.name}</b>
                     <small>Nhận ngày {fmtDate(b.earnedAt)}</small>
