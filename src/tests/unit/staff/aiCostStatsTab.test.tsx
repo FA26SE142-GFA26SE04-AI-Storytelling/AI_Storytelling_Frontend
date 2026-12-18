@@ -107,10 +107,12 @@ it('mức dùng ngân sách giữ đúng thứ tự API, không sắp theo giá 
   expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 });
 
-it('p90 vượt ngân sách thì thẻ p90 báo xấu', () => {
+it('token / truyện gồm cả học liệu nên không so với ngân sách lượt', () => {
   const p90Card = (html: string) => html.match(/<article class="([^"]*)" aria-label="Token \/ truyện \(p90\)/)?.[1];
-  expect(p90Card(render({ p90TokensPerStory: 300000 }))).toContain('kpi-card--negative');
-  expect(p90Card(render({ p90TokensPerStory: 200000 }))).not.toContain('kpi-card--negative');
+  const html = render({ p90TokensPerStory: 300000 });
+  expect(p90Card(html)).not.toContain('kpi-card--negative');
+  expect(html).toContain('gồm cả học liệu');
+  expect(html).not.toContain('· ngân sách');
 });
 
 it('chỉ người có payment.manage thấy nút chỉnh ngân sách', () => {
