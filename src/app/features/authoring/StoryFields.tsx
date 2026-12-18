@@ -7,11 +7,13 @@ export type StoryFormValue = { title: string; content: string; sourceDeclaration
 /** Cam kết bản quyền là một ô tích; backend vẫn nhận chuỗi nên gửi đúng câu cam kết này khi tích. */
 const RIGHTS_COMMITMENT = 'Tôi cam kết là tác giả hoặc có quyền phát hành nội dung này';
 
-export default function StoryFields({ form, onChange, onSelect, showDeclarations = true }: {
+export default function StoryFields({ form, onChange, onSelect, showDeclarations = true, selectHint = 'Bôi đen một đoạn trong bài nếu muốn AI gợi ý sửa đoạn đó' }: {
   form: StoryFormValue;
   onChange: (patch: Partial<StoryFormValue>) => void;
   onSelect?: (selection: AssistanceSelection) => void;
   showDeclarations?: boolean;
+  /** Câu nhắc dưới ô nội dung khi có onSelect (mặc định nói về sửa đoạn). */
+  selectHint?: string;
 }) {
   const trimmed = form.content.trim();
   const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
@@ -28,7 +30,7 @@ export default function StoryFields({ form, onChange, onSelect, showDeclarations
           onChange={e => onChange({ content: e.target.value })} /></label>
       <div className="pa-editor-foot" aria-hidden="true">
         <span><b>{wordCount}</b> từ · <b>{paraCount}</b> đoạn</span>
-        {onSelect && <span>Bôi đen một đoạn trong bài nếu muốn AI gợi ý sửa đoạn đó</span>}
+        {onSelect && <span>{selectHint}</span>}
       </div>
     </div>
     {showDeclarations && (

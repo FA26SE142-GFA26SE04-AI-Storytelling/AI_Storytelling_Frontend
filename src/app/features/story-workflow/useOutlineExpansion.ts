@@ -22,8 +22,12 @@ export function useOutlineExpansion(storyId: number) {
   const running = useRef(false);
   const epoch = useRef(0);
   const latest = useRef<B.OutlineExpansionDto | null>(null);
+  /** Lệnh draft đang treo (backend giữ kết nối tới khi AI viết xong). Polling hỏi tiếp trong lúc này, không đợi phản hồi của lệnh. */
+  const [drafting, setDrafting] = useState<{ id: number; revision: number } | null>(null);
+  const draftingRef = useRef<{ id: number; revision: number } | null>(null);
+  const watchDraft = (value: { id: number; revision: number } | null) => { draftingRef.current = value; setDrafting(value); };
   const update = (value: B.OutlineExpansionDto) => { latest.current = value; setExpansion(value); };
-  useEffect(() => { const epochRef = epoch; const token = ++epochRef.current; running.current = false; latest.current = null; pending.current = null; setExpansion(null); setMessage(''); setUncertain(false); setTimedOut(false); return () => {
+  useEffect(() => { const epochRef = epoch; const token = ++epochRef.current; running.current = false; latest.current = null; pending.current = null; draftingRef.current = null; setDrafting(null); setExpansion(null); setMessage(''); setUncertain(false); setTimedOut(false); return () => {
     const current = latest.current;
     if (current?.isRunning) void api.cancel(storyId, current.expansionId, { operationId: crypto.randomUUID(), expectedTaskRevision: current.taskRevision });
     if (epochRef.current === token) ++epochRef.current;
@@ -49,20 +53,30 @@ export function useOutlineExpansion(storyId: number) {
     if (response?.success) setTimedOut(false);
   }, [execute, storyId]);
   useEffect(() => {
-    if (!expansion?.isRunning || uncertain) return;
+    const id = expansion?.expansionId;
+    const watching = drafting && drafting.id === id ? drafting : null;
+    if (id === undefined || (!expansion?.isRunning && !watching) || (uncertain && !watching)) return;
     let attempts = 0; let alive = true;
-    const id = expansion.expansionId;
     const timer = setInterval(async () => {
-      if (!alive || running.current) return;
+      // Đang có lệnh khác (huỷ, đóng, tải lại) thì đợi; lệnh draft đang treo thì vẫn hỏi tiếp.
+      if (!alive || (running.current && !watching)) return;
       if (++attempts > 40) { setTimedOut(true); clearInterval(timer); return; }
       const response = await api.get(storyId, id);
       if (!alive) return;
-      if (response.success && response.data) { update(response.data); if (!response.data.isRunning) clearInterval(timer); }
+      const done = !!response.success && !!response.data && !response.data.isRunning && response.data.taskRevision > (watching?.revision ?? -1) &&
+        ['Ready', 'Failed', 'Closed'].includes(response.data.status);
+      if (watching && done) {
+        // GET đã thấy lệnh xong: nhả khoá theo GET, phản hồi trễ của lệnh draft bị bỏ qua (đổi epoch).
+        ++epoch.current; running.current = false; pending.current = null; watchDraft(null);
+        setBusy(false); setUncertain(false); setMessage('');
+      }
+      if (response.success && response.data) { update(response.data); if (!response.data.isRunning && (!watching || done)) clearInterval(timer); }
       else if (isUncertainFailure(response.status, response.errors)) { setUncertain(true); setMessage(response.message); clearInterval(timer); }
       else { setMessage(response.errors?.[0] ?? response.message); clearInterval(timer); }
     }, 2500);
     return () => { alive = false; clearInterval(timer); };
-  }, [expansion?.expansionId, expansion?.isRunning, storyId, uncertain]);
+    // Chỉ dựng lại vòng hỏi khi đổi dòng, đổi trạng thái chạy hoặc lệnh draft treo, để giữ bộ đếm 40 lượt.
+  }, [expansion?.expansionId, expansion?.isRunning, drafting, storyId, uncertain]);
 
   const start = async (body: B.CreateOutlineExpansionRequest) => {
     if (running.current || uncertain) return;
@@ -71,7 +85,9 @@ export function useOutlineExpansion(storyId: number) {
     if (!created?.success || !created.data) return;
     const id = created.data.expansionId;
     const command = { operationId: crypto.randomUUID(), expectedTaskRevision: created.data.taskRevision };
+    watchDraft({ id, revision: created.data.taskRevision });
     const drafted = await execute(() => api.draft(storyId, id, command));
+    if (drafted && !isUncertainFailure(drafted.status, drafted.errors)) watchDraft(null);
     // Lần viết đã thất bại ở backend: lấy dòng Failed về để hiện đúng lỗi và cho "Viết lại" bằng một lần tạo mới.
     if (drafted && !drafted.success && isRecordedAiFailure(drafted.errors) && latest.current?.expansionId === id) {
       const synced = await api.get(storyId, id);
