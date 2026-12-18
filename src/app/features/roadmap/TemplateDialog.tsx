@@ -25,8 +25,8 @@ export default function TemplateDialog({ item, onClose, onAdd }: { item: B.Roadm
           {item.totalDays != null && <span className="pill draft">Tổng thời gian gợi ý: {item.totalDays} ngày</span>}
           {item.defaultDaysPerStory > 0 && <span className="pill draft">Mặc định mỗi truyện: {item.defaultDaysPerStory} ngày</span>}
         </div>
-        {item.description && <p className="rm-tpl-desc">{item.description}</p>}
-        {item.outcomeGoal && <p className="rm-tpl-desc"><b>Mục tiêu:</b> {item.outcomeGoal}</p>}
+        {item.description && <p className="rm-tpl-desc"><b>Mô tả ngắn:</b> {item.description}</p>}
+        {item.outcomeGoal && <p className="rm-tpl-desc"><b>Mục tiêu sau lộ trình:</b> {item.outcomeGoal}</p>}
         {!!item.skills?.length && <p className="rm-tpl-desc"><b>Kỹ năng rèn luyện:</b> {item.skills.map(s => s.name).join(', ')}</p>}
         {loading ? <p className="sub">Đang tải danh sách truyện…</p> : !detail ? <p className="notice err" role="alert" data-inline-notice>Không tải được danh sách truyện của lộ trình này.</p> : (
           <ol className="rm-steps">
