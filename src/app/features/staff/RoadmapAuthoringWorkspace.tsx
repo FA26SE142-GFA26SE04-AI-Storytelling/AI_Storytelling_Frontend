@@ -10,7 +10,7 @@ import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import Select from '@/app/components/Select';
 import InfoTip from '@/app/components/InfoTip';
-import { useStoryCovers } from '@/app/features/roadmap/roadmapData';
+import { coverFor } from '@/app/lib/storyView';
 import { confirmDialog } from '@/app/lib/confirm';
 import { readingLevelInfo } from '@/app/lib/guardian';
 import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
@@ -63,7 +63,7 @@ export default function RoadmapAuthoringWorkspace({
   const [busy, setBusy] = useState(false);
   const [uncertainCreate, setUncertainCreate] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [titles, setTitles] = useState<Record<number, { title: string; level: number | null; eligible: boolean }>>({});
+  const [titles, setTitles] = useState<Record<number, { title: string; level: number | null; eligible: boolean; cover?: string | null }>>({});
   const [base, setBase] = useState<string | null>(null);
   const snapshot = (f: B.SaveRoadmapRequestDto | null, l: B.RoadmapItemInputDto[]) => JSON.stringify({ f, l });
   const scope = useRef(Symbol());
@@ -108,7 +108,7 @@ export default function RoadmapAuthoringWorkspace({
     if (!r.success || !r.data) { setNote(r.message); return; }
     const d = r.data; const nextItems = d.stories.slice().sort((a, b) => a.position - b.position).map(s => ({ storyId: s.storyId, days: s.days, phase: s.phase ?? null, focusInteractionType: s.focusInteractionType ?? null }));
     const nextForm: B.SaveRoadmapRequestDto = { name: d.name, description: d.description, ageBand: d.ageBand, categoryIds: d.categories.map(c => c.id), readingLevelMin: d.readingLevelMin, readingLevelMax: d.readingLevelMax, defaultDaysPerStory: d.defaultDaysPerStory, targetAge: d.targetAge ?? (d.ageBand === '9-10' ? 9 : 6), domain: d.domain?.code ?? null, skillCodes: d.skills?.map(s => s.code) ?? [], outcomeGoal: d.outcomeGoal ?? null };
-    setTitles(t => ({ ...t, ...Object.fromEntries(d.stories.map(s => [s.storyId, { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: s.isEligible && !d.retiredStoryIds.includes(s.storyId) }])) }));
+    setTitles(t => ({ ...t, ...Object.fromEntries(d.stories.map(s => [s.storyId, { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: s.isEligible && !d.retiredStoryIds.includes(s.storyId), cover: s.coverImageUrl ?? null }])) }));
     setDetail(d); setItems(nextItems); setForm(nextForm); setBase(snapshot(nextForm, nextItems));
   };
   useEffect(() => { openRef.current = open; });
@@ -151,7 +151,6 @@ export default function RoadmapAuthoringWorkspace({
 
   const missing = form ? [!form.name.trim() && 'tên lộ trình', !form.categoryIds.length && 'chủ đề', form.readingLevelMin > form.readingLevelMax && 'mức đọc "từ" phải nhỏ hơn "đến"', !form.targetAge && 'tuổi mục tiêu', !form.domain && 'lĩnh vực kỹ năng', !form.skillCodes?.length && 'kỹ năng mục tiêu'].filter(Boolean) as string[] : [];
   const move = (index: number, delta: number) => { const next = [...items]; const target = index + delta; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target], next[index]]; setItems(next); };
-  const cover = useStoryCovers(items.map(i => i.storyId));
   const set = (patch: Partial<B.SaveRoadmapRequestDto>) => form && setForm({ ...form, ...patch });
 
   return <Page fit title="Soạn lộ trình mẫu">
@@ -238,19 +237,19 @@ export default function RoadmapAuthoringWorkspace({
               <ol className="rt-stories">
                 {items.map((i, index) => {
                   const info = titles[i.storyId];
-                  return <li key={i.storyId} className={info && !info.eligible ? 'warn' : ''}>
+                  return <li key={i.storyId} className={info && !info.eligible ? 'warn' : ''} data-phase={i.phase ?? undefined}>
                     <span className="rt-n">{index + 1}</span>
-                    <span className="rt-cover" style={{ background: cover(i.storyId) }} aria-hidden />
+                    <span className="rt-cover" style={{ background: coverFor(info?.cover) }} aria-hidden />
                     <span className="rt-title"><b>{info?.title ?? `Truyện #${i.storyId}`}</b>
                       <span className="rt-pills">{info?.level != null && <span className="pill draft">Mức {info.level}</span>}{info && !info.eligible && <span className="pill flag"><CircleAlert className="ic" />Không còn phù hợp</span>}</span></span>
-                    <select className="inp rt-days" aria-label={`Số ngày đọc truyện ${index + 1}`} value={i.days ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, days: e.target.value ? Number(e.target.value) : null } : x))}>
+                    <label className="rt-field rt-days"><small>Số ngày gợi ý</small><select className={`inp${i.days == null ? ' unset' : ''}`} aria-label={`Số ngày đọc truyện ${index + 1}`} value={i.days ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, days: e.target.value ? Number(e.target.value) : null } : x))}>
                       <option value="">Mặc định ({form.defaultDaysPerStory} ngày)</option>{DAYS.map(d => <option key={d} value={d}>{d} ngày</option>)}
-                    </select>
-                    {form.targetAge != null && <div className="rt-story-training"><select className="inp" aria-label={`Giai đoạn truyện ${index + 1}`} value={i.phase ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, phase: e.target.value || null } : x))}><option value="">Chọn giai đoạn</option><option value="Familiarize">Làm quen</option><option value="Practice">Rèn luyện</option><option value="Apply">Vận dụng</option></select><select className="inp" aria-label={`Tương tác trọng tâm truyện ${index + 1}`} value={i.focusInteractionType ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, focusInteractionType: e.target.value || null } : x))}><option value="">Chọn tương tác trọng tâm</option>{[...new Set((catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).filter(s => form.skillCodes?.includes(s.code)).flatMap(s => s.interactionTypes))].map(type => <option key={type} value={type}>{LISTENING_TYPE_LABELS[type] ?? type}</option>)}</select></div>}
+                    </select></label>
+                    {form.targetAge != null && <div className="rt-story-training"><label className="rt-field"><small>Giai đoạn</small><select className={`inp rt-phase${i.phase ? '' : ' unset'}`} aria-label={`Giai đoạn truyện ${index + 1}`} value={i.phase ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, phase: e.target.value || null } : x))}><option value="" disabled hidden>Chọn giai đoạn</option><option value="Familiarize">Làm quen</option><option value="Practice">Rèn luyện</option><option value="Apply">Vận dụng</option></select></label><label className="rt-field"><small>Tương tác trọng tâm</small><select className={`inp${i.focusInteractionType ? '' : ' unset'}`} aria-label={`Tương tác trọng tâm truyện ${index + 1}`} value={i.focusInteractionType ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, focusInteractionType: e.target.value || null } : x))}><option value="" disabled hidden>Chọn tương tác trọng tâm</option>{[...new Set((catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).filter(s => form.skillCodes?.includes(s.code)).flatMap(s => s.interactionTypes))].map(type => <option key={type} value={type}>{LISTENING_TYPE_LABELS[type] ?? type}</option>)}</select></label></div>}
                     <span className="rt-actions">
-                      <IconButton icon={ArrowUp} label="Lên" className="btn btn-g" disabled={index === 0} onClick={() => move(index, -1)} />
-                      <IconButton icon={ArrowDown} label="Xuống" className="btn btn-g" disabled={index === items.length - 1} onClick={() => move(index, 1)} />
-                      <IconButton icon={Trash2} label="Bỏ khỏi lộ trình" className="btn btn-g" onClick={() => setItems(v => v.filter(x => x.storyId !== i.storyId))} />
+                      <IconButton icon={ArrowUp} label="Lên" className="btn btn-g rt-move" disabled={index === 0} onClick={() => move(index, -1)} />
+                      <IconButton icon={ArrowDown} label="Xuống" className="btn btn-g rt-move" disabled={index === items.length - 1} onClick={() => move(index, 1)} />
+                      <IconButton icon={Trash2} label="Bỏ khỏi lộ trình" className="btn btn-g rt-del" onClick={() => setItems(v => v.filter(x => x.storyId !== i.storyId))} />
                     </span>
                   </li>;
                 })}
@@ -281,7 +280,7 @@ export default function RoadmapAuthoringWorkspace({
       </section> : <div className="st-card st-empty"><Frog size={120} mood="think" /><b className="display">Chọn một lộ trình để xem</b>{moderator && <button className="btn btn-p" onClick={() => void startNew()}><Plus className="ic" />Tạo lộ trình mới</button>}</div>}
     </div>
     {picking && form && <RoadmapStoryPicker ageBand={form.ageBand} targetAge={form.targetAge ?? null} chosen={items.map(i => i.storyId)}
-      onAdd={(s) => { setTitles(t => ({ ...t, [s.storyId]: { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: true } })); setItems(v => v.some(x => x.storyId === s.storyId) ? v : [...v, { storyId: s.storyId, days: null }]); }}
+      onAdd={(s) => { setTitles(t => ({ ...t, [s.storyId]: { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: true, cover: s.coverImageUrl ?? null } })); setItems(v => v.some(x => x.storyId === s.storyId) ? v : [...v, { storyId: s.storyId, days: null }]); }}
       onRemove={(id) => setItems(v => v.filter(x => x.storyId !== id))}
       onClose={() => setPicking(false)} />}
     {archiving && detail && <Dialog title="Lưu trữ lộ trình" onClose={() => { if (!busy) setArchiving(false); }}>

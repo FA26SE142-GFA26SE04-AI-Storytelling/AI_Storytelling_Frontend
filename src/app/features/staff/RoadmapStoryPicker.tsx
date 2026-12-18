@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type * as B from '@/app/types/backendContracts';
 import { roadmapTemplateService as service } from '@/app/services/roadmapTemplateService';
-import { useStoryCovers } from '@/app/features/roadmap/roadmapData';
+import { coverFor } from '@/app/lib/storyView';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import { Check, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
@@ -40,7 +40,6 @@ export default function RoadmapStoryPicker({
     () => (data?.items ?? []).filter(s => !needle || (s.title ?? '').toLowerCase().includes(needle)),
     [data, needle],
   );
-  const cover = useStoryCovers(shown.map(s => s.storyId));
 
   return (
     <Dialog title={`Chọn truyện (${ageBand.replace('-', '–')} tuổi)`} onClose={onClose} wide>
@@ -63,7 +62,7 @@ export default function RoadmapStoryPicker({
             const on = chosen.includes(s.storyId);
             return (
               <button type="button" key={s.storyId} className={`rt-pick-item${on ? ' on' : ''}`} aria-pressed={on} onClick={() => (on ? onRemove(s.storyId) : onAdd(s))}>
-                <span className="rt-pick-cover" style={{ background: cover(s.storyId) }}>
+                <span className="rt-pick-cover" style={{ background: coverFor(s.coverImageUrl) }}>
                   {on && <span className="rt-pick-check"><Check /></span>}
                 </span>
                 <b>{s.title ?? `Truyện #${s.storyId}`}</b>
