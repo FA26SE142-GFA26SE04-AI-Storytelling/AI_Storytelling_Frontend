@@ -1098,7 +1098,15 @@ export interface LearningProfileDto {
   'readingLevel': number;
   'readingMode': string;
   'comprehensionGoal': string | null;
+  'targetSkills': (LearningProfileSkillDto)[];
   'topics': (LearningProfileTopicDto)[];
+}
+
+export interface LearningProfileSkillDto {
+  'code': string;
+  'name': string;
+  'domain': string;
+  'domainName': string;
 }
 
 export interface LearningProfileTopicDto {
@@ -2104,7 +2112,7 @@ export interface SetContentLabelsRequestDto {
 export interface SetLearningProfileRequestDto {
   'readingLevel': number;
   'readingMode': ReadingModeName | null;
-  'comprehensionGoal': string | null;
+  'targetSkillCodes': (string)[];
   'topics': (SetLearningProfileTopicRequestDto)[];
 }
 

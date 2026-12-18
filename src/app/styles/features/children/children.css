@@ -903,6 +903,16 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 @media (prefers-reduced-motion: reduce) {
   .cat-chevron, .cat-row, .cat-bulk-btn, .topic-tab { transition: none; }
 }
+.topic-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-style: dashed;
+  border-color: var(--primary);
+  color: var(--primary-strong);
+}
+.topic-clear-all { border-color: var(--muted); color: var(--muted); }
+.topic-clear-all:hover { border-color: var(--danger, var(--muted)); color: var(--danger, var(--ink)); background: transparent; }
 .topic-group-note { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
 
 /* Tab Hồ sơ bé: thẻ tóm tắt đầu trang + bố cục 2 cột thẻ bo tròn đồng bộ với An toàn / Thời gian. */

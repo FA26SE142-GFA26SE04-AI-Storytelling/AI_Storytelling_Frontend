@@ -53,7 +53,8 @@ export type TopicRelation = 'FavoriteTopic';
 export interface SetLearningProfileRequest {
   readingLevel: number; // 1 to 5
   readingMode?: ReadingMode;
-  comprehensionGoal?: string;
+  /** Mã kỹ năng mục tiêu đọc hiểu (tối đa 3), lấy từ danh mục kỹ năng của lộ trình theo đúng tuổi của bé. */
+  targetSkillCodes?: string[];
   topics?: Array<{
     topic: string;
     relation: TopicRelation;
@@ -107,12 +108,22 @@ export interface LearningProfileTopic {
   relation: string;
 }
 
+/** Kỹ năng mục tiêu đọc hiểu đã chọn (cùng danh mục kỹ năng của lộ trình). */
+export interface LearningProfileSkill {
+  code: string;
+  name: string;
+  domain: string;
+  domainName: string;
+}
+
 export interface LearningProfile {
   id: number;
   childProfileId: number;
   readingLevel: number;
   readingMode?: ReadingMode | string;
+  /** Backend tự dựng từ tên kỹ năng mục tiêu; chỉ để xem. */
   comprehensionGoal?: string | null;
+  targetSkills?: LearningProfileSkill[];
   topics: LearningProfileTopic[];
 }
 

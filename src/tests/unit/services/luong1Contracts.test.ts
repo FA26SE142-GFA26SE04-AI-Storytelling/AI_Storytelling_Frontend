@@ -50,8 +50,8 @@ describe('Luồng 1 — hợp đồng API đã đăng nhập', () => {
 
   it('gửi chế độ đọc trong hồ sơ học tập', async () => {
     const spy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(okBody());
-    await childProfileService.setLearningProfile(3, { readingLevel: 2, readingMode: 'ReadFirst', comprehensionGoal: ' ', topics: [] });
-    expect(bodyOf(spy.mock.calls[0][1])).toEqual({ readingLevel: 2, readingMode: 'ReadFirst', comprehensionGoal: null, topics: [] });
+    await childProfileService.setLearningProfile(3, { readingLevel: 2, readingMode: 'ReadFirst', targetSkillCodes: ['DetailRecall'], topics: [] });
+    expect(bodyOf(spy.mock.calls[0][1])).toEqual({ readingLevel: 2, readingMode: 'ReadFirst', targetSkillCodes: ['DetailRecall'], topics: [] });
   });
 
   it('đổi mật khẩu gửi kèm refresh token để giữ phiên đang dùng', async () => {
