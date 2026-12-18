@@ -207,15 +207,28 @@ export default function RoadmapAuthoringWorkspace({
                   <span>đến</span>
                   <select className="inp" aria-label="Mức đọc đến" value={form.readingLevelMax} onChange={e => set({ readingLevelMax: Number(e.target.value) })}>{LEVELS.map(l => <option key={l} value={l}>{readingLevelInfo(l)?.shortLabel ?? `Mức ${l}`}</option>)}</select>
                 </div></div>
-              <div className="field"><span className="lbl">Số ngày đọc mỗi truyện <InfoTip text="Thời gian gợi ý cho mỗi truyện; có thể đặt riêng cho từng truyện ở bước 2." /></span>
+              <div className="field"><span className="lbl">Số ngày gợi ý để đọc xong mỗi truyện <InfoTip text="Hạn gợi ý cho bé đọc xong một truyện, tính từ lúc mở truyện đó; hết hạn bé vẫn đọc tiếp được. Có thể đặt riêng cho từng truyện ở bước 2." /></span>
                 <div className="rt-days-pick">
-                  <div className="seg rt-seg" role="radiogroup" aria-label="Số ngày đọc mỗi truyện">
+                  <div className="seg rt-seg" role="radiogroup" aria-label="Số ngày gợi ý để đọc xong mỗi truyện">
                     {DAY_CHOICES.map(d => <button type="button" key={d} role="radio" aria-checked={form.defaultDaysPerStory === d} className={form.defaultDaysPerStory === d ? 'on' : ''} onClick={() => set({ defaultDaysPerStory: d })}>{d} ngày</button>)}
                   </div>
                   <select className={`inp rt-days-other${DAY_CHOICES.includes(form.defaultDaysPerStory) ? '' : ' on'}`} aria-label="Số ngày khác" value={DAY_CHOICES.includes(form.defaultDaysPerStory) ? '' : form.defaultDaysPerStory} onChange={e => e.target.value && set({ defaultDaysPerStory: Number(e.target.value) })}>
                     <option value="">Khác…</option>{DAYS.filter(d => !DAY_CHOICES.includes(d)).map(d => <option key={d} value={d}>{d} ngày</option>)}
                   </select>
-                </div></div>
+                </div>
+                {(() => {
+                  // Cùng cách tính TotalDays của backend: số ngày riêng của truyện, không có thì lấy mặc định.
+                  const total = items.reduce((sum, i) => sum + (i.days ?? form.defaultDaysPerStory), 0);
+                  const custom = items.filter(i => i.days != null).length;
+                  return (
+                    <p className="rt-days-total" aria-live="polite">
+                      {items.length === 0
+                        ? 'Cả lộ trình: chưa có truyện để tính tổng số ngày.'
+                        : <>Cả lộ trình: khoảng <b>{total} ngày</b> ({items.length} truyện{custom > 0 ? `, ${custom} truyện đặt số ngày riêng` : ''}).</>}
+                    </p>
+                  );
+                })()}
+              </div>
             </div>
           </section>
           <section className="rt-step">

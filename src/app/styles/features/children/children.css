@@ -912,7 +912,7 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
   color: var(--primary-strong);
 }
 .topic-clear-all { border-color: var(--muted); color: var(--muted); }
-.topic-clear-all:hover { border-color: var(--danger, var(--muted)); color: var(--danger, var(--ink)); background: transparent; }
+.topic-clear-all:hover { border-color: var(--danger); color: var(--danger); background: transparent; }
 .topic-group-note { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
 
 /* Tab Hồ sơ bé: thẻ tóm tắt đầu trang + bố cục 2 cột thẻ bo tròn đồng bộ với An toàn / Thời gian. */
