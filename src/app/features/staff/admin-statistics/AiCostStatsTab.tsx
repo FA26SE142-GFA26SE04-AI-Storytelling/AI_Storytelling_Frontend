@@ -68,10 +68,9 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
           totalCostVnd: `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
           totalTokens: `${formatMetric('failedTokenShare', metric('failedTokenShare'))} từ lần gọi lỗi`,
           costPerCompletedStoryVnd: `trên ${count(metric('completedStories'))} truyện hoàn thành`,
-          p90TokensPerStory: `trung vị ${count(metric('medianTokensPerStory'))} · ngân sách ${count(data.currentBudget.tokenBudgetPerCredit)} / lượt`,
+          // Gồm mọi token của truyện, kể cả học liệu sinh sau khi chốt lượt: không so với ngân sách lượt.
+          p90TokensPerStory: `trung vị ${count(metric('medianTokensPerStory'))} · gồm cả học liệu`,
         } : undefined}
-        cardClassName={(key, value) => key === 'p90TokensPerStory' && data
-          && value.value > data.currentBudget.tokenBudgetPerCredit ? 'kpi-card--negative' : undefined}
         notice={data && <UncostedNotice data={data} canEdit={canEdit} onEdit={openSettings} />}
         side={data && <AiCostBudgetPanel data={data} canEdit={canEdit} onEdit={openSettings} />}
       >
