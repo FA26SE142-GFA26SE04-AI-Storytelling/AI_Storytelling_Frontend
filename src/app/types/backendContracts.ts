@@ -1098,7 +1098,15 @@ export interface LearningProfileDto {
   'readingLevel': number;
   'readingMode': string;
   'comprehensionGoal': string | null;
+  'targetSkills': (LearningProfileSkillDto)[];
   'topics': (LearningProfileTopicDto)[];
+}
+
+export interface LearningProfileSkillDto {
+  'code': string;
+  'name': string;
+  'domain': string;
+  'domainName': string;
 }
 
 export interface LearningProfileTopicDto {
@@ -2104,7 +2112,7 @@ export interface SetContentLabelsRequestDto {
 export interface SetLearningProfileRequestDto {
   'readingLevel': number;
   'readingMode': ReadingModeName | null;
-  'comprehensionGoal': string | null;
+  'targetSkillCodes': (string)[];
   'topics': (SetLearningProfileTopicRequestDto)[];
 }
 
@@ -2635,6 +2643,8 @@ export interface CandidateStoryDto {
   'labels': (RoadmapCategoryDto)[];
   'publishedAt': string | null;
   'readyInteractionTypes'?: string[];
+  /** Link ảnh bìa đã ký; null khi chưa có bìa. */
+  'coverImageUrl'?: string | null;
 }
 
 export interface CheckRequest {
@@ -3291,6 +3301,8 @@ export interface RoadmapStoryDto {
   'ageBand': string;
   'readingLevel': number | null;
   'isEligible': boolean;
+  /** Link ảnh bìa đã ký; null khi chưa có bìa. */
+  'coverImageUrl'?: string | null;
   'phase'?: string | null;
   'focusInteractionType'?: string | null;
   'focusReady'?: boolean;

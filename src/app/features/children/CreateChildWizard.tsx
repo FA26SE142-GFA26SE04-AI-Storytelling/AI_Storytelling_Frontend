@@ -254,7 +254,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
           </div>
         )}
 
-        {step === 1 && <LearningForm value={learning} onChange={setLearning} ageBand={ageBand} />}
+        {step === 1 && <LearningForm value={learning} onChange={setLearning} ageBand={ageBand} age={age} />}
 
         {step === 2 && (
           <div className="wiz-split wiz-safety">
