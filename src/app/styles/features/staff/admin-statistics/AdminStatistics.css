@@ -388,3 +388,6 @@
 .admin-ai-budget-settings dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
 .admin-ai-budget-settings dt { color: var(--muted); }
 .admin-ai-budget-settings dd { margin: 0; font-weight: 700; }
+/* Tab Lỗi AI: mã gốc dài, phải xuống dòng được trong ô hẹp */
+.admin-ai-error-name { display: grid; gap: 2px; min-width: 0; }
+.admin-ai-error-name .sub { overflow-wrap: anywhere; }

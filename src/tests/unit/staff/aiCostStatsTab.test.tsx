@@ -90,14 +90,8 @@ it('hiện cấu hình hiện tại', () => {
   expect(html).toContain('chỉ khi hệ thống lỗi hoặc AI chưa tạo gì');
 });
 
-it('hiện lỗi theo nguồn; backend cũ hoặc không có lỗi thì ẩn khối', () => {
-  const html = render({}, {}, [], undefined, [2, 1, 1]);
-  const block = html.slice(html.indexOf('Lỗi theo nguồn'));
-  const positions = ['Hệ thống', 'Người dùng', 'Chưa rõ'].map((label) => block.indexOf(label));
-  expect(positions.every((position) => position > 0)).toBe(true);
-  expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-  expect(render()).not.toContain('Lỗi theo nguồn');
-  expect(render({}, {}, [], undefined, [0, 0, 0])).not.toContain('Lỗi theo nguồn');
+it('không còn khối lỗi theo nguồn vì đã có tab Lỗi AI', () => {
+  expect(render({}, {}, [], undefined, [2, 1, 1])).not.toContain('Lỗi theo nguồn');
 });
 
 it('mức dùng ngân sách giữ đúng thứ tự API, không sắp theo giá trị', () => {
