@@ -1,4 +1,5 @@
 "use client";
+import StoryHistory from "@/app/features/review/StoryHistory";
 import { confirmDialog } from "@/app/lib/confirm";
 import "@/app/styles/features/authoring/authoring.css";
 import "@/app/styles/features/studio/workflow.css";
@@ -786,6 +787,7 @@ export default function ParentAuthoringWorkspace({
                 </>
               )}
             </span>
+            {story && <StoryHistory actor="parent" storyId={story.storyId}/>}
             {story && switchable.length > 1 && switchable.some((s) => s.storyId === story.storyId) && (
               <select
                 className="pa-story-switch"

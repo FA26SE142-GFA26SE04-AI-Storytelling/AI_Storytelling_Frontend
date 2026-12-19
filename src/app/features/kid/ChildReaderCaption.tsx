@@ -25,20 +25,77 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 export type VocabRange = {start:number; end:number; id:number};
 const isLetter = (ch:string|undefined) => !!ch && /[\p{L}\p{N}]/u.test(ch);
+const isCombiningMark = (ch:string) => /\p{M}/u.test(ch);
+
+function normalizeWithMap(text:string): {norm:string; lower:string; starts:number[]; ends:number[]} {
+  const nfc=text.normalize('NFC');
+  if(nfc===text){
+    const lower=text.toLowerCase();
+    if(lower.length===text.length){
+      const starts=new Array<number>(text.length), ends=new Array<number>(text.length);
+      for(let i=0;i<text.length;i++){starts[i]=i;ends[i]=i+1;}
+      return {norm:text,lower,starts,ends};
+    }
+  }
+  const starts:number[]=[], ends:number[]=[];
+  let norm='', lower='', i=0;
+  while(i<text.length){
+    const cp=text.codePointAt(i)!;
+    const step=cp>0xffff?2:1;
+    let end=i+step;
+    while(end<text.length){
+      const nextCp=text.codePointAt(end)!;
+      const nextStr=String.fromCodePoint(nextCp);
+      if(!isCombiningMark(nextStr))break;
+      end+=nextCp>0xffff?2:1;
+    }
+    const piece=text.slice(i,end).normalize('NFC');
+    const pieceLower=piece.toLowerCase();
+    norm+=piece;
+    lower+=pieceLower;
+    for(let k=0;k<pieceLower.length;k++){starts.push(i);ends.push(end);}
+    i=end;
+  }
+  return {norm,lower,starts,ends};
+}
 
 /**
- * Vị trí các từ mới trong chữ của cảnh: không phân biệt hoa thường, chỉ khớp nguyên từ, ưu tiên từ dài, không chồng nhau.
- * API chỉ trả chữ của từ (term) nên phải tự dò trong văn bản, giống bản Mobile.
+ * Vị trí các từ mới trong chữ của cảnh: hỗ trợ NFC/NFD tiếng Việt, không phân biệt hoa thường, chỉ khớp nguyên từ,
+ * ưu tiên từ dài và không chồng nhau. Mỗi từ chỉ đánh dấu một lần trong mỗi cảnh; ưu tiên đúng chỗ nằm trong sourceQuote.
  */
-export function vocabRanges(text:string, vocabulary:{id:number; term:string}[]): VocabRange[] {
-  const lower=text.toLowerCase(), taken=new Array<boolean>(text.length).fill(false), out:VocabRange[]=[];
-  const list=vocabulary.map(v=>({id:v.id,term:v.term.trim().toLowerCase()})).filter(v=>v.term).sort((a,b)=>b.term.length-a.term.length);
-  for(const v of list){
-    for(let at=lower.indexOf(v.term);at>=0;at=lower.indexOf(v.term,at+1)){
-      const end=at+v.term.length;
-      if(isLetter(text[at-1])||isLetter(text[end])||taken.slice(at,end).some(Boolean))continue;
-      taken.fill(true,at,end); out.push({start:at,end,id:v.id});
+export function vocabRanges(text:string, vocabulary:{id:number; term:string; sourceQuote?:string|null}[]): VocabRange[] {
+  const {lower,starts,ends}=normalizeWithMap(text);
+  const taken=new Array<boolean>(text.length).fill(false), out:VocabRange[]=[];
+  const list=vocabulary
+    .map(v=>({
+      id:v.id,
+      term:v.term.trim().normalize('NFC').toLowerCase(),
+      quote:v.sourceQuote?.trim().normalize('NFC').toLowerCase() ?? '',
+    }))
+    .filter(v=>v.term)
+    .sort((a,b)=>b.term.length-a.term.length);
+
+  const tryMatch=(id:number, term:string, from:number, to:number):boolean=>{
+    for(let at=lower.indexOf(term,from);at>=0&&at+term.length<=to;at=lower.indexOf(term,at+1)){
+      const end=at+term.length;
+      if(isLetter(lower[at-1])||isLetter(lower[end]))continue;
+      const origStart=starts[at], origEnd=ends[end-1];
+      if(origStart==null||origEnd==null||taken.slice(origStart,origEnd).some(Boolean))continue;
+      taken.fill(true,origStart,origEnd);
+      out.push({start:origStart,end:origEnd,id});
+      return true;
     }
+    return false;
+  };
+
+  for(const v of list){
+    let matched=false;
+    if(v.quote){
+      for(let qAt=lower.indexOf(v.quote);qAt>=0;qAt=lower.indexOf(v.quote,qAt+1)){
+        if(tryMatch(v.id,v.term,qAt,qAt+v.quote.length)){matched=true;break;}
+      }
+    }
+    if(!matched)tryMatch(v.id,v.term,0,lower.length);
   }
   return out.sort((a,b)=>a.start-b.start);
 }

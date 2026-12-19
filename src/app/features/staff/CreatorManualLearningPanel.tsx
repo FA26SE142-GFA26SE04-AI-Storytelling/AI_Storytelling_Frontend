@@ -4,7 +4,7 @@ import '@/app/styles/features/review/review.css';
 import '@/app/styles/features/review/review-tools.css';
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Headphones, Loader2, PencilLine, Plus, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
-import { ArtifactItems } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
 import ListeningItemDetails, { checkpointKindLabel } from '@/app/features/review/ListeningItemDetails';
 import { creatorService } from '@/app/services/creatorService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
@@ -332,8 +332,14 @@ export default function CreatorManualLearningPanel({
                   <div className="edit-list cml-edit-list">
                     {vocabDraft.map((v, i) => (
                       <div key={i} className="edit-item">
-                        <input className="inp" value={v.term} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, term: e.target.value } : it)))} placeholder="Từ (phải có trong truyện)" aria-label="Từ" style={{ maxWidth: 200 }} />
-                        <input className="inp" value={v.definition} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, definition: e.target.value } : it)))} placeholder="Giải nghĩa phù hợp độ tuổi" aria-label="Nghĩa" />
+                        <div className="sec grow" style={{ gap: 6 }}>
+                          <div className="row">
+                            <input className="inp" value={v.term} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, term: e.target.value } : it)))} placeholder="Từ (phải có trong truyện)" aria-label="Từ" style={{ maxWidth: 200 }} />
+                            <input className="inp" value={v.definition} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, definition: e.target.value } : it)))} placeholder="Giải nghĩa phù hợp độ tuổi" aria-label="Nghĩa" />
+                          </div>
+                          <VocabQuote quote={v.sourceQuote} term={v.term} />
+                          <VocabDefHint definition={v.definition} />
+                        </div>
                         <button type="button" className="btn btn-g" aria-label="Xoá từ" onClick={() => setVocabDraft((list) => list.filter((_, k) => k !== i))}><Trash2 className="ic" /></button>
                       </div>
                     ))}

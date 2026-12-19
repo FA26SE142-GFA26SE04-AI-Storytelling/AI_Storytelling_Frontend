@@ -13,7 +13,7 @@ import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
 import StorytellingWorkspace, { StorytellingSummary, StorytellingTabs, type StorytellingView } from "@/app/features/studio/StorytellingWorkspace";
 import { useStorytellingPackage } from "@/app/features/studio/useStorytellingPackage";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
-import { audioBranchDisplay, mediaSceneList } from "@/app/features/story-workflow/studioMediaState";
+import { audioBranchDisplay, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 
@@ -80,7 +80,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
     ? m.isReady ? ""
       : m.isAwaitingConfirmation ? locked ? "Phiên bản hiện tại chưa có quyền xác nhận gói media." : ""
       : mediaCanRetry(m) ? ""
-      : "Đang tạo, bạn có thể rời màn hình này."
+      : "Đang tạo, bạn có thể rời màn hình này. Cảnh có dấu tích đã xong, xem trước được ngay."
     : media.error ?? "Đang kiểm tra…";
 
   return (
@@ -94,7 +94,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           {scenes.length > 0 ? (
             <div className="artwrap">
               {preview.error && <p className="notice err" role="alert">{preview.error}</p>}
-              <StudioScenePreview key={`${storyId}:${preview.pack?.packageRevision}:${scene?.sceneId}:${scene?.illustrations.map((x) => x.url).join("|")}`}
+              <StudioScenePreview key={`${storyId}:${preview.pack?.packageRevision}:${scene?.sceneId}`}
                 scene={scene} text={scene?.text ?? ""} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} />
             </div>
           ) : (
@@ -155,13 +155,14 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="sec-h"><span>Cảnh trong truyện</span>{sceneList.length > 0 && <span className="pill ai">{sceneList.length} cảnh</span>}</div>
           {sceneList.length === 0 ? <p className="sub">{preview.loading ? "Đang tải danh sách cảnh…" : "Chưa có thông tin về các cảnh."}</p> : (
             <div className="prep-scenes">
-              {sceneList.map((s, i) => (
-                <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : ""}`} onClick={() => { setActive(i); setView("media"); }}>
+              {sceneList.map((s, i) => {
+                const done = !!m && mediaIsGenerating(m) && sceneMediaReady(scenes[i]);
+                return <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : done ? ", đã xong" : ""}`} onClick={() => { setActive(i); setView("media"); }}>
                   <span className="num">{i + 1}</span>
                   <span className="txt">{s.text || `Cảnh ${i + 1}`}</span>
-                  {s.flagged && <CircleAlert className="flag" aria-hidden="true" />}
-                </button>
-              ))}
+                  {s.flagged ? <CircleAlert className="flag" aria-hidden="true" /> : done && <Check className="done" aria-hidden="true" />}
+                </button>;
+              })}
             </div>
           )}
         </section>

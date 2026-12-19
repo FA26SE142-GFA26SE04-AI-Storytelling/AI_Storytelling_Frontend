@@ -63,7 +63,7 @@ describe('provider access failure UI', () => {
     const html = renderToStaticMarkup(<StudioPlan
       flow={{ context, values: null, errorMessage: null } as unknown as UseAIStoryInputFlowResult}
       stage="brief" storyId={null} snapshot={null} errorCode={null}
-      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}}
+      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}} onOutlineChanged={() => {}}
       kidName="Bé An" onOpenStory={() => {}} />);
     // Chưa tải danh mục (SSR không chạy effect): dùng tên dự phòng, không hiện mã in hoa.
     expect(html).not.toContain('WAR_CONFLICT');
@@ -82,7 +82,7 @@ describe('provider access failure UI', () => {
     const html = renderToStaticMarkup(<StudioPlan
       flow={{ context, values: null, errorMessage: null, concurrencyLimitReached: false, isBusy: false, submit: vi.fn() } as unknown as UseAIStoryInputFlowResult}
       stage="brief" storyId={null} snapshot={null} errorCode={null}
-      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}}
+      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}} onOutlineChanged={() => {}}
       kidName="Bé An" onOpenStory={() => {}}
       capacity={{
         capacity: { activeCount: 1, limit: 2, canStartNewStory: true, activeStories: [{ activityMode: 'FullCreation', storyStatus: 'ContentReview', storyId: 91, title: 'Chú ếch qua cầu' }] },
@@ -103,7 +103,7 @@ describe('provider access failure UI', () => {
     const html = renderToStaticMarkup(<StudioPlan
       flow={{ context: null, values: null, errorMessage: null } as UseAIStoryInputFlowResult}
       stage="outline_wait" storyId={55} snapshot={null} errorCode="AI_PROVIDER_ACCESS_DENIED"
-      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}}
+      timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}} onOutlineChanged={() => {}}
       kidName="Bé" onOpenStory={() => {}} />);
     expect(html).toContain('Đã dừng do lỗi');
     expect(html).toContain('Truyện #55');

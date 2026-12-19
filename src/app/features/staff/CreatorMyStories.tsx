@@ -1,4 +1,5 @@
 "use client";
+import StoryHistory from "@/app/features/review/StoryHistory";
 
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
@@ -667,6 +668,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
             <>
               <div className="cover cover-portrait" style={{ background: coverFor(sel.coverImageUrl) }} />
               <h3 className="display" style={{ fontSize: "var(--fs-xl)", margin: 0, lineHeight: 1.2 }}>{sel.title || "Truyện chưa đặt tên"}</h3>
+              <StoryHistory actor="creator" storyId={sel.storyId}/>
               {ratingEligible && ratingSummary && (
                 <button type="button" className="rating-line" onClick={() => setRatingOpen(true)}>
                   {ratingSummary.ratingCount > 0 && ratingSummary.averageRating != null ? (

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { audioBranchDisplay, completionState, mediaPackageDisplay, mediaSceneList } from '@/app/features/story-workflow/studioMediaState';
+import { audioBranchDisplay, completionState, mediaPackageDisplay, mediaSceneList, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
 import { mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
-import { loadStudioMediaPreview, mediaPreviewMatches } from '@/app/features/story-workflow/useStudioMediaPreview';
+import { keepMediaUrls, loadStudioMediaPreview, mediaPreviewMatches } from '@/app/features/story-workflow/useStudioMediaPreview';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import type { ApiResponse } from '@/app/types/auth';
 import { transientPollingFailure } from '@/app/features/story-workflow/useStoryProgressPolling';
@@ -85,6 +85,33 @@ describe('Studio media state from real backend contract',()=>{
     const queued=renderToStaticMarkup(<StudioScenePreview scene={{...scene,audio:[{...scene.audio[0],status:'Queued',url:null}]}} text="Truyện" loading={false} onReload={()=>{}}/>);
     expect(queued).toContain('chưa sẵn sàng');
     expect(queued).not.toContain('chưa có URL nghe');
+  });
+  it('keeps playing URLs while other items finish, and renews them only for new files or old links',()=>{
+    const build=(sign:string,secondImage:number|null)=>pack({scenes:[{sceneId:36,sceneIndex:0,
+      illustrations:[{beatId:1,beatOrder:0,startOffset:0,endOffset:1,visualFocus:'',assetId:7,status:'Ready',url:`https://m.test/7?${sign}`}],
+      audio:[{segmentId:34,segmentOrder:0,text:'Lời',assetId:8,status:'Ready',url:`https://m.test/8?${sign}`,wordTimings:null}]},
+      {sceneId:37,sceneIndex:1,illustrations:[{beatId:2,beatOrder:0,startOffset:0,endOffset:1,visualFocus:'',assetId:secondImage,
+        status:secondImage?'Ready':'Queued',url:secondImage?`https://m.test/${secondImage}?${sign}`:null}],audio:[]}]});
+    const urls=(p:StoryMediaPackage)=>p.scenes.flatMap(s=>[...s.illustrations,...(s.audio??[])].map(x=>x.url));
+    const known=new Map();
+    const first=keepMediaUrls(build('a',null),known,1000);
+    expect(urls(first.pack)).toEqual(['https://m.test/7?a','https://m.test/8?a',null]);
+    expect(first.pack.scenes.map(sceneMediaReady)).toEqual([true,false]);
+    const second=keepMediaUrls(build('b',9),known,61_000);
+    expect(urls(second.pack)).toEqual(['https://m.test/7?a','https://m.test/8?a','https://m.test/9?b']);
+    expect(second.at).toBe(1000);
+    const later=keepMediaUrls(build('c',9),known,1000+5*60_000);
+    expect(urls(later.pack)).toEqual(['https://m.test/7?c','https://m.test/8?c','https://m.test/9?b']);
+  });
+  it('does not mark a scene done while anything in it is unfinished or missing a URL',()=>{
+    const image={beatId:1,beatOrder:0,startOffset:0,endOffset:1,visualFocus:'',assetId:7,status:'Ready',url:'https://m.test/7'};
+    const audio={segmentId:34,segmentOrder:0,text:'Lời',assetId:8,status:'Ready',url:'https://m.test/8',wordTimings:null};
+    const scene={sceneId:36,sceneIndex:0,illustrations:[image],audio:[audio]};
+    expect(sceneMediaReady(scene)).toBe(true);
+    expect(sceneMediaReady(undefined)).toBe(false);
+    expect(sceneMediaReady({...scene,audio:[]})).toBe(false);
+    expect(sceneMediaReady({...scene,audio:[{...audio,status:'Processing',url:null}]})).toBe(false);
+    expect(sceneMediaReady({...scene,illustrations:[image,{...image,beatId:2,url:null}]})).toBe(false);
   });
   it('ignores late package responses after changing story or cancelling a request',async()=>{
     let finish!:(response:ApiResponse<StoryMediaPackage>)=>void;
