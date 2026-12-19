@@ -16,6 +16,8 @@ import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { storyService } from "@/app/services/storyService";
+import { childProfileService } from "@/app/services/childProfileService";
+import { genreGroupsFor } from "@/app/lib/storyRules";
 import { parentAuthoringService } from "@/app/services/parentAuthoringService";
 import { parentPackageService } from "@/app/services/parentPackageService";
 import { STALE_PACKAGE_STATUSES } from "@/app/features/authoring/packageReselect";
@@ -29,7 +31,7 @@ import StoryDetailDock from "./StoryDetailDock";
 import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
 import AddToRoadmapDialog from "@/app/features/roadmap/AddToRoadmapDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
-import { familyToCard, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
+import { AGE_FILTER_OPTIONS, familyToCard, genreFilterOptions, matchesAgeFilter, matchesGenreFilter, nextGenreFilter, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 import CreatorTrashView from "@/app/features/staff/CreatorTrashView";
 import type { CreatorTrashedStoryDto } from "@/app/types/backendContracts";
 
@@ -58,6 +60,15 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [expanded, setExpanded] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [age, setAge] = useState("");
+  // Danh mục chủ đề đầy đủ cho ô lọc (bỏ chủ đề tắt và nhóm cảnh báo an toàn, như ô chọn khi tạo truyện).
+  const [catalog, setCatalog] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => { if (alive) setCatalog(genreGroupsFor(list, [], []).flatMap((g) => g.names)); });
+    return () => { alive = false; };
+  }, []);
   const [query, setQuery] = useUrlQuery();
   const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
   const setTab = useCallback((t: "active" | "trash") => setQuery({ tab: t === "active" ? null : t }), [setQuery]);
@@ -115,7 +126,11 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     return [...manual, ...ai.filter((s) => !seen.has(s.id))].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [ai, manual]);
   const needle = q.trim().toLowerCase();
-  const shown = all.filter((s) => (source === "all" || (source === "ai" ? s.fromAi : !!s.family)) && (!needle || (s.title || "").toLowerCase().includes(needle)));
+  const genreValues = genres.length ? genres : [""];
+  const genreOptions = useMemo(() => genreFilterOptions(catalog, all.map((s) => s.raw.genre)), [catalog, all]);
+  const shown = all.filter((s) => (source === "all" || (source === "ai" ? s.fromAi : !!s.family))
+    && matchesGenreFilter(s.raw.genre, genres) && matchesAgeFilter(s.raw, age)
+    && (!needle || (s.title || "").toLowerCase().includes(needle)));
   // Mỗi nhóm trạng thái là một kệ; nhóm không có truyện thì ẩn.
   const shelves = GROUPS.map((g) => ({ ...g, items: shown.filter((s) => groupOf(s) === g.id) })).filter((g) => g.items.length > 0);
   const openShelf = shelves.find((g) => g.id === expanded) ?? null;
@@ -282,6 +297,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
           <div className="created-actions">
             {tab === "active" && <>
               <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
+              <Select<string> className="created-select created-topic-select" multiple searchable searchPlaceholder="Tìm chủ đề" ariaLabel="Lọc theo chủ đề" values={genreValues} options={genreOptions} onChangeValues={(v) => setGenres(nextGenreFilter(genreValues, v))} />
+              <Select<string> className="created-select" ariaLabel="Lọc theo độ tuổi" value={age} options={AGE_FILTER_OPTIONS} onChange={setAge} />
               <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
             </>}
             <button className="btn btn-s" onClick={() => go("authoring")}><PencilLine className="ic" />Tự viết</button>
@@ -330,7 +347,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
               <span>Cách tạo</span><b>{sel.family ? "Thủ công" : "Do AI tạo"}</b>
               <span>Dành cho bé</span><b>{kidName}</b>
               {ageText && <><span>Độ tuổi</span><b>{ageText}</b></>}
-              <span>Thể loại</span><b>{sel.topic}</b>
+              <span>Chủ đề</span><b>{sel.topic}</b>
               {sel.words > 0 && <><span>Độ dài</span><b>khoảng {sel.words} từ</b></>}
               <span>Tạo lúc</span><b>{when(sel.createdAt)}</b>
               {sel.raw.updatedAt && <><span>Cập nhật</span><b>{when(sel.raw.updatedAt)}</b></>}
