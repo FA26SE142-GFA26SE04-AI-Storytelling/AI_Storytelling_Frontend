@@ -15,8 +15,7 @@ import '@/app/styles/features/kid/child-reading.css';
 import '@/app/styles/features/kid/kid-lobby.css';
 import '@/app/styles/features/kid/kid-panes.css';
 import Frog from '@/app/components/brand/Frog';
-import { BookA, BookOpen, Trash2, Volume2 } from 'lucide-react';
-import { useAuthedMediaUrl } from '@/app/lib/useAuthedMediaUrl';
+import { BookA, BookOpen, Trash2 } from 'lucide-react';
 import { showToast } from '@/app/lib/toast';
 import { useRiseIn } from '@/app/lib/motion';
 import PaneSwap from './PaneSwap';
@@ -27,28 +26,6 @@ export type LibraryPane = DockTab;
 const PANE_ORDER: readonly LibraryPane[] = [
   'lobby', 'library', 'journey', 'notebook', 'rewards',
 ];
-
-function NotebookWordListenButton({ term, url }: { term: string; url: string }) {
-  const media = useAuthedMediaUrl(url);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => { audioRef.current?.pause(); audioRef.current = null; }, []);
-  return (
-    <IconButton
-      icon={Volume2}
-      label={`Nghe phát âm từ ${term}`}
-      className="kid-btn3d is-sky kid-btn-sq"
-      iconClassName=""
-      disabled={!media.src}
-      onClick={() => {
-        if (!media.src) return;
-        audioRef.current?.pause();
-        const audio = new Audio(media.src);
-        audioRef.current = audio;
-        void audio.play().catch(() => { /* ignore autoplay/decode error */ });
-      }}
-    />
-  );
-}
 
 export default function ChildReadingLibrary({
   childId,
@@ -273,7 +250,6 @@ export default function ChildReadingLibrary({
                       <b className="display">{e.term}</b>
                       <span>{e.definition}</span>
                       <div className="kid-word-actions">
-                        {e.audioUrl && <NotebookWordListenButton term={e.term} url={e.audioUrl} />}
                         <IconButton
                           icon={BookOpen}
                           label={`Đọc lại đoạn có từ ${e.term}`}

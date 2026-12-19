@@ -50,7 +50,6 @@ describe('adminPaymentService — hợp đồng API cài đặt và tạo gói',
   it('cập nhật cài đặt gói gửi đúng URL, PUT method và body', async () => {
     const spy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(okBody());
     const body: UpdatePlanSettingsRequest = {
-      aiTokenBudgetPerCredit: 10000, aiInputPricePerMillionTokensVnd: 5000, aiOutputPricePerMillionTokensVnd: 15000,
       partnerWindowDays: 30, partnerMinPublishedStories: 5, partnerMinCompletionPercent: 60,
       partnerMinValidReads: 100, partnerMaxViolationRemovals: 0,
       outlineRegenerationLimit: 2, contentRegenerationLimit: 2, imageRegenerationLimit: 2, audioRegenerationLimit: 2,

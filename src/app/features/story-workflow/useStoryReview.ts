@@ -5,7 +5,6 @@ import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationSer
 import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
-import type { VocabularyItemDto } from '@/app/types/aiStory';
 import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
@@ -91,20 +90,6 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     catch (e) { if (!c.signal.aborted) setError((e as Error).message); }
     finally { if (!c.signal.aborted) { lock.current = false; setBusy(false); } }
   };
-
-  const saveVocabulary = (items: VocabularyItemDto[], onSaved: () => void) => run(async signal => {
-    if (!bundle || bundle.summary.storyId !== storyId || !bundle.summary.canEdit || proposal) return;
-    const versionId = bundle.vocabulary.versionId;
-    const vocabulary = requireData(await api.updateVocabularyReview(storyId, { versionId, items }, signal));
-    if (signal.aborted) return;
-    if (vocabulary.storyId !== storyId || vocabulary.versionId !== versionId)
-      throw new Error('Phiên bản truyện đã thay đổi. Hãy tải lại trang.');
-    // Giữ ID máy chủ cấp ngay cả khi tải lại các phần khác của bản thảo thất bại.
-    setBundle({ ...bundle, vocabulary });
-    onSaved();
-    showToast('Đã lưu từ vựng.', 'ok');
-    await load(signal);
-  });
 
   const createProposal = async (result: ApiResponse<{ proposalId: string }>, signal: AbortSignal) => {
     if (signal.aborted) return;
@@ -234,6 +219,6 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, confirmListening, regenerateListening,
-    reviseStory, regenerateArtifact, saveStory, saveVocabulary,
+    reviseStory, regenerateArtifact, saveStory,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

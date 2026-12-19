@@ -7,7 +7,6 @@ import { confirmDialog } from '@/app/lib/confirm';
 import { subscribeChildActivity } from '@/app/services/notificationRealtime';
 import { prefetchMedia } from '@/app/lib/useAuthedMediaUrl';
 import { scenePictures } from './scenePictures';
-import { isOffline } from './wakeCalls';
 import { blockedStateOf } from '@/app/lib/readingTime';
 import type { ReadingTimeStatus } from '@/app/types/readingSchedule';
 
@@ -59,11 +58,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   const [mode,setMode] = useState<D.ReadingMode>('ReadFirst');
   const [definition,setDefinition] = useState<D.VocabularyDefinition|null>(null);
   const [busy,setBusy] = useState(false);
-  /** Phiên đọc đã kết thúc ở máy chủ (409): khoá tới khi mở lại truyện. */
-  const [ended,setEnded] = useState(false);
-  /** Không tới được máy chủ: khoá tạm, tự mở lại khi máy chủ trả lời. */
-  const [offline,setOffline] = useState(false);
-  const blocked = ended || offline;
+  const [blocked,setBlocked] = useState(false);
   const [done,setDone] = useState(false);
   const [completed,setCompleted] = useState<D.ReadingCompleted|null>(null);
   const [note,setNote] = useState('');
@@ -102,7 +97,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
         scope.current++; ticket.current++; lock.current=false; setBusy(false); setContent(null); setSession(null); setDefinition(null); setTimeStatus(null);
         setNote(r.data?.message || r.message || 'Truyện này đang nghỉ một chút, mình đọc truyện khác nhé!'); onLibrary();
       } else if (!r.success) setNote(r.message);
-      else { setOffline(false); setTimeStatus(r.data?.readingTime ?? null); }
+      else setTimeStatus(r.data?.readingTime ?? null);
     };
     void check(); const timer=setInterval(() => void check(),8000);
     return () => { controller.abort(); clearInterval(timer); };
@@ -128,8 +123,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (run!==scope.current) return false;
     if (!r.success || r.data===null) {
       setNote(r.message || 'Chưa nhận được kết quả. Hãy về thư viện để tải lại.');
-      if (r.status===409) setEnded(true);
-      else if (isOffline(r.status)) setOffline(true);
+      if (r.status===0 || (r.status ?? 0)>=500 || r.status===409) setBlocked(true);
       if (r.status===401 || r.status===403 || r.status===404) { setContent(null); setSession(null); onLibrary(); }
       return false;
     }
@@ -137,7 +131,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   };
   const open = async (target:D.ReadingStart, targetPage?:number): Promise<{ ok: boolean; code?: string }> => {
     if (lock.current) return { ok: false };
-    setEnded(false); setOffline(false); setDone(false); setCompleted(null); setContent(null); setSession(null); setDefinition(null); setAttempted([]);
+    setBlocked(false); setDone(false); setCompleted(null); setContent(null); setSession(null); setDefinition(null); setAttempted([]);
     activeSeconds.current=0;
     lock.current=true; setBusy(true); setNote(''); const run=++scope.current; const mine=++ticket.current;
     // Lần mở bị thay thế giữa chừng vẫn phải nhả khóa nếu chưa có thao tác mới giữ, kẻo mọi lần mở sau bị chặn.
@@ -242,18 +236,6 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.freeAnswer(token, session.sessionId, interactionId, audio);
   };
   const lookup = async (id:number) => { if(session && session.sessionId >= 0) {setDefinition(null); await execute(()=>api.definition(token,session.sessionId,id),setDefinition);} };
-  const ensureVocabularyAudio = async (id:number): Promise<string|null> => {
-    const known = (definition?.vocabularyId===id && definition.audioUrl) || content?.vocabulary.find(v=>v.id===id)?.audioUrl || null;
-    if (known) return known;
-    if (!session || session.sessionId < 0 || blocked) return null;
-    const run = scope.current;
-    const res = await api.vocabularyAudio(token, session.sessionId, id);
-    if (run !== scope.current || !res.success || !res.data?.audioUrl) return null;
-    const url = res.data.audioUrl;
-    setContent(c=>c?{...c,vocabulary:c.vocabulary.map(v=>v.id===id?{...v,audioUrl:url}:v)}:c);
-    setDefinition(d=>d&&d.vocabularyId===id?{...d,audioUrl:url}:d);
-    return url;
-  };
   const collect = async () => { if(session&&definition) await execute(()=>notebook.collect(token,session.sessionId,definition.vocabularyId),()=>setDefinition(d=>d?{...d,isCollected:true}:d)); };
   const event = async (type:D.ReadingEvent, payload?:string) => {
     if (!session || session.sessionId < 0 || blocked || done) return;
@@ -275,7 +257,7 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
   /** Mở truyện từ nội dung có sẵn (không tạo phiên đọc ở máy chủ): dùng cho truyện gia đình giao theo cách cũ. */
   const openLocal = (local:D.ReadingContent) => {
     scope.current++; ticket.current++; lock.current=false; setBusy(false);
-    setEnded(false); setOffline(false); setDone(false); setCompleted(null); setDefinition(null); setAttempted([]); setNote(''); activeSeconds.current=0;
+    setBlocked(false); setDone(false); setCompleted(null); setDefinition(null); setAttempted([]); setNote(''); activeSeconds.current=0;
     setPage((local.scenes[0]?.sceneIndex ?? 0)+1); setMode('ReadFirst');
     setSession({sessionId:-1,storyId:local.storyId,resumed:false,lastPage:1,lastReadingMode:null,isBookmarked:false,isFavorited:false});
     setContent(local);
@@ -301,10 +283,10 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
     return sendWithFreshPackage(packageRevision=>api.storytellingInteractVoice(token, session.sessionId, {...payload,packageRevision}, signal), payload.packageRevision, reloadStorytellingPackage);
   };
-  const storytellingWakeCheck = async (audio:Blob, afterReplay:boolean, signal?:AbortSignal) => {
+  const storytellingWakeCheck = async (audio:Blob, signal?:AbortSignal) => {
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
-    return api.storytellingWakeCheck(token, session.sessionId, audio, afterReplay, signal);
+    return api.storytellingWakeCheck(token, session.sessionId, audio, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
 }

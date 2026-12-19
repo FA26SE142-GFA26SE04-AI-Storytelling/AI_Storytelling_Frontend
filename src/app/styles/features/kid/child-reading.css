@@ -854,10 +854,7 @@
 .kid-vocab-term { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; color: var(--primary-strong); }
 .kid-vocab-term svg { width: 22px; height: 22px; color: var(--gold-deep); flex-shrink: 0; }
 .kid-vocab-def { font-size: var(--fs-lg); font-weight: 700; line-height: 1.5; }
-.kid-vocab-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.kid-vocab-listen { flex: 0 0 auto; }
-.kid-vocab-save { margin-left: auto; justify-self: end; }
-.kid-vocab-audio-err { font-size: var(--fs-xs); font-weight: 700; color: var(--danger); }
+.kid-vocab-save { justify-self: end; }
 @keyframes kid-vocab-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .kid-vocab-pop { animation: none; } }
 

@@ -348,7 +348,6 @@
 .prep-scene .num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-strong); color: var(--on-primary); font-weight: 800; font-size: var(--fs-sm); }
 .prep-scene .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prep-scene .flag { flex: none; width: 20px; height: 20px; color: var(--gold-deep); }
-.prep-scene .done { flex: none; width: 20px; height: 20px; color: var(--ok-ink); }
 .studio-actions:not(:has(p, button, label)) { display: none; }
 
 /* Nút tạo lại tranh nằm trên góc ảnh, nút tạo lại giọng đọc nằm cùng hàng với trình phát; nút tải lại chỉ là biểu tượng nhỏ ở cuối. Ba nút khác biểu tượng để không nhầm. */

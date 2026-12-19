@@ -38,10 +38,6 @@ export function mediaSceneList(scenes: StoryMediaPackage['scenes'], progress: Me
   }));
 }
 
-/** Cảnh đã có đủ tranh và giọng đọc, người tạo xem trước được dù các cảnh khác còn đang tạo. */
-export const sceneMediaReady = (scene: StoryMediaPackage['scenes'][number] | undefined) =>
-  !!scene?.illustrations.length && !!scene.audio?.length && [...scene.illustrations, ...scene.audio].every(x => x.status === 'Ready' && !!x.url);
-
 export function completionState(pack: StoryMediaPackage | null, progress: MediaProgressDto | null) {
   const matched = !!pack && !!progress && pack.storyId === progress.storyId && pack.storyVersionId === progress.approvedStoryVersionId && pack.packageRevision === progress.packageRevision;
   return {

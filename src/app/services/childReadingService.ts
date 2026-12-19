@@ -14,7 +14,6 @@ export const childReadingService = {
   signal: (token:string, id:number, signal?:AbortSignal) => apiRequest<D.ReadingSignal>(`/child/reading/sessions/${id}/signal`,message,{token,session:'child',signal}),
   event: (token:string, id:number, eventType:D.ReadingEvent, payload?:string) => apiRequest<null>(`/child/reading/sessions/${id}/events`,message,{method:'POST',body:{eventType,payload},token,session:'child'}),
   definition: (token:string, id:number, vocabularyId:number) => apiRequest<D.VocabularyDefinition>(`/child/reading/sessions/${id}/vocabulary/${vocabularyId}`,message,{token,session:'child'}),
-  vocabularyAudio: (token:string, id:number, vocabularyId:number) => apiRequest<D.VocabularyAudio>(`/child/reading/sessions/${id}/vocabulary/${vocabularyId}/audio`,'Chưa phát được giọng đọc của từ này.',{method:'POST',token,session:'child'}),
   /** Bật/tắt "chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
   listenOnly: (token:string, id:number, value:boolean) => apiRequest<D.ReadingFlags>(`/child/reading/sessions/${id}/listen-only`,message,{method:'PUT',body:{value},token,session:'child'}),
   /** Gửi câu trả lời cho một tương tác khi nghe. Backend không báo "sai", không cộng EXP. */
@@ -40,7 +39,7 @@ export const childReadingService = {
   /** Hội thoại ngữ nghĩa trong lúc kể (nút/ý định có sẵn). */
   storytellingInteract: (token:string, sessionId:number, body:D.StorytellingInteractRequest, signal?:AbortSignal) => apiRequest<D.StorytellingInteractResponse>(`/child/reading/sessions/${sessionId}/storytelling/interact`,'Mình quay lại nghe tiếp câu chuyện nhé.',{method:'POST',body,token,session:'child',signal}),
   /** Rảnh tay: đoạn vừa nghe có gọi "Tale ơi" không. Máy chủ không lưu đoạn ghi và không trả chữ nghe được. */
-  storytellingWakeCheck: (token:string, sessionId:number, audio:Blob, afterReplay:boolean, signal?:AbortSignal) => { const form=new FormData(); form.append('Audio',audio,'call.wav'); form.append('AfterReplay',String(afterReplay)); return apiRequest<D.StorytellingWakeCheck>(`/child/reading/sessions/${sessionId}/storytelling/wake-check`,'Chưa nghe được em gọi.',{method:'POST',form,token,session:'child',signal}); },
+  storytellingWakeCheck: (token:string, sessionId:number, audio:Blob, signal?:AbortSignal) => { const form=new FormData(); form.append('Audio',audio,'call.wav'); return apiRequest<D.StorytellingWakeCheck>(`/child/reading/sessions/${sessionId}/storytelling/wake-check`,'Chưa nghe được em gọi.',{method:'POST',form,token,session:'child',signal}); },
   /** Hội thoại ngữ nghĩa bằng giọng nói của trẻ (khi bật quyền Voice). */
   storytellingInteractVoice: (token:string, sessionId:number, payload:{audio:Blob; clientEventId:string; turnId:string; initiator:D.StorytellingInitiator; cueId?:string|null; packageRevision?:number|null; sceneId:number; segmentId:number; playbackTimeMs:number; heardTextRatio?:number|null; currentPlaybackRate?:number; calledByName?:boolean; pagesPerScene?:number[]; currentPage?:number}, signal?:AbortSignal) => {
     const form=new FormData();

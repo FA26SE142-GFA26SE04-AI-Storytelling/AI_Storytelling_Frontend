@@ -20,10 +20,6 @@ export const ASK_BACK_PAUSE_MS = 30_000;
 export const OFFLINE_CLIP = { url: '/audio/tale-offline.wav', text: 'Tale chưa nối được mạng, mình nghe truyện tiếp nhé!' };
 const OFFLINE_HINT = 'Tale chưa nối được mạng, em gọi lại sau một chút nhé';
 
-/** Tale vừa kể lại một đoạn theo lời bé: trong bấy lâu, bé hỏi tiếp mà máy chưa nghe ra tên thì yêu cầu rõ ràng vẫn được nhận. */
-export const AFTER_REPLAY_MS = 20_000;
-export const justReplayed = (replayedAt: number | null, now: number) => replayedAt !== null && now - replayedAt < AFTER_REPLAY_MS;
-
 /** 'offline': không tới được máy chủ; 'refused': máy chủ không nhận lúc này (ví dụ phiên đọc vừa bị dừng). */
 export type WakeProblem = 'offline' | 'refused';
 /** Không có phản hồi hoặc máy chủ đang hỏng, không phải bị từ chối. */

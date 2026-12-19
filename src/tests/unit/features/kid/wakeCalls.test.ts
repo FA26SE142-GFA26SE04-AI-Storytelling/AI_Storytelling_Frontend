@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AFTER_REPLAY_MS, createWakeCalls, justReplayed, taleStatus } from "@/app/features/kid/wakeCalls";
+import { createWakeCalls, taleStatus } from "@/app/features/kid/wakeCalls";
 import type { StorytellingWakeCheck } from "@/app/types/childReading";
 
 const other: StorytellingWakeCheck = { addressed: false, hasQuestion: false, promptText: null, promptAudioUrl: null };
@@ -166,13 +166,5 @@ describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
     expect(pending).toHaveLength(1);
     calls.submit(clip("c"));
     expect(pending).toHaveLength(2);
-  });
-});
-
-describe("justReplayed (bé hỏi tiếp ngay sau khi Tale kể lại một đoạn)", () => {
-  it("is open for a short while after a replay the child asked for, and never before one", () => {
-    expect(justReplayed(null, 5_000)).toBe(false);
-    expect(justReplayed(1_000, 1_000 + 14_000)).toBe(true);
-    expect(justReplayed(1_000, 1_000 + AFTER_REPLAY_MS)).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import type { useStoryReview } from "@/app/features/story-workflow/useStoryRevie
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { NeedsReviewPill } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -80,16 +80,12 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
         {items.map((it, i) => (
           <div key={i} className="edit-item">
             {tab === "vocabulary" && (() => { const v = it as VocabularyItemDto; return (
-              <div className="sec grow" style={{ gap: 6 }}>
-                <div className="row">
-                  <input className="inp" value={v.term} onChange={(e) => patch(i, { term: e.target.value })} placeholder="Từ" aria-label="Từ" style={{ maxWidth: 180 }} />
-                  <input className="inp" value={v.definition} onChange={(e) => patch(i, { definition: e.target.value })} placeholder="Nghĩa, phù hợp tuổi của bé" aria-label="Nghĩa" />
-                  <NeedsReviewPill on={v.needsReview} />
-                  {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
-                </div>
-                <VocabQuote quote={v.sourceQuote} term={v.term} />
-                <VocabDefHint definition={v.definition} />
-              </div>
+              <>
+                <input className="inp" value={v.term} onChange={(e) => patch(i, { term: e.target.value })} placeholder="Từ" aria-label="Từ" style={{ maxWidth: 180 }} />
+                <input className="inp" value={v.definition} onChange={(e) => patch(i, { definition: e.target.value })} placeholder="Nghĩa, phù hợp tuổi của bé" aria-label="Nghĩa" />
+                <NeedsReviewPill on={v.needsReview} />
+                {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
+              </>
             ); })()}
             {tab === "quiz" && (() => { const q = it as QuizQuestionDto; return (
               <div className="sec grow" style={{ gap: 6 }}>

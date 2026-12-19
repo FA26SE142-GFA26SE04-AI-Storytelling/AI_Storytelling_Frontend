@@ -13,7 +13,7 @@ import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from 
 import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,isOffline,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
@@ -118,8 +118,6 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   /** Tăng lên để gắn lại giọng kể, kể từ đầu trang kể cả khi vẫn ở cảnh đang mở. */
   const [replayRun,setReplayRun]=useState(0);
   const replayPagesRef=useRef<(pages:number[])=>void>(()=>{});
-  /** Lúc Tale kể lại một đoạn theo lời bé gần nhất. */
-  const replayedAt=useRef<number|null>(null);
   const submittedTurnBlobRef=useRef<Blob|null>(null);
   const c=r.content;
   const scenes=c?c.scenes.slice().sort((a,b)=>a.sceneIndex-b.sceneIndex):[];
@@ -153,7 +151,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   const storytelling=useStorytellingTurn({blocked:storytellingBlocked,voiceAllowed:storytellingVoiceAllowed&&(windowVoice||pushVoice),
     // Micro tự mở sau lời mời khi phụ huynh đã bật giọng nói; chế độ Chỉ nghe (kể cả trước giờ ngủ) thì không tự mở (ST-TC-30).
     autoVoiceWindow:storytellingVoiceAllowed&&windowVoice&&!r.listenOnly,
-    onReplayPages:pages=>{replayedAt.current=performance.now();replayPagesRef.current(pages);}});
+    onReplayPages:pages=>replayPagesRef.current(pages)});
   const turnVoiceAllowed=storytellingVoiceAllowed&&(storytelling.initiator==='CHILD'?pushVoice:windowVoice);
   // Hands-free (thử nghiệm): phụ huynh chọn Rảnh tay; micro tự mở khi bé ở trang truyện, không khi Chỉ nghe/trước giờ ngủ.
   const handsFreeMode=c?.storytellingVoiceInputMode==='HandsFree'&&storytellingVoiceAllowed&&!r.listenOnly;
@@ -175,7 +173,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   // Gọi "Tale ơi": truyện vẫn kể trong lúc hỏi máy chủ, chỉ dừng khi đúng là gọi người kể.
   const wakeCalls=useWakeCalls({
     active:handsFree,
-    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,justReplayed(replayedAt.current,performance.now()),signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);return res.success?res.data:null;},
+    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);return res.success?res.data:null;},
     onUnsure:()=>{void storytelling.begin(MAYBE_CLIP,{initiator:'CHILD',promptText:MAYBE_CLIP.text,timeoutMs:MAYBE_WINDOW_MS});},
     onCalled:(audio,result)=>{
       if(result.hasQuestion){
@@ -200,8 +198,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   // Bố mẹ đã cho gọi rảnh tay thì Tale luôn hiện, kể cả lúc không nghe được, để bé biết vì sao gọi mà Tale chưa đáp.
   const showTale=c?.storytellingVoiceInputMode==='HandsFree'&&voiceOn&&conversationAvailable&&!onPractice&&!r.done;
   const tale=taleStatus({
-    ...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed,problem:r.offline?'offline':wakeCalls.problem,on:handsFreeOn,
-    listenOnly:r.listenOnly,bedtime:c?.storytellingBedtimeMode===true,conversationOff,blocked:storytellingBlocked&&!r.offline,
+    ...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed,problem:wakeCalls.problem,on:handsFreeOn,
+    listenOnly:r.listenOnly,bedtime:c?.storytellingBedtimeMode===true,conversationOff,blocked:storytellingBlocked,
     hasNarration:!!currentSegment?.audioUrl,phase:storytelling.phase,
   },c?.storytellingWakePhrase);
 
@@ -593,8 +591,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       <div className="kid-reader-side">
         <div className="kid-story-caption" ref={captionRef}>
           {captionMode
-            ?subOn&&<KidCaptionStage key={part?.start??0} text={scene.text} part={part??{start:0,end:scene.text.length}} reading={readingWord} at={narrPlaying?narrAt:null} playing={narrPlaying} vocab={vocab} renderVocab={(id,text,key)=><KidVocabWord key={`v${key}`} id={id} definition={r.definition} busy={r.busy} disabled={r.blocked} initialAudioUrl={c?.vocabulary.find(v=>v.id===id)?.audioUrl??null} onEnsureAudio={r.ensureVocabularyAudio} onLookup={(v)=>void r.lookup(v)} onSave={()=>void r.collect()}>{text}</KidVocabWord>} onNextPage={nextPage}/>
-            :<Caption text={scene.text} part={part} result={aloudResult} segment={currentSegment} segmentStart={starts[currentSegmentIndex>=0?currentSegmentIndex:0]??0} reading={readingWord} vocab={vocab} renderVocab={(id,text,key)=><KidVocabWord key={`v${key}`} id={id} definition={r.definition} busy={r.busy} disabled={r.blocked} initialAudioUrl={c?.vocabulary.find(v=>v.id===id)?.audioUrl??null} onEnsureAudio={r.ensureVocabularyAudio} onLookup={(v)=>void r.lookup(v)} onSave={()=>void r.collect()}>{text}</KidVocabWord>}/>}
+            ?subOn&&<KidCaptionStage key={part?.start??0} text={scene.text} part={part??{start:0,end:scene.text.length}} reading={readingWord} at={narrPlaying?narrAt:null} playing={narrPlaying} vocab={vocab} renderVocab={(id,text,key)=><KidVocabWord key={`v${key}`} id={id} definition={r.definition} busy={r.busy} disabled={r.blocked} onLookup={(v)=>void r.lookup(v)} onSave={()=>void r.collect()}>{text}</KidVocabWord>} onNextPage={nextPage}/>
+            :<Caption text={scene.text} part={part} result={aloudResult} segment={currentSegment} segmentStart={starts[currentSegmentIndex>=0?currentSegmentIndex:0]??0} reading={readingWord} vocab={vocab} renderVocab={(id,text,key)=><KidVocabWord key={`v${key}`} id={id} definition={r.definition} busy={r.busy} disabled={r.blocked} onLookup={(v)=>void r.lookup(v)} onSave={()=>void r.collect()}>{text}</KidVocabWord>}/>}
         </div>
         {conversationAvailable&&!onPractice&&!r.done&&<button type="button" className="kid-btn3d is-sky" aria-pressed={conversationOff} disabled={disabled} onClick={()=>{
           if(!conversationOff)storytelling.finish('resume');

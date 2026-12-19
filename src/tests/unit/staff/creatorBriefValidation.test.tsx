@@ -4,7 +4,6 @@ import CreatorBrief, { type CreatorBriefValues } from '@/app/features/staff/Crea
 import type * as B from '@/app/types/backendContracts';
 
 const context: B.CreatorAIStoryInputContextDto = {
-  availableOutputModes: ['learning', 'reading_media_only'],
   ageBand: '6-8', readingLevel: 2, defaultLanguage: 'vi', availableLanguages: ['vi'], availableVocabularyLevels: ['level_2'],
   maximumLength: 2000, recommendedTargetLength: 550, requiredApprovalMode: 'manual', safetyScoreThreshold: 70, blockedCategoryCodes: [],
 };

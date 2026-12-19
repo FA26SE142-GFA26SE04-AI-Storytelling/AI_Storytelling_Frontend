@@ -25,7 +25,7 @@ export function isAuthedMediaUrl(url: string | null | undefined): boolean {
   }
 }
 
-/** Trạng thái nội bộ của hook, gắn với key = `${url}|${token ?? ''}|${attempt}` */
+/** Trạng thái nội bộ của hook, gắn với key = `${url}|${token ?? ''}` */
 interface MediaState {
   key: string;
   blobUrl: string | null;
@@ -99,15 +99,13 @@ export function prefetchMedia(
  *
  * @param url   URL của tài nguyên (tương đối hoặc tuyệt đối).
  * @param token Token ghi đè; nếu không truyền thì hook tự lấy token phù hợp.
- * @param attempt Tăng số này để tải lại cùng một url sau khi tải lỗi.
  */
 export function useAuthedMediaUrl(
   url: string | null | undefined,
   token?: string,
-  attempt = 0,
 ): { src: string | null; loading: boolean; failed: boolean } {
   // key dùng để phát hiện khi url hoặc token thay đổi
-  const key = `${url ?? ''}|${token ?? ''}|${attempt}`;
+  const key = `${url ?? ''}|${token ?? ''}`;
 
   // State luôn được khai báo bất kể url là gì
   const [state, setState] = useState<MediaState>({ key: '', blobUrl: null, failed: false });

@@ -232,7 +232,7 @@ export interface StoryReviewDto {
  * needsReview: chỉ đọc, đoạn truyện liên quan đã bị sửa nên người duyệt phải xem lại mục này trước khi duyệt.
  * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
  */
-export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
+export interface VocabularyItemDto { id?: number | null; term: string; definition: string; needsReview?: boolean; reviewed?: boolean }
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }

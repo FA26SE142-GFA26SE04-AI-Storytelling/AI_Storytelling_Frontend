@@ -195,7 +195,7 @@ export interface ReadingScene {
   attemptedInSession:boolean;
 }
 /** readAloudPractice: trang luyện đọc to sau cảnh cuối; null khi truyện không có. */
-export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string; audioUrl?:string|null; sourceQuote?:string|null}[]; readAloudPractice?:ReadAloudPractice|null }
+export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string}[]; readAloudPractice?:ReadAloudPractice|null }
 export type ReadingMode = 'ReadFirst'|'ListenFirst';
 export interface ReadingProgress { sessionId:number; page:number; readingMode:string|null; timeSpentSeconds:number }
 /** expGained = 0 khi đọc lại hoặc gọi lần hai; newBadges là mã huy hiệu vừa mở. */
@@ -306,9 +306,8 @@ export interface ParentQuizDetail { sessionId:number; storyId:number; title:stri
 export interface ParentReadingOverview { from:string|null; to:string|null; completedSessions:number; distinctStoriesCompleted:number; unfinishedStories:number; totalTimeSpentSeconds:number; quizStoriesTaken:number; averageQuizBestPercent:number|null; feelingCounts:Record<'VeryLike'|'Like'|'Neutral'|'Dislike'|'None', number>; emotionCounts:Record<StoryEmotionCode, number>; expEarned:number; wordsCollected:number; readAloudGoodPercent:number|null; retellCount:number }
 export type ReadingFeedbackFilter = { status: 'Completed' | 'Unfinished'; range: '7d' | '30d' | 'all' };
 export interface ReadingSignal { shouldExit:boolean; returnTo:string|null; message:string|null; sessionStatus:string; readingTime?:ReadingTimeStatus|null }
-export interface VocabularyDefinition { vocabularyId:number; term:string; definition:string; isCollected:boolean; audioUrl?:string|null }
-export interface VocabularyAudio { vocabularyId:number; audioUrl:string|null }
-export interface NotebookEntry { entryId:number; vocabularyId:number; term:string; definition:string; audioUrl?:string|null; storyId:number; storyTitle:string; sceneIndex:number|null; collectedAt:string }
+export interface VocabularyDefinition { vocabularyId:number; term:string; definition:string; isCollected:boolean }
+export interface NotebookEntry { entryId:number; vocabularyId:number; term:string; definition:string; storyId:number; storyTitle:string; sceneIndex:number|null; collectedAt:string }
 export type ReadingEvent = 'PageCompleted'|'TtsStarted'|'TtsCompleted'|'LibrarySearched';
 
 export type StorytellingInitiator = 'CHILD'|'STORYTELLER';

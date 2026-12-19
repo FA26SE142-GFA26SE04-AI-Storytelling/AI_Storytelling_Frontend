@@ -21,7 +21,7 @@ import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from '@/app/feat
 import StudioCompletion from './StudioCompletion';
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import MediaIssues from './MediaIssues';
-import { audioBranchDisplay, mediaPackageDisplay, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
+import { audioBranchDisplay, mediaPackageDisplay } from '@/app/features/story-workflow/studioMediaState';
 
 type Props = { storyId: number; media: ReturnType<typeof useMediaProgress> };
 
@@ -64,7 +64,7 @@ export default function StudioMedia({ storyId, media }: Props) {
   const mp=useMediaPackage({storyId,versionId:m?.approvedStoryVersionId,onChanged:reload,source:preview.pack});
   // Truyện đã sẵn sàng (gói media đã xác nhận) thì không hiện nút tạo lại nữa: gói đã chốt, muốn đổi phải làm lại từ bước duyệt.
   const sceneActions=canMedia&&preview.pack&&!m?.isConfirmed&&!m?.isReady?{busy:mp.busy,locked:mp.uncertain,replacements:preview.pack.replacements??[],regenerate:(k:'illustration'|'audio',id:number,narrationPreview?:boolean)=>void mp.regenerate(k,id,narrationPreview),keepCurrent:(id:number)=>void mp.keepCurrent(id)}:undefined;
-  const statusText=!canMedia ? "" : m ? (m.isReady ? "" : m.isAwaitingConfirmation ? "Xem tranh, nghe giọng đọc rồi xác nhận để hoàn tất truyện." : mediaCanRetry(m) ? "" : "Đang tạo, bạn có thể rời màn hình này. Cảnh có dấu tích đã xong, xem trước được ngay.") : media.error ?? "Đang kiểm tra…";
+  const statusText=!canMedia ? "" : m ? (m.isReady ? "" : m.isAwaitingConfirmation ? "Xem tranh, nghe giọng đọc rồi xác nhận để hoàn tất truyện." : mediaCanRetry(m) ? "" : "Đang tạo, bạn có thể rời màn hình này.") : media.error ?? "Đang kiểm tra…";
   // Tải sẵn tranh và giọng đọc của cảnh đang xem và cảnh kế để đổi cảnh không phải chờ.
   const warm=useRef<(HTMLImageElement|HTMLAudioElement)[]>([]);
   useEffect(()=>{
@@ -105,7 +105,7 @@ export default function StudioMedia({ storyId, media }: Props) {
             <div className="board-stack">
               <div className="artwrap">
                 {preview.error&&<p className="notice err" role="alert">{preview.error}</p>}
-                <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} imagesStopped={!!m && mediaImagesStopped(m)}/>
+                <StudioScenePreview key={`${storyId}:${preview.pack?.storyVersionId}:${preview.pack?.packageRevision}:${currentScene?.sceneId}:${sceneIndex}:${currentScene?.illustrations.map(i=>i.url).join('|')}:${currentScene?.audio?.map(a=>a.url).join('|')}`} scene={currentScene} text={scenes[sceneIndex]??''} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} imagesStopped={!!m && mediaImagesStopped(m)}/>
               </div>
               {/* Khung Ảnh bìa nằm ngay dưới cảnh, cùng kiểu với màn Creator (rỗng thì ẩn); bấm chọn thì mở rộng tại chỗ. */}
               <div className="center-dock">
@@ -187,12 +187,11 @@ export default function StudioMedia({ storyId, media }: Props) {
             <div className="prep-scenes">
               {scenes.map((s, i) => {
                 const flagged = m?.issues?.some(issue => issue.sceneIndex === (mediaScenes[i]?.sceneIndex ?? i));
-                const done = !!m && mediaIsGenerating(m) && sceneMediaReady(mediaScenes[i]);
                 return (
-                  <button key={mediaScenes[i]?.sceneId??i} className={`prep-scene${sceneIndex === i ? " on" : ""}`} aria-pressed={sceneIndex === i} aria-label={`Cảnh ${i + 1}${flagged ? ", cần kiểm tra" : done ? ", đã xong" : ""}`} onClick={() => { setActive(i); setView('media'); }}>
+                  <button key={mediaScenes[i]?.sceneId??i} className={`prep-scene${sceneIndex === i ? " on" : ""}`} aria-pressed={sceneIndex === i} aria-label={`Cảnh ${i + 1}${flagged ? ", cần kiểm tra" : ""}`} onClick={() => { setActive(i); setView('media'); }}>
                     <span className="num">{i + 1}</span>
                     <span className="txt">{s}</span>
-                    {flagged ? <CircleAlert className="flag" aria-hidden="true" /> : done && <Check className="done" aria-hidden="true" />}
+                    {flagged && <CircleAlert className="flag" aria-hidden="true" />}
                   </button>
                 );
               })}

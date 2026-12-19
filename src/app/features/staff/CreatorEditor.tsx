@@ -1,5 +1,4 @@
 "use client";
-import StoryHistory from "@/app/features/review/StoryHistory";
 import { confirmDialog } from "@/app/lib/confirm";
 
 import { useCallback, useEffect, useState } from "react";
@@ -222,7 +221,6 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
           <h3 className="grow ce-title">{form.title || "Truyện chưa đặt tên"}</h3>
           <span className={`pill ${STATUS_PILL[draft.status ?? ""]?.[0] ?? "draft"}`}>{STATUS_PILL[draft.status ?? ""]?.[1] ?? "Nháp"} · {draft.lastVersionNo ? `V${draft.lastVersionNo}` : "chưa lưu"}</span>
           {dirty && <span className="pill wait">Chưa lưu</span>}
-          <StoryHistory actor="creator" storyId={storyId}/>
           {editorLocked && <span className="pill draft" title={lockReason}><Lock className="ic" aria-hidden />Chỉ xem</span>}
         </div>
         <small className="sub ce-meta">
