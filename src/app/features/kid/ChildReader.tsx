@@ -198,8 +198,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   // Bố mẹ đã cho gọi rảnh tay thì Tale luôn hiện, kể cả lúc không nghe được, để bé biết vì sao gọi mà Tale chưa đáp.
   const showTale=c?.storytellingVoiceInputMode==='HandsFree'&&voiceOn&&conversationAvailable&&!onPractice&&!r.done;
   const tale=taleStatus({
-    ...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed,problem:wakeCalls.problem,on:handsFreeOn,
-    listenOnly:r.listenOnly,bedtime:c?.storytellingBedtimeMode===true,conversationOff,blocked:storytellingBlocked,
+    ...bargeIn,checking:wakeCalls.checking,missed:wakeCalls.missed,problem:r.offline?'offline':wakeCalls.problem,on:handsFreeOn,
+    listenOnly:r.listenOnly,bedtime:c?.storytellingBedtimeMode===true,conversationOff,blocked:storytellingBlocked&&!r.offline,
     hasNarration:!!currentSegment?.audioUrl,phase:storytelling.phase,
   },c?.storytellingWakePhrase);
 
