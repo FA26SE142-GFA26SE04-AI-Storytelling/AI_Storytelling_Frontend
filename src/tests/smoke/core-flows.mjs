@@ -1445,8 +1445,9 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Lưu nháp', exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Gửi duyệt', exact: true }).click();
     // Gửi xong thì chuyển sang nhóm "Chờ duyệt" và mở lại đúng bộ vừa gửi.
-    await page.getByRole('tab', { name: 'Chờ duyệt', selected: true }).waitFor();
     await page.locator('.rt-head').getByText('Đang chờ duyệt', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Quay lại danh sách', exact: true }).click();
+    await page.getByRole('tab', { name: 'Chờ duyệt', selected: true }).waitFor();
     assert(state.rtSubmitted, 'Phải gọi API gửi duyệt');
   });
 

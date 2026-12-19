@@ -115,6 +115,10 @@
 .rt-modepills button.on { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent); }
 /* View con dùng Page/.ws (position: absolute; inset: 0) — neo vào đây để không phủ lên thanh phân khu. */
 .rt-stage { flex: 1; min-height: 0; display: grid; position: relative; }
+/* Soạn lộ trình dùng khung thẻ của tab Duyệt: danh sách thẻ → trang chi tiết có nút Quay lại. */
+.rt-author .mod-cards-tools .rt-groups { justify-content: flex-end; }
+.rt-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rt-detail .rt-editor { flex: 1; min-height: 0; }
 @media (max-width: 720px) { .rt-modebar { padding: 8px 12px; } .rt-modepills button { padding: 6px 12px; font-size: var(--fs-sm); } }
 .rt-skill-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .rt-skill-option { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

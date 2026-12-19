@@ -149,7 +149,6 @@ export default function RoadmapReviewPanel({
             <div id="rt-sec-info" className="st-group mod-anchor-target">
               <b className="st-group-title">Thông tin lộ trình</b>
               <div className="st-facts">
-                <div><small>Mã lộ trình</small><b>#{r.id}</b></div>
                 <div><small>Độ tuổi</small><b>{r.targetAge != null ? `${r.targetAge} tuổi` : AGE_LABELS[r.ageBand] ?? r.ageBand}</b></div>
                 {r.domain && <div><small>Lĩnh vực kỹ năng</small><b>{r.domain.name}</b></div>}
                 {!!r.skills?.length && <div><small>Kỹ năng mục tiêu</small><b>{r.skills.map(s => s.name).join(', ')}</b></div>}
