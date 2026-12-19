@@ -19,6 +19,7 @@ import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
+import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
 import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
@@ -117,6 +118,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
       <div className="review-doc gate">
         <div className="gate-tabs">
           {tabButton("story", "Truyện")}
+          <StoryHistory actor={actor} storyId={storyId}/>
           {artifacts.map((k) => tabButton(k, ARTIFACT_LABEL[k], items[k].length))}
           {listening?.required && tabButton("listening", "Khi nghe", listening.items.length)}
           {tabActions && <div className="tab-actions">{tabActions}</div>}
