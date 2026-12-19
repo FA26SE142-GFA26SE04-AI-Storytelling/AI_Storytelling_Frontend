@@ -32,6 +32,8 @@ describe('Media diagnostics tied to backend scene and asset IDs', () => {
     const failed = { ...issue, status: 'Failed', type: 'TtsAudio' as const };
     expect(mediaIssueMessage({ ...failed, errorCode: 'MEDIA_STORAGE_UPLOAD_RATE_LIMITED' }))
       .toBe('Kho media đang giới hạn lượt tải lên.');
+    expect(mediaIssueMessage({ ...failed, errorCode: 'MEDIA_STORAGE_UPLOAD_QUOTA_EXCEEDED' }))
+      .toBe('Kho media đã hết hạn mức. Hãy nâng gói hoặc dọn kho rồi thử lại.');
     expect(mediaIssueMessage({ ...failed, errorCode: 'GEMINI_TTS_HTTP_429' }))
       .toBe('Dịch vụ AI đang giới hạn lượt yêu cầu.');
     expect(mediaIssueMessage({ ...failed, errorCode: 'AUDIO_QUALITY_GATE_FAILED' }))
