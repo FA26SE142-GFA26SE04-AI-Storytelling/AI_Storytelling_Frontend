@@ -177,7 +177,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     askAi('AI đang viết lại đoạn đã chọn…', signal => api.partialEditStory(storyId, { versionId: bundle!.story.versionId, selection, instruction }, signal));
 
   const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>) =>
-    askAi('AI đang soạn lại học liệu…', signal => api.regenerateReviewArtifact(storyId, artifact, signal));
+    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal));
 
   const saveStory = (draft: { title: string; content: string; lesson: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
     if (!bundle) return;
