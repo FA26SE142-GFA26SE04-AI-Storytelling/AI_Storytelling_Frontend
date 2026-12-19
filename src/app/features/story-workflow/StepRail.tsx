@@ -9,9 +9,10 @@ export type RailStep<T extends string> = { id: T; label: string; note: string; d
  * - Chỉ mở được các bước đã đi qua (tới bước xa nhất đã làm xong + 1, hoặc bước đang làm).
  * - Bấm vào bước khác bước đang làm thì chỉ xem; muốn sửa phải bấm "Quay lại".
  * `stepId` null nghĩa là theo tiến độ (mở truyện ở bước đang dở). `viewId` là bước đang xem lại (trang tự giữ state).
+ * `goTo` (tùy chọn): bấm bước phía trước chưa làm thì chuyển hẳn sang bước đó thay vì chỉ xem, dùng cho luồng không có nút "Bước tiếp theo".
  * Không dùng hook để gọi được sau lệnh return sớm của trang.
  */
-export function stepRail<T extends string>(steps: RailStep<T>[], stepId: T | null, viewId: T | null, setViewId: (id: T | null) => void) {
+export function stepRail<T extends string>(steps: RailStep<T>[], stepId: T | null, viewId: T | null, setViewId: (id: T | null) => void, goTo?: (id: T) => void) {
   const lastDone = steps.reduce((m, s, i) => (s.done && !s.locked ? i : m), -1);
   let progressIdx = Math.min(lastDone + 1, steps.length - 1);
   while (progressIdx > 0 && steps[progressIdx].locked) progressIdx--;
@@ -20,7 +21,16 @@ export function stepRail<T extends string>(steps: RailStep<T>[], stepId: T | nul
   const reach = Math.max(workIdx, progressIdx);
   const viewed = viewId ? steps.find((s) => s.id === viewId && !s.locked) : undefined;
   const reviewing = !!viewed && viewed.id !== work.id && steps.indexOf(viewed) <= reach;
-  return { active: reviewing ? viewed! : work, work, reviewing, reach, view: setViewId };
+  const view = (id: T | null) => {
+    const idx = steps.findIndex((s) => s.id === id);
+    if (goTo && id && idx > workIdx && idx <= reach && !steps[idx].done && !steps[idx].locked) {
+      setViewId(null);
+      goTo(id);
+      return;
+    }
+    setViewId(id);
+  };
+  return { active: reviewing ? viewed! : work, work, reviewing, reach, view };
 }
 
 type Rail<T extends string> = ReturnType<typeof stepRail<T>>;
