@@ -162,10 +162,10 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   /** Gọi AI tạo đề xuất; aiTask là nhãn hiển thị trong lúc chờ (AI có thể mất vài giây). */
-  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>) => run(async signal => {
+  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>, onCreated?: () => void) => run(async signal => {
     if (!bundle || proposal) return;
     setAiTask(label);
-    try { await createProposal(await call(signal), signal); }
+    try { await createProposal(await call(signal), signal); if (!signal.aborted) onCreated?.(); }
     finally { if (!signal.aborted) setAiTask(null); }
   });
 
@@ -176,8 +176,8 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const reviseStory = (selection: PartialEditRequestDto['selection'], instruction: string) =>
     askAi('AI đang viết lại đoạn đã chọn…', signal => api.partialEditStory(storyId, { versionId: bundle!.story.versionId, selection, instruction }, signal));
 
-  const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>) =>
-    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal));
+  const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>, onCreated?: () => void) =>
+    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal), onCreated);
 
   const saveStory = (draft: { title: string; content: string; lesson: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
     if (!bundle) return;
