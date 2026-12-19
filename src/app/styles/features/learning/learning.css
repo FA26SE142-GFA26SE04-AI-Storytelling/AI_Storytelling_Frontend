@@ -164,7 +164,7 @@
 @keyframes lr-detail-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lr-detail { animation: none; } }
 .lr-fade { opacity: .6; transition: opacity .2s; }
-.lr-quiz-runs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.lr-quiz-runs { flex: none; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 .lr-quiz-runs > * { flex: none; }
 .lr-q-list { list-style: decimal; margin: 0; padding: 0 0 0 22px; display: flex; flex-direction: column; gap: 12px; }
 .lr-q-item { display: flex; flex-direction: column; gap: 8px; padding-left: 4px; }
