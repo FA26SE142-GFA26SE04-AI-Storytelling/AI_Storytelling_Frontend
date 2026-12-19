@@ -82,7 +82,7 @@ function renderRubrics() {
   host.commit();
   return tree;
 }
-function click(node: Node) { (node.props.onClick as () => void)(); }
+function click(node: Node) { ((node.props.onClick ?? node.props.onOpen) as () => void)(); }
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>(done => { resolve = done; });
@@ -94,7 +94,8 @@ const page = {
   hasNextPage: true, totalCount: 40, pageSize: 20,
 };
 function rows(tree: ReactNode) {
-  return nodes(tree, node => node.type === 'button' && String(node.props.className).includes('rt-item'));
+  // Thẻ lộ trình (RoadmapCard) mở chi tiết qua prop onOpen.
+  return nodes(tree, node => typeof node.props.onOpen === 'function');
 }
 function detailTitles(tree: ReactNode) {
   return nodes(tree, node => node.type === 'h3').map(node => node.props.children);
@@ -146,7 +147,7 @@ describe('Moderator catalog request lifecycle', () => {
     host.archived.mockResolvedValue({ success: true, data: page });
     render(mode); await tick();
     const tree = render(mode);
-    const pager = nodes(tree, node => node.props.label === 'Trang sau');
+    const pager = nodes(tree, node => node.props['aria-label'] === 'Trang tiếp');
     click(pager[0]); render(mode); await tick(); render(mode);
     const other = mode === 'published' ? 'archived' : 'published';
     render(other); await tick(); render(other);

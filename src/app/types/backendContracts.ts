@@ -2988,6 +2988,8 @@ export interface PublishedContentItemDto {
 export interface PublishedContentQueryDto {
   'source': PublishedContentSourceName;
   'ageBand': string | null;
+  /** Tuổi cụ thể 6–10, chỉ áp dụng cho RoadmapTemplate. */
+  'targetAge'?: number | null;
   'contentCategoryId': number | null;
   'publishedFrom': string | null;
   'publishedTo': string | null;
