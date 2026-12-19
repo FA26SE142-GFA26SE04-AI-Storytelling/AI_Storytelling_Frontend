@@ -209,7 +209,7 @@ describe('Khung thống kê v2', () => {
     host.getLearning.mockResolvedValue({ success: true, data: null });
     const page = renderPage();
     const tabs = page.filter(({ props }) => props.role === 'tab');
-    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Doanh thu', 'Nhà sáng tạo']);
+    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Lỗi AI', 'Doanh thu', 'Nhà sáng tạo']);
     expect(textOf(tabs.find(({ props }) => props['aria-selected']))).toBe('Toàn cảnh');
     expect(button(page, '30 ngày')['aria-checked']).toBe(true);
     await tick();
