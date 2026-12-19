@@ -54,6 +54,26 @@ export type AiCostStats = AdminStatsBase & {
   currentBudget: AiCostBudgetSettings;
 };
 
+export type AiErrorRow = {
+  step: string;
+  stepLabel: string;
+  category: string;
+  categoryLabel: string;
+  source: string;
+  count: number;
+  users: number;
+  stories: number;
+  lastAt: string;
+  codes: { code: string; count: number }[];
+};
+
+/** Tab Lỗi AI: mỗi dòng của rows là một bộ (bước, nhóm lỗi, nguồn), nhiều lần nhất trước. */
+export type AiErrorsStats = AdminStatsBase & {
+  bySource: StatBreakdownRow[];
+  byStep: StatBreakdownRow[];
+  rows: AiErrorRow[];
+};
+
 export type RevenueStats = Omit<AdminStatsBase, 'summary'> & {
   summary: AdminStatsBase['summary'] & { undistributedFund?: StatMetric };
   byPlan: StatBreakdownRow[];
@@ -115,6 +135,12 @@ export type LearningStatsQuery = CommonStatsQuery & {
 export type AiSafetyStatsQuery = CommonStatsQuery & { scopes?: ('Parent' | 'Creator')[] };
 
 export type AiCostStatsQuery = CommonStatsQuery & { scopes?: ('Parent' | 'Creator')[] };
+
+export type AiErrorsStatsQuery = CommonStatsQuery & {
+  scopes?: ('Parent' | 'Creator')[];
+  steps?: ('Idea' | 'Outline' | 'Content' | 'Learning' | 'Media' | 'Assistance' | 'SafetyCheck')[];
+  sources?: ('System' | 'User' | 'Unknown')[];
+};
 
 export type RevenueStatsQuery = CommonStatsQuery & {
   planIds?: number[];
