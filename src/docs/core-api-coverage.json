@@ -1699,7 +1699,7 @@
         "service": "childNotebookService",
         "operation": "collect",
         "file": "app/services/childReadingService.ts",
-        "line": 101,
+        "line": 102,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -1720,7 +1720,7 @@
         "service": "childNotebookService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 100,
+        "line": 101,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx",
           "app/features/kid/KidLobbySide.tsx"
@@ -1742,7 +1742,7 @@
         "service": "childNotebookService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 102,
+        "line": 103,
         "callers": [
           "app/features/kid/ChildReadingLibrary.tsx"
         ]
@@ -2040,7 +2040,7 @@
         "service": "childQuizService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 73,
+        "line": 74,
         "callers": [
           "app/features/kid/KidAfterReading.tsx",
           "app/features/kid/KidQuiz.tsx"
@@ -2062,7 +2062,7 @@
         "service": "childQuizService",
         "operation": "answer",
         "file": "app/services/childReadingService.ts",
-        "line": 74,
+        "line": 75,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -2083,7 +2083,7 @@
         "service": "childQuizService",
         "operation": "transcribe",
         "file": "app/services/childReadingService.ts",
-        "line": 76,
+        "line": 77,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -2104,7 +2104,7 @@
         "service": "childQuizService",
         "operation": "result",
         "file": "app/services/childReadingService.ts",
-        "line": 77,
+        "line": 78,
         "callers": [
           "app/features/kid/KidQuiz.tsx"
         ]
@@ -2273,7 +2273,7 @@
         "service": "childReadingService",
         "operation": "listenOnly",
         "file": "app/services/childReadingService.ts",
-        "line": 18,
+        "line": 19,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2294,7 +2294,7 @@
         "service": "childReadingService",
         "operation": "attempt",
         "file": "app/services/childReadingService.ts",
-        "line": 20,
+        "line": 21,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2315,7 +2315,7 @@
         "service": "childReadingService",
         "operation": "replayInteraction",
         "file": "app/services/childReadingService.ts",
-        "line": 22,
+        "line": 23,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2336,7 +2336,7 @@
         "service": "childReadingService",
         "operation": "listeningSteps",
         "file": "app/services/childReadingService.ts",
-        "line": 34,
+        "line": 35,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2357,7 +2357,7 @@
         "service": "childReadingService",
         "operation": "feeling",
         "file": "app/services/childReadingService.ts",
-        "line": 30,
+        "line": 31,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2430,18 +2430,39 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/vocabulary/{vocabularyId}/audio",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "EnsureVocabularyAudio",
+    "controllerLine": 193,
+    "evidence": [
+      {
+        "key": "POST /api/v1/child/reading/sessions/{}/vocabulary/{}/audio",
+        "service": "childReadingService",
+        "operation": "vocabularyAudio",
+        "file": "app/services/childReadingService.ts",
+        "line": 17,
+        "callers": [
+          "app/features/kid/useChildReader.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/child/reading/sessions/{sessionId}/segments/{segmentId}/read-aloud",
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloud",
-    "controllerLine": 195,
+    "controllerLine": 203,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/segments/{}/read-aloud",
         "service": "childReadingService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 26,
+        "line": 27,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2455,14 +2476,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "ReadAloudPractice",
-    "controllerLine": 209,
+    "controllerLine": 217,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/read-aloud-practice/{}",
         "service": "childReadingService",
         "operation": "readAloudPractice",
         "file": "app/services/childReadingService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2476,14 +2497,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "SaveFreeAnswer",
-    "controllerLine": 221,
+    "controllerLine": 229,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/free-answer/{}",
         "service": "childReadingService",
         "operation": "freeAnswer",
         "file": "app/services/childReadingService.ts",
-        "line": 36,
+        "line": 37,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2497,14 +2518,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "InteractStorytelling",
-    "controllerLine": 236,
+    "controllerLine": 244,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/storytelling/interact",
         "service": "childReadingService",
         "operation": "storytellingInteract",
         "file": "app/services/childReadingService.ts",
-        "line": 40,
+        "line": 41,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2518,14 +2539,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "UpdateStorytellingPreferences",
-    "controllerLine": 245,
+    "controllerLine": 253,
     "evidence": [
       {
         "key": "PATCH /api/v1/child/reading/sessions/{}/storytelling/preferences",
         "service": "childReadingService",
         "operation": "storytellingPreferences",
         "file": "app/services/childReadingService.ts",
-        "line": 38,
+        "line": 39,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2539,14 +2560,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "InteractStorytellingVoice",
-    "controllerLine": 254,
+    "controllerLine": 262,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/storytelling/interact-voice",
         "service": "childReadingService",
         "operation": "storytellingInteractVoice",
         "file": "app/services/childReadingService.ts",
-        "line": 60,
+        "line": 61,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2560,14 +2581,14 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
     "action": "CheckStorytellingWakeWord",
-    "controllerLine": 269,
+    "controllerLine": 277,
     "evidence": [
       {
         "key": "POST /api/v1/child/reading/sessions/{}/storytelling/wake-check",
         "service": "childReadingService",
         "operation": "storytellingWakeCheck",
         "file": "app/services/childReadingService.ts",
-        "line": 42,
+        "line": 43,
         "callers": [
           "app/features/kid/useChildReader.ts"
         ]
@@ -2588,7 +2609,7 @@
         "service": "childRewardsService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 80,
+        "line": 81,
         "callers": [
           "app/features/kid/KidAfterReading.tsx",
           "app/features/kid/KidHud.tsx",
@@ -2611,7 +2632,7 @@
         "service": "childRewardsService",
         "operation": "water",
         "file": "app/services/childReadingService.ts",
-        "line": 82,
+        "line": 83,
         "callers": [
           "app/features/kid/KidRewards.tsx"
         ]
@@ -2870,7 +2891,7 @@
         "service": "childReflectionService",
         "operation": "get",
         "file": "app/services/childReadingService.ts",
-        "line": 65,
+        "line": 66,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2891,7 +2912,7 @@
         "service": "childReflectionService",
         "operation": "emotions",
         "file": "app/services/childReadingService.ts",
-        "line": 66,
+        "line": 67,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2912,7 +2933,7 @@
         "service": "childReflectionService",
         "operation": "favoriteScene",
         "file": "app/services/childReadingService.ts",
-        "line": 67,
+        "line": 68,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2933,7 +2954,7 @@
         "service": "childReflectionService",
         "operation": "note",
         "file": "app/services/childReadingService.ts",
-        "line": 69,
+        "line": 70,
         "callers": [
           "app/features/kid/KidReflection.tsx"
         ]
@@ -2954,7 +2975,7 @@
         "service": "childReadingService",
         "operation": "summaryRecording",
         "file": "app/services/childReadingService.ts",
-        "line": 24,
+        "line": 25,
         "callers": [
           "app/features/kid/KidSummary.tsx"
         ]
@@ -2975,7 +2996,7 @@
         "service": "childReadingService",
         "operation": "summaryQuestion",
         "file": "app/services/childReadingService.ts",
-        "line": 28,
+        "line": 29,
         "callers": [
           "app/features/kid/KidSummary.tsx"
         ]
@@ -3858,31 +3879,73 @@
   },
   {
     "method": "GET",
-    "route": "/api/v1/creator/stories/{storyId}/manual/listening",
+    "route": "/api/v1/creator/stories/{storyId}/history",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
+    "action": "History",
+    "controllerLine": 23,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/history",
+        "service": "storyHistoryService",
+        "operation": "list",
+        "file": "app/services/storyHistoryService.ts",
+        "line": 12,
+        "callers": [
+          "app/features/review/StoryHistory.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/history/compare",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "CompareSaved",
+    "controllerLine": 30,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/history/compare",
+        "service": "storyHistoryService",
+        "operation": "compare",
+        "file": "app/services/storyHistoryService.ts",
+        "line": 16,
+        "callers": [
+          "app/features/review/StoryHistory.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/manual/listening",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
     "action": "ListeningStatus",
-    "controllerLine": 21,
+    "controllerLine": 37,
     "evidence": [],
     "disposition": "MISSING"
   },
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/listening/{type}",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateListening",
-    "controllerLine": 27,
+    "controllerLine": 43,
     "evidence": [],
     "disposition": "MISSING"
   },
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/confirm-content",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "ConfirmContent",
-    "controllerLine": 40,
+    "controllerLine": 56,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/confirm-content",
@@ -3900,10 +3963,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/manual",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Create",
-    "controllerLine": 50,
+    "controllerLine": 66,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/manual",
@@ -3921,10 +3984,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Mine",
-    "controllerLine": 54,
+    "controllerLine": 70,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories",
@@ -3945,10 +4008,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Get",
-    "controllerLine": 59,
+    "controllerLine": 75,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}",
@@ -3970,20 +4033,20 @@
   {
     "method": "PUT",
     "route": "/api/v1/creator/stories/{storyId}/target-age",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateTargetAge",
-    "controllerLine": 66,
+    "controllerLine": 82,
     "evidence": [],
     "disposition": "MISSING"
   },
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/versions",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Save",
-    "controllerLine": 69,
+    "controllerLine": 85,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/versions",
@@ -4001,10 +4064,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GetLearningPackage",
-    "controllerLine": 75,
+    "controllerLine": 91,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/manual/learning",
@@ -4022,10 +4085,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning/vocabulary/generate",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningVocabulary",
-    "controllerLine": 81,
+    "controllerLine": 97,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/vocabulary/generate",
@@ -4043,10 +4106,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning/vocabulary",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateLearningVocabulary",
-    "controllerLine": 88,
+    "controllerLine": 104,
     "evidence": [
       {
         "key": "PUT /api/v1/creator/stories/{}/manual/learning/vocabulary",
@@ -4064,10 +4127,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning/quiz/generate",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningQuiz",
-    "controllerLine": 94,
+    "controllerLine": 110,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/quiz/generate",
@@ -4085,10 +4148,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning/quiz",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateLearningQuiz",
-    "controllerLine": 101,
+    "controllerLine": 117,
     "evidence": [
       {
         "key": "PUT /api/v1/creator/stories/{}/manual/learning/quiz",
@@ -4106,10 +4169,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/manual/learning/listening/{type}/generate",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningListening",
-    "controllerLine": 107,
+    "controllerLine": 123,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/listening/{}/generate",
@@ -4127,10 +4190,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}/content/versions",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Versions",
-    "controllerLine": 116,
+    "controllerLine": 132,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/content/versions",
@@ -4148,10 +4211,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}/content/versions/{versionId}",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Version",
-    "controllerLine": 120,
+    "controllerLine": 136,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/content/versions/{}",
@@ -4171,10 +4234,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/content/restore",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Restore",
-    "controllerLine": 124,
+    "controllerLine": 140,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/content/restore",
@@ -4192,10 +4255,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/imports/preview",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Preview",
-    "controllerLine": 128,
+    "controllerLine": 144,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/preview",
@@ -4213,10 +4276,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/imports/preview-file",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "PreviewFile",
-    "controllerLine": 132,
+    "controllerLine": 148,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/preview-file",
@@ -4234,10 +4297,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/imports/confirm",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Confirm",
-    "controllerLine": 144,
+    "controllerLine": 160,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/confirm",
@@ -8059,12 +8122,54 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/parent/stories/{storyId}/history",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentAuthoringController.cs",
+    "action": "History",
+    "controllerLine": 17,
+    "evidence": [
+      {
+        "key": "GET /api/v1/parent/stories/{}/history",
+        "service": "storyHistoryService",
+        "operation": "list",
+        "file": "app/services/storyHistoryService.ts",
+        "line": 12,
+        "callers": [
+          "app/features/review/StoryHistory.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/parent/stories/{storyId}/history/compare",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentAuthoringController.cs",
+    "action": "CompareSaved",
+    "controllerLine": 22,
+    "evidence": [
+      {
+        "key": "GET /api/v1/parent/stories/{}/history/compare",
+        "service": "storyHistoryService",
+        "operation": "compare",
+        "file": "app/services/storyHistoryService.ts",
+        "line": 16,
+        "callers": [
+          "app/features/review/StoryHistory.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/parent/stories/manual",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Create",
-    "controllerLine": 14,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/manual",
@@ -8085,7 +8190,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Mine",
-    "controllerLine": 17,
+    "controllerLine": 32,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories",
@@ -8109,7 +8214,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Get",
-    "controllerLine": 21,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}",
@@ -8136,7 +8241,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Workflow",
-    "controllerLine": 25,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/workflow",
@@ -8158,7 +8263,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Setup",
-    "controllerLine": 29,
+    "controllerLine": 44,
     "evidence": [
       {
         "key": "PATCH /api/v1/parent/stories/{}/setup",
@@ -8179,7 +8284,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Save",
-    "controllerLine": 33,
+    "controllerLine": 48,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/manual/versions",
@@ -8200,7 +8305,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Versions",
-    "controllerLine": 37,
+    "controllerLine": 52,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/content/versions",
@@ -8221,7 +8326,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Version",
-    "controllerLine": 41,
+    "controllerLine": 56,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/content/versions/{}",
@@ -8243,7 +8348,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Restore",
-    "controllerLine": 45,
+    "controllerLine": 60,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -8253,7 +8358,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "PreviewImport",
-    "controllerLine": 49,
+    "controllerLine": 64,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/imports/preview",
@@ -8275,7 +8380,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "PreviewFile",
-    "controllerLine": 53,
+    "controllerLine": 68,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/imports/preview-file",
@@ -8296,7 +8401,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "ConfirmImport",
-    "controllerLine": 64,
+    "controllerLine": 79,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/imports/confirm",
@@ -8317,7 +8422,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Check",
-    "controllerLine": 68,
+    "controllerLine": 83,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/content/checks",
@@ -8338,7 +8443,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "ConfirmContent",
-    "controllerLine": 72,
+    "controllerLine": 87,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/content/confirm",
@@ -8359,7 +8464,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Prepare",
-    "controllerLine": 76,
+    "controllerLine": 91,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/preparations",
@@ -8380,7 +8485,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "GenerateMedia",
-    "controllerLine": 80,
+    "controllerLine": 95,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/manual/media/generate",
@@ -8401,7 +8506,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "Preview",
-    "controllerLine": 87,
+    "controllerLine": 102,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/preparations/{}",
@@ -8422,7 +8527,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "ConfirmFamily",
-    "controllerLine": 91,
+    "controllerLine": 106,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/family-confirmations",
@@ -8443,7 +8548,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentAuthoringController.cs",
     "action": "RevokeFamily",
-    "controllerLine": 95,
+    "controllerLine": 110,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/family-confirmations/revoke",
@@ -8585,7 +8690,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "badges",
         "file": "app/services/childReadingService.ts",
-        "line": 88,
+        "line": 89,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8606,7 +8711,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 86,
+        "line": 87,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8627,7 +8732,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "quiz",
         "file": "app/services/childReadingService.ts",
-        "line": 89,
+        "line": 90,
         "callers": [
           "app/features/learning/QuizDetailDialog.tsx"
         ]
@@ -8648,7 +8753,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 90,
+        "line": 91,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8658,7 +8763,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "overview",
         "file": "app/services/childReadingService.ts",
-        "line": 90,
+        "line": 91,
         "callers": [
           "app/features/learning/learningData.ts"
         ]
@@ -8679,7 +8784,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "readAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 92,
+        "line": 93,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8700,7 +8805,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReadAloud",
         "file": "app/services/childReadingService.ts",
-        "line": 93,
+        "line": 94,
         "callers": [
           "app/features/learning/ReadAloudDialog.tsx"
         ]
@@ -8721,7 +8826,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "reflection",
         "file": "app/services/childReadingService.ts",
-        "line": 95,
+        "line": 96,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8742,7 +8847,7 @@
         "service": "parentReadingFeedbackService",
         "operation": "removeReflectionNote",
         "file": "app/services/childReadingService.ts",
-        "line": 97,
+        "line": 98,
         "callers": [
           "app/features/learning/ReflectionDialog.tsx"
         ]
@@ -8999,7 +9104,7 @@
         "service": "parentStorySummaryService",
         "operation": "list",
         "file": "app/services/childReadingService.ts",
-        "line": 107,
+        "line": 108,
         "callers": [
           "app/features/learning/learningData.ts",
           "app/features/learning/SummaryPart.tsx"
@@ -9021,7 +9126,7 @@
         "service": "parentStorySummaryService",
         "operation": "remove",
         "file": "app/services/childReadingService.ts",
-        "line": 110,
+        "line": 111,
         "callers": [
           "app/features/learning/SessionRetell.tsx"
         ]
@@ -9042,7 +9147,7 @@
         "service": "parentStorySummaryService",
         "operation": "answered",
         "file": "app/services/childReadingService.ts",
-        "line": 109,
+        "line": 110,
         "callers": [
           "app/features/learning/SummaryPart.tsx"
         ]
@@ -10026,7 +10131,8 @@
         "file": "app/services/aiStoryCreationService.ts",
         "line": 153,
         "callers": [
-          "app/features/review/ReviewTools.tsx"
+          "app/features/review/ReviewTools.tsx",
+          "app/features/story-workflow/useStoryReview.ts"
         ]
       }
     ],

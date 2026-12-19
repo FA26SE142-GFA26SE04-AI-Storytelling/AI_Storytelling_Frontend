@@ -1,0 +1,96 @@
+"use client";
+
+import { useState } from "react";
+import { PencilLine, Plus, Trash2, WandSparkles } from "lucide-react";
+import Dialog from "@/app/components/Dialog";
+import { confirmDialog } from "@/app/lib/confirm";
+import type { VocabularyItemDto } from "@/app/types/aiStory";
+import { ArtifactItems, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { countDefinitionWords, findContextExcerpt, MAX_CHILD_DEF_WORDS } from "./vocabularyReviewHints";
+
+type Props = {
+  items: VocabularyItemDto[];
+  content: string;
+  busy: boolean;
+  disabled: boolean;
+  error: string | null;
+  save: (items: VocabularyItemDto[], onSaved: () => void) => Promise<void>;
+  regenerate: () => void;
+};
+
+export default function VocabularyPanel({ items, content, busy, disabled, error, save, regenerate }: Props) {
+  const [draft, setDraft] = useState<{ index: number; term: string; definition: string } | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const original = draft && items[draft.index];
+  const term = draft?.term.trim() ?? "";
+  const definition = draft?.definition.trim() ?? "";
+  const dirty = term !== original?.term || definition !== original?.definition;
+  const problem = !term || !definition ? "Nhập cả từ và nghĩa."
+    : items.some((item, i) => i !== draft?.index && item.term.trim().toLowerCase() === term.toLowerCase())
+      ? "Từ này đã có trong danh sách."
+    : !content.toLowerCase().includes(term.toLowerCase()) ? "Từ này chưa xuất hiện trong truyện."
+    : null;
+
+  const contextQuote = original && term.toLowerCase() === original.term.trim().toLowerCase() && original.sourceQuote?.trim()
+    ? original.sourceQuote
+    : (term ? findContextExcerpt(content, term) : null);
+  const defWordCount = countDefinitionWords(draft?.definition ?? "");
+
+  const open = (index: number) => {
+    setSubmitted(false);
+    setDraft({ index, term: items[index]?.term ?? "", definition: items[index]?.definition ?? "" });
+  };
+  const close = () => setDraft(null);
+  const remove = async (index: number) => {
+    if (await confirmDialog(`Xóa từ “${items[index].term}”? Từ và nghĩa sẽ bị xóa khỏi học liệu của phiên bản này.`))
+      await save(items.filter((_, i) => i !== index), close);
+  };
+
+  return (
+    <article className="sheet vocab-panel">
+      <div className="row">
+        <h3 className="display grow" style={{ margin: 0 }}>Từ vựng</h3>
+        <button className="btn btn-s" disabled={disabled} onClick={() => open(-1)}><Plus className="ic" />Thêm từ</button>
+        {items.length > 0 && <button className="btn btn-s" disabled={disabled} onClick={regenerate}>
+          <WandSparkles className="ic" />Sinh lại bằng AI
+        </button>}
+      </div>
+      <ArtifactItems kind="vocabulary" items={items} vocabularyActions={(item, i) => (
+        <div className="row">
+          <button className="btn btn-g" disabled={disabled} aria-label={`Sửa từ ${item.term}`} onClick={() => open(i)}><PencilLine className="ic" />Sửa</button>
+          <button className="btn btn-no" disabled={disabled} aria-label={`Xóa từ ${item.term}`} onClick={() => void remove(i)}><Trash2 className="ic" />Xóa</button>
+        </div>
+      )} />
+      {draft && <Dialog title={original ? "Sửa từ" : "Thêm từ"} onClose={() => { if (!busy) close(); }} closeOnBackdrop={false}>
+        <form className="vocab-form" onSubmit={event => {
+          event.preventDefault();
+          if (disabled || problem || !dirty) return;
+          setSubmitted(true);
+          // Khi đổi từ, để máy chủ bỏ câu trích và ví dụ gắn với từ cũ.
+          const next = original
+            ? items.map((item, i) => i === draft.index ? { id: item.id, term, definition } : item)
+            : [...items, { term, definition }];
+          void save(next, close);
+        }}>
+          <label className="field"><span className="lbl">Từ hoặc cụm từ trong truyện</span>
+            <input className="inp" required maxLength={150} disabled={busy} value={draft.term}
+              onChange={e => { setSubmitted(false); setDraft({ ...draft, term: e.target.value }); }} />
+          </label>
+          <VocabQuote quote={contextQuote} term={term} label="Ngữ cảnh trong truyện" />
+          <label className="field"><span className="lbl">Giải nghĩa</span>
+            <textarea className="inp" required rows={4} disabled={busy} value={draft.definition}
+              onChange={e => { setSubmitted(false); setDraft({ ...draft, definition: e.target.value }); }} />
+            <small className="sub">{defWordCount} từ · nên ≤ {MAX_CHILD_DEF_WORDS} từ, 1 câu ngắn dễ hiểu cho bé</small>
+            <VocabDefHint definition={draft.definition} />
+          </label>
+          {problem && <div className="sub" role="status">{problem}</div>}
+          {submitted && error && <div className="notice err" role="alert" data-inline-notice>{error}</div>}
+          <div className="row">
+            <button type="button" className="btn btn-g" disabled={busy} onClick={close}>Hủy</button>
+            <button type="submit" className="btn btn-p" disabled={disabled || !dirty || !!problem}>{busy ? "Đang lưu…" : "Lưu"}</button>
+          </div>
+        </form>
+      </Dialog>}
+    </article>
+  );
+}

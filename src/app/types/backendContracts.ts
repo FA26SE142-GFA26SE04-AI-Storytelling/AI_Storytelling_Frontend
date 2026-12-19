@@ -173,6 +173,8 @@ export interface ArchiveResponseDto {
 export type ArchivedReason = 1 | 2 | 3 | 4;
 export type ArchivedReasonName = 'SupervisorPreference' | 'SafetyConcern' | 'Copyright' | 'Inappropriate';
 export interface ArtifactChangeDto {
+  before?: string | null;
+  after?: string | null;
   'kind': string;
   'change': string;
   'key': string;
@@ -1643,6 +1645,7 @@ export interface PublicReviewLabelDto {
 }
 
 export interface PublicReviewPackageDto {
+  hasPublicComparison?: boolean;
   'readingMediaOnly'?: boolean;
   'itemId': number;
   'storyId': number;
@@ -1797,6 +1800,7 @@ export interface PublicStorySubmissionResultDto {
 }
 
 export interface PublicVersionComparisonDto {
+  fieldChanges?: TextDiffEntryDto[];
   'against': string;
   'baseVersionId': number;
   'baseVersionNo': number;
@@ -1812,6 +1816,7 @@ export interface PublicVersionComparisonDto {
 }
 
 export interface PublicVersionMetricsDto {
+  safetyScore?: number | null;
   'wordCount': number;
   'sentenceCount': number;
   'averageSentenceLength': number;

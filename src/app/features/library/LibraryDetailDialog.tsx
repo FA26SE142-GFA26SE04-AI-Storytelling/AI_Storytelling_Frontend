@@ -1,4 +1,5 @@
 "use client";
+import StoryHistory from "@/app/features/review/StoryHistory";
 
 import { useEffect, useRef, type ReactNode } from "react";
 import {
@@ -217,6 +218,7 @@ export default function LibraryDetailDialog({
   const canRate = can("story.rating.write");
   return (
     <LibraryDetailShell story={story} onClose={onClose} rating={rating} onRate={canRate ? onRate : undefined}>
+      {canAuthor && !story.creator && <StoryHistory actor="parent" storyId={story.id}/>}
       {/* Truyện tự soạn đi qua API riêng: kiểm tra, giao cho bé, thu hồi đều làm ở trang Tự soạn. */}
       {story.family ? (
         canAuthor && <div className="lib-detail-primary">

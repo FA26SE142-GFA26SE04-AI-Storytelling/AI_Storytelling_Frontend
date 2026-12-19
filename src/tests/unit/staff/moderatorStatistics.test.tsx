@@ -77,6 +77,8 @@ vi.mock('react', async (importOriginal) => ({
   useState: host.useState,
   useRef: host.useRef,
   useEffect: host.useEffect,
+  useLayoutEffect: host.useEffect,
+  useId: () => 'moderator-period',
   useCallback: host.useCallback,
 }));
 

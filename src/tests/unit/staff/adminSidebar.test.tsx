@@ -30,7 +30,7 @@ describe("AdminSidebar", () => {
     [...nav.matchAll(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/g)].map(([, label, items]) => ({ label, items: JSON.parse(items) as string[] }));
   /** Toàn bộ menu Admin theo thứ tự: id trang đơn là chuỗi, nhóm là { label, items }. */
   const adminEntries = (nav: string): (string | { label: string; items: string[] })[] =>
-    nav.split("\n").flatMap((line) => {
+    nav.split("\n").flatMap<string | { label: string; items: string[] }>((line) => {
       const single = line.match(/^\s+"([^"]+)",\s*$/);
       if (single) return [single[1]];
       const group = line.match(/label: "([^"]+)"[^\n]+items: (\[[^\]]+\])/);
