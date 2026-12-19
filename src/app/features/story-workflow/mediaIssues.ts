@@ -32,6 +32,7 @@ export function mediaIssueReason(errorCode: string): string | null {
     case 'MEDIA_STORAGE_UPLOAD_NOT_CONFIGURED': return 'Kho lưu trữ media chưa được cấu hình.';
     case 'MEDIA_STORAGE_UPLOAD_ACCESS_DENIED': return 'Máy chủ không có quyền ghi vào kho media.';
     case 'MEDIA_STORAGE_UPLOAD_BUCKET_NOT_FOUND': return 'Không tìm thấy kho media đã cấu hình.';
+    case 'MEDIA_STORAGE_UPLOAD_QUOTA_EXCEEDED': return 'Kho media đã hết hạn mức. Hãy nâng gói hoặc dọn kho rồi thử lại.';
     case 'MEDIA_STORAGE_UPLOAD_RATE_LIMITED': return 'Kho media đang giới hạn lượt tải lên.';
     case 'MEDIA_STORAGE_UPLOAD_TIMEOUT': return 'Tải file lên kho media quá thời gian chờ.';
     case 'MEDIA_STORAGE_UPLOAD_UNAVAILABLE': return 'Kho media tạm thời không phản hồi.';
