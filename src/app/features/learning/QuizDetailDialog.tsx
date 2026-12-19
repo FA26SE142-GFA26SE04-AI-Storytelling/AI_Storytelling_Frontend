@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { parentReadingFeedbackService } from "@/app/services/childReadingService";
 import type { ParentQuizDetail } from "@/app/types/childReading";
+import { quizAnswerText } from "@/app/lib/storyRules";
 import { showToast } from "@/app/lib/toast";
 
 export default function QuizDetailDialog({
@@ -83,8 +84,8 @@ export default function QuizDetailDialog({
                   </div>
                 ) : (
                   <>
-                    <p className="sub">Bé trả lời: {q.latestAnswer ?? "—"}</p>
-                    <p className="sub">Đáp án: {q.correctAnswer ?? "—"}</p>
+                    <p className="sub">Bé trả lời: {quizAnswerText(q.latestAnswer) || "—"}</p>
+                    <p className="sub">Đáp án: {quizAnswerText(q.correctAnswer) || "—"}</p>
                   </>
                 )}
                 {q.timesAnswered === 0 ? (

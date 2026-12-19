@@ -23,6 +23,23 @@ describe('ArtifactItems needs-review label', () => {
   });
 });
 
+describe('ArtifactItems true/false answer', () => {
+  it.each([['true', 'Đúng'], ['false', 'Sai']])('shows %s as %s', (stored, shown) => {
+    const html = renderToStaticMarkup(
+      <ArtifactItems kind="quiz" items={[{ id: 1, type: 'TrueFalse', question: 'Na tưới cây.', choices: null, correctAnswer: stored }]} />,
+    );
+    expect(html).toContain(`Đáp án: ${shown}`);
+    expect(html).not.toContain(`Đáp án: ${stored}`);
+  });
+});
+
+describe('LearningEditor AI regeneration', () => {
+  it('shows the waiting message inside the dialog', () => {
+    const r = { busy: true, aiTask: 'AI đang soạn lại học liệu…', bundle: { summary: { storyId: 1, storyVersionId: 1 }, vocabulary: { items: [] }, quiz: { items: [] } } };
+    expect(renderToStaticMarkup(<LearningEditor r={r as never} ageBand="Age_6_8" onClose={() => {}} />)).toContain('AI đang soạn lại học liệu…');
+  });
+});
+
 describe('LearningEditor needs-review confirmation', () => {
   it('offers "Vẫn đúng" only on flagged items', () => {
     const items = [

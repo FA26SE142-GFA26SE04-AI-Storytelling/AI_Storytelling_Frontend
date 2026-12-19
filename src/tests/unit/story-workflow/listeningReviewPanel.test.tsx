@@ -77,6 +77,8 @@ describe('ProposalCard (đề xuất sinh lại học liệu)', () => {
   it('cảnh báo khi bản mới ít mục hơn bản hiện tại', () => {
     const html = render({ items: words(12) }, 8);
     expect(html).toContain('role="alert"');
+    // Phải nằm cố định trong thẻ, không bị ToastHost chuyển thành thông báo tự tắt.
+    expect(html).toContain('data-inline-notice');
     expect(html).toContain('Bản mới ít hơn 4 mục: 12 → 8.');
   });
 
