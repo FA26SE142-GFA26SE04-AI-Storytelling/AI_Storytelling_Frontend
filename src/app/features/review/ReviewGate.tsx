@@ -22,6 +22,7 @@ import ProposalCard from "./ProposalCard";
 import RevisionPanel from "./RevisionPanel";
 import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
+import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
@@ -176,6 +177,10 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
               onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+          ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
+            <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
+              disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
+              regenerate={() => void r.regenerateArtifact("vocabulary")} />
           ) : (
             <article className="sheet">
               <div className="row">
