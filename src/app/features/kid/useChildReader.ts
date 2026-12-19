@@ -301,9 +301,9 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
     return sendWithFreshPackage(packageRevision=>api.storytellingInteractVoice(token, session.sessionId, {...payload,packageRevision}, signal), payload.packageRevision, reloadStorytellingPackage);
   };
-  const storytellingWakeCheck = async (audio:Blob, signal?:AbortSignal) => {
+  const storytellingWakeCheck = async (audio:Blob, afterReplay:boolean, signal?:AbortSignal) => {
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
-    return api.storytellingWakeCheck(token, session.sessionId, audio, signal);
+    return api.storytellingWakeCheck(token, session.sessionId, audio, afterReplay, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
   return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
