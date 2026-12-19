@@ -236,6 +236,18 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.freeAnswer(token, session.sessionId, interactionId, audio);
   };
   const lookup = async (id:number) => { if(session && session.sessionId >= 0) {setDefinition(null); await execute(()=>api.definition(token,session.sessionId,id),setDefinition);} };
+  const ensureVocabularyAudio = async (id:number): Promise<string|null> => {
+    const known = (definition?.vocabularyId===id && definition.audioUrl) || content?.vocabulary.find(v=>v.id===id)?.audioUrl || null;
+    if (known) return known;
+    if (!session || session.sessionId < 0 || blocked) return null;
+    const run = scope.current;
+    const res = await api.vocabularyAudio(token, session.sessionId, id);
+    if (run !== scope.current || !res.success || !res.data?.audioUrl) return null;
+    const url = res.data.audioUrl;
+    setContent(c=>c?{...c,vocabulary:c.vocabulary.map(v=>v.id===id?{...v,audioUrl:url}:v)}:c);
+    setDefinition(d=>d&&d.vocabularyId===id?{...d,audioUrl:url}:d);
+    return url;
+  };
   const collect = async () => { if(session&&definition) await execute(()=>notebook.collect(token,session.sessionId,definition.vocabularyId),()=>setDefinition(d=>d?{...d,isCollected:true}:d)); };
   const event = async (type:D.ReadingEvent, payload?:string) => {
     if (!session || session.sessionId < 0 || blocked || done) return;
@@ -288,5 +300,5 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.storytellingWakeCheck(token, session.sessionId, audio, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
 }

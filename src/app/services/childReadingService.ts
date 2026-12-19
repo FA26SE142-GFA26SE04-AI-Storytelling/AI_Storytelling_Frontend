@@ -14,6 +14,7 @@ export const childReadingService = {
   signal: (token:string, id:number, signal?:AbortSignal) => apiRequest<D.ReadingSignal>(`/child/reading/sessions/${id}/signal`,message,{token,session:'child',signal}),
   event: (token:string, id:number, eventType:D.ReadingEvent, payload?:string) => apiRequest<null>(`/child/reading/sessions/${id}/events`,message,{method:'POST',body:{eventType,payload},token,session:'child'}),
   definition: (token:string, id:number, vocabularyId:number) => apiRequest<D.VocabularyDefinition>(`/child/reading/sessions/${id}/vocabulary/${vocabularyId}`,message,{token,session:'child'}),
+  vocabularyAudio: (token:string, id:number, vocabularyId:number) => apiRequest<D.VocabularyAudio>(`/child/reading/sessions/${id}/vocabulary/${vocabularyId}/audio`,'Chưa phát được giọng đọc của từ này.',{method:'POST',token,session:'child'}),
   /** Bật/tắt "chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
   listenOnly: (token:string, id:number, value:boolean) => apiRequest<D.ReadingFlags>(`/child/reading/sessions/${id}/listen-only`,message,{method:'PUT',body:{value},token,session:'child'}),
   /** Gửi câu trả lời cho một tương tác khi nghe. Backend không báo "sai", không cộng EXP. */
