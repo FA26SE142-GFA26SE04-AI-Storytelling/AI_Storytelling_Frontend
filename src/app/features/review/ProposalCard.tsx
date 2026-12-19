@@ -63,7 +63,9 @@ export default function ProposalCard({ proposal, busy, onApply, onDiscard }: Pro
         </>
       ) : artifact && (
         <div className="proposal-body">
-          {artifact.before && <p className="notice">{artifact.before.length} mục hiện tại → {artifact.after.length} mục mới. Áp dụng sẽ thay toàn bộ danh sách.</p>}
+          {artifact.before && (artifact.after.length < artifact.before.length
+            ? <p className="notice warn" role="alert">Bản mới ít hơn {artifact.before.length - artifact.after.length} mục: {artifact.before.length} → {artifact.after.length}. Áp dụng sẽ thay toàn bộ danh sách.</p>
+            : <p className="notice">{artifact.before.length} mục hiện tại → {artifact.after.length} mục mới. Áp dụng sẽ thay toàn bộ danh sách.</p>)}
           <ArtifactItems kind={kind} items={artifact.after} />
         </div>
       )}
