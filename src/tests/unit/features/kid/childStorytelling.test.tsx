@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import KidTale from "@/app/features/kid/KidTale";
+import { clampTalePosition, taleBubbleMaxWidth, taleBubbleSide, taleVerticalAlign } from "@/app/features/kid/useTalePosition";
 import KidStorytellingBar, { failedTurnResponse, toStorytellingTurnResponse, type KidStorytellingBarProps } from "@/app/features/kid/KidStorytellingBar";
 import { childReadingService } from "@/app/services/childReadingService";
 
@@ -199,6 +200,67 @@ describe("KidStorytellingBar & turn response mapping", () => {
     expect(render(true, true)).toMatch(/<button[^>]*aria-label="Micro của Tale"[^>]*aria-pressed="true"/);
     expect(render(true, true)).toContain("Em gọi “Tale ơi” rồi hỏi nhé");
     expect(render(false, false)).toMatch(/aria-pressed="false"[^>]*disabled/);
+  });
+
+  it("renders 3D stage, fallback frog, active flags, voice wave, and sleep Zzz per state", () => {
+    const renderState = (state: "ready" | "hearing" | "thinking" | "talking" | "starting" | "resting" | "off" | "trouble") =>
+      renderToStaticMarkup(
+        <KidTale status={{ state, text: `Trạng thái ${state}` }} on={state !== "off"} canToggle onToggle={() => {}} />,
+      );
+
+    for (const s of ["ready", "starting", "resting", "off", "trouble"] as const) {
+      const html = renderState(s);
+      expect(html).toContain('data-active="false"');
+      expect(html).toContain('class="kid-tale-3d"');
+      expect(html).toContain('class="kid-tale-fallback"');
+      expect(html).toContain('role="status"');
+      expect(html).toContain(`aria-label="Micro của Tale"`);
+    }
+
+    for (const s of ["hearing", "thinking", "talking"] as const) {
+      const html = renderState(s);
+      expect(html).toContain('data-active="true"');
+      expect(html).toContain('class="kid-tale-3d"');
+      expect(html).toContain('class="kid-tale-fallback"');
+      expect(html).not.toContain('class="kid-tale-zzz"');
+    }
+
+    expect(renderState("hearing")).toContain('class="kid-tale-wave"');
+    expect(renderState("talking")).toContain('class="kid-tale-wave"');
+    expect(renderState("thinking")).not.toContain('class="kid-tale-wave"');
+    expect(renderState("off")).toContain('class="kid-tale-zzz"');
+    expect(renderState("resting")).toContain('class="kid-tale-zzz"');
+  });
+
+  it("supports clamping, side flipping, and renders drag/move controls on KidTale", () => {
+    const vp = { width: 1200, height: 800 };
+    expect(clampTalePosition({ x: -40, y: -20 }, 112, vp)).toEqual({ x: 12, y: 12 });
+    expect(clampTalePosition({ x: 1500, y: 950 }, 112, vp)).toEqual({ x: 1076, y: 676 });
+    expect(clampTalePosition({ x: 300.4, y: 240.6 }, 112, vp)).toEqual({ x: 300, y: 241 });
+
+    expect(taleBubbleSide(120, 112, 1200)).toBe("right");
+    expect(taleBubbleSide(900, 112, 1200)).toBe("left");
+    expect(taleVerticalAlign(80, 112, 800)).toBe("top");
+    expect(taleVerticalAlign(340, 112, 800)).toBe("center");
+    expect(taleVerticalAlign(620, 112, 800)).toBe("bottom");
+    expect(taleBubbleMaxWidth(80, 112, 1000, "right")).toBe(360);
+    expect(taleBubbleMaxWidth(820, 112, 1000, "left")).toBe(360);
+    expect(taleBubbleMaxWidth(220, 112, 500, "left")).toBe(204);
+
+    const html = renderToStaticMarkup(
+      <KidTale status={{ state: "ready", text: "Em gọi “Tale ơi” rồi hỏi nhé" }} on canToggle onToggle={() => {}}>
+        <KidStorytellingBar {...baseProps} responseText="Mình chưa nghe rõ lời em nói." />
+      </KidTale>,
+    );
+    expect(html).toContain('data-floating="false"');
+    expect(html).toContain('data-side="right"');
+    expect(html).toContain('data-valign="center"');
+    expect(html).toContain('class="kid-tale-drag"');
+    expect(html).toContain('class="kid-tale-dialog"');
+    expect(html).toContain('aria-label="Di chuyển Tale"');
+    expect(html).toContain("Mình chưa nghe rõ lời em nói.");
+    const dialogIdx = html.indexOf('class="kid-tale-dialog"');
+    expect(html.indexOf("Mình chưa nghe rõ lời em nói.")).toBeGreaterThan(dialogIdx);
   });
 
   it("exposes childReadingService storytelling client methods", () => {
