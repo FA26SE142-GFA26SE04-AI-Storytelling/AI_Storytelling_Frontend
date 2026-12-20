@@ -26,6 +26,12 @@ export const creatorPublicationService = {
   withdraw: (itemId: number) => apiRequest<B.PublicStorySubmissionResultDto>(`/PublicStorySubmission/${itemId}/withdraw`, 'Không rút được yêu cầu.', { method: 'POST' }),
   remove: (id: number, reason: string) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/removal-requests`, 'Không yêu cầu gỡ được truyện.', { method: 'POST', body: { reason } }),
   contentReports: (signal?: AbortSignal) => apiRequest<B.CreatorContentReportDto[]>('/creator/content-reports', 'Không tải được báo cáo nội dung.', { signal }),
+  /** Mục lỗi của lần yêu cầu sửa mới nhất (kèm snapshot và phản hồi của chính Creator). */
+  findings: (id: number, signal?: AbortSignal) => apiRequest<B.ModerationFindingDto[]>(`${root(id)}/findings`, 'Không tải được các mục cần sửa.', { signal }),
+  /** Phản hồi "Đã sửa" hoặc "Giải trình" cho một mục lỗi; sửa lại được tới khi gửi duyệt lại (sau đó 409 FINDING_NOT_EDITABLE). */
+  respondFinding: (id: number, findingId: number, body: B.FindingResponseRequest) =>
+    apiRequest<B.ModerationFindingDto>(`${root(id)}/findings/${findingId}/response`, 'Không lưu được phản hồi.', { method: 'PUT', body }),
+  /** `sourceVersionId`: phiên bản bất kỳ chưa xóa của truyện dùng làm bản gốc cho bản chỉnh sửa. */
   revision: (id: number, sourceVersionId: number) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/revisions`, 'Không tạo được phiên bản chỉnh sửa.', { method: 'POST', body: { sourceVersionId } }),
 };
 export const creatorInputService = {

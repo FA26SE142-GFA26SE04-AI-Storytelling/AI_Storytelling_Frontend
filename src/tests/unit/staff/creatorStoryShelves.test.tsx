@@ -208,6 +208,31 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(changesHtml).toContain('Kiểm duyệt viên yêu cầu chỉnh sửa');
     expect(changesHtml).toContain('Sửa lời thoại ngắn gọn hơn');
     expect(changesHtml).toContain('Cảnh 1 hơi dài');
+
+    // Các loại vị trí mới của yêu cầu chỉnh sửa theo từng mục lỗi (tranh, giọng đọc, bìa) hiện bằng tên tiếng Việt, không lộ mã.
+    const pointedHtml = renderToStaticMarkup(
+      <CreatorModerationNotice
+        story={baseDraft({ reviewStatus: 'ChangesRequested' })}
+        pub={{
+          storyId: 44, versionId: 440, isPublished: false, reviewStatus: 'ChangesRequested',
+          openItemId: null, openItemType: null, openItemStatus: null,
+          latestDecisionType: 'PublicStoryReview',
+          latestDecisionStatus: 'ChangesRequested',
+          reviewFeedback: JSON.stringify({ generalNote: 'Sửa nhiều chỗ', parts: [
+            { partType: 'scene_image', note: 'Tranh cảnh 2 bị mờ' },
+            { partType: 'scene_text', note: 'Câu mở đầu hơi dài', quote: 'Trời đổ cơn mưa rào.' },
+            { partType: 'scene_audio', note: 'Giọng đọc rè' },
+            { partType: 'cover', note: 'Bìa chưa đẹp' },
+          ] }),
+        }}
+      />,
+    );
+    expect(pointedHtml).toContain('Tranh minh họa');
+    expect(pointedHtml).toContain('Giọng đọc của cảnh');
+    expect(pointedHtml).toContain('Trời đổ cơn mưa rào.');
+    expect(pointedHtml).toContain('Ảnh bìa');
+    expect(pointedHtml).not.toContain('scene_image');
+    expect(pointedHtml).not.toContain('>cover<');
   });
 
   it('tách riêng truyện Đã gỡ & khóa (RemoveAndLock / isArchived) khỏi Bị từ chối và hiển thị phần vi phạm + timeline', () => {

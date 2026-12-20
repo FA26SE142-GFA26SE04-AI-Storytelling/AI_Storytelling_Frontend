@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type * as B from '@/app/types/backendContracts';
 import {
   buildChangeRequestPayload,
+  buildPublicChangeRequest,
   changeDialogReducer,
   changePartConfigs,
   changeTargetOptions,
@@ -171,17 +172,31 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
   it('limits changes for reading-only stories and includes moderator verification', () => {
     const item: ChangeReviewItem = { kind: 'PublicStoryReview', data: { ...publicStoryItem.data, readingMediaOnly: true } };
     const parts = changePartConfigs(item.kind, true).map(p => p.value);
-    expect(parts).toEqual(['metadata', 'scene_text', 'scene_image', 'scene_audio']);
+    expect(parts).toEqual(['metadata', 'cover', 'scene_text', 'scene_image', 'scene_audio']);
     expect(buildChangeRequestPayload(item, 'quiz', '401', 'Sửa câu hỏi').ok).toBe(false);
 
     const state = createChangeDialogState(item, 'Sửa tranh', 'scene_image', '701');
+    expect(state.generalNote).toBe('Sửa tranh');
+    expect(state.parts).toHaveLength(1);
     const verified = changeDialogReducer(state, { type: 'verifyReadingMediaOnly', verified: true });
-    const result = buildChangeRequestPayload(item, verified.partType, verified.targetId, verified.note, {
-      violatedParts: verified.violatedParts,
+    const result = buildPublicChangeRequest(item.data as B.PublicReviewPackageDto, {
+      generalNote: verified.generalNote,
+      parts: verified.parts.map(row => ({ ...row, note: 'Tranh bị mờ' })),
       readingMediaOnlyVerified: verified.readingMediaOnlyVerified,
     });
-    expect(result).toMatchObject({ ok: true, body: { readingMediaOnlyVerified: true, violatedParts: ['illustration'] } });
-    expect(changeDialogReducer(verified, { type: 'setNote', note: 'Lý do mới' }).readingMediaOnlyVerified).toBe(false);
+    expect(result).toEqual({
+      ok: true,
+      kind: 'PublicStoryReview',
+      body: {
+        generalNote: 'Sửa tranh',
+        parts: [{ partType: 'scene_image', partId: 701, note: 'Tranh bị mờ' }],
+        targetVersionId: 100,
+        readingMediaOnlyVerified: true,
+      },
+    });
+    expect(result.ok && 'violatedParts' in result.body).toBe(false);
+    expect(changeDialogReducer(verified, { type: 'setGeneralNote', note: 'Lý do mới' }).readingMediaOnlyVerified).toBe(false);
+    expect(changeDialogReducer(verified, { type: 'setParts', parts: [] }).readingMediaOnlyVerified).toBe(false);
   });
   it('maps scene_text, scene_image, and scene_audio to sceneId instead of assetId or segmentId', () => {
     for (const partType of ['scene_text', 'scene_image', 'scene_audio'] as const) {
@@ -200,6 +215,7 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
         body: {
           generalNote: 'Cần chỉnh lại cảnh',
           parts: [{ partType, partId: 701, note: 'Cần chỉnh lại cảnh' }],
+          targetVersionId: 100,
         },
       });
     }
@@ -214,7 +230,7 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(buildChangeRequestPayload(publicStoryItem, 'quiz', '402', 'Sửa đáp án')).toEqual({
       ok: true,
       kind: 'PublicStoryReview',
-      body: { generalNote: 'Sửa đáp án', parts: [{ partType: 'quiz', partId: 402, note: 'Sửa đáp án' }] },
+      body: { generalNote: 'Sửa đáp án', parts: [{ partType: 'quiz', partId: 402, note: 'Sửa đáp án' }], targetVersionId: 100 },
     });
 
     const vocabOpts = changeTargetOptions(publicStoryItem, 'vocabulary');
@@ -233,7 +249,7 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(buildChangeRequestPayload(publicStoryItem, 'listening', '502', 'Sửa từ ẩn')).toEqual({
       ok: true,
       kind: 'PublicStoryReview',
-      body: { generalNote: 'Sửa từ ẩn', parts: [{ partType: 'listening', partId: 502, note: 'Sửa từ ẩn' }] },
+      body: { generalNote: 'Sửa từ ẩn', parts: [{ partType: 'listening', partId: 502, note: 'Sửa từ ẩn' }], targetVersionId: 100 },
     });
   });
 
@@ -269,7 +285,7 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(buildChangeRequestPayload(publicStoryItem, 'metadata', '701', 'Sửa mô tả')).toEqual({
       ok: true,
       kind: 'PublicStoryReview',
-      body: { generalNote: 'Sửa mô tả', parts: [{ partType: 'metadata', partId: null, note: 'Sửa mô tả' }] },
+      body: { generalNote: 'Sửa mô tả', parts: [{ partType: 'metadata', partId: null, note: 'Sửa mô tả' }], targetVersionId: 100 },
     });
   });
 
@@ -381,21 +397,19 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(htmlPreview).toContain('Cảnh hai rất dài');
     expect(htmlPreview).toContain('Lỗi từ backend');
     expect(htmlPreview).toContain('maxLength="1000"');
-    expect(htmlPreview).toContain('Phần vi phạm');
+    // Backend tự suy ra phần vi phạm từ vị trí lỗi nên hộp thoại không còn ô chọn Phần vi phạm.
+    expect(htmlPreview).not.toContain('Phần vi phạm');
+    expect(htmlPreview).toContain('Vị trí cần sửa');
+    expect(htmlPreview).toContain('Ghi chú chung cho nhà sáng tạo');
     expect(htmlPreview).toContain('Phiên bản V4');
 
-    expect(buildChangeRequestPayload(publicStoryItem, 'metadata', '', 'Thiếu phần vi phạm', { violatedParts: [], targetVersionId: 100 })).toEqual({
-      ok: false,
-      error: 'Vui lòng chọn ít nhất một phần vi phạm.',
-    });
-    expect(buildChangeRequestPayload(publicStoryItem, 'scene_image', '701', 'Sửa tranh cảnh 1', { violatedParts: ['illustration', 'cover'], targetVersionId: 100 })).toEqual({
+    expect(buildChangeRequestPayload(publicStoryItem, 'scene_image', '701', 'Sửa tranh cảnh 1', { targetVersionId: 99 })).toEqual({
       ok: true,
       kind: 'PublicStoryReview',
       body: {
         generalNote: 'Sửa tranh cảnh 1',
         parts: [{ partType: 'scene_image', partId: 701, note: 'Sửa tranh cảnh 1' }],
-        violatedParts: ['illustration', 'cover'],
-        targetVersionId: 100,
+        targetVersionId: 99,
       },
     });
   });

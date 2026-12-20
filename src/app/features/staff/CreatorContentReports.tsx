@@ -222,6 +222,9 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
                   <span className="creator-report-card-title">{name}</span>
                   <span className="creator-report-card-reason">Lý do: <b>{REPORT_REASON[it.reason] ?? it.reason}</b></span>
                   <span className="creator-report-card-date">{it.decidedAt ? `Quyết định ${fmt(it.decidedAt)}` : `Gửi ${fmt(it.reportedAt)}`}</span>
+                  {it.state === 'ChangesRequested' && (it.findingCount ?? 0) > 0 && (
+                    <span className="creator-report-card-date">Đã phản hồi {it.answeredFindingCount ?? 0}/{it.findingCount} mục</span>
+                  )}
                 </button>
               );
             })}

@@ -526,6 +526,22 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .dlg.st-change-dlg .st-form { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 .st-change-preview { max-height: 180px; overflow-y: auto; }
 .st-change-preview p, .st-change-preview .st-review-meta { overflow-wrap: anywhere; word-break: break-word; }
+/* Nhiều vị trí cần sửa trong một yêu cầu chỉnh sửa: mỗi vị trí là một thẻ riêng. */
+.st-parts { display: flex; flex-direction: column; gap: 12px; }
+.st-part-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.st-part-head { align-items: center; }
+.st-part-warn { color: var(--warn-ink); font-size: var(--fs-xs); font-weight: 700; }
+/* Mục lỗi theo vị trí: danh sách cho Moderator (kết luận Đạt / Chưa đạt) và cho Creator (phản hồi). */
+.st-findings { display: flex; flex-direction: column; gap: 12px; }
+.st-finding { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.st-finding > * { max-width: 100%; }
+.st-finding .field { align-self: stretch; }
+.st-finding-preview { align-self: stretch; }
+.st-finding-preview audio { width: 100%; }
+.st-finding-img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; }
+.st-finding-quote { font-weight: 800; overflow-wrap: anywhere; }
+.st-finding-response { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.st-finding-response p { margin: 0; }
 /* Cột "Người mua" ở trang Thanh toán của Admin: tên trên, email dưới. */
 .pay-payer { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pay-payer small { font-size: var(--fs-xs); opacity: .75; overflow-wrap: anywhere; }

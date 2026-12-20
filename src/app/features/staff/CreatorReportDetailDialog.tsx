@@ -43,6 +43,8 @@ export default function CreatorReportDetailDialog({ report: it, story, pub, view
     ...(age ? [['Độ tuổi', age] as [string, string]] : []),
     ['Gửi lúc', fmt(it.reportedAt)],
     ...(it.decidedAt ? [['Thời điểm xử lý', fmt(it.decidedAt)] as [string, string]] : []),
+    ...(it.state === 'ChangesRequested' && (it.findingCount ?? 0) > 0
+      ? [['Phản hồi mục cần sửa', `Đã phản hồi ${it.answeredFindingCount ?? 0}/${it.findingCount}`] as [string, string]] : []),
   ];
   const hasHistory = !!(pub?.priorApprovals?.length || pub?.removalHistory?.length);
 

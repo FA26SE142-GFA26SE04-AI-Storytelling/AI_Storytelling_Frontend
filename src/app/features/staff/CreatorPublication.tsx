@@ -15,6 +15,7 @@ import CoverPickerDialog, { CoverPickerPanel, prefetchCoverPictures } from '@/ap
 import { creatorService } from '@/app/services/creatorService';
 import { coverFor } from '@/app/lib/storyView';
 import CreatorModerationTimeline from './CreatorModerationTimeline';
+import { CreatorFindingsEntry, RevisionBaseDialog } from './CreatorFindingsPanel';
 import CreatorSafetyPanel from './CreatorSafetyPanel';
 import { canReuseStoryIdea } from './creatorIdeaReuse';
 import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from './creatorPublicationState';
@@ -43,6 +44,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const [reason, setReason] = useState('');
   const [removing, setRemoving] = useState(false);
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
+  const [revisionOpen, setRevisionOpen] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -240,6 +242,16 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
       </div>
     )}
 
+    {status && !lockedByModeration && !isTrashed && (
+      <CreatorFindingsEntry
+        storyId={storyId}
+        findingCount={status.findingCount}
+        answeredFindingCount={status.answeredFindingCount}
+        locked={!!status.openItemId}
+        onChanged={() => { silentRefreshRef.current = true; setRefresh(n => n + 1); }}
+      />
+    )}
+
     <div className="pa-step">
       <b>{lockedByModeration ? 'Truyện đã khóa' : publicationState?.kind === 'revision' ? 'Chuẩn bị phiên bản gửi lại' : publicationState ? 'Trạng thái phát hành' : 'Gửi duyệt công khai'}</b>
       {blocker && <p className="sub">{blocker}</p>}
@@ -270,11 +282,20 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
         )}
         {canSubmit && <><CreatorQuotaChip kind="submit" onBuy={onBuyCredits} /><button className="btn btn-p" disabled={busy || !safetyReady || !cover || labelIds.length === 0 || sameAsReturned} title={!cover ? 'Chọn ảnh bìa trước khi gửi' : labelIds.length === 0 ? 'Chọn ít nhất một nhãn nội dung trước khi gửi' : sameAsReturned ? 'Hãy thay đổi bộ nhãn so với lần bị trả về' : undefined} onClick={() => { if (safetyReady && !checkRequest.current && status?.storyId === storyId && status.versionId === versionId) void act(() => service.submit(storyId, status.versionId, labelIds).then((r) => { if (r.success) notifyCreatorQuotaChanged(); return r; })); }}><Send className="ic" />{labelsOnlyReturn ? 'Gửi lại với nhãn mới' : withdrawn ? 'Gửi lại phiên bản hiện tại' : 'Gửi bản hiện tại cho kiểm duyệt viên'}</button></>}
         {pendingReview && <button className="btn btn-s" disabled={busy} onClick={async () => { if (!(await confirmDialog("Rút yêu cầu duyệt? Nội dung, tranh và giọng đọc đã xác nhận được giữ nguyên. Bạn có thể gửi lại cùng phiên bản khi sẵn sàng."))) return; void act(() => service.withdraw(status!.openItemId!)); }}>Rút yêu cầu duyệt</button>}
-        {canRevise && <button className="btn btn-s" disabled={busy} onClick={async () => { if (!(await confirmDialog("Tạo bản chỉnh sửa mới? Nội dung và học liệu được sao chép sang bản mới. Bản cũ cùng media được giữ nguyên trong lịch sử; bạn cần chuẩn bị media riêng cho bản mới."))) return; const sourceVersionId = status!.versionId; void act(() => service.revision(storyId, sourceVersionId), true); }}><FilePen className="ic" />{publicationState?.kind === 'revision' ? 'Tạo bản chỉnh sửa để gửi lại' : 'Tạo bản chỉnh sửa'}</button>}
+        {canRevise && <button className="btn btn-s" disabled={busy} onClick={() => setRevisionOpen(true)}><FilePen className="ic" />{publicationState?.kind === 'revision' ? 'Tạo bản chỉnh sửa để gửi lại' : 'Tạo bản chỉnh sửa'}</button>}
         <button className="btn btn-g icon-only" aria-label="Tải lại trạng thái" title="Tải lại trạng thái" disabled={busy} onClick={() => setRefresh(n => n + 1)}><RefreshCw className="ic" /></button>
       </div>
     </div>
 
+    {revisionOpen && status && (
+      <RevisionBaseDialog
+        storyId={storyId}
+        defaultVersionId={status.versionId}
+        busy={busy}
+        onClose={() => setRevisionOpen(false)}
+        onConfirm={(sourceVersionId) => { setRevisionOpen(false); void act(() => service.revision(storyId, sourceVersionId), true); }}
+      />
+    )}
     {dock && pickers && createPortal(pickers, dock)}
     {/* Không có ngăn ở khung giữa (soạn thủ công…) thì chọn ảnh bìa bằng popup. */}
     {canPickCover && pickingCover && !dock && <CoverPickerDialog storyId={storyId} cover={cover} onClose={() => setPickingCover(false)} onSaved={onCoverSaved} />}
