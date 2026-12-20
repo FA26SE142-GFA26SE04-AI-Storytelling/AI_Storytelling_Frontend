@@ -3,6 +3,7 @@ import type {
   ListeningIssueDto,
   ListeningReviewDto,
   QuizQuestionDto,
+  RegenerationCounter,
   VocabularyItemDto,
 } from '@/app/types/aiStory';
 import type {
@@ -153,18 +154,21 @@ export interface CreateDraftInput {
 }
 
 export interface ManualVocabularyState {
+  regeneration?: RegenerationCounter | null;
   items: VocabularyItemDto[];
   valid: boolean;
   issue?: string | null;
 }
 
 export interface ManualQuizState {
+  regeneration?: RegenerationCounter | null;
   items: QuizQuestionDto[];
   valid: boolean;
   issue?: string | null;
 }
 
 export interface ManualListeningState {
+  regenerations?: ListeningReviewDto['regenerations'];
   required: boolean;
   age: number;
   plan: ListeningReviewDto['plan'];

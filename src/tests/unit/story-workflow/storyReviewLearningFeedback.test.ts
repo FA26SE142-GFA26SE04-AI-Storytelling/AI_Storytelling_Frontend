@@ -25,13 +25,18 @@ const host = vi.hoisted(() => {
     },
     generate: vi.fn(),
     load: vi.fn(),
+    regenerate: vi.fn(),
+    proposal: vi.fn(),
+    discard: vi.fn(),
   };
 });
 
 vi.mock('react', () => ({
   useState: host.useState, useRef: host.useRef, useEffect: host.useEffect, useCallback: (fn: unknown) => fn,
 }));
-vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { generateArtifacts: host.generate } }));
+vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: {
+  generateArtifacts: host.generate, regenerateReviewArtifact: host.regenerate, regenerateListening: host.regenerate, getProposal: host.proposal, discardProposal: host.discard,
+} }));
 vi.mock('@/app/features/story-workflow/storyReviewBundle', async importOriginal => ({
   ...await importOriginal<typeof import('@/app/features/story-workflow/storyReviewBundle')>(),
   loadStoryReviewBundle: host.load,
@@ -74,6 +79,44 @@ beforeEach(() => {
   host.reset();
   host.load.mockReset().mockResolvedValueOnce(bundle(false));
   host.generate.mockReset();
+});
+
+describe('số lần sinh lại', () => {
+  const counter = (used: number) => ({ used, limit: 3, remaining: 3 - used });
+  const counted = (used: number) => {
+    const value = bundle(true);
+    Object.assign(value.vocabulary, { regeneration: counter(used) });
+    Object.assign(value.listening!, { regenerations: [{ type: 'Checkpoint', targetAge: 7, ...counter(used) }, { type: 'Checkpoint', targetAge: 8, ...counter(0) }] });
+    return value;
+  };
+  beforeEach(() => {
+    host.load.mockReset().mockResolvedValueOnce(counted(1));
+    host.regenerate.mockReset().mockResolvedValue({ success: true, message: '', data: { proposalId: 'p1' } });
+    host.proposal.mockReset().mockResolvedValue({ success: true, message: '', data: { proposalId: 'p1' } });
+    host.discard.mockReset().mockResolvedValue({ success: true, message: '', data: { success: true, message: '' } });
+  });
+
+  it('giảm ngay khi có đề xuất và không tăng lại khi bỏ đề xuất', async () => {
+    await (await ready()).regenerateArtifact('vocabulary');
+    expect(RenderReviewHook().proposal).toMatchObject({ proposalId: 'p1' });
+    expect(RenderReviewHook().bundle?.vocabulary.regeneration).toEqual(counter(2));
+    host.load.mockResolvedValueOnce(counted(2));
+    await RenderReviewHook().decideProposal(false);
+    expect(RenderReviewHook().proposal).toBeNull();
+    expect(RenderReviewHook().bundle?.vocabulary.regeneration).toEqual(counter(2));
+  });
+
+  it('tương tác nghe chỉ giảm đúng loại và tuổi', async () => {
+    await (await ready()).regenerateListening('Checkpoint', 7);
+    expect(RenderReviewHook().bundle?.listening?.regenerations?.map(x => x.remaining)).toEqual([1, 3]);
+  });
+
+  it('hết lần: hiện câu tiếng Việt không kèm mã, số không đổi', async () => {
+    host.regenerate.mockResolvedValue({ success: false, status: 409, message: 'REGENERATION_LIMIT_REACHED: đã dùng hết 3 lần sinh lại từ vựng miễn phí của truyện này.' });
+    await (await ready()).regenerateArtifact('vocabulary');
+    expect(RenderReviewHook().error).toBe('Đã dùng hết 3 lần sinh lại từ vựng miễn phí của truyện này.');
+    expect(RenderReviewHook().bundle?.vocabulary.regeneration).toEqual(counter(1));
+  });
 });
 
 describe('missing learning feedback', () => {

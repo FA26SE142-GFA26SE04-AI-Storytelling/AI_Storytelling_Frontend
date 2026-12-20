@@ -18,7 +18,7 @@ const TABS: SettingsTab[] = [
     id: "regeneration",
     label: "Sinh lại",
     hint: "Áp cho mọi người tạo truyện.",
-    keys: ["outlineRegenerationLimit", "contentRegenerationLimit", "imageRegenerationLimit", "audioRegenerationLimit"],
+    keys: ["outlineRegenerationLimit", "contentRegenerationLimit", "imageRegenerationLimit", "audioRegenerationLimit", "learningRegenerationLimit"],
     render: (draft, onChange) => <PlanRegenerationSection draft={draft} onChange={onChange} />,
   },
 ];
