@@ -88,7 +88,7 @@ describe('missing learning feedback', () => {
     expect(RenderReviewHook()).toMatchObject({ busy: true, learningFeedback: { tone: 'pending' } });
     await RenderReviewHook().generateMissingLearning();
     expect(host.generate).toHaveBeenCalledExactlyOnceWith(89, {
-      storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true,
+      storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true, skipListening: [],
     }, expect.any(AbortSignal));
 
     request.resolve(generated);
@@ -150,7 +150,7 @@ describe('missing learning is generated one part per request', () => {
     expect(requests()).toEqual([
       { storyVersionId: 103, includeVocabulary: true, includeQuiz: false, includeListening: false },
       { storyVersionId: 103, includeVocabulary: false, includeQuiz: true, includeListening: false },
-      { storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true },
+      { storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true, skipListening: [] },
     ]);
   });
 
@@ -191,6 +191,60 @@ describe('missing learning is generated one part per request', () => {
     expect(RenderReviewHook()).toMatchObject({ busy: false, learningFeedback: {
       tone: 'err', message: 'Chưa hoàn tất tạo học liệu. Mất kết nối. Các phần đã tạo xong vẫn được giữ; bấm lại để làm tiếp.',
     } });
+  });
+
+  const failure = (type: string, listeningRemaining: number, targetAge = 8) => step({
+    listeningCount: 0, listeningRemaining, listeningFailed: { type, targetAge, message: `AI chưa tạo được tương tác “${type}”.` },
+  });
+
+  it('skips a failed listening type, keeps going and names it at the end', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(failure('InferenceQuestion', 1)).mockResolvedValueOnce(step({ listeningRemaining: 0 }));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(requests().map(input => input.skipListening)).toEqual([[], [{ type: 'InferenceQuestion', targetAge: 8 }]]);
+    expect(host.load).toHaveBeenCalledTimes(2);
+    expect(RenderReviewHook()).toMatchObject({ busy: false, learningFeedback: {
+      tone: 'warn', message: 'AI chưa tạo được tương tác “InferenceQuestion”. Các phần đã tạo xong vẫn được giữ.',
+    } });
+  });
+
+  it('lists every failed listening type once', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(failure('InferenceQuestion', 3)).mockResolvedValueOnce(failure('CauseEffect', 2))
+      .mockResolvedValueOnce(failure('CauseEffect', 1, 7)).mockResolvedValueOnce(step({ listeningRemaining: 0 }));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(4);
+    expect(RenderReviewHook().learningFeedback).toEqual({ tone: 'warn',
+      message: 'AI chưa tạo được 2 tương tác: “Suy luận từ chi tiết”, “Nối nguyên nhân và kết quả”. Các phần đã tạo xong vẫn được giữ; bấm lại để thử tiếp.' });
+  });
+
+  it('does not claim success or kept parts when the only type fails', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(failure('InferenceQuestion', 0));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(1);
+    expect(RenderReviewHook().learningFeedback).toEqual({ tone: 'warn', message: 'AI chưa tạo được tương tác “InferenceQuestion”.' });
+  });
+
+  it('omits kept parts when several types fail and none is created', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(failure('InferenceQuestion', 1)).mockResolvedValueOnce(failure('CauseEffect', 0));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(RenderReviewHook().learningFeedback?.message)
+      .toBe('AI chưa tạo được 2 tương tác: “Suy luận từ chi tiết”, “Nối nguyên nhân và kết quả”. Bấm lại để thử tiếp.');
+  });
+
+  it('stops on a connection error even after a skipped type', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(failure('InferenceQuestion', 2))
+      .mockResolvedValueOnce({ success: false, status: 0, message: 'Mất kết nối.', data: null });
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(2);
+    expect(RenderReviewHook().learningFeedback).toEqual({ tone: 'err', message: 'Chưa hoàn tất tạo học liệu. Mất kết nối.' });
   });
 
   it('tells how many parts remain while waiting', async () => {
