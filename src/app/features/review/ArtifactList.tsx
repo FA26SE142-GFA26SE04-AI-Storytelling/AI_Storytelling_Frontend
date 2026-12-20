@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { normalizeQuizType, normalizeTrueFalse } from "@/app/lib/storyRules";
+import { normalizeQuizType, normalizeTrueFalse, quizAnswerText } from "@/app/lib/storyRules";
 import type { QuizQuestionDto, ReviewArtifact, VocabularyItemDto } from "@/app/types/aiStory";
 import { splitQuoteByTerm, vocabularyDefinitionHint } from "./vocabularyReviewHints";
 
@@ -68,7 +68,7 @@ export function ArtifactItems({ kind, items, vocabularyActions }: { kind: Artifa
             <ul className="choices">
               {q.choices.map((c, j) => { const right = normalizeQuizType(q.type) === "TrueFalse" ? normalizeTrueFalse(q.correctAnswer) !== null && normalizeTrueFalse(c) === normalizeTrueFalse(q.correctAnswer) : same(c, q.correctAnswer); return <li key={j} className={right ? "right" : ""}>{right && <Check />}{c}</li>; })}
             </ul>
-          ) : q.correctAnswer && <p className="sub">Đáp án: {q.correctAnswer}</p>}
+          ) : q.correctAnswer && <p className="sub">Đáp án: {quizAnswerText(q.correctAnswer)}</p>}
         </li>
       ))}
     </ol>

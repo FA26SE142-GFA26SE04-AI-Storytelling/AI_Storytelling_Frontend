@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Host giả lập vòng đời React hook trong môi trường Node (cùng cách với useLibraryCatalog.test.tsx).
 const host = vi.hoisted(() => {
@@ -125,5 +125,40 @@ describe("useOutlineExpansion", () => {
     expect(h.current.uncertain).toBe(false);
     expect(h.current.message).toBe("ASSISTANCE_DAILY_LIMIT");
     expect(api.draft).not.toHaveBeenCalled();
+  });
+});
+
+describe("useOutlineExpansion theo dõi lệnh draft còn treo", () => {
+  afterEach(() => { host.reset(); vi.useRealTimers(); });
+  const result = { resultType: "SectionDraft", text: "Thỏ Bông che mưa cho Sóc Nâu.", coveredLineKeys: ["events_a"], warnings: [], assumptions: [], provider: "g", model: "m", promptVersion: "v" };
+  async function tick<R>(h: { current: R }, times = 1) {
+    for (let i = 0; i < times; i++) { await vi.advanceTimersByTimeAsync(2500); void h.current; }
+  }
+
+  it("draft không trả về nhưng GET thấy Ready thì nhả busy và hiện đoạn văn", async () => {
+    vi.useFakeTimers();
+    api.create.mockResolvedValue(ok(dto()));
+    api.draft.mockReturnValue(new Promise(() => {}));
+    let calls = 0;
+    api.get.mockImplementation(async () => (++calls <= 1
+      ? ok(dto({ status: "Running", isRunning: true, taskRevision: 2 }))
+      : ok(dto({ status: "Ready", taskRevision: 3, result }))));
+    const h = renderHook(() => useOutlineExpansion(1));
+    void h.current.start(request);
+    await tick(h, 5);
+    expect(h.current.expansion?.status).toBe("Ready");
+    expect(h.current.expansion?.result?.text).toBe(result.text);
+    expect(h.current.busy).toBe(false);
+  });
+
+  it("vòng hỏi lại vẫn chạy trong lúc lệnh draft còn treo", async () => {
+    vi.useFakeTimers();
+    api.create.mockResolvedValue(ok(dto()));
+    api.draft.mockReturnValue(new Promise(() => {}));
+    api.get.mockResolvedValue(ok(dto()));
+    const h = renderHook(() => useOutlineExpansion(1));
+    void h.current.start(request);
+    await tick(h, 4);
+    expect(api.get.mock.calls.length).toBeGreaterThanOrEqual(3);
   });
 });

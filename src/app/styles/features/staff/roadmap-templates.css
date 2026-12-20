@@ -90,6 +90,8 @@
 /* Số ngày: nút chọn nhanh + ô "Khác" (1–30 ngày theo Backend); ô Khác viền đậm khi đang dùng giá trị trong đó. */
 .rt-days-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rt-days-pick .rt-seg { flex: 1 1 auto; }
+.rt-days-total { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.rt-days-total b { color: var(--text); }
 .rt-days-other { width: auto; min-width: 110px; flex: none; }
 .rt-days-other.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 700; }
 /* Nút đang chọn: nền màu chính đậm, chữ sáng, đọc rõ ở cả giao diện sáng và tối. */
@@ -113,10 +115,46 @@
 .rt-modepills button.on { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent); }
 /* View con dùng Page/.ws (position: absolute; inset: 0) — neo vào đây để không phủ lên thanh phân khu. */
 .rt-stage { flex: 1; min-height: 0; display: grid; position: relative; }
+/* Soạn lộ trình dùng khung thẻ của tab Duyệt: danh sách thẻ → trang chi tiết có nút Quay lại. */
+.rt-author .mod-cards-tools .rt-groups { justify-content: flex-end; }
+.rt-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rt-detail .rt-editor { flex: 1; min-height: 0; }
 @media (max-width: 720px) { .rt-modebar { padding: 8px 12px; } .rt-modepills button { padding: 6px 12px; font-size: var(--fs-sm); } }
 .rt-skill-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .rt-skill-option { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.rt-story-training { display: grid; gap: 6px; min-width: 160px; }
+.rt-story-training { display: grid; gap: 6px; min-width: 190px; }
+
+/* Hàng truyện: nền sáng hơn khung bước, ô chọn nền đậm hơn hàng, mép trái mang màu giai đoạn. */
+.rt-stories li {
+  --phase: var(--line-2);
+  align-items: center;
+  padding: 10px 12px 10px 14px;
+  border: 1.5px solid var(--line);
+  border-left: 6px solid var(--phase);
+  background: var(--paper);
+  box-shadow: 0 1px 3px -1px color-mix(in srgb, var(--shadow) 20%, transparent);
+}
+.rt-stories li[data-phase="Familiarize"] { --phase: var(--sky); }
+.rt-stories li[data-phase="Practice"] { --phase: var(--gold); }
+.rt-stories li[data-phase="Apply"] { --phase: var(--lotus); }
+.rt-stories li .rt-n { background: var(--primary-strong); color: var(--on-primary); }
+.rt-field { display: grid; gap: 2px; min-width: 0; }
+.rt-field small { font-size: var(--fs-2xs); font-weight: 700; color: var(--muted); padding-left: 4px; }
+.rt-stories .inp { background: var(--surface-2); border-color: var(--line-2); font-weight: 600; color: var(--text); }
+/* Chưa chọn / để mặc định: viền nét đứt, chữ nhạt để thấy ngay ô nào còn trống. */
+.rt-stories .inp.unset { background: var(--paper); border-style: dashed; font-weight: 500; color: var(--muted); }
+.rt-stories .inp.rt-phase:not(.unset) { background: color-mix(in srgb, var(--phase) 22%, var(--paper)); border-color: var(--phase); }
 .rt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rt-chip { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border: 0; }
 .rt-chip .ic { width: 12px; height: 12px; }
+
+/* Nút trong hàng truyện: mũi tên (sắp xếp) màu chính, thùng rác màu cảnh báo, tách nhau bằng khoảng trống. */
+.rt-actions { gap: 4px; margin-left: auto; }
+/* Khung hẹp: giữ chỗ cho tên truyện, các ô chọn và nút xuống dòng thay vì tràn ra ngoài hàng. */
+.rt-stories li { flex-wrap: wrap; row-gap: 10px; }
+.rt-stories li .rt-title { flex: 1 1 160px; }
+.rt-actions .rt-move { color: var(--primary-strong); background: color-mix(in srgb, var(--primary) 12%, var(--paper)); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+.rt-actions .rt-move:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 24%, var(--paper)); border-color: var(--primary); }
+.rt-actions .rt-del { margin-left: 6px; color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--paper)); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.rt-actions .rt-del:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 20%, var(--paper)); border-color: var(--danger); }
+.rt-actions button:disabled { opacity: .4; }

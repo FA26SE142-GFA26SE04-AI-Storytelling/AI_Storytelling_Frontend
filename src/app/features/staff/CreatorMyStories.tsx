@@ -34,9 +34,10 @@ import { notifyCreatorQuotaChanged } from "@/app/services/paymentService";
 import { creditNote } from "@/app/features/story-workflow/useStoryAiBudget";
 import { creatorService } from "@/app/services/creatorService";
 import type { CreatorDraft } from "@/app/types/creator";
-import { coverFor } from "@/app/lib/storyView";
+import { AGE_FILTER_OPTIONS, coverFor, genreFilterOptions, matchesAgeFilter, matchesGenreFilter, nextGenreFilter } from "@/app/lib/storyView";
 import { archivedReasonLabel } from "@/app/lib/notifications";
-import { OUTPUT_MODE } from "@/app/lib/storyRules";
+import { genreGroupsFor, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { childProfileService } from "@/app/services/childProfileService";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { fmt } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
@@ -257,7 +258,7 @@ export function CreatorStoryDetailMeta({
       <span>Cách tạo</span><b>{isAi(merged) ? "Do AI tạo" : "Thủ công"}</b>
       <span>Độ tuổi</span><b>{merged.age != null ? `${merged.age} tuổi` : AGE[merged.ageBand] ?? merged.ageBand}</b>
       {merged.readingLevel != null && <><span>Mức đọc</span><b>Mức {merged.readingLevel}</b></>}
-      <span>Thể loại</span><b>{merged.genre || "Khác"}</b>
+      <span>Chủ đề</span><b>{merged.genre || "Khác"}</b>
       <span>{modeInfo ? "Kiểu truyện" : "Trải nghiệm"}</span><b>{modeInfo ? modeInfo.label : MODE[merged.experienceMode] ?? merged.experienceMode}</b>
       <span>Phiên bản</span><b>{merged.lastVersionNo ? `V${merged.lastVersionNo}` : "Chưa lưu"}</b>
       <span>Tạo lúc</span><b>{fmt(merged.createdAt)}</b>
@@ -280,6 +281,15 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [expanded, setExpanded] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [age, setAge] = useState("");
+  // Danh mục chủ đề đầy đủ cho ô lọc (bỏ chủ đề tắt và nhóm cảnh báo an toàn, như ô chọn khi tạo truyện).
+  const [catalog, setCatalog] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => { if (alive) setCatalog(genreGroupsFor(list, [], []).flatMap((g) => g.names)); });
+    return () => { alive = false; };
+  }, []);
   const [selected, setSelected] = useState<number | null>(target ?? null);
   const [reading, setReading] = useState(false);
   const [talking, setTalking] = useState(false);
@@ -308,6 +318,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setExpanded(null);
     setQ("");
     setSource("all");
+    setGenres([]);
+    setAge("");
     setPubTick((n) => n + 1);
   }, [target, focusTick]);
   const aside = useMemo(() => ({ collapsed, toggle: () => setCollapsed((v) => !v) }), [collapsed, setCollapsed]);
@@ -413,8 +425,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
   const all = useMemo(() => filterActiveStories([...(list ?? [])]).sort((a, b) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [list]);
   const needle = q.trim().toLowerCase();
+  const genreValues = genres.length ? genres : [""];
+  const genreOptions = useMemo(() => genreFilterOptions(catalog, all.map((s) => s.genre)), [catalog, all]);
   const shown = all
-    .filter((s) => (source === "all" || (source === "ai") === isAi(s)) && (!needle || (s.title || "").toLowerCase().includes(needle)))
+    .filter((s) => (source === "all" || (source === "ai") === isAi(s))
+      && matchesGenreFilter(s.genre, genres) && matchesAgeFilter({ targetAge: s.age, ageBand: s.ageBand }, age)
+      && (!needle || (s.title || "").toLowerCase().includes(needle)))
     .map((s) => resolveStoryDisplayState(s, pub));
   const shelves = groupCreatorStories(shown);
   const openShelf = shelves.find((g) => g.id === expanded) ?? null;
@@ -599,6 +615,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               {tab === "active" && (
                 <>
                   <Select<string> className="created-select" ariaLabel="Lọc theo nguồn" value={source} options={SOURCES.map((s) => ({ value: s.id, label: s.label }))} onChange={setSource} />
+                  <Select<string> className="created-select created-topic-select" multiple searchable searchPlaceholder="Tìm chủ đề" ariaLabel="Lọc theo chủ đề" values={genreValues} options={genreOptions} onChangeValues={(v) => setGenres(nextGenreFilter(genreValues, v))} />
+                  <Select<string> className="created-select" ariaLabel="Lọc theo độ tuổi" value={age} options={AGE_FILTER_OPTIONS} onChange={setAge} />
                   <button className="btn btn-g" onClick={() => void load()} disabled={loading} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button>
                 </>
               )}

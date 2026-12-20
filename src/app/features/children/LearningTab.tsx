@@ -75,7 +75,7 @@ export default function LearningTab({ child, canEdit, onSaved }: { child: ChildP
   return (
     <div className="sec" style={{ gap: 16 }}>
       <div style={{ position: "relative" }}>
-        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} />
+        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} age={child.age} />
       </div>
       {canEdit && (dirty || saved2 || exists) && (
         <div className="row" style={{ gap: 10 }}>

@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { TriangleAlert, X } from "lucide-react";
+import { ListChecks, ListX, TriangleAlert, X } from "lucide-react";
 import type { ContentCategory, LearningProfile, ReadingMode, SetLearningProfileRequest } from "@/app/types/childProfile";
+import type { RoadmapSkillCatalogDto } from "@/app/types/backendContracts";
 import { childProfileService } from "@/app/services/childProfileService";
 import { AGE_BANDS, READING_LEVELS, READING_MODES, countWords, defaultReadingLevel, defaultReadingMode, groupCategories, levelAboveAge, storyLengthFor, type CategoryGroupId } from "@/app/lib/guardian";
 import { GroupIcon } from "./SafetyBlocks";
 
-export type LearningValue = { readingLevel: number; readingMode: ReadingMode; comprehensionGoal: string; favorites: string[] };
+/** `targetSkills`: mã kỹ năng mục tiêu đọc hiểu (cùng danh mục kỹ năng của lộ trình). */
+export type LearningValue = { readingLevel: number; readingMode: ReadingMode; targetSkills: string[]; favorites: string[] };
+
+/** Backend nhận tối đa 3 kỹ năng mục tiêu. */
+export const MAX_TARGET_SKILLS = 3;
 
 const isMode = (m?: string | null): m is ReadingMode => READING_MODES.some((x) => x.id === m);
 
@@ -33,16 +38,121 @@ function useTopicSuggestions(ageBand?: string): TopicGroup[] {
 export const learningFrom = (lp: LearningProfile | null, ageBand: string): LearningValue => ({
   readingLevel: lp?.readingLevel ?? defaultReadingLevel(ageBand),
   readingMode: isMode(lp?.readingMode) ? (lp?.readingMode as ReadingMode) : defaultReadingMode(ageBand),
-  comprehensionGoal: lp?.comprehensionGoal ?? "",
+  targetSkills: lp?.targetSkills?.map((s) => s.code) ?? [],
   favorites: lp?.topics.filter((t) => t.relation === "FavoriteTopic").map((t) => t.topic) ?? [],
 });
 
 export const learningRequest = (v: LearningValue): SetLearningProfileRequest => ({
   readingLevel: v.readingLevel,
   readingMode: v.readingMode,
-  comprehensionGoal: v.comprehensionGoal.trim(),
+  targetSkillCodes: v.targetSkills,
   topics: v.favorites.map((topic) => ({ topic, relation: "FavoriteTopic" as const })),
 });
+
+/** Danh mục kỹ năng theo tuổi của bé; chưa có tuổi cụ thể thì không tải. `null` khi đang tải hoặc lỗi. */
+function useTargetSkillCatalog(age?: number | null) {
+  const [state, setState] = useState<{ age: number; catalog: RoadmapSkillCatalogDto | null } | null>(null);
+  useEffect(() => {
+    if (!age) return;
+    let alive = true;
+    void childProfileService.getTargetSkillsCached(age).then((catalog) => { if (alive) setState({ age, catalog }); });
+    return () => { alive = false; };
+  }, [age]);
+  if (!age || state?.age !== age) return { loading: !!age, catalog: null };
+  return { loading: false, catalog: state.catalog };
+}
+
+/** Mục tiêu đọc hiểu: chọn tối đa 3 kỹ năng mục tiêu của lộ trình đúng tuổi bé, gom theo lĩnh vực. */
+function TargetSkillPicker({ value, onChange, disabled, age }: { value: string[]; onChange: (codes: string[]) => void; disabled?: boolean; age?: number | null }) {
+  const uid = useId();
+  const { loading, catalog } = useTargetSkillCatalog(age);
+  const [activeDomain, setActiveDomain] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(0);
+  const skills = catalog?.domains.flatMap((d) => d.skills) ?? [];
+  const nameOf = (code: string) => skills.find((s) => s.code === code)?.name ?? code;
+
+  // Đổi tuổi (hoặc kỹ năng cũ không còn đúng tuổi): bỏ các kỹ năng không thuộc danh mục mới, backend sẽ từ chối chúng.
+  useEffect(() => {
+    if (!catalog || disabled) return;
+    const valid = new Set(catalog.domains.flatMap((d) => d.skills.map((s) => s.code)));
+    const kept = value.filter((c) => valid.has(c));
+    if (kept.length !== value.length) {
+      setDropped(value.length - kept.length);
+      onChange(kept);
+    }
+  }, [catalog, value, onChange, disabled]);
+
+  const full = value.length >= MAX_TARGET_SKILLS;
+  const toggle = (code: string) => {
+    setDropped(0);
+    if (value.includes(code)) onChange(value.filter((c) => c !== code));
+    else if (!full) onChange([...value, code]);
+  };
+
+  return (
+    <div className="field topic-section">
+      <div className="topic-head-row">
+        <span className="lbl" id={`${uid}-lbl`}>Mục tiêu đọc hiểu (không bắt buộc)</span>
+        {value.length > 0 && <span className="pill ok">Đã chọn {value.length}/{MAX_TARGET_SKILLS}</span>}
+      </div>
+      <p className="sub">Chọn tối đa {MAX_TARGET_SKILLS} kỹ năng muốn bé rèn. Đây là các kỹ năng mục tiêu trong lộ trình đúng tuổi của bé; truyện tạo sau sẽ nhấn vào các kỹ năng này.</p>
+      {!age ? (
+        <p className="sub">Chọn tuổi cụ thể của bé (6–10 tuổi) để chọn kỹ năng mục tiêu.</p>
+      ) : loading ? (
+        <p className="sub">Đang tải danh sách kỹ năng…</p>
+      ) : !catalog ? (
+        <p className="sub">Chưa tải được danh sách kỹ năng. Vui lòng thử lại sau.</p>
+      ) : (
+        <>
+          <div className="topic-selected-box">
+            {value.length === 0 ? (
+              <p className="sub">Chưa chọn kỹ năng nào.</p>
+            ) : (
+              <div className="chips">
+                {value.map((code) => (
+                  <span key={code} className="chip on">{nameOf(code)}{!disabled && <button type="button" aria-label={`Bỏ ${nameOf(code)}`} onClick={() => toggle(code)}><X size={12} /></button>}</span>
+                ))}
+              </div>
+            )}
+          </div>
+          {dropped > 0 && <p className="sub" role="status">Đã bỏ {dropped} kỹ năng không còn đúng tuổi của bé.</p>}
+          {!disabled && catalog.domains.length > 0 && (() => {
+            const current = catalog.domains.find((d) => d.code === activeDomain) ?? catalog.domains[0];
+            const bodyId = `${uid}-${current.code}`;
+            return (
+              <div className="topic-picker" role="group" aria-labelledby={`${uid}-lbl`}>
+                <div className="topic-tabs" role="tablist" aria-label="Nhóm kỹ năng">
+                  {catalog.domains.map((d) => {
+                    const picked = d.skills.filter((s) => value.includes(s.code)).length;
+                    const isOn = d.code === current.code;
+                    return (
+                      <button key={d.code} type="button" role="tab" aria-selected={isOn} aria-controls={bodyId}
+                        className={`topic-tab${isOn ? " on" : ""}`} onClick={() => setActiveDomain(d.code)}>
+                        <span>{d.name}</span>
+                        <small>{picked > 0 ? `${picked}/${d.skills.length}` : d.skills.length}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="topic-picker-body" id={bodyId}>
+                  <div className="chips">
+                    {current.skills.filter((s) => !value.includes(s.code)).map((s) => (
+                      <button type="button" key={s.code} className="chip topic-suggest-chip" disabled={full}
+                        aria-label={`Thêm kỹ năng ${s.name}`} onClick={() => toggle(s.code)}>
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                  {full && <p className="topic-group-note">Đã đủ {MAX_TARGET_SKILLS} kỹ năng. Bỏ bớt một kỹ năng để chọn kỹ năng khác.</p>}
+                </div>
+              </div>
+            );
+          })()}
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Mô tả mức đọc đang chọn: độ dài câu, câu ví dụ và độ dài cả truyện theo nhóm tuổi. */
 function LevelInfo({ level, ageBand }: { level: number; ageBand?: string }) {
@@ -74,11 +184,13 @@ function LevelInfo({ level, ageBand }: { level: number; ageBand?: string }) {
 }
 
 /** Bước 1.3 — mức đọc, chế độ đọc, mục tiêu đọc hiểu, chủ đề yêu thích. */
-export default function LearningForm({ value, onChange, disabled, ageBand }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string }) {
+/** `age`: tuổi cụ thể của bé, quyết định danh sách kỹ năng mục tiêu. */
+export default function LearningForm({ value, onChange, disabled, ageBand, age }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string; age?: number | null }) {
   const suggestions = useTopicSuggestions(ageBand);
   const uid = useId();
   const [activeGroup, setActiveGroup] = useState<CategoryGroupId | null>(null);
   const set = (patch: Partial<LearningValue>) => onChange({ ...value, ...patch });
+  const setTargetSkills = (targetSkills: string[]) => set({ targetSkills });
   // Chip bị xoá thu nhỏ trước (160ms) rồi mới bỏ khỏi danh sách.
   const [leaving, setLeaving] = useState<string[]>([]);
   const latest = useRef(value);
@@ -99,6 +211,13 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
     const clean = t.trim().slice(0, 150);
     if (clean && !value.favorites.includes(clean)) set({ favorites: [...value.favorites, clean] });
   };
+  /** Thêm một lần mọi chủ đề còn lại của nhóm đang mở. */
+  const addTopics = (topics: string[]) => {
+    const fresh = topics.filter((t) => !value.favorites.includes(t));
+    if (fresh.length > 0) set({ favorites: [...value.favorites, ...fresh] });
+  };
+  /** Bỏ một lần mọi chủ đề đã chọn của nhóm đang mở; chủ đề tự nhập hoặc của nhóm khác giữ nguyên. */
+  const removeTopics = (topics: string[]) => set({ favorites: value.favorites.filter((t) => !topics.includes(t)) });
 
   return (
     <div className="learn-grid">
@@ -129,9 +248,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
         </div>
       </div>
 
-      <label className="field"><span className="lbl">Mục tiêu đọc hiểu (không bắt buộc)</span>
-        <textarea className="inp" rows={2} maxLength={500} disabled={disabled} value={value.comprehensionGoal}
-          onChange={(e) => set({ comprehensionGoal: e.target.value })} placeholder="Ví dụ: hiểu ý chính, nhớ tên nhân vật" /></label>
+      <TargetSkillPicker value={value.targetSkills} onChange={setTargetSkills} disabled={disabled} age={age} />
 
       </div>
 
@@ -156,10 +273,12 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
         {!disabled && (
           <>
             {suggestions.length > 0 && (() => {
-              const visibleGroups = suggestions.filter((g) => g.topics.some((t) => !value.favorites.includes(t)));
+              // Nhóm đã chọn hết vẫn giữ tab để còn bỏ chọn được; chỉ ẩn nhóm không có chủ đề dùng được.
+              const visibleGroups = suggestions.filter((g) => g.topics.length > 0);
               if (visibleGroups.length === 0) return null;
               const current = visibleGroups.find((g) => g.id === activeGroup) ?? visibleGroups[0];
               const left = current.topics.filter((t) => !value.favorites.includes(t));
+              const pickedHere = current.topics.filter((t) => value.favorites.includes(t));
               const titleId = `${uid}-${current.id}`;
               return (
                 <div className="topic-picker" role="group" aria-labelledby={titleId}>
@@ -185,12 +304,25 @@ export default function LearningForm({ value, onChange, disabled, ageBand }: { v
                   </div>
                   <div className="topic-picker-body" id={titleId}>
                     <div className="chips">
+                      {left.length > 1 && (
+                        <button type="button" className="chip topic-suggest-chip topic-select-all"
+                          aria-label={`Chọn tất cả ${left.length} chủ đề nhóm ${current.label}`} onClick={() => addTopics(left)}>
+                          <ListChecks size={14} aria-hidden />Chọn tất cả ({left.length})
+                        </button>
+                      )}
+                      {pickedHere.length > 0 && (
+                        <button type="button" className="chip topic-suggest-chip topic-select-all topic-clear-all"
+                          aria-label={`Bỏ chọn tất cả ${pickedHere.length} chủ đề nhóm ${current.label}`} onClick={() => removeTopics(pickedHere)}>
+                          <ListX size={14} aria-hidden />Bỏ chọn tất cả ({pickedHere.length})
+                        </button>
+                      )}
                       {left.map((t) => (
                         <button type="button" key={t} className="chip topic-suggest-chip" aria-label={`Thêm chủ đề ${t}`} onClick={() => addTopic(t)}>
                           {t}
                         </button>
                       ))}
                     </div>
+                    {left.length === 0 && <p className="topic-group-note">Đã chọn hết chủ đề của nhóm này.</p>}
                     {current.hidden > 0 && (
                       <p className="topic-group-note">
                         Đã ẩn {current.hidden} chủ đề chặn mặc định cho {AGE_BANDS.find((a) => a.id === ageBand)?.label ? `bé ${AGE_BANDS.find((a) => a.id === ageBand)?.label}` : "nhóm tuổi này"}. Danh sách đầy đủ nằm ở tab An toàn.

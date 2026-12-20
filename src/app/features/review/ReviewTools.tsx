@@ -61,10 +61,8 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
     setSaved(`Đã lưu ${ARTIFACT_LABEL[tab].toLowerCase()}.`);
   });
 
-  const regenerate = () => r.run(async (signal) => {
-    await r.createProposal(await api.regenerateReviewArtifact(b.summary.storyId, tab, signal), signal);
-    onClose();
-  });
+  // Chỉ đóng khi đã có đề xuất; AI lỗi thì hộp thoại ở lại để hiện lý do.
+  const regenerate = () => r.regenerateArtifact(tab, onClose);
 
   const blank: Record<Artifact, Item> = {
     vocabulary: { term: "", definition: "" },
@@ -131,6 +129,7 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
         {items.length === 0 && <p className="sub">Chưa có mục nào.</p>}
       </div>
       {tab === "quiz" && ageBand === "Age_6_8" && <p className="sub">Bé 6–8 tuổi chỉ dùng trắc nghiệm và đúng/sai, không có tự luận.</p>}
+      {r.aiTask && <div className="notice" role="status">{r.aiTask}</div>}
       {r.error && <div className="notice err" role="alert">{r.error}</div>}
       {saved && !dirty && <div className="notice ok" role="status">{saved}</div>}
       <div className="row">

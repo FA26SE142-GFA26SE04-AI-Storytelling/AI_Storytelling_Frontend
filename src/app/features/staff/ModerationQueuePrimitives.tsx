@@ -185,11 +185,15 @@ export function QueueSummaryCard({
         </span>
       </div>
 
-      <p className="st-review-meta mod-meta-line">
-        Hồ sơ #{item.id}
-        {item.storyId != null ? ` · Truyện #${item.storyId}` : ''}
-        {item.isResubmission ? ' · Hồ sơ gửi lại' : ''}
-      </p>
+      {item.itemType === 'RoadmapTemplateReview' ? (
+        item.isResubmission && <p className="st-review-meta mod-meta-line">Hồ sơ gửi lại</p>
+      ) : (
+        <p className="st-review-meta mod-meta-line">
+          Hồ sơ #{item.id}
+          {item.storyId != null ? ` · Truyện #${item.storyId}` : ''}
+          {item.isResubmission ? ' · Hồ sơ gửi lại' : ''}
+        </p>
+      )}
 
       <div className="st-facts">
         <div>
@@ -289,7 +293,7 @@ function ModerationCard({ item, onOpen, children }: { item: QueueItem; onOpen?: 
           <mark.Icon className="ic" aria-hidden="true" />
         </span>
         <div className="mod-compact-card-copy">
-          <span className="mod-compact-card-kicker">Hồ sơ #{item.id} <span aria-hidden="true">·</span> {typeLabel}</span>
+          <span className="mod-compact-card-kicker">{item.itemType === 'RoadmapTemplateReview' ? typeLabel : <>Hồ sơ #{item.id} <span aria-hidden="true">·</span> {typeLabel}</>}</span>
           <b className="display mod-compact-card-title">{title}</b>
           {author && <span className="mod-compact-card-author">{author}</span>}
           <span className="mod-compact-card-meta">

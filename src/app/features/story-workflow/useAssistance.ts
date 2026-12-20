@@ -20,8 +20,13 @@ export function useAssistance(actor: 'parent' | 'creator', storyId: number) {
   const pending = useRef<(() => Promise<ApiResponse<unknown>>) | null>(null);
   const scope = useRef(Symbol()); const locked = useRef(false);
   const [revision, setRevision] = useState(0);
+  /**
+   * Lệnh đang treo chờ backend trả về (gợi ý / viết thử chạy AI và giữ kết nối tới khi xong).
+   * Polling đọc ref này để hỏi tiếp trạng thái task, nên panel thấy kết quả ngay cả khi phản hồi của lệnh không về tới trình duyệt.
+   */
+  const inflight = useRef<{ taskId: number; revision: number } | null>(null);
   useEffect(() => {
-    scope.current=Symbol();locked.current=false;pending.current=null;cancelPayload.current=null;cancelling.current=false;
+    scope.current=Symbol();locked.current=false;pending.current=null;cancelPayload.current=null;cancelling.current=false;inflight.current=null;
     setTaskId(null);setTasks(null);setSteps(null);setBusy(false);setUncertain(false);setCancelBusy(false);setMessage('');
     return()=>{scope.current=Symbol();};
   },[actor,storyId,user?.id]);
@@ -30,9 +35,16 @@ export function useAssistance(actor: 'parent' | 'creator', storyId: number) {
     return () => { alive=false; controller.abort(); };
   }, [api,storyId,taskPage,user?.id,revision]);
   const load = useCallback((id: number, signal: AbortSignal) => api.get(storyId,id,signal), [api,storyId]);
-  const running = useCallback((t: B.AssistanceTaskDto) => !!t.activeOperation, []);
+  const running = useCallback((t: B.AssistanceTaskDto) => !!t.activeOperation || inflight.current?.taskId === t.taskId, []);
   const polling = useStoryProgressPolling(taskId,load,running);
   const task = polling.data;
+  // GET cho thấy lệnh đang treo đã xong (không còn activeOperation, revision đã tăng): nhả khoá theo GET, bỏ qua phản hồi trễ của lệnh.
+  useEffect(() => {
+    const waiting = inflight.current;
+    if (!task || !waiting || waiting.taskId !== task.taskId || task.activeOperation || task.taskRevision <= waiting.revision) return;
+    inflight.current = null; scope.current = Symbol(); locked.current = false; pending.current = null;
+    setBusy(false); setUncertain(false);
+  }, [task]);
   useEffect(() => { if (!taskId) return; const controller = new AbortController(); let alive = true;
     void api.steps(storyId,taskId,stepPage,controller.signal).then(r => { if (alive) { setSteps(r.data); if (!r.success) setMessage(r.message); } });
     return () => { alive = false; controller.abort(); };
@@ -44,12 +56,16 @@ export function useAssistance(actor: 'parent' | 'creator', storyId: number) {
     if (/^ASSISTANCE_DAILY_LIMIT$/i.test(code)) return 'Bạn đã dùng hết số lần trợ lý viết của hôm nay. Hãy thử lại vào ngày mai hoặc nâng cấp gói.';
     return m;
   };
-  const execute = async <T,>(call: () => Promise<ApiResponse<T>>) => {
+  const execute = async <T,>(call: () => Promise<ApiResponse<T>>, watch?: { taskId: number; revision: number }) => {
     if (locked.current) return;
     locked.current = true; setBusy(true); setMessage(''); const run = scope.current;
+    if (watch) { inflight.current = watch; polling.refresh(); }
     const r = await call(); if (scope.current !== run) return;
     locked.current = false; setBusy(false); setMessage(friendlyAiMessage(r.message) || (r.success ? 'Đã ghi nhận.' : 'Thao tác chưa hoàn tất.'));
-    if (r.status === 0 || (r.status ?? 0)>=500) { pending.current = call; setUncertain(true); } else { pending.current = null; setUncertain(false); }
+    const unknown = r.status === 0 || (r.status ?? 0)>=500;
+    // Kết quả chưa rõ: giữ inflight để polling hỏi tiếp; GET thấy lệnh đã xong thì tự bỏ trạng thái chưa rõ.
+    if (watch && !unknown) inflight.current = null;
+    if (unknown) { pending.current = call; setUncertain(true); } else { pending.current = null; setUncertain(false); }
     if (r.success && r.data && typeof r.data === 'object' && 'taskId' in r.data && typeof r.data.taskId === 'number') { setTaskId(r.data.taskId); polling.refresh(); }
     if (r.status === 409) polling.refresh();
     return r;
@@ -61,12 +77,12 @@ export function useAssistance(actor: 'parent' | 'creator', storyId: number) {
     if(scope.current!==run||!created?.success||!created.data)return;
     const id=created.data.taskId;
     const command={operationId:crypto.randomUUID(),expectedTaskRevision:created.data.taskRevision,answerStepId:created.data.acceptedAnswerStepId};
-    return execute(()=>api.suggestions(storyId,id,command));
+    return execute(()=>api.suggestions(storyId,id,command),{taskId:id,revision:created.data.taskRevision});
   };
   const command = <T,>(call: (id: number, cmd: B.AssistanceCommand) => Promise<ApiResponse<T>>) => {
     if (!task || uncertain || polling.timedOut) return;
     const cmd = { operationId:crypto.randomUUID(),expectedTaskRevision:task.taskRevision };
-    return execute(() => call(task.taskId,cmd));
+    return execute(() => call(task.taskId,cmd),{taskId:task.taskId,revision:task.taskRevision});
   };
   const cancelRunning = async () => {
     if (!task?.activeOperation || cancelling.current || locked.current || uncertain) return;
@@ -79,5 +95,5 @@ export function useAssistance(actor: 'parent' | 'creator', storyId: number) {
     if(r.status===0||(r.status??0)>=500){const payload=cancelPayload.current!;pending.current=()=>api.cancel(storyId,task.taskId,payload);setUncertain(true);}
     polling.refresh();
   };
-  return { api,task,cancelBusy,cancelRunning,tasks,steps,taskPage,setTaskPage,stepPage,setStepPage,message:polling.error ?? message,busy,uncertain,timedOut:polling.timedOut,create,requestSuggestions,command,select:(id: number) => { if(!locked.current&&!uncertain){setTaskId(id);setStepPage(1);} },refresh:() => { polling.refresh(); setRevision(v => v + 1); },retry:() => pending.current && execute(pending.current) };
+  return { api,task,cancelBusy,cancelRunning,tasks,steps,taskPage,setTaskPage,stepPage,setStepPage,message:polling.error ?? message,busy,uncertain,timedOut:polling.timedOut,create,requestSuggestions,command,select:(id: number) => { if(!locked.current&&!uncertain){setTaskId(id);setStepPage(1);} },refresh:() => { polling.refresh(); setRevision(v => v + 1); },retry:() => pending.current && execute(pending.current, inflight.current ?? undefined) };
 }

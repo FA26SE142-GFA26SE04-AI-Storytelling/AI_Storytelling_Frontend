@@ -1,29 +1,34 @@
 'use client';
+import '@/app/styles/features/staff/moderator-workspaces.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { roadmapTemplateService as service } from '@/app/services/roadmapTemplateService';
 import { staffService } from '@/app/services/staffService';
 import type * as B from '@/app/types/backendContracts';
 import { useAuth } from '@/app/context/AuthContext';
 import type { ApiResponse } from '@/app/types/auth';
-import Frog from '@/app/components/brand/Frog';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import Select from '@/app/components/Select';
 import InfoTip from '@/app/components/InfoTip';
-import { useStoryCovers } from '@/app/features/roadmap/roadmapData';
+import { coverFor } from '@/app/lib/storyView';
 import { confirmDialog } from '@/app/lib/confirm';
 import { readingLevelInfo } from '@/app/lib/guardian';
 import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
-import { ArrowDown, ArrowUp, Archive, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Plus, RefreshCw, Save, Send, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Archive, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Hourglass, PencilLine, Plus, RefreshCw, Save, Send, Trash2, Undo2, UserX, X } from 'lucide-react';
 import RoadmapStoryPicker from './RoadmapStoryPicker';
 import { AccessNotice, useAccess } from './staffAccess';
-import { Page, fmt } from './ui';
+import { fmt } from './ui';
 
 const blank = (): B.SaveRoadmapRequestDto => ({ name: '', description: null, ageBand: '6-8', categoryIds: [], readingLevelMin: 1, readingLevelMax: 3, defaultDaysPerStory: 3, targetAge: 6, domain: null, skillCodes: [], outcomeGoal: null });
 // Published / Archived đã có khu riêng ("Đang phát hành", "Lưu trữ") ở thanh phân khu nên không lặp lại ở đây.
 const GROUPS: { id: B.RoadmapListGroupName; label: string }[] = [
   { id: 'Drafts', label: 'Bản nháp' }, { id: 'Pending', label: 'Chờ duyệt' }, { id: 'Orphaned', label: 'Cần tiếp quản' },
 ];
+const GROUP_HINTS: Record<string, string> = {
+  Drafts: 'Lộ trình bạn đang soạn, chưa gửi duyệt.',
+  Pending: 'Lộ trình bạn đã gửi, đang chờ kiểm duyệt viên khác duyệt.',
+  Orphaned: 'Bản nháp của kiểm duyệt viên đã ngừng hoạt động. Nhân bản để soạn tiếp.',
+};
 const STATUS: Record<string, [string, string]> = {
   Draft: ['Bản nháp', 'draft'], PendingReview: ['Đang chờ duyệt', 'wait'], Published: ['Đang công khai', 'ok'], Archived: ['Đã lưu trữ', 'draft'],
   ChangesRequested: ['Cần sửa', 'flag'], Rejected: ['Bị từ chối', 'flag'],
@@ -63,7 +68,7 @@ export default function RoadmapAuthoringWorkspace({
   const [busy, setBusy] = useState(false);
   const [uncertainCreate, setUncertainCreate] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [titles, setTitles] = useState<Record<number, { title: string; level: number | null; eligible: boolean }>>({});
+  const [titles, setTitles] = useState<Record<number, { title: string; level: number | null; eligible: boolean; cover?: string | null }>>({});
   const [base, setBase] = useState<string | null>(null);
   const snapshot = (f: B.SaveRoadmapRequestDto | null, l: B.RoadmapItemInputDto[]) => JSON.stringify({ f, l });
   const scope = useRef(Symbol());
@@ -108,7 +113,7 @@ export default function RoadmapAuthoringWorkspace({
     if (!r.success || !r.data) { setNote(r.message); return; }
     const d = r.data; const nextItems = d.stories.slice().sort((a, b) => a.position - b.position).map(s => ({ storyId: s.storyId, days: s.days, phase: s.phase ?? null, focusInteractionType: s.focusInteractionType ?? null }));
     const nextForm: B.SaveRoadmapRequestDto = { name: d.name, description: d.description, ageBand: d.ageBand, categoryIds: d.categories.map(c => c.id), readingLevelMin: d.readingLevelMin, readingLevelMax: d.readingLevelMax, defaultDaysPerStory: d.defaultDaysPerStory, targetAge: d.targetAge ?? (d.ageBand === '9-10' ? 9 : 6), domain: d.domain?.code ?? null, skillCodes: d.skills?.map(s => s.code) ?? [], outcomeGoal: d.outcomeGoal ?? null };
-    setTitles(t => ({ ...t, ...Object.fromEntries(d.stories.map(s => [s.storyId, { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: s.isEligible && !d.retiredStoryIds.includes(s.storyId) }])) }));
+    setTitles(t => ({ ...t, ...Object.fromEntries(d.stories.map(s => [s.storyId, { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: s.isEligible && !d.retiredStoryIds.includes(s.storyId), cover: s.coverImageUrl ?? null }])) }));
     setDetail(d); setItems(nextItems); setForm(nextForm); setBase(snapshot(nextForm, nextItems));
   };
   useEffect(() => { openRef.current = open; });
@@ -151,39 +156,28 @@ export default function RoadmapAuthoringWorkspace({
 
   const missing = form ? [!form.name.trim() && 'tên lộ trình', !form.categoryIds.length && 'chủ đề', form.readingLevelMin > form.readingLevelMax && 'mức đọc "từ" phải nhỏ hơn "đến"', !form.targetAge && 'tuổi mục tiêu', !form.domain && 'lĩnh vực kỹ năng', !form.skillCodes?.length && 'kỹ năng mục tiêu'].filter(Boolean) as string[] : [];
   const move = (index: number, delta: number) => { const next = [...items]; const target = index + delta; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target], next[index]]; setItems(next); };
-  const cover = useStoryCovers(items.map(i => i.storyId));
   const set = (patch: Partial<B.SaveRoadmapRequestDto>) => form && setForm({ ...form, ...patch });
 
-  return <Page fit title="Soạn lộ trình mẫu">
-    {note && <div className="notice" role="status">{note}</div>}
-    <AccessNotice access={access} />
-    <div className="st-split fill rt">
-      <div className="st-list rt-side">
-        {moderator && <button className="btn btn-p" disabled={busy || uncertainCreate} onClick={() => void startNew()}><Plus className="ic" />Tạo lộ trình mới</button>}
-        {uncertainCreate && <button className="btn btn-s" onClick={() => { setUncertainCreate(false); reload(); }}><RefreshCw className="ic" />Tải lại để kiểm tra</button>}
-        <div className="rt-groups" role="tablist" aria-label="Nhóm lộ trình">
-          {GROUPS.map(g => <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => void guardDirty().then(ok => { if (ok) { setGroup(g.id); setPage(1); } })}>{g.label}</button>)}
-          <IconButton icon={RefreshCw} label="Tải lại" className="btn btn-g" disabled={busy} onClick={() => void guardDirty().then(ok => { if (ok) reload(); })} />
-        </div>
-        {list && list.items.length === 0 && <p className="empty-line">Chưa có lộ trình nào trong nhóm này.</p>}
-        {list?.items.map(d => {
-          const [label, tone] = statusOf(d.status);
-          return <button className={`st-item rt-item${detail?.id === d.id ? ' on' : ''}`} key={d.id} onClick={() => void guardDirty().then(ok => { if (ok) void open(d.id); })}>
-            <b>{d.name}</b>
-            <span className="rt-pills"><span className={`pill ${tone}`}>{label}</span><span className="pill draft">{d.storyCount} truyện</span>{d.needsUpdate && <span className="pill wait">Có truyện cần cập nhật</span>}</span>
-            {(d.publishedAt ?? d.submittedAt) && <small>{fmt(d.publishedAt ?? d.submittedAt)}{!d.isMine && d.createdByName ? ` · ${d.createdByName}` : ''}</small>}
-          </button>;
-        })}
-        {list && (page > 1 || list.hasNextPage) && <div className="rt-pager">
-          <IconButton icon={ChevronLeft} label="Trang trước" className="btn btn-g" disabled={page === 1} onClick={() => setPage(v => v - 1)} />
-          <span>Trang {page}</span>
-          <IconButton icon={ChevronRight} label="Trang sau" className="btn btn-g" disabled={!list.hasNextPage} onClick={() => setPage(v => v + 1)} />
-        </div>}
-      </div>
+  const leaveDetail = () => void guardDirty().then(ok => { if (ok) { scope.current = Symbol(); setDetail(null); setForm(null); setNote(''); } });
 
-      {form ? <section className="st-card rt-editor">
+  return <section className="ws dock mod-ws-single">
+    <div className="pane st-page mod-shell mod-shell-cards rt-author" role="region" aria-label="Soạn lộ trình mẫu">
+      <header className="mod-head">
+        <div className="mod-head-text"><h1 className="display">Soạn lộ trình mẫu</h1></div>
+        <div className="mod-head-actions">
+          {uncertainCreate && <button className="btn btn-s" onClick={() => { setUncertainCreate(false); reload(); }}><RefreshCw className="ic" />Tải lại để kiểm tra</button>}
+          {moderator && <button className="btn btn-p" disabled={busy || uncertainCreate} onClick={() => void startNew()}><Plus className="ic" />Tạo lộ trình mới</button>}
+          <button type="button" className="btn btn-g" disabled={busy} aria-label="Tải lại danh sách" onClick={() => void guardDirty().then(ok => { if (ok) reload(); })}><RefreshCw className="ic" />Tải lại</button>
+        </div>
+      </header>
+      {note && <div className="notice mod-banner" role="status">{note}</div>}
+      <AccessNotice access={access} />
+
+      {form ? <div className="rt-detail">
+        <button type="button" className="btn btn-s mod-detail-back" onClick={leaveDetail}><ArrowLeft className="ic" aria-hidden="true" />Quay lại danh sách</button>
+        <section className="st-card rt-editor">
         <header className="rt-head">
-          <h3 className="display">{form.name.trim() || (detail ? `Bộ #${detail.id}` : 'Lộ trình mới')}</h3>
+          <h3 className="display">{form.name.trim() || (detail ? 'Lộ trình chưa đặt tên' : 'Lộ trình mới')}</h3>
           {detail && <span className={`pill ${statusOf(detail.status)[1]}`}>{statusOf(detail.status)[0]}</span>}
           {detail && !detail.isMine && <span className="pill draft">Của {detail.createdByName ?? 'Kiểm duyệt viên khác'}</span>}
         </header>
@@ -207,15 +201,28 @@ export default function RoadmapAuthoringWorkspace({
                   <span>đến</span>
                   <select className="inp" aria-label="Mức đọc đến" value={form.readingLevelMax} onChange={e => set({ readingLevelMax: Number(e.target.value) })}>{LEVELS.map(l => <option key={l} value={l}>{readingLevelInfo(l)?.shortLabel ?? `Mức ${l}`}</option>)}</select>
                 </div></div>
-              <div className="field"><span className="lbl">Số ngày đọc mỗi truyện <InfoTip text="Thời gian gợi ý cho mỗi truyện; có thể đặt riêng cho từng truyện ở bước 2." /></span>
+              <div className="field"><span className="lbl">Số ngày gợi ý để đọc xong mỗi truyện <InfoTip text="Hạn gợi ý cho bé đọc xong một truyện, tính từ lúc mở truyện đó; hết hạn bé vẫn đọc tiếp được. Có thể đặt riêng cho từng truyện ở bước 2." /></span>
                 <div className="rt-days-pick">
-                  <div className="seg rt-seg" role="radiogroup" aria-label="Số ngày đọc mỗi truyện">
+                  <div className="seg rt-seg" role="radiogroup" aria-label="Số ngày gợi ý để đọc xong mỗi truyện">
                     {DAY_CHOICES.map(d => <button type="button" key={d} role="radio" aria-checked={form.defaultDaysPerStory === d} className={form.defaultDaysPerStory === d ? 'on' : ''} onClick={() => set({ defaultDaysPerStory: d })}>{d} ngày</button>)}
                   </div>
                   <select className={`inp rt-days-other${DAY_CHOICES.includes(form.defaultDaysPerStory) ? '' : ' on'}`} aria-label="Số ngày khác" value={DAY_CHOICES.includes(form.defaultDaysPerStory) ? '' : form.defaultDaysPerStory} onChange={e => e.target.value && set({ defaultDaysPerStory: Number(e.target.value) })}>
                     <option value="">Khác…</option>{DAYS.filter(d => !DAY_CHOICES.includes(d)).map(d => <option key={d} value={d}>{d} ngày</option>)}
                   </select>
-                </div></div>
+                </div>
+                {(() => {
+                  // Cùng cách tính TotalDays của backend: số ngày riêng của truyện, không có thì lấy mặc định.
+                  const total = items.reduce((sum, i) => sum + (i.days ?? form.defaultDaysPerStory), 0);
+                  const custom = items.filter(i => i.days != null).length;
+                  return (
+                    <p className="rt-days-total" aria-live="polite">
+                      {items.length === 0
+                        ? 'Cả lộ trình: chưa có truyện để tính tổng số ngày.'
+                        : <>Cả lộ trình: khoảng <b>{total} ngày</b> ({items.length} truyện{custom > 0 ? `, ${custom} truyện đặt số ngày riêng` : ''}).</>}
+                    </p>
+                  );
+                })()}
+              </div>
             </div>
           </section>
           <section className="rt-step">
@@ -225,19 +232,19 @@ export default function RoadmapAuthoringWorkspace({
               <ol className="rt-stories">
                 {items.map((i, index) => {
                   const info = titles[i.storyId];
-                  return <li key={i.storyId} className={info && !info.eligible ? 'warn' : ''}>
+                  return <li key={i.storyId} className={info && !info.eligible ? 'warn' : ''} data-phase={i.phase ?? undefined}>
                     <span className="rt-n">{index + 1}</span>
-                    <span className="rt-cover" style={{ background: cover(i.storyId) }} aria-hidden />
+                    <span className="rt-cover" style={{ background: coverFor(info?.cover) }} aria-hidden />
                     <span className="rt-title"><b>{info?.title ?? `Truyện #${i.storyId}`}</b>
                       <span className="rt-pills">{info?.level != null && <span className="pill draft">Mức {info.level}</span>}{info && !info.eligible && <span className="pill flag"><CircleAlert className="ic" />Không còn phù hợp</span>}</span></span>
-                    <select className="inp rt-days" aria-label={`Số ngày đọc truyện ${index + 1}`} value={i.days ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, days: e.target.value ? Number(e.target.value) : null } : x))}>
+                    <label className="rt-field rt-days"><small>Số ngày gợi ý</small><select className={`inp${i.days == null ? ' unset' : ''}`} aria-label={`Số ngày đọc truyện ${index + 1}`} value={i.days ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, days: e.target.value ? Number(e.target.value) : null } : x))}>
                       <option value="">Mặc định ({form.defaultDaysPerStory} ngày)</option>{DAYS.map(d => <option key={d} value={d}>{d} ngày</option>)}
-                    </select>
-                    {form.targetAge != null && <div className="rt-story-training"><select className="inp" aria-label={`Giai đoạn truyện ${index + 1}`} value={i.phase ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, phase: e.target.value || null } : x))}><option value="">Chọn giai đoạn</option><option value="Familiarize">Làm quen</option><option value="Practice">Rèn luyện</option><option value="Apply">Vận dụng</option></select><select className="inp" aria-label={`Tương tác trọng tâm truyện ${index + 1}`} value={i.focusInteractionType ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, focusInteractionType: e.target.value || null } : x))}><option value="">Chọn tương tác trọng tâm</option>{[...new Set((catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).filter(s => form.skillCodes?.includes(s.code)).flatMap(s => s.interactionTypes))].map(type => <option key={type} value={type}>{LISTENING_TYPE_LABELS[type] ?? type}</option>)}</select></div>}
+                    </select></label>
+                    {form.targetAge != null && <div className="rt-story-training"><label className="rt-field"><small>Giai đoạn</small><select className={`inp rt-phase${i.phase ? '' : ' unset'}`} aria-label={`Giai đoạn truyện ${index + 1}`} value={i.phase ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, phase: e.target.value || null } : x))}><option value="" disabled hidden>Chọn giai đoạn</option><option value="Familiarize">Làm quen</option><option value="Practice">Rèn luyện</option><option value="Apply">Vận dụng</option></select></label><label className="rt-field"><small>Tương tác trọng tâm</small><select className={`inp${i.focusInteractionType ? '' : ' unset'}`} aria-label={`Tương tác trọng tâm truyện ${index + 1}`} value={i.focusInteractionType ?? ''} onChange={e => setItems(v => v.map(x => x.storyId === i.storyId ? { ...x, focusInteractionType: e.target.value || null } : x))}><option value="" disabled hidden>Chọn tương tác trọng tâm</option>{[...new Set((catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).filter(s => form.skillCodes?.includes(s.code)).flatMap(s => s.interactionTypes))].map(type => <option key={type} value={type}>{LISTENING_TYPE_LABELS[type] ?? type}</option>)}</select></label></div>}
                     <span className="rt-actions">
-                      <IconButton icon={ArrowUp} label="Lên" className="btn btn-g" disabled={index === 0} onClick={() => move(index, -1)} />
-                      <IconButton icon={ArrowDown} label="Xuống" className="btn btn-g" disabled={index === items.length - 1} onClick={() => move(index, 1)} />
-                      <IconButton icon={Trash2} label="Bỏ khỏi lộ trình" className="btn btn-g" onClick={() => setItems(v => v.filter(x => x.storyId !== i.storyId))} />
+                      <IconButton icon={ArrowUp} label="Lên" className="btn btn-g rt-move" disabled={index === 0} onClick={() => move(index, -1)} />
+                      <IconButton icon={ArrowDown} label="Xuống" className="btn btn-g rt-move" disabled={index === items.length - 1} onClick={() => move(index, 1)} />
+                      <IconButton icon={Trash2} label="Bỏ khỏi lộ trình" className="btn btn-g rt-del" onClick={() => setItems(v => v.filter(x => x.storyId !== i.storyId))} />
                     </span>
                   </li>;
                 })}
@@ -265,10 +272,50 @@ export default function RoadmapAuthoringWorkspace({
           {missing.length > 0 && <span className="rt-why"><CircleAlert className="ic" />Còn thiếu: {missing.join(', ')}</span>}
           <button className="btn btn-p" disabled={busy || uncertainCreate || missing.length > 0} onClick={() => void save()}><Save className="ic" />{busy ? 'Đang lưu…' : 'Lưu nháp'}</button>
         </footer>}
-      </section> : <div className="st-card st-empty"><Frog size={120} mood="think" /><b className="display">Chọn một lộ trình để xem</b>{moderator && <button className="btn btn-p" onClick={() => void startNew()}><Plus className="ic" />Tạo lộ trình mới</button>}</div>}
+      </section>
+      </div> : <>
+        <div className="mod-cards-tools">
+          <div><b>{GROUPS.find(g => g.id === group)?.label}</b><span className="sub" role="status">{list ? `${list.totalCount} lộ trình` : note ? 'Lỗi tải dữ liệu' : 'Đang tải…'}</span></div>
+          <div className="rt-groups" role="tablist" aria-label="Nhóm lộ trình">
+            {GROUPS.map(g => <button key={g.id} role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : ''} onClick={() => { setGroup(g.id); setPage(1); }}>{g.label}</button>)}
+          </div>
+        </div>
+        <p className="sub mod-section-hint">{GROUP_HINTS[group]}</p>
+        <div className="mod-cards-scroll">
+          {!list && !note && <p className="sub">Đang tải danh sách lộ trình…</p>}
+          {list && list.items.length === 0 && <p className="empty-line">Chưa có lộ trình nào trong nhóm này.</p>}
+          {list?.items.map(d => {
+            const orphaned = group === 'Orphaned';
+            const tone = orphaned ? 'stop' : d.status === 'PendingReview' ? 'wait' : 'held';
+            const Icon = orphaned ? UserX : d.status === 'PendingReview' ? Hourglass : PencilLine;
+            const label = orphaned ? 'Cần tiếp quản' : statusOf(d.status)[0];
+            return <article key={d.id} className={`mod-compact-card mod-compact-card--${tone}`}>
+              <div className="mod-compact-card-main">
+                <span className={`mod-compact-card-icon st-prio ${tone}`} aria-hidden="true"><Icon className="ic" aria-hidden="true" /></span>
+                <div className="mod-compact-card-copy">
+                  <span className="mod-compact-card-kicker">Lộ trình mẫu{d.submittedAt && <> <span aria-hidden="true">·</span> Gửi duyệt {fmt(d.submittedAt)}</>}</span>
+                  <b className="display mod-compact-card-title">{d.name}</b>
+                  {!d.isMine && d.createdByName && <span className="mod-compact-card-author">Của {d.createdByName}</span>}
+                  <span className="mod-compact-card-meta">
+                    <span className={`mod-card-status mod-card-status--${tone}`}><Icon className="ic" aria-hidden="true" />{label}</span>
+                    <span className="mod-card-due"><BookOpen className="ic" aria-hidden="true" />{d.storyCount} truyện</span>
+                    {d.needsUpdate && <span className="mod-card-status mod-card-status--wait"><CircleAlert className="ic" aria-hidden="true" />Có truyện cần cập nhật</span>}
+                  </span>
+                </div>
+                <button type="button" className="btn btn-g mod-compact-card-toggle" disabled={busy} onClick={() => void open(d.id)}>Xem chi tiết<ChevronRight className="ic" aria-hidden="true" /></button>
+              </div>
+            </article>;
+          })}
+        </div>
+        <div className="mod-pager">
+          <button type="button" className="btn btn-g" aria-label="Trang trước" disabled={!list || page <= 1} onClick={() => setPage(v => v - 1)}><ChevronLeft className="ic" /></button>
+          <span className="sub">Trang {page}/{Math.max(1, list?.totalPages ?? 1)}</span>
+          <button type="button" className="btn btn-g" aria-label="Trang tiếp" disabled={!list?.hasNextPage} onClick={() => setPage(v => v + 1)}><ChevronRight className="ic" /></button>
+        </div>
+      </>}
     </div>
     {picking && form && <RoadmapStoryPicker ageBand={form.ageBand} targetAge={form.targetAge ?? null} chosen={items.map(i => i.storyId)}
-      onAdd={(s) => { setTitles(t => ({ ...t, [s.storyId]: { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: true } })); setItems(v => v.some(x => x.storyId === s.storyId) ? v : [...v, { storyId: s.storyId, days: null }]); }}
+      onAdd={(s) => { setTitles(t => ({ ...t, [s.storyId]: { title: s.title ?? `Truyện #${s.storyId}`, level: s.readingLevel, eligible: true, cover: s.coverImageUrl ?? null } })); setItems(v => v.some(x => x.storyId === s.storyId) ? v : [...v, { storyId: s.storyId, days: null }]); }}
       onRemove={(id) => setItems(v => v.filter(x => x.storyId !== id))}
       onClose={() => setPicking(false)} />}
     {archiving && detail && <Dialog title="Lưu trữ lộ trình" onClose={() => { if (!busy) setArchiving(false); }}>
@@ -279,5 +326,5 @@ export default function RoadmapAuthoringWorkspace({
         <button className="btn btn-no" disabled={busy || reason.trim().length < 3} onClick={() => void act(() => service.archive(detail.id, reason)).then(ok => { if (ok) setArchiving(false); })}><Archive className="ic" />Lưu trữ</button>
       </div>
     </Dialog>}
-  </Page>;
+  </section>;
 }

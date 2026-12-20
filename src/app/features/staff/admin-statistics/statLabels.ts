@@ -39,6 +39,10 @@ export const SUMMARY_LABEL: Record<string, string> = {
   toppedUp: 'Lượt dùng thêm',
   abandonedCharged: 'Bỏ dở bị trừ lượt',
   abandonedRefunded: 'Bỏ dở được trả lượt',
+  totalErrors: 'Lần lỗi',
+  affectedUsers: 'Người gặp lỗi',
+  affectedStories: 'Truyện bị ảnh hưởng',
+  systemErrors: 'Lỗi hệ thống',
 };
 
 const MONEY_KEYS: ReadonlySet<string> = new Set([
@@ -144,6 +148,7 @@ export const REVIEW_OUTCOME_LABEL: Record<string, string> = {
 export const INVERT_KEYS = new Set([
   'avgReviewHours', 'guardrailBlocked', 'contentReports',
   'totalCostVnd', 'costPerCompletedStoryVnd', 'p90TokensPerStory', 'failedTokenShare', 'costToRevenueRate',
+  'totalErrors', 'affectedUsers', 'affectedStories', 'systemErrors',
 ]);
 
 /** Nhóm % ngân sách token đã dùng của lượt AI, theo đúng thứ tự API trả. */
@@ -160,6 +165,30 @@ export const FAILURE_SOURCE_LABEL: Record<string, string> = {
   system: 'Hệ thống',
   user: 'Người dùng',
   unknown: 'Chưa rõ',
+};
+
+/** Bước gặp lỗi ở tab Lỗi AI, theo thứ tự người dùng đi qua. */
+export const AI_ERROR_STEP_LABEL: Record<string, string> = {
+  idea: 'Ý tưởng',
+  outline: 'Dàn ý',
+  content: 'Viết truyện',
+  learning: 'Học liệu',
+  media: 'Tranh và giọng đọc',
+  assistance: 'Hỗ trợ viết',
+  safetyCheck: 'Kiểm tra an toàn',
+};
+
+/** Nhóm lỗi AI do backend gom từ mã lỗi gốc. */
+export const AI_ERROR_CATEGORY_LABEL: Record<string, string> = {
+  blockedContent: 'Nội dung không phù hợp',
+  providerBusy: 'Dịch vụ AI quá tải',
+  timeout: 'AI phản hồi quá lâu',
+  interrupted: 'Bị ngắt giữa chừng',
+  contextChanged: 'Truyện hoặc hồ sơ bé đã thay đổi',
+  qualityNotMet: 'Kết quả AI chưa đạt yêu cầu',
+  invalidOutput: 'AI trả kết quả sai định dạng',
+  providerUnavailable: 'Dịch vụ AI gặp sự cố',
+  other: 'Lỗi khác',
 };
 
 /** Loại việc của lần gọi AI (khoá do backend nhóm theo endpoint). */

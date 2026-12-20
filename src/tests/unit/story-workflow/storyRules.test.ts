@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { copyrightHits, detectPii, genreGroupsFor, lengthChoiceOf, lengthTarget, revisionInstruction, vocabularyLevelFor } from '@/app/lib/storyRules';
+import { copyrightHits, detectPii, genreGroupsFor, isQuizAnswer, lengthChoiceOf, lengthTarget, revisionInstruction, vocabularyLevelFor } from '@/app/lib/storyRules';
 import { buildCreativeInput, createDefaultFormValues } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
 import type { AIStoryInputContextDto } from '@/app/types/aiStory';
+
+describe('isQuizAnswer', () => {
+  it.each([
+    ['Đúng', 'true', true], ['Sai', 'true', false], ['Sai', 'false', true], ['Đúng', 'false', false],
+    ['Màu đỏ', 'Màu đỏ', true], ['Màu xanh', 'Màu đỏ', false], ['Đúng', null, false],
+  ])('choice %s with answer %s is %s', (choice, answer, expected) => {
+    expect(isQuizAnswer(choice, answer)).toBe(expected);
+  });
+});
 
 describe('lengthTarget', () => {
   it('chia khoảng độ dài của mức đọc thành ngắn / vừa / dài', () => {

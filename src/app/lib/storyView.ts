@@ -1,5 +1,6 @@
 import type { StoryDto } from "@/app/types/story";
 import { normalizeStoryStatus } from "@/app/features/story-workflow/storyGenerationFlow";
+import { splitGenres } from "@/app/lib/storyRules";
 
 export type StoryTone = "ok" | "wait" | "draft" | "flag";
 
@@ -125,8 +126,8 @@ export function toCard(s: StoryDto): StoryCard {
 }
 
 /** Bản nháp tự soạn (GET /parent/stories) đổi sang thẻ truyện để hiện chung trong Thư viện. */
-export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number }): StoryCard {
-  const card = toCard({ id: d.storyId, title: d.title, description: d.description, genre: d.genre, coverImageUrl: d.coverImageUrl, ageBand: d.ageBand, language: d.language, source: d.source || "Manual", status: d.status, isPublished: false, authorUserId: d.authorUserId, authorName: null, createdAt: d.createdAt, updatedAt: d.updatedAt });
+export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number; age?: number | null }): StoryCard {
+  const card = toCard({ id: d.storyId, title: d.title, description: d.description, genre: d.genre, coverImageUrl: d.coverImageUrl, ageBand: d.ageBand, language: d.language, source: d.source || "Manual", status: d.status, isPublished: false, authorUserId: d.authorUserId, authorName: null, targetAge: d.age ?? null, createdAt: d.createdAt, updatedAt: d.updatedAt });
   const delivered = d.deliveredChildCount ?? 0;
   // Đã giao cho bé thì không còn là bản nháp: hiện "Đã giao cho n bé" như một truyện đã xong.
   return delivered > 0
@@ -148,6 +149,47 @@ export const AGE_LABEL: Record<string, string> = { Age_6_8: "6–8 tuổi", Age_
 export const ageLabel = (band: string) => AGE_LABEL[band] ?? band.replace(/^Age_/, "").replace(/[_-]/, "–") + " tuổi";
 /** Tuổi cụ thể của truyện ("7 tuổi"); truyện chỉ có nhóm tuổi thì trả "" để không hiện. */
 export const storyAgeLabel = (s: { targetAge?: number | null }) => (s.targetAge ? `${s.targetAge} tuổi` : "");
+
+/** Ô lọc độ tuổi của trang "Truyện của tôi": từng tuổi 6–10, "" là mọi độ tuổi. */
+export const AGE_FILTER_OPTIONS = [{ value: "", label: "Mọi độ tuổi" }, ...[6, 7, 8, 9, 10].map((age) => ({ value: String(age), label: `${age} tuổi` }))];
+
+/**
+ * Truyện có hợp tuổi đang lọc không: có tuổi đích thì so đúng tuổi; truyện cũ chỉ có nhóm tuổi ("Age_6_8", "6-8")
+ * thì hiện khi tuổi được chọn nằm trong nhóm. `wanted` rỗng là mọi độ tuổi.
+ */
+export function matchesAgeFilter(story: { targetAge?: number | null; ageBand?: string | null }, wanted: string): boolean {
+  if (!wanted) return true;
+  const age = Number(wanted);
+  if (story.targetAge) return story.targetAge === age;
+  const m = /(\d+)\D+(\d+)/.exec(story.ageBand ?? "");
+  return !!m && age >= Number(m[1]) && age <= Number(m[2]);
+}
+
+/**
+ * Ô lọc chủ đề (trường genre): mọi chủ đề trong danh mục (`catalog`, giữ thứ tự nhóm của danh mục), rồi tới chủ đề
+ * chỉ có trong truyện đã tải mà danh mục không còn (truyện cũ). Truyện có thể mang nhiều chủ đề, ngăn bằng dấu phẩy.
+ */
+export function genreFilterOptions(catalog: string[], genres: (string | null | undefined)[]): { value: string; label: string }[] {
+  const known = new Set(catalog);
+  const extra = [...new Set(genres.flatMap(splitGenres))].filter((g) => !known.has(g)).sort((a, b) => a.localeCompare(b, "vi"));
+  return [{ value: "", label: "Mọi chủ đề" }, ...[...known, ...extra].map((g) => ({ value: g, label: g }))];
+}
+
+/** Truyện khớp khi mang ít nhất một chủ đề đã chọn; chưa chọn chủ đề nào là mọi chủ đề. */
+export const matchesGenreFilter = (genre: string | null | undefined, wanted: string[]) => {
+  if (wanted.length === 0) return true;
+  const own = splitGenres(genre);
+  return wanted.some((g) => own.includes(g));
+};
+
+/**
+ * Lựa chọn mới của ô lọc chủ đề (chọn nhiều). `shown` là các giá trị ô đang tích, gồm "" (Mọi chủ đề) khi chưa chọn gì.
+ * Vừa tích "Mọi chủ đề" thì bỏ hết chủ đề; vừa tích một chủ đề thì bỏ "Mọi chủ đề".
+ */
+export function nextGenreFilter(shown: string[], next: string[]): string[] {
+  if (next.includes("") && !shown.includes("")) return [];
+  return next.filter((g) => g !== "");
+}
 /** Tuổi của bé kèm nhóm tuổi, ví dụ "7 tuổi · Nhóm 6–8 tuổi"; bé chưa chọn tuổi cụ thể thì chỉ ghi nhóm. */
 export const childAgeLabel = (child: { age?: number | null; ageBand: string }) =>
   child.age ? `${child.age} tuổi · Nhóm ${ageLabel(child.ageBand)}` : `Nhóm ${ageLabel(child.ageBand)}`;

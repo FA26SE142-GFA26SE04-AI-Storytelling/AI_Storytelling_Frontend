@@ -12,9 +12,11 @@ import type {
   TokenQuotaStatus,
   UpdateChildProfileRequest,
 } from '@/app/types/childProfile';
+import type { RoadmapSkillCatalogDto } from '@/app/types/backendContracts';
 import { apiRequest } from './apiClient';
 
 let categoryCache: Promise<ContentCategory[]> | null = null;
+const targetSkillCache = new Map<number, Promise<RoadmapSkillCatalogDto | null>>();
 
 /** Luồng 1 Bước 1.2–1.4, 1.8, Mục 7: hồ sơ bé, hồ sơ học tập, cài đặt an toàn và vòng đời hồ sơ. */
 export const childProfileService = {
@@ -84,10 +86,23 @@ export const childProfileService = {
       body: {
         readingLevel: data.readingLevel,
         readingMode: data.readingMode,
-        comprehensionGoal: data.comprehensionGoal?.trim() || null,
+        targetSkillCodes: data.targetSkillCodes ?? [],
         topics: data.topics ?? [],
       },
     });
+  },
+
+  /** Kỹ năng mục tiêu đọc hiểu chọn được cho một tuổi (6–10), gom theo lĩnh vực; lỗi trả null và lần sau tải lại. */
+  getTargetSkillsCached(age: number): Promise<RoadmapSkillCatalogDto | null> {
+    let cached = targetSkillCache.get(age);
+    if (!cached) {
+      cached = apiRequest<RoadmapSkillCatalogDto>(`/LearningProfile/target-skills?age=${age}`, 'Không tải được danh sách kỹ năng.')
+        .then((r) => (r.success ? r.data ?? null : null))
+        .catch(() => null)
+        .then((catalog) => { if (!catalog) targetSkillCache.delete(age); return catalog; });
+      targetSkillCache.set(age, cached);
+    }
+    return cached;
   },
 
   getSafetyPolicy(childProfileId: number): Promise<ApiResponse<SafetyPolicy>> {

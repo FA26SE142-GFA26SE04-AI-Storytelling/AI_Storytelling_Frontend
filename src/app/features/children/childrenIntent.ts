@@ -68,8 +68,8 @@ const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x)
 function validLearning(v: unknown): v is LearningValue {
   if (!v || typeof v !== "object") return false;
   const l = v as Record<string, unknown>;
-  return typeof l.readingLevel === "number" && typeof l.readingMode === "string" && typeof l.comprehensionGoal === "string"
-    && isStrings(l.favorites);
+  return typeof l.readingLevel === "number" && typeof l.readingMode === "string"
+    && (l.targetSkills === undefined || isStrings(l.targetSkills)) && isStrings(l.favorites);
 }
 
 function validRules(v: unknown): Record<number, PolicyRule | undefined> | null {
@@ -114,7 +114,10 @@ export function readChildDraft(userId: number, maxStep: number): ChildDraft | nu
     const age = (CHILD_AGES as readonly unknown[]).includes(d.age) && ageBandOfAge(d.age as number) === d.ageBand ? d.age as number : undefined;
     const grade = (SCHOOL_GRADES as readonly unknown[]).includes(d.grade) ? d.grade as number : undefined;
     const avatarId = AVATARS.some((a) => a.id === d.avatarId) ? d.avatarId as string : undefined;
-    return { step: d.step, nickname: d.nickname, ageBand: d.ageBand, learning: d.learning, rules, gate: d.gate, maxLength, createdId, time, skipTime, age, grade, avatarId };
+    // Bản nháp cũ (trước khi có kỹ năng mục tiêu) chưa có targetSkills: coi như chưa chọn.
+    const l = d.learning;
+    const learning: LearningValue = { readingLevel: l.readingLevel, readingMode: l.readingMode, targetSkills: l.targetSkills ?? [], favorites: l.favorites };
+    return { step: d.step, nickname: d.nickname, ageBand: d.ageBand, learning, rules, gate: d.gate, maxLength, createdId, time, skipTime, age, grade, avatarId };
   } catch {
     return null;
   }

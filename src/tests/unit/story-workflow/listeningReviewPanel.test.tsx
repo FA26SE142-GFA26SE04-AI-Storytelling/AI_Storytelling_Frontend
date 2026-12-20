@@ -67,6 +67,28 @@ describe('ProposalCard (đề xuất sinh lại tương tác khi nghe)', () => {
   });
 });
 
+describe('ProposalCard (đề xuất sinh lại học liệu)', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => ({ term: `từ ${i}`, definition: 'nghĩa' }));
+  const render = (original: unknown, count: number) => renderToStaticMarkup(<ProposalCard busy={false} onApply={vi.fn()} onDiscard={vi.fn()} proposal={{
+    proposalId: 'p2', requestedByUserId: 1, storyId: 1, storyVersionId: 2, artifactType: 'vocabulary', operationType: 'regenerate',
+    originalContent: original, suggestedContent: { items: words(count) }, status: 'pending', createdAt: '', expiresAt: '',
+  } as AIProposalDto} />);
+
+  it('cảnh báo khi bản mới ít mục hơn bản hiện tại', () => {
+    const html = render({ items: words(12) }, 8);
+    expect(html).toContain('role="alert"');
+    // Phải nằm cố định trong thẻ, không bị ToastHost chuyển thành thông báo tự tắt.
+    expect(html).toContain('data-inline-notice');
+    expect(html).toContain('Bản mới ít hơn 4 mục: 12 → 8.');
+  });
+
+  it('không cảnh báo khi đủ mục hoặc không có danh sách hiện tại', () => {
+    expect(render({ items: words(12) }, 12)).toContain('12 mục hiện tại → 12 mục mới.');
+    expect(render({ items: words(12) }, 12)).not.toContain('role="alert"');
+    expect(render({}, 3)).not.toContain('Áp dụng sẽ thay');
+  });
+});
+
 describe('ListeningPanel', () => {
   const base: ListeningReviewDto = {
     storyId: 1, versionId: 2, required: true, reviewed: false, items: [], issues: [],

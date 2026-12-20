@@ -1,3 +1,5 @@
+import { isQuizAnswer, quizAnswerText } from '@/app/lib/storyRules';
+
 type Quiz = { question: string; correctAnswer?: string | null; choices?: string | string[] | null };
 type Props = {
   vocabulary: { term: string; definition: string }[];
@@ -21,8 +23,8 @@ export default function LearningMaterials({ vocabulary, quizzes }: Props) {
     <section><b className="st-learn-title">Câu đố ({quizzes.length})</b>
       {quizzes.length ? quizzes.map((q, i) => { const choices = choiceList(q.choices); return <div className="st-learn-item" key={i}>
         <p><b>{i + 1}. {q.question}</b></p>
-        {choices.length > 0 && <ul>{choices.map((c, j) => <li key={j} className={c === q.correctAnswer ? 'ok' : ''}>{c}</li>)}</ul>}
-        {q.correctAnswer && <small>Đáp án đúng: <b>{q.correctAnswer}</b></small>}
+        {choices.length > 0 && <ul>{choices.map((c, j) => <li key={j} className={isQuizAnswer(c, q.correctAnswer) ? 'ok' : ''}>{c}</li>)}</ul>}
+        {q.correctAnswer && <small>Đáp án đúng: <b>{quizAnswerText(q.correctAnswer)}</b></small>}
       </div>; }) : <p className="sub">Chưa có câu đố.</p>}
     </section>
   </div>;

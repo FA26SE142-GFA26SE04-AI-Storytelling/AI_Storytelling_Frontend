@@ -38,6 +38,8 @@ import AuthoringGuides from "./AuthoringGuides";
 import StoryOutlineTemplates from "./StoryOutlineTemplates";
 import ParentSetupPanel from "./ParentSetupPanel";
 import WriteToolTabs, { ToolPanel } from "./WriteToolTabs";
+import ParentOutlineAiTab, { addAssistanceRef } from "./ParentOutlineAiTab";
+import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
 import { downloadStoryTemplate, type StoryFileFields } from "./parseStoryFile";
 import ParentImportPreview, {
   type ParentImportPending,
@@ -179,6 +181,10 @@ export default function ParentAuthoringWorkspace({
   const canAssign = child ? (role?.can("AssignActivity") ?? false) : true;
 
   const [form, setForm] = useState(empty);
+  /** Vị trí con trỏ / đoạn bôi đen gần nhất trong ô nội dung: chỗ chèn đoạn AI viết. */
+  const [selection, setSelection] = useState<AssistanceSelection | null>(null);
+  /** Nguồn gốc các đoạn AI đã chèn, gửi kèm lần lưu kế tiếp rồi xoá. */
+  const [assistanceRefs, setAssistanceRefs] = useState<B.AssistanceReference[]>([]);
   const downloadTemplate = () => downloadStoryTemplate();
   const [reading, setReading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -231,6 +237,8 @@ export default function ParentAuthoringWorkspace({
   useEffect(() => {
     if (authUserId !== null && storyKey !== null) writeManualStory(authUserId, childId, storyKey);
   }, [authUserId, childId, storyKey]);
+  // Đổi truyện thì bỏ chỗ chèn và nguồn gốc AI của truyện cũ.
+  useEffect(() => { setSelection(null); setAssistanceRefs([]); }, [storyKey]);
   // Mở truyện thì vào bước đang dở (theo tiến độ), không quay về bước 1.
   useEffect(() => {
     setStepId(null);
@@ -604,7 +612,8 @@ export default function ParentAuthoringWorkspace({
         },
       ];
   // Cột bước: chỉ mở bước đã qua; bấm bước cũ thì chỉ xem, sửa phải bấm Quay lại.
-  const rail = stepRail(steps, stepId, viewId, setViewId);
+  // Cách nhiều bé không có nút "Bước tiếp theo" nên bấm bước chưa làm là chuyển hẳn sang bước đó.
+  const rail = stepRail(steps, stepId, viewId, setViewId, multi ? setStepId : undefined);
   const active = rail.active;
   const inPackages = PACKAGE_STEPS.includes(active.id);
   // Bấm bước 3 hoặc 4 của cách nhiều bé: cuộn tới thẻ gói hoặc phần giao.
@@ -727,8 +736,10 @@ export default function ParentAuthoringWorkspace({
   const nextAfterWrite: StepId = multi ? "packages" : "confirm";
   const saveThenNext = async () => {
     if (!canWrite) return;
-    if (await h.save({ ...form, assistanceReferences: [] }))
+    if (await h.save({ ...form, assistanceReferences: assistanceRefs })) {
+      setAssistanceRefs([]);
       setStepId(nextAfterWrite);
+    }
   };
   return (
     <section className="ws dock pa-ws">
@@ -1029,6 +1040,8 @@ export default function ParentAuthoringWorkspace({
                             <StoryFields
                               form={form}
                               onChange={(p) => setForm((f) => ({ ...f, ...p }))}
+                              onSelect={setSelection}
+                              selectHint="Đặt con trỏ ở chỗ muốn chèn đoạn AI viết"
                               showDeclarations={false}
                             />
                             <SentenceEndHint
@@ -1125,7 +1138,7 @@ export default function ParentAuthoringWorkspace({
                         className="pa-write-rail"
                         aria-label="Công cụ hỗ trợ soạn"
                       >
-                        <WriteToolTabs tools={[{ id: "outline", label: "Mẫu dàn ý" }, { id: "guides", label: "Hỗ trợ diễn đạt" }]}>
+                        <WriteToolTabs tools={[{ id: "outline", label: "Mẫu dàn ý" }, { id: "guides", label: "Hỗ trợ diễn đạt" }, { id: "ai-outline", label: "AI viết đoạn" }]}>
                         <ToolPanel id="outline">
                           <fieldset className="pa-fieldset" disabled={!canWrite}>
                             <StoryOutlineTemplates purpose={h.draft?.purpose ?? "free"} ageBand={story.ageBand}
@@ -1153,6 +1166,21 @@ export default function ParentAuthoringWorkspace({
                             />
                           </fieldset>
                         </section>
+                        </ToolPanel>
+                        <ToolPanel id="ai-outline">
+                          <ParentOutlineAiTab
+                            key={story.storyId}
+                            story={story}
+                            snapshot={{ title: form.title, content: form.content }}
+                            selection={selection}
+                            canUseAi={!!h.draft?.canUseAiAssistance}
+                            aiUnavailableReason={h.draft?.aiUnavailableReason ?? null}
+                            disabled={!canWrite || h.busy}
+                            onApply={(next, ref) => {
+                              setForm((f) => ({ ...f, title: next.title, content: next.content }));
+                              setAssistanceRefs((list) => addAssistanceRef(list, ref));
+                            }}
+                          />
                         </ToolPanel>
                         </WriteToolTabs>
                       </aside>
@@ -1388,7 +1416,10 @@ export default function ParentAuthoringWorkspace({
                           !h.busy && !h.uncertain && !!canApprove && !!canAssign
                         }
                         reselectMode={reselectMode}
-                        onReselectDone={() => setReselectMode(false)}
+                        onReselectDone={() => {
+                          setReselectMode(false);
+                          setStepId("pk-make");
+                        }}
                         onCancelReselect={() => setReselectMode(false)}
                         onBusyChange={setPackageCommandBusy}
                         onReload={() => h.load(story.storyId)}

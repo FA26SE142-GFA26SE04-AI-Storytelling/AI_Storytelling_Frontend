@@ -20,7 +20,7 @@ const draft: ChildDraft = {
   step: 2,
   nickname: 'Bé Na',
   ageBand: 'Age_9_10',
-  learning: { readingLevel: 3, readingMode: 'ReadFirst', comprehensionGoal: 'Hiểu ý chính', favorites: ['Khủng long'] },
+  learning: { readingLevel: 3, readingMode: 'ReadFirst', targetSkills: ['DetailRecall'], favorites: ['Khủng long'] },
   rules: { 4: 'Blocked', 7: 'Allowed' },
   gate: false,
   createdId: null,
@@ -35,6 +35,11 @@ describe('child create wizard draft', () => {
   it('never stores the consent checkbox', () => {
     writeChildDraft(1, { ...draft, consent: true } as ChildDraft);
     expect(sessionStorage.getItem(childDraftKey(1))).not.toContain('consent');
+  });
+  it('reads an older draft that still has a free-text goal as no target skill chosen', () => {
+    const { targetSkills: _omit, ...oldLearning } = draft.learning;
+    sessionStorage.setItem(childDraftKey(1), JSON.stringify({ v: 1, ...draft, learning: { ...oldLearning, comprehensionGoal: 'Hiểu ý chính' } }));
+    expect(readChildDraft(1, 3)?.learning).toEqual({ ...draft.learning, targetSkills: [] });
   });
   it('keeps the created profile id so finishing again does not create a duplicate', () => {
     writeChildDraft(1, { ...draft, step: 3, createdId: 42 });
