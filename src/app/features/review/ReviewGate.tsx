@@ -244,7 +244,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
               <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal}
                 aria-busy={generatingLearning} onClick={() => void r.generateMissingLearning()}>
                 <RefreshCw className={generatingLearning ? 'ic spin' : 'ic'} aria-hidden="true" />
-                {generatingLearning ? 'Đang tạo học liệu…' : 'Tạo học liệu còn thiếu'}
+                {generatingLearning ? learningFeedback?.message : 'Tạo học liệu còn thiếu'}
               </button>
             )}
             <div role="status" data-inline-notice>

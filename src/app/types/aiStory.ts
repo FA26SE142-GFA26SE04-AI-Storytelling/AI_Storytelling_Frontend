@@ -292,9 +292,13 @@ export interface GenerateArtifactsRequestDto {
   includeVocabulary?: boolean;
   includeQuiz?: boolean;
   includeListening?: boolean;
+  /** Mỗi request chỉ tạo một loại tương tác nghe còn thiếu hoặc lỗi; gọi lại tới khi listeningRemaining = 0. */
+  missingListeningOnly?: boolean;
 }
 export interface ArtifactGenerationResultDto {
   storyId: number; storyVersionId: number; vocabularyCount: number; quizCount: number; listeningCount: number; success: boolean; message: string;
+  /** Số loại tương tác nghe còn phải tạo; backend cũ không trả. */
+  listeningRemaining?: number | null;
 }
 export interface ApproveResponseDto { success: boolean; storyId: number; status: string; approvedAt: string }
 export interface ArchiveRequestDto { reason?: string }

@@ -6,11 +6,14 @@ import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
 import type { VocabularyItemDto } from '@/app/types/aiStory';
-import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, GenerateArtifactsRequestDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
 export type { StoryReviewBundle } from './storyReviewBundle';
+
+/** Chặn trên số request tạo tương tác nghe trong một lần bấm, phòng khi máy chủ không bao giờ báo xong. */
+const MAX_LISTENING_REQUESTS = 12;
 
 type LearningFeedback = { tone: 'pending' | 'ok' | 'warn' | 'err'; message: string };
 
@@ -205,14 +208,34 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const generateMissingLearning = () => run(async signal => {
     if (!bundle || proposal || !bundle.summary.canEdit || !hasMissingLearning(bundle)) return;
     const request = missingLearning(bundle);
-    setLearningFeedback({ tone: 'pending', message: 'Đang tạo học liệu còn thiếu…' });
+    let partSaved = false;
     let saved = false;
-    try {
-      const result = requireData(await api.generateArtifacts(storyId, request, signal));
-      if (signal.aborted) return;
+    /** Mỗi request chỉ tạo một phần: ngắn hơn giới hạn thời gian của kết nối, và bị ngắt thì phần đã xong vẫn còn. */
+    const generatePart = async (message: string, part: GenerateArtifactsRequestDto) => {
+      setLearningFeedback({ tone: 'pending', message });
+      const result = requireData(await api.generateArtifacts(storyId, {
+        storyVersionId: request.storyVersionId, includeVocabulary: false, includeQuiz: false, includeListening: false, ...part,
+      }, signal));
+      if (signal.aborted) return null;
       if (!result.success) throw new Error(result.message || 'Máy chủ chưa trả kết quả tạo học liệu.');
       if (result.storyId !== storyId || result.storyVersionId !== request.storyVersionId)
         throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trang để kiểm tra.');
+      partSaved = true;
+      return result;
+    };
+    try {
+      if (request.includeVocabulary && !await generatePart('Đang tạo từ vựng…', { includeVocabulary: true })) return;
+      // Sau từ vựng: câu hỏi được soạn theo từ vựng hiện có.
+      if (request.includeQuiz && !await generatePart('Đang tạo câu hỏi…', { includeQuiz: true })) return;
+      let remaining = Infinity;
+      for (let sent = 0; request.includeListening && sent < MAX_LISTENING_REQUESTS; sent++) {
+        const result = await generatePart(sent === 0 ? 'Đang tạo tương tác khi nghe…' : `Đang tạo tương tác khi nghe, còn ${remaining} phần…`,
+          { includeListening: true, missingListeningOnly: true });
+        if (!result) return;
+        const left = result.listeningRemaining ?? 0;
+        if (left <= 0 || left >= remaining) break;
+        remaining = left;
+      }
       saved = true;
 
       const updated = await load(signal);
@@ -227,9 +250,16 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     } catch (cause) {
       if (signal.aborted) return;
       const detail = cause instanceof Error ? cause.message : 'Hãy kiểm tra lại trạng thái bản thảo.';
-      setLearningFeedback(saved
-        ? { tone: 'warn', message: 'Máy chủ đã tạo học liệu nhưng chưa tải được bản cập nhật. Hãy tải lại trang để kiểm tra.' }
-        : { tone: 'err', message: `Chưa hoàn tất tạo học liệu. ${detail}` });
+      if (saved) {
+        setLearningFeedback({ tone: 'warn', message: 'Máy chủ đã tạo học liệu nhưng chưa tải được bản cập nhật. Hãy tải lại trang để kiểm tra.' });
+        return;
+      }
+      if (partSaved) {
+        // Hiện các phần đã lưu; tải lại lỗi thì vẫn báo lỗi gốc.
+        await load(signal).catch(() => undefined);
+        if (signal.aborted) return;
+      }
+      setLearningFeedback({ tone: 'err', message: `Chưa hoàn tất tạo học liệu. ${detail}${partSaved ? ' Các phần đã tạo xong vẫn được giữ; bấm lại để làm tiếp.' : ''}` });
     }
   });
 

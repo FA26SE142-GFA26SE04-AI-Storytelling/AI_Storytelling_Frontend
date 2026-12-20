@@ -88,7 +88,7 @@ describe('missing learning feedback', () => {
     expect(RenderReviewHook()).toMatchObject({ busy: true, learningFeedback: { tone: 'pending' } });
     await RenderReviewHook().generateMissingLearning();
     expect(host.generate).toHaveBeenCalledExactlyOnceWith(89, {
-      storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true,
+      storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true,
     }, expect.any(AbortSignal));
 
     request.resolve(generated);
@@ -123,5 +123,86 @@ describe('missing learning feedback', () => {
     host.load.mockRejectedValueOnce(new Error('GET failed'));
     await review.generateMissingLearning();
     expect(RenderReviewHook().learningFeedback).toMatchObject({ tone: 'warn', message: expect.stringContaining('chưa tải được') });
+  });
+});
+
+describe('missing learning is generated one part per request', () => {
+  const step = (data: Partial<ArtifactGenerationResultDto> = {}): ApiResponse<ArtifactGenerationResultDto> => ({ ...generated, data: { ...generated.data!, ...data } });
+  const requests = () => host.generate.mock.calls.map(([, input]) => input);
+
+  it('repeats listening until nothing remains and reloads once', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(step({ listeningRemaining: 2 })).mockResolvedValueOnce(step({ listeningRemaining: 1 })).mockResolvedValueOnce(step({ listeningRemaining: 0 }));
+    host.load.mockResolvedValueOnce(bundle(true));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(3);
+    expect(host.load).toHaveBeenCalledTimes(2);
+    expect(RenderReviewHook()).toMatchObject({ busy: false, learningFeedback: { tone: 'ok' } });
+  });
+
+  it('asks for vocabulary, quiz and listening in separate requests, in that order', async () => {
+    const empty = bundle(false);
+    host.load.mockReset().mockResolvedValueOnce({ ...empty, vocabulary: { items: [] }, quiz: { items: [] } });
+    const review = await ready();
+    host.generate.mockResolvedValue(step({ listeningRemaining: 0 }));
+    host.load.mockResolvedValueOnce(bundle(true));
+    await review.generateMissingLearning();
+    expect(requests()).toEqual([
+      { storyVersionId: 103, includeVocabulary: true, includeQuiz: false, includeListening: false },
+      { storyVersionId: 103, includeVocabulary: false, includeQuiz: true, includeListening: false },
+      { storyVersionId: 103, includeVocabulary: false, includeQuiz: false, includeListening: true, missingListeningOnly: true },
+    ]);
+  });
+
+  it('stops with a warning when the remaining count does not go down', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValue(step({ listeningRemaining: 2 }));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(2);
+    expect(RenderReviewHook()).toMatchObject({ busy: false, learningFeedback: { tone: 'warn' } });
+  });
+
+  it('calls an older server once when it does not report the remaining count', async () => {
+    const review = await ready();
+    host.generate.mockResolvedValue(generated);
+    host.load.mockResolvedValueOnce(bundle(true));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(1);
+    expect(RenderReviewHook().learningFeedback?.tone).toBe('ok');
+  });
+
+  it('never sends more than 12 listening requests', async () => {
+    const review = await ready();
+    let remaining = 50;
+    host.generate.mockImplementation(async () => step({ listeningRemaining: --remaining }));
+    host.load.mockResolvedValueOnce(bundle(false));
+    await review.generateMissingLearning();
+    expect(requests()).toHaveLength(12);
+  });
+
+  it.each([['the reload works', true], ['the reload also fails', false]])('keeps finished parts after a later failure when %s', async (_name, reloads) => {
+    const review = await ready();
+    host.generate.mockResolvedValueOnce(step({ listeningRemaining: 1 }))
+      .mockResolvedValueOnce({ success: false, status: 0, message: 'Mất kết nối.', data: null });
+    if (reloads) host.load.mockResolvedValueOnce(bundle(false)); else host.load.mockRejectedValueOnce(new Error('GET failed'));
+    await review.generateMissingLearning();
+    expect(host.load).toHaveBeenCalledTimes(2);
+    expect(RenderReviewHook()).toMatchObject({ busy: false, learningFeedback: {
+      tone: 'err', message: 'Chưa hoàn tất tạo học liệu. Mất kết nối. Các phần đã tạo xong vẫn được giữ; bấm lại để làm tiếp.',
+    } });
+  });
+
+  it('tells how many parts remain while waiting', async () => {
+    const review = await ready();
+    const second = Promise.withResolvers<ApiResponse<ArtifactGenerationResultDto>>();
+    host.generate.mockResolvedValueOnce(step({ listeningRemaining: 3 })).mockReturnValueOnce(second.promise);
+    host.load.mockResolvedValueOnce(bundle(true));
+    const generation = review.generateMissingLearning();
+    expect(RenderReviewHook().learningFeedback).toEqual({ tone: 'pending', message: 'Đang tạo tương tác khi nghe…' });
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
+    expect(RenderReviewHook().learningFeedback).toEqual({ tone: 'pending', message: 'Đang tạo tương tác khi nghe, còn 3 phần…' });
+    second.resolve(step({ listeningRemaining: 0 }));
+    await generation;
   });
 });
