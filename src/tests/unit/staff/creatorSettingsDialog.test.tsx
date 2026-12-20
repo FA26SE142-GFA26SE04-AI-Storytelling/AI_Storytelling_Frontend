@@ -304,6 +304,17 @@ describe("StoryAiSettingsDialog", () => {
     expect(saveButton(tree)).toBeUndefined();
   });
 
+  it("lưu số lần sinh lại học liệu; backend cũ không trả thì hiện mặc định 3", async () => {
+    let { tree } = await open(StoryAiSettingsDialog);
+    expect(input(tree, "Học liệu (lần mỗi phần) *")?.value).toBe(3);
+    input(tree, "Học liệu (lần mỗi phần) *")?.onChange?.("0");
+    ({ tree } = render());
+    expect(saveButton(tree)).toBeDefined();
+    const { form } = render();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ learningRegenerationLimit: 0, audioRegenerationLimit: 2 }));
+  });
+
   it("lưu số lần sinh lại", async () => {
     let { tree } = await open(StoryAiSettingsDialog);
     input(tree, "Dàn ý (lần) *")?.onChange?.("1");

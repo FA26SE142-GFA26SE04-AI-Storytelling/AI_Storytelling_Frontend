@@ -35,6 +35,7 @@ export interface DraftState {
   contentRegenerationLimit: number | string;
   imageRegenerationLimit: number | string;
   audioRegenerationLimit: number | string;
+  learningRegenerationLimit: number | string;
   aiTokenBudgetPerCredit: number | string;
   aiInputPricePerMillionTokensVnd: number | string;
   aiOutputPricePerMillionTokensVnd: number | string;
@@ -94,6 +95,7 @@ export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "contentRegenerationLimit",
   "imageRegenerationLimit",
   "audioRegenerationLimit",
+  "learningRegenerationLimit",
   "aiTokenBudgetPerCredit",
   "aiInputPricePerMillionTokensVnd",
   "aiOutputPricePerMillionTokensVnd",
@@ -131,6 +133,7 @@ export function toDraft(settings: PlanSettings): DraftState {
     contentRegenerationLimit: settings.contentRegenerationLimit,
     imageRegenerationLimit: settings.imageRegenerationLimit,
     audioRegenerationLimit: settings.audioRegenerationLimit,
+    learningRegenerationLimit: settings.learningRegenerationLimit ?? 3,
     aiTokenBudgetPerCredit: settings.aiTokenBudgetPerCredit ?? DEFAULT_AI_BUDGET.aiTokenBudgetPerCredit,
     aiInputPricePerMillionTokensVnd: settings.aiInputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiInputPricePerMillionTokensVnd,
     aiOutputPricePerMillionTokensVnd: settings.aiOutputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiOutputPricePerMillionTokensVnd,
@@ -182,6 +185,7 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
   contentRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   imageRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   audioRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
+  learningRegenerationLimit: [0, MAX_REGENERATION_LIMIT],
   aiTokenBudgetPerCredit: [MIN_AI_TOKEN_BUDGET, MAX_AI_TOKEN_BUDGET],
   ...Object.fromEntries(validReadLimitFields.map(({ key, max }) => [key, [1, max] as const])),
   ...Object.fromEntries(partnerCriteriaFields.map(({ key, min, max }) => [key, [min, max] as const])),
@@ -267,6 +271,7 @@ export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
     contentRegenerationLimit: Math.floor(Number(draft.contentRegenerationLimit)),
     imageRegenerationLimit: Math.floor(Number(draft.imageRegenerationLimit)),
     audioRegenerationLimit: Math.floor(Number(draft.audioRegenerationLimit)),
+    learningRegenerationLimit: Math.floor(Number(draft.learningRegenerationLimit)),
     aiTokenBudgetPerCredit: Math.floor(Number(draft.aiTokenBudgetPerCredit)),
     aiInputPricePerMillionTokensVnd: Number(draft.aiInputPricePerMillionTokensVnd),
     aiOutputPricePerMillionTokensVnd: Number(draft.aiOutputPricePerMillionTokensVnd),

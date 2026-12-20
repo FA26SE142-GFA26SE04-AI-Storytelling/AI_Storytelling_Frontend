@@ -1,8 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, WandSparkles } from "lucide-react";
 import { normalizeQuizType, normalizeTrueFalse, quizAnswerText } from "@/app/lib/storyRules";
-import type { QuizQuestionDto, ReviewArtifact, VocabularyItemDto } from "@/app/types/aiStory";
+import type { QuizQuestionDto, RegenerationCounter, ReviewArtifact, VocabularyItemDto } from "@/app/types/aiStory";
 import { splitQuoteByTerm, vocabularyDefinitionHint } from "./vocabularyReviewHints";
 
 export type ArtifactKind = Exclude<ReviewArtifact, "story">;
@@ -17,6 +17,21 @@ const QUIZ_TYPE: Record<string, string> = {
   TrueFalse: "Đúng / Sai",
   ShortAnswer: "Trả lời ngắn",
 };
+
+/** Nút AI sinh lại một phần học liệu, kèm số lần còn lại. Không có bộ đếm (backend cũ, hoặc lần này miễn phí) thì chỉ là nút thường. */
+export function RegenerateButton({ label, counter, disabled, title, onClick }: {
+  label: string; counter?: RegenerationCounter | null; disabled: boolean; title?: string; onClick: () => void;
+}) {
+  const exhausted = counter?.remaining === 0;
+  return (
+    <>
+      <button type="button" className="btn btn-s" disabled={disabled || exhausted} title={title} onClick={onClick}>
+        <WandSparkles className="ic" />{counter ? `${label} (còn ${counter.remaining})` : label}
+      </button>
+      {exhausted && <small className="sub">Đã hết lần sinh lại phần này.</small>}
+    </>
+  );
+}
 
 /** Nhãn cho mục học liệu chép từ bản trước khi sửa chữ mà đoạn truyện liên quan đã bị sửa. */
 export function NeedsReviewPill({ on }: { on?: boolean }) {

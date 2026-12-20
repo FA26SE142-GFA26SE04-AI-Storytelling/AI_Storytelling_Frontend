@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import { ApiResponse } from '@/app/types/auth';
-import { normalizeQuizType } from '@/app/lib/storyRules';
+import { normalizeQuizType, regenerationMessage } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
-import type { VocabularyItemDto } from '@/app/types/aiStory';
+import type { RegenerationCounter, VocabularyItemDto } from '@/app/types/aiStory';
 import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
@@ -42,6 +42,10 @@ function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
   return items;
 }
 
+/** Một lần sinh lại đã được máy chủ tính: giảm số còn lại ngay, không chờ tải lại. */
+function spend<T extends RegenerationCounter>(counter: T): T {
+  return { ...counter, used: counter.used + 1, remaining: Math.max(0, counter.remaining - 1) };
+}
 
 export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'parent') {
   const [bundle, setBundle] = useState<StoryReviewBundle | null>(null);
@@ -99,7 +103,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     lock.current = true; setBusy(true); setError(null); setLearningFeedback(null);
     const c = new AbortController(); controller.current = c;
     try { await action(c.signal); }
-    catch (e) { if (!c.signal.aborted) setError((e as Error).message); }
+    catch (e) { if (!c.signal.aborted) setError(regenerationMessage((e as Error).message)); }
     finally { if (!c.signal.aborted) { lock.current = false; setBusy(false); } }
   };
 
@@ -188,22 +192,37 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   /** Gọi AI tạo đề xuất; aiTask là nhãn hiển thị trong lúc chờ (AI có thể mất vài giây). */
-  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>, onCreated?: () => void) => run(async signal => {
+  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>, onCreated?: () => void,
+    counted?: (current: StoryReviewBundle) => StoryReviewBundle) => run(async signal => {
     if (!bundle || proposal) return;
     setAiTask(label);
-    try { await createProposal(await call(signal), signal); if (!signal.aborted) onCreated?.(); }
+    try {
+      const result = await call(signal);
+      if (!signal.aborted && result.success && counted) setBundle(counted(bundle));
+      await createProposal(result, signal);
+      if (!signal.aborted) onCreated?.();
+    }
     finally { if (!signal.aborted) setAiTask(null); }
   });
 
   /** Sinh lại một loại tương tác khi nghe (loại bị lỗi thời hoặc thiếu); ra đề xuất để xem trước rồi mới áp dụng. */
   const regenerateListening = (type: string, targetAge?: number | null) =>
-    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, targetAge, signal));
+    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, targetAge, signal), undefined, current => ({
+      ...current,
+      listening: current.listening && {
+        ...current.listening,
+        regenerations: current.listening.regenerations?.map(x => x.type === type && x.targetAge === targetAge ? spend(x) : x),
+      },
+    }));
 
   const reviseStory = (selection: PartialEditRequestDto['selection'], instruction: string) =>
     askAi('AI đang viết lại đoạn đã chọn…', signal => api.partialEditStory(storyId, { versionId: bundle!.story.versionId, selection, instruction }, signal));
 
   const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>, onCreated?: () => void) =>
-    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal), onCreated);
+    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal), onCreated, current => {
+      const counter = current[artifact].regeneration;
+      return counter ? { ...current, [artifact]: { ...current[artifact], regeneration: spend(counter) } } : current;
+    });
 
   const saveStory = (draft: { title: string; content: string; lesson: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
     if (!bundle) return;

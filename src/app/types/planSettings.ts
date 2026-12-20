@@ -111,6 +111,8 @@ export interface PlanSettings {
   imageRegenerationLimit: number;
   /** Số lần sinh lại audio trong một truyện (mặc định 2). */
   audioRegenerationLimit: number;
+  /** Số lần sinh lại mỗi phần học liệu trong một truyện (mặc định 3); backend cũ không trả. */
+  learningRegenerationLimit?: number;
   /** Ngân sách token mỗi lượt tạo truyện AI (10.000–5.000.000); chụp vào lượt lúc giữ lượt. */
   aiTokenBudgetPerCredit: number;
   /** Đơn giá VND cho 1 triệu token vào (0–10.000.000; 0 = chưa nhập giá). */

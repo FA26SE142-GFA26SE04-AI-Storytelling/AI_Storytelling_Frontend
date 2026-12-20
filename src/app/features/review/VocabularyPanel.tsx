@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { PencilLine, Plus, Trash2, WandSparkles } from "lucide-react";
+import { PencilLine, Plus, Trash2 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { confirmDialog } from "@/app/lib/confirm";
-import type { VocabularyItemDto } from "@/app/types/aiStory";
-import { ArtifactItems, VocabDefHint, VocabQuote } from "./ArtifactList";
+import type { RegenerationCounter, VocabularyItemDto } from "@/app/types/aiStory";
+import { ArtifactItems, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
 import { countDefinitionWords, findContextExcerpt, MAX_CHILD_DEF_WORDS } from "./vocabularyReviewHints";
 
 type Props = {
@@ -16,9 +16,10 @@ type Props = {
   error: string | null;
   save: (items: VocabularyItemDto[], onSaved: () => void) => Promise<void>;
   regenerate: () => void;
+  regeneration?: RegenerationCounter | null;
 };
 
-export default function VocabularyPanel({ items, content, busy, disabled, error, save, regenerate }: Props) {
+export default function VocabularyPanel({ items, content, busy, disabled, error, save, regenerate, regeneration }: Props) {
   const [draft, setDraft] = useState<{ index: number; term: string; definition: string } | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const original = draft && items[draft.index];
@@ -51,9 +52,7 @@ export default function VocabularyPanel({ items, content, busy, disabled, error,
       <div className="row">
         <h3 className="display grow" style={{ margin: 0 }}>Từ vựng</h3>
         <button className="btn btn-s" disabled={disabled} onClick={() => open(-1)}><Plus className="ic" />Thêm từ</button>
-        {items.length > 0 && <button className="btn btn-s" disabled={disabled} onClick={regenerate}>
-          <WandSparkles className="ic" />Sinh lại bằng AI
-        </button>}
+        {items.length > 0 && <RegenerateButton label="Sinh lại bằng AI" counter={regeneration} disabled={disabled} onClick={regenerate} />}
       </div>
       <ArtifactItems kind="vocabulary" items={items} vocabularyActions={(item, i) => (
         <div className="row">

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Check, CircleAlert, Headphones, WandSparkles } from "lucide-react";
-import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type ListeningReviewDto } from "@/app/types/aiStory";
+import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type ListeningReviewDto, type RegenerationCounter } from "@/app/types/aiStory";
+import { RegenerateButton } from "./ArtifactList";
 import ListeningItemDetails, { checkpointKindLabel } from "./ListeningItemDetails";
 
 type Age = number | null;
@@ -10,9 +11,9 @@ const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
 const ageKey = (a: Age | undefined) => a ?? null;
 
 /** Một loại tương tác trong bộ của một tuổi: tiêu đề, nút sinh lại riêng loại đó và nội dung soạn sẵn. */
-function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate, onEdit }: {
+function TypeSection({ type, items, needsFix, counter, canRegenerate, busy, onRegenerate, onEdit }: {
   onEdit?: (item: ListeningInteractionDto) => void;
-  type: string; items: ListeningInteractionDto[]; needsFix: boolean; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
+  type: string; items: ListeningInteractionDto[]; needsFix: boolean; counter?: RegenerationCounter; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
 }) {
   const kind = type === "Checkpoint" ? checkpointKindLabel(items[0]?.kind ?? null) : null;
   return (
@@ -22,9 +23,7 @@ function TypeSection({ type, items, needsFix, canRegenerate, busy, onRegenerate,
         {kind && <span className="pill draft">{kind}</span>}
         {needsFix && <span className="pill wait"><CircleAlert className="ic" />Cần sinh lại</span>}
         {canRegenerate && (
-          <button className="btn btn-s" disabled={busy} onClick={onRegenerate} title={`Sinh lại "${typeLabel(type)}"`}>
-            <WandSparkles className="ic" />Sinh lại
-          </button>
+          <RegenerateButton label="Sinh lại" counter={counter} disabled={busy} onClick={onRegenerate} title={`Sinh lại "${typeLabel(type)}"`} />
         )}
       </div>
       {items.length === 0
@@ -63,6 +62,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
   });
   const needsFix = (type: string, age: Age, items: ListeningInteractionDto[]) =>
     items.some((i) => i.isStale) || fixes.some((f) => f.type === type && (f.targetAge === age || f.targetAge === null));
+  const counterOf = (type: string, age: Age) => listening.regenerations?.find((x) => x.type === type && x.targetAge === age);
   const types = [...new Set([...planFor(group.targetAge).map((p) => p.type), ...group.items.map((i) => i.type)])];
   const ofType = (type: string) => group.items.filter((i) => i.type === type);
 
@@ -81,11 +81,17 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
           <span className="li-issue-msg"><CircleAlert className="ic" />Chưa thể xác nhận: nội dung truyện đã đổi hoặc tương tác chưa đạt yêu cầu. Hãy sinh lại các loại dưới đây.</span>
           {canRegenerate && fixes.length > 0 && (
             <div className="row li-fixes">
-              {fixes.map((f) => (
-                <button key={`${f.type}-${f.targetAge}`} className="btn btn-s" disabled={busy} onClick={() => onRegenerate(f.type, f.targetAge)}>
-                  <WandSparkles className="ic" />{f.targetAge !== null && groups.length > 1 ? `Tuổi ${f.targetAge}: ` : ""}{typeLabel(f.type)}
-                </button>
-              ))}
+              {fixes.map((f) => {
+                const label = `${f.targetAge !== null && groups.length > 1 ? `Tuổi ${f.targetAge}: ` : ""}${typeLabel(f.type)}`;
+                // Hết lần sinh lại: đường tạo phần còn thiếu luôn miễn phí nên truyện không bị kẹt.
+                return counterOf(f.type, f.targetAge)?.remaining === 0
+                  ? <span key={`${f.type}-${f.targetAge}`}><b>{label}</b>: Hãy bấm “Tạo học liệu còn thiếu” để tạo lại phần này.</span>
+                  : (
+                    <button key={`${f.type}-${f.targetAge}`} className="btn btn-s" disabled={busy} onClick={() => onRegenerate(f.type, f.targetAge)}>
+                      <WandSparkles className="ic" />{label}
+                    </button>
+                  );
+              })}
             </div>
           )}
         </div>
@@ -112,7 +118,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
         ? <p className="sub">Chưa có tương tác nào.</p>
         : <ol key={String(group.targetAge)} className="li-types">
             {types.map((t) => (
-              <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))}
+              <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))} counter={counterOf(t, group.targetAge)}
                 canRegenerate={canRegenerate} onEdit={onEdit} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
             ))}
           </ol>}

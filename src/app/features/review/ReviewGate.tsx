@@ -3,7 +3,7 @@ import { useTabActions } from "@/app/features/story-workflow/tabActions";
 
 import "@/app/styles/features/review/review.css";
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw, WandSparkles } from "lucide-react";
+import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import { hasMissingLearning } from "@/app/features/story-workflow/storyReviewLearning";
@@ -15,7 +15,7 @@ import Frog from "@/app/components/brand/Frog";
 import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
 import { useRiseIn, useSwap } from "@/app/lib/motion";
-import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
+import { ArtifactItems, ARTIFACT_LABEL, RegenerateButton, type ArtifactKind } from "./ArtifactList";
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
@@ -182,15 +182,14 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
             <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
               disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
-              regenerate={() => void r.regenerateArtifact("vocabulary")} />
+              regenerate={() => void r.regenerateArtifact("vocabulary")} regeneration={bundle.vocabulary.regeneration} />
           ) : (
             <article className="sheet">
               <div className="row">
                 <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
                 {!locked && summary.canEdit && items[tab].length > 0 && (
-                  <button className="btn btn-s" disabled={busy || !!proposal || editing} onClick={() => { void r.regenerateArtifact(tab); }}>
-                    <WandSparkles className="ic" />Sinh lại bằng AI
-                  </button>
+                  <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
+                    onClick={() => { void r.regenerateArtifact(tab); }} />
                 )}
               </div>
               <ArtifactItems kind={tab} items={items[tab]} />

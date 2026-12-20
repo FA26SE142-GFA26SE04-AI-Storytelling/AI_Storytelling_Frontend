@@ -234,8 +234,9 @@ export interface StoryReviewDto {
  */
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
-export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
-export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }
+/** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
+export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
+export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
 export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
 export interface ArtifactStatusDto { state: string; itemCount: number }
@@ -504,7 +505,10 @@ export interface ListeningInteractionDto {
   acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
 }
 export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null }
+/** Số lần sinh lại của một loại tương tác nghe ở một tuổi. */
+export interface ListeningRegeneration extends RegenerationCounter { type: string; targetAge: number }
 export interface ListeningReviewDto {
+  regenerations?: ListeningRegeneration[] | null;
   storyId: number; versionId: number; required: boolean; reviewed: boolean;
   plan: { targetAge?: number | null; type: ListeningType | string; count: number; zones: string[][] }[];
   items: ListeningInteractionDto[];

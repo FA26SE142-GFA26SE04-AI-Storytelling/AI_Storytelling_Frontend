@@ -2,13 +2,13 @@
 
 import "@/app/styles/features/review/review-tools.css";
 import { useState } from "react";
-import { Check, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Check, Plus, Trash2, X } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import type { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { NeedsReviewPill, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -134,7 +134,7 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
       {saved && !dirty && <div className="notice ok" role="status">{saved}</div>}
       <div className="row">
         <button className="btn btn-s" onClick={() => set([...items, blank[tab]])}><Plus className="ic" />Thêm</button>
-        <button className="btn btn-s" disabled={r.busy || !!r.proposal} onClick={() => void regenerate()}><RefreshCw className="ic" />AI tạo lại</button>
+        <RegenerateButton label="AI tạo lại" counter={r.bundle?.[tab].regeneration} disabled={r.busy || !!r.proposal} onClick={() => void regenerate()} />
         <span className="grow" />
         <button className="btn btn-p" disabled={r.busy || !dirty} onClick={() => void save()}><Check className="ic" />Lưu {ARTIFACT_LABEL[tab].toLowerCase()}</button>
       </div>

@@ -4,11 +4,11 @@ import '@/app/styles/features/review/review.css';
 import '@/app/styles/features/review/review-tools.css';
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Headphones, Loader2, PencilLine, Plus, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
-import { ArtifactItems, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, RegenerateButton, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
 import ListeningItemDetails, { checkpointKindLabel } from '@/app/features/review/ListeningItemDetails';
 import { creatorService } from '@/app/services/creatorService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
-import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from '@/app/lib/storyRules';
+import { normalizeQuizType, normalizeTrueFalse, quizTypesFor, regenerationMessage } from '@/app/lib/storyRules';
 import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type QuizQuestionDto, type VocabularyItemDto } from '@/app/types/aiStory';
 import type { CreatorDraft, CreatorResult, ManualLearningPackage } from '@/app/types/creator';
 import { CreatorManualConfirmSection } from './CreatorContentCheck';
@@ -24,7 +24,7 @@ const ERRORS: Record<string, string> = {
   INVALID_STORY_STATUS: 'Truyện không còn ở trạng thái bản nháp nên không sửa hoặc sinh thêm được.',
   QUIZ_TYPE_NOT_ALLOWED: 'Bé 6–8 tuổi chỉ dùng trắc nghiệm và đúng/sai.',
 };
-const errorText = (message: string) => Object.entries(ERRORS).find(([code]) => message.includes(code))?.[1] ?? message;
+const errorText = (message: string) => Object.entries(ERRORS).find(([code]) => message.includes(code))?.[1] ?? regenerationMessage(message);
 const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
 
 export type LearningSequenceHandlers = {
@@ -316,9 +316,8 @@ export default function CreatorManualLearningPanel({
                 <h4 className="grow">Từ vựng ({pkg.vocabulary.items.length})</h4>
                 {!confirmed && editing !== 'vocabulary' && (
                   <>
-                    <button type="button" className="btn btn-s" disabled={!canMutate} onClick={() => void runAction('AI đang trích xuất từ vựng…', () => creatorService.generateManualVocabulary(draft.storyId), 'Đã tạo từ vựng bằng AI.')}>
-                      <WandSparkles className="ic" />{pkg.vocabulary.items.length > 0 ? 'AI tạo lại' : 'AI tạo từ vựng'}
-                    </button>
+                    <RegenerateButton label={pkg.vocabulary.items.length > 0 ? 'AI tạo lại' : 'AI tạo từ vựng'} counter={pkg.vocabulary.valid ? pkg.vocabulary.regeneration : null}
+                      disabled={!canMutate} onClick={() => void runAction('AI đang trích xuất từ vựng…', () => creatorService.generateManualVocabulary(draft.storyId), 'Đã tạo từ vựng bằng AI.')} />
                     <button type="button" className="btn btn-g" disabled={!canMutate} onClick={startVocabEdit}>
                       <PencilLine className="ic" />Chỉnh sửa thủ công
                     </button>
@@ -364,9 +363,8 @@ export default function CreatorManualLearningPanel({
                 <h4 className="grow">Câu hỏi đọc hiểu ({pkg.quiz.items.length})</h4>
                 {!confirmed && editing !== 'quiz' && (
                   <>
-                    <button type="button" className="btn btn-s" disabled={!canMutate} onClick={() => void runAction('AI đang soạn câu hỏi đọc hiểu…', () => creatorService.generateManualQuiz(draft.storyId), 'Đã tạo câu hỏi đọc hiểu bằng AI.')}>
-                      <WandSparkles className="ic" />{pkg.quiz.items.length > 0 ? 'AI tạo lại' : 'AI tạo câu hỏi'}
-                    </button>
+                    <RegenerateButton label={pkg.quiz.items.length > 0 ? 'AI tạo lại' : 'AI tạo câu hỏi'} counter={pkg.quiz.valid ? pkg.quiz.regeneration : null}
+                      disabled={!canMutate} onClick={() => void runAction('AI đang soạn câu hỏi đọc hiểu…', () => creatorService.generateManualQuiz(draft.storyId), 'Đã tạo câu hỏi đọc hiểu bằng AI.')} />
                     <button type="button" className="btn btn-g" disabled={!canMutate} onClick={startQuizEdit}>
                       <PencilLine className="ic" />Chỉnh sửa thủ công
                     </button>
@@ -492,14 +490,12 @@ export default function CreatorManualLearningPanel({
                               {items.length > 0 ? (needsFix ? 'Cần sinh lại' : 'Đã tạo') : 'Chưa tạo'}
                             </span>
                             {!confirmed && (
-                              <button
-                                type="button"
-                                className="btn btn-s"
+                              <RegenerateButton
+                                label={items.length > 0 ? 'Sinh lại' : 'Sinh'}
+                                counter={needsFix ? null : pkg.listening.regenerations?.find((x) => x.type === planItem.type)}
                                 disabled={!canMutate || !!pkg.listening.shortfallReason}
                                 onClick={() => void runAction(`AI đang tạo "${typeLabel(planItem.type)}"…`, () => creatorService.generateManualListening(draft.storyId, planItem.type))}
-                              >
-                                <WandSparkles className="ic" />{items.length > 0 ? 'Sinh lại' : 'Sinh'}
-                              </button>
+                              />
                             )}
                           </div>
                           {items.length === 0
