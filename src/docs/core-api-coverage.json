@@ -475,6 +475,16 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/AdminStatistics/ai-errors",
+    "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
+    "controller": "AdminStatisticsController.cs",
+    "action": "AiErrors",
+    "controllerLine": 90,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/AdminStatistics/creators",
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
@@ -6353,6 +6363,16 @@
       }
     ],
     "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/LearningProfile/target-skills",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
+    "controller": "LearningProfileController.cs",
+    "action": "GetTargetSkills",
+    "controllerLine": 57,
+    "evidence": [],
+    "disposition": "MISSING"
   },
   {
     "method": "GET",
