@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { generateManualLearningSequence } from '@/app/features/staff/CreatorManualLearningPanel';
+import { canGenerateListening, generateManualLearningSequence } from '@/app/features/staff/CreatorManualLearningPanel';
 import type { CreatorResult, ManualLearningPackage } from '@/app/types/creator';
 
 const makePackage = (overrides: {
@@ -109,7 +109,30 @@ describe('Creator manual learning generation sequence', () => {
     expect(generateVocabulary).not.toHaveBeenCalled();
     expect(generateQuiz).not.toHaveBeenCalled();
     expect(generateListening.mock.calls.map(([t]) => t)).toEqual(['FindWrongDetail', 'RelationshipMap']);
-    expect(error).toContain('chưa đủ đoạn');
+    expect(error).toContain('ít nhất 6 đoạn');
     expect(onPackage).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates vocabulary and quiz but never calls listening when the story has too few paragraphs', async () => {
+    const short = (pkg: ManualLearningPackage): ManualLearningPackage =>
+      ({ ...pkg, listening: { ...pkg.listening, canGenerate: false, shortfallReason: 'Hãy viết ít nhất 6 đoạn.' } });
+    const generateListening = vi.fn();
+
+    const error = await generateManualLearningSequence(short(makePackage()), 7, {
+      generateVocabulary: async () => ok(short(makePackage({ vocabValid: true }))),
+      generateQuiz: async () => ok(short(makePackage({ vocabValid: true, quizValid: true }))),
+      generateListening,
+    }, vi.fn());
+
+    expect(error).toBe('Hãy viết ít nhất 6 đoạn.');
+    expect(generateListening).not.toHaveBeenCalled();
+  });
+
+  it('follows canGenerate and falls back to the shortfall notice on an older backend', () => {
+    const { listening } = makePackage();
+    expect(canGenerateListening({ ...listening, canGenerate: true, shortfallReason: 'Thiếu thoại' })).toBe(true);
+    expect(canGenerateListening({ ...listening, canGenerate: false })).toBe(false);
+    expect(canGenerateListening({ ...listening, shortfallReason: 'Thiếu thoại' })).toBe(false);
+    expect(canGenerateListening(listening)).toBe(true);
   });
 });

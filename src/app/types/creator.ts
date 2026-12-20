@@ -175,6 +175,8 @@ export interface ManualListeningState {
   items: ListeningInteractionDto[];
   issues: ListeningIssueDto[];
   shortfallReason?: string | null;
+  /** Truyện đủ đoạn để tạo bộ nghe, dù thiếu vài loại truyện không làm được. Backend cũ chưa trả trường này. */
+  canGenerate?: boolean;
   complete: boolean;
 }
 

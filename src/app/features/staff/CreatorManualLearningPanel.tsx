@@ -10,13 +10,13 @@ import { creatorService } from '@/app/services/creatorService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor, regenerationMessage } from '@/app/lib/storyRules';
 import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type QuizQuestionDto, type VocabularyItemDto } from '@/app/types/aiStory';
-import type { CreatorDraft, CreatorResult, ManualLearningPackage } from '@/app/types/creator';
+import type { CreatorDraft, CreatorResult, ManualLearningPackage, ManualListeningState } from '@/app/types/creator';
 import { CreatorManualConfirmSection } from './CreatorContentCheck';
 
 type LearningTab = 'vocabulary' | 'quiz' | 'listening';
 
 const ERRORS: Record<string, string> = {
-  LISTENING_PLAN_INFEASIBLE: 'Truyện chưa đủ đoạn hoặc nhân vật để tạo 5 tương tác lúc nghe. Hãy quay lại bước 1 sửa nội dung rồi lưu bản mới.',
+  LISTENING_PLAN_INFEASIBLE: 'Truyện cần ít nhất 6 đoạn để tạo tương tác lúc nghe. Hãy quay lại bước 1 viết thêm rồi lưu bản mới.',
   STALE_STORY_VERSION: 'Nội dung vừa được lưu bản mới. Hãy tải lại bước này rồi tạo học liệu cho bản mới.',
   MANUAL_CONTENT_REQUIRED: 'Hãy viết và lưu nội dung truyện trước khi tạo học liệu.',
   LEARNING_ARTIFACT_NOT_ENABLED: 'Truyện này đang ở chế độ Chỉ đọc/nghe.',
@@ -26,6 +26,9 @@ const ERRORS: Record<string, string> = {
 };
 const errorText = (message: string) => Object.entries(ERRORS).find(([code]) => message.includes(code))?.[1] ?? regenerationMessage(message);
 const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
+
+/** Truyện có đủ đoạn để tạo bộ nghe không. Backend cũ chưa trả `canGenerate` thì khoá khi còn lời nhắn thiếu, như trước. */
+export const canGenerateListening = (listening: ManualListeningState) => listening.canGenerate ?? !listening.shortfallReason;
 
 export type LearningSequenceHandlers = {
   generateVocabulary: () => Promise<CreatorResult<ManualLearningPackage>>;
@@ -65,6 +68,7 @@ export async function generateManualLearningSequence(
   }
 
   if (current.listening.required && !current.listening.complete) {
+    if (!canGenerateListening(current.listening)) return current.listening.shortfallReason ?? ERRORS.LISTENING_PLAN_INFEASIBLE;
     const badTypes = new Set(current.listening.issues.map((i) => i.type).filter((t): t is string => !!t));
     const missingTypes = current.listening.plan
       .map((p) => p.type)
@@ -298,6 +302,10 @@ export default function CreatorManualLearningPanel({
             />
           </div>
 
+          {!confirmed && (pkg.vocabulary.items.length > 0 || pkg.quiz.items.length > 0) && (
+            <p className="sub">Khi bạn sửa truyện, học liệu còn khớp được giữ lại. Hãy đọc lại từ vựng và câu hỏi trước khi chốt.</p>
+          )}
+
           <div className="tabs cml-tabs" role="tablist" aria-label="Thành phần học liệu">
             <button type="button" role="tab" aria-selected={tab === 'vocabulary'} className={tab === 'vocabulary' ? 'on' : ''} onClick={() => { setTab('vocabulary'); setEditing(null); }}>
               Từ vựng <span className={`pill ${pkg.vocabulary.valid ? 'ok' : 'wait'}`}>{pkg.vocabulary.items.length}</span>
@@ -452,7 +460,7 @@ export default function CreatorManualLearningPanel({
                   <button
                     type="button"
                     className="btn btn-s"
-                    disabled={!canMutate || !!pkg.listening.shortfallReason}
+                    disabled={!canMutate || !canGenerateListening(pkg.listening)}
                     onClick={() => void runAction('AI đang tạo các tương tác còn thiếu…', async () => {
                       let last: CreatorResult<ManualLearningPackage> = { ok: true, status: 200, message: '', data: pkg };
                       for (const t of missingListeningTypes) {
@@ -493,7 +501,7 @@ export default function CreatorManualLearningPanel({
                               <RegenerateButton
                                 label={items.length > 0 ? 'Sinh lại' : 'Sinh'}
                                 counter={needsFix ? null : pkg.listening.regenerations?.find((x) => x.type === planItem.type)}
-                                disabled={!canMutate || !!pkg.listening.shortfallReason}
+                                disabled={!canMutate || !canGenerateListening(pkg.listening)}
                                 onClick={() => void runAction(`AI đang tạo "${typeLabel(planItem.type)}"…`, () => creatorService.generateManualListening(draft.storyId, planItem.type))}
                               />
                             )}

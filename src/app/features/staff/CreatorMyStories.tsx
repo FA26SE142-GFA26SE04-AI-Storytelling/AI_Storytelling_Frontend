@@ -15,6 +15,7 @@ import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
 import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
+import type { StoryAiBudgetDto } from "@/app/types/aiStory";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorConversationDialog from "./CreatorConversationDialog";
@@ -50,6 +51,9 @@ import { filterActiveStories } from './creatorTrash';
 const AGE: Record<string, string> = { "6-8": "6–8 tuổi", "9-10": "9–10 tuổi" };
 const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", combined: "Đọc và nghe" };
 const isAi = (s: CreatorDraft) => s.source?.toLowerCase() === "ai";
+/** Câu về lượt trong hộp thoại bỏ truyện. Truyện tự viết thường không giữ lượt nào nên lỗi tải thì không nói gì. */
+export const trashCreditNote = (ai: boolean, budget: { success: boolean; data: StoryAiBudgetDto | null }) =>
+  ai || budget.success ? creditNote(budget.data, !budget.success) : null;
 /** Màu nhãn theo trạng thái Moderator duyệt phiên bản hiện tại. */
 const REVIEW_TONE: Record<string, string> = { None: "draft", Pending: "wait", Approved: "ok", ChangesRequested: "wait", Rejected: "flag", Withdrawn: "draft" };
 const SOURCES = [{ id: "all", label: "Tất cả" }, { id: "ai", label: "Do AI tạo" }, { id: "manual", label: "Thủ công" }];
@@ -528,8 +532,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     if (trashing) return;
     setTrashing(true);
     // Chờ tối đa 3 giây để báo trước về lượt; chậm hoặc lỗi thì vẫn hỏi với câu dự phòng.
-    const budget = isAi(s) ? await storyAiBudgetService.get(s.storyId, AbortSignal.timeout(3000)) : null;
-    const credit = budget && creditNote(budget.data, !budget.success);
+    const credit = trashCreditNote(isAi(s), await storyAiBudgetService.get(s.storyId, AbortSignal.timeout(3000)));
     if (!(await confirmDialog(`Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp.${credit ? ` ${credit}` : ""}`))) {
       setTrashing(false);
       return;
