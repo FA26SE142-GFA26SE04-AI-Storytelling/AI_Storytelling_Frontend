@@ -123,7 +123,8 @@
 .li-type { background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1.5px solid var(--line-2); border-left: 4px solid var(--gold); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .li-type.bad { border-color: color-mix(in srgb, var(--gold-deep) 65%, transparent); border-left-color: var(--gold-deep); }
 .li-type-h { gap: 8px; flex-wrap: wrap; }
-.li-type-h > b { font-size: var(--fs-md); color: var(--ink-warm); }
+/* Basis auto: hết chỗ thì nút xuống dòng, không ép tên loại (.grow có basis 0). */
+.li-type-h > b { flex: 1 1 auto; font-size: var(--fs-md); color: var(--ink-warm); }
 .li-body { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--ink-warm); }
 .li-body + .li-body { border-top: 1px dashed var(--line); padding-top: 8px; }
 .li-f { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: baseline; }
