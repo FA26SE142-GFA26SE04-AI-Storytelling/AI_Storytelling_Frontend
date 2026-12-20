@@ -13,7 +13,7 @@ import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from 
 import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,createAskedPlaces,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
@@ -186,13 +186,22 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       }
     },
   });
+  // Câu hỏi "đoạn này…" nói về trang bé đang nghe lúc bắt đầu nói, không phải trang lúc máy chủ nhận ra tiếng gọi.
+  const placeNow=()=>scene&&currentSegment?{
+    currentPage,sceneId:scene.sceneId,segmentId:currentSegment.segmentId,
+    playbackTimeMs:storytelling.controlsRef.current?.getCurrentTimeMs?.()??0,
+    heardTextRatio:storytelling.controlsRef.current?.getHeardTextRatio?.(currentSegment.segmentId)??null,
+  }:undefined;
+  const [askedPlaces]=useState(()=>createAskedPlaces<NonNullable<ReturnType<typeof placeNow>>>());
   const bargeIn=useBargeIn({
     // Micro mở suốt phiên, kể cả khi truyện chưa phát; không nghe lúc người kể đang mời hoặc đáp (không bắt nhầm lời người kể).
     enabled:handsFree,
     armed:waitingForChild||(storytelling.phase==='narrating'&&!!currentSegment?.audioUrl),
     narrating:narrPlaying,
     waitingForChild,
+    onSpeech:()=>askedPlaces.speechStarted(placeNow()),
     onUtterance:audio=>{
+      askedPlaces.recorded(audio);
       if(waitingForChild)sendVoiceTurnRef.current(audio,true);
       else if(storytelling.phase==='narrating')wakeCalls.submit(audio);
     },
@@ -410,29 +419,24 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   };
 
   const sendVoiceTurn=(blob:Blob,calledByName=false,acknowledgement?:Clip)=>{
-    if(!scene||!currentSegment||submittedTurnBlobRef.current===blob)return;
+    const place=askedPlaces.of(blob)??placeNow();
+    if(!place||submittedTurnBlobRef.current===blob)return;
     submittedTurnBlobRef.current=blob;
     const clientEventId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`evt-${Date.now()}`;
     const turnId=storytelling.turnId??clientEventId;
     const initiator=storytelling.initiator??'CHILD';
     const cueId=storytelling.cueId;
-    const playbackTimeMs=storytelling.controlsRef.current?.getCurrentTimeMs?.()??0;
-    const heardTextRatio=storytelling.controlsRef.current?.getHeardTextRatio?.(currentSegment.segmentId)??null;
     void storytellingRespondRef.current(async signal=>{
       const res=await storytellingVoiceRef.current({
         audio:blob,
         calledByName,
         pagesPerScene:scenePicsList.map(list=>list.length),
-        currentPage,
+        ...place,
         clientEventId,
         turnId,
         initiator,
         cueId,
         packageRevision:storytellingPackageRevision,
-        sceneId:scene.sceneId,
-        segmentId:currentSegment.segmentId,
-        playbackTimeMs,
-        heardTextRatio,
         currentPlaybackRate:narrationRate,
       },signal);
       return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);

@@ -150,18 +150,24 @@ export function createUtteranceCapture(sampleRate: number) {
  * (bé đang ở trang truyện, hoặc đang chờ bé hỏi: `waitingForChild`). `narrating`: giọng kể đang phát ra loa. Có người nói
  * xong thì gọi `onUtterance` với đúng đoạn đã ghi (có cả đầu câu); không tự dừng truyện. Âm thanh chỉ rời máy qua `onUtterance`.
  */
-export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtterance }: {
-  enabled: boolean; armed: boolean; narrating: boolean; waitingForChild: boolean; onUtterance: (audio: Blob) => void;
+export function useBargeIn({ enabled, armed, narrating, waitingForChild, onSpeech, onUtterance }: {
+  enabled: boolean; armed: boolean; narrating: boolean; waitingForChild: boolean;
+  /** Vừa nghe thấy tiếng nói, trước khi nói xong. */
+  onSpeech?: () => void; onUtterance: (audio: Blob) => void;
 }) {
   const [listening, setListening] = useState(false);
   const [ready, setReady] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [micFailed, setMicFailed] = useState(false);
-  const latest = useRef({ armed, narrating, waitingForChild, onUtterance });
-  useEffect(() => { latest.current = { armed, narrating, waitingForChild, onUtterance }; });
+  const levelRef = useRef(0);
+  const latest = useRef({ armed, narrating, waitingForChild, onSpeech, onUtterance });
+  useEffect(() => { latest.current = { armed, narrating, waitingForChild, onSpeech, onUtterance }; });
 
   useEffect(() => {
-    if (!enabled || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
+    if (!enabled || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      levelRef.current = 0;
+      return;
+    }
     let cancelled = false;
     let stream: MediaStream | null = null;
     let context: AudioContext | null = null;
@@ -192,13 +198,17 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
         const input = new Float32Array(event.inputBuffer.getChannelData(0));
         let sum = 0;
         for (const sample of input) sum += sample * sample;
+        const rms = Math.sqrt(sum / input.length);
+        const norm = Math.min(1, Math.max(0, (rms - 0.008) / 0.14));
+        levelRef.current = levelRef.current * 0.65 + norm * 0.35;
         capture.setArmed(latest.current.armed, latest.current.waitingForChild);
         if (latest.current.narrating && !wasNarrating) capture.relearn();
         wasNarrating = latest.current.narrating;
         const now = performance.now();
-        const result = capture.push(input, Math.sqrt(sum / input.length), now);
+        const result = capture.push(input, rms, now);
         setReady(capture.ready(now));
         if (result.event) setHearing(result.event === 'speech');
+        if (result.event === 'speech') latest.current.onSpeech?.();
         if (result.samples) latest.current.onUtterance(encodeMonoWav(resampleMono(result.samples, rate, WAV_SAMPLE_RATE)));
       };
       setListening(opened.state === 'running');
@@ -209,6 +219,7 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
       window.removeEventListener('keydown', wake);
       (stream as MediaStream | null)?.getTracks().forEach((track) => track.stop());
       void (context as AudioContext | null)?.close();
+      levelRef.current = 0;
       setListening(false);
       setReady(false);
       setHearing(false);
@@ -217,5 +228,5 @@ export function useBargeIn({ enabled, armed, narrating, waitingForChild, onUtter
   }, [enabled]);
 
   /** `ready`: nghe được bé ngay lúc này; `listening`: micro đang mở. */
-  return { listening, ready, hearing, micFailed };
+  return { listening, ready, hearing, micFailed, levelRef };
 }
