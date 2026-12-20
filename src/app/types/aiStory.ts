@@ -294,11 +294,16 @@ export interface GenerateArtifactsRequestDto {
   includeListening?: boolean;
   /** Mỗi request chỉ tạo một loại tương tác nghe còn thiếu hoặc lỗi; gọi lại tới khi listeningRemaining = 0. */
   missingListeningOnly?: boolean;
+  /** Loại bỏ qua trong lần này. Có gửi (kể cả rỗng) thì loại AI làm không đạt được trả ở listeningFailed thay vì lỗi 409. */
+  skipListening?: ListeningTypeRef[];
 }
+export interface ListeningTypeRef { type: string; targetAge: number }
 export interface ArtifactGenerationResultDto {
   storyId: number; storyVersionId: number; vocabularyCount: number; quizCount: number; listeningCount: number; success: boolean; message: string;
   /** Số loại tương tác nghe còn phải tạo; backend cũ không trả. */
   listeningRemaining?: number | null;
+  /** Loại AI chưa làm đạt trong request này; chỉ có khi gửi skipListening. */
+  listeningFailed?: (ListeningTypeRef & { message: string }) | null;
 }
 export interface ApproveResponseDto { success: boolean; storyId: number; status: string; approvedAt: string }
 export interface ArchiveRequestDto { reason?: string }

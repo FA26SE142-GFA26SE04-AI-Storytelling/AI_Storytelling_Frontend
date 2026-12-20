@@ -6,7 +6,7 @@ import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
 import type { VocabularyItemDto } from '@/app/types/aiStory';
-import { AIProposalDto, GenerateArtifactsRequestDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
@@ -16,6 +16,14 @@ export type { StoryReviewBundle } from './storyReviewBundle';
 const MAX_LISTENING_REQUESTS = 12;
 
 type LearningFeedback = { tone: 'pending' | 'ok' | 'warn' | 'err'; message: string };
+type FailedListening = NonNullable<ArtifactGenerationResultDto['listeningFailed']>;
+
+/** Câu báo các loại AI chưa làm đạt; `kept`: lần bấm này có phần đã được lưu. */
+function failedListeningMessage(failed: FailedListening[], kept: boolean): string {
+  const names = [...new Set(failed.map(item => LISTENING_TYPE_LABELS[item.type] ?? item.type))];
+  if (names.length === 1) return `${failed[0].message}${kept ? ' Các phần đã tạo xong vẫn được giữ.' : ''}`;
+  return `AI chưa tạo được ${names.length} tương tác: ${names.map(name => `“${name}”`).join(', ')}. ${kept ? 'Các phần đã tạo xong vẫn được giữ; bấm lại để thử tiếp.' : 'Bấm lại để thử tiếp.'}`;
+}
 
 /** Các câu hỏi trong nội dung đề xuất của AI (`{ items: [...] }`), loại câu hỏi đưa về mã của backend; sai dạng thì trả null. */
 function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
@@ -220,7 +228,8 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
       if (!result.success) throw new Error(result.message || 'Máy chủ chưa trả kết quả tạo học liệu.');
       if (result.storyId !== storyId || result.storyVersionId !== request.storyVersionId)
         throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trang để kiểm tra.');
-      partSaved = true;
+      // Loại AI làm không đạt thì máy chủ không lưu gì.
+      if (!result.listeningFailed) partSaved = true;
       return result;
     };
     try {
@@ -228,20 +237,24 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
       // Sau từ vựng: câu hỏi được soạn theo từ vựng hiện có.
       if (request.includeQuiz && !await generatePart('Đang tạo câu hỏi…', { includeQuiz: true })) return;
       let remaining = Infinity;
+      const failed: FailedListening[] = [];
       for (let sent = 0; request.includeListening && sent < MAX_LISTENING_REQUESTS; sent++) {
         const result = await generatePart(sent === 0 ? 'Đang tạo tương tác khi nghe…' : `Đang tạo tương tác khi nghe, còn ${remaining} phần…`,
-          { includeListening: true, missingListeningOnly: true });
+          { includeListening: true, missingListeningOnly: true, skipListening: failed.map(({ type, targetAge }) => ({ type, targetAge })) });
         if (!result) return;
+        if (result.listeningFailed) failed.push(result.listeningFailed);
         const left = result.listeningRemaining ?? 0;
         if (left <= 0 || left >= remaining) break;
         remaining = left;
       }
-      saved = true;
+      saved = partSaved;
 
       const updated = await load(signal);
       if (!updated) return;
       if (updated.summary.storyVersionId !== request.storyVersionId) {
         setLearningFeedback({ tone: 'warn', message: 'Bản thảo đã thay đổi. Hãy kiểm tra học liệu của bản hiện tại.' });
+      } else if (failed.length > 0) {
+        setLearningFeedback({ tone: 'warn', message: failedListeningMessage(failed, partSaved) });
       } else if (hasMissingLearning(updated)) {
         setLearningFeedback({ tone: 'warn', message: 'Đã cập nhật học liệu. Bản thảo vẫn còn mục cần bổ sung hoặc sửa.' });
       } else {
