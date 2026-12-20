@@ -13,7 +13,7 @@ import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from 
 import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,createAskedPlaces,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
@@ -186,13 +186,22 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       }
     },
   });
+  // Câu hỏi "đoạn này…" nói về trang bé đang nghe lúc bắt đầu nói, không phải trang lúc máy chủ nhận ra tiếng gọi.
+  const placeNow=()=>scene&&currentSegment?{
+    currentPage,sceneId:scene.sceneId,segmentId:currentSegment.segmentId,
+    playbackTimeMs:storytelling.controlsRef.current?.getCurrentTimeMs?.()??0,
+    heardTextRatio:storytelling.controlsRef.current?.getHeardTextRatio?.(currentSegment.segmentId)??null,
+  }:undefined;
+  const [askedPlaces]=useState(()=>createAskedPlaces<NonNullable<ReturnType<typeof placeNow>>>());
   const bargeIn=useBargeIn({
     // Micro mở suốt phiên, kể cả khi truyện chưa phát; không nghe lúc người kể đang mời hoặc đáp (không bắt nhầm lời người kể).
     enabled:handsFree,
     armed:waitingForChild||(storytelling.phase==='narrating'&&!!currentSegment?.audioUrl),
     narrating:narrPlaying,
     waitingForChild,
+    onSpeech:()=>askedPlaces.speechStarted(placeNow()),
     onUtterance:audio=>{
+      askedPlaces.recorded(audio);
       if(waitingForChild)sendVoiceTurnRef.current(audio,true);
       else if(storytelling.phase==='narrating')wakeCalls.submit(audio);
     },
@@ -410,29 +419,24 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   };
 
   const sendVoiceTurn=(blob:Blob,calledByName=false,acknowledgement?:Clip)=>{
-    if(!scene||!currentSegment||submittedTurnBlobRef.current===blob)return;
+    const place=askedPlaces.of(blob)??placeNow();
+    if(!place||submittedTurnBlobRef.current===blob)return;
     submittedTurnBlobRef.current=blob;
     const clientEventId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`evt-${Date.now()}`;
     const turnId=storytelling.turnId??clientEventId;
     const initiator=storytelling.initiator??'CHILD';
     const cueId=storytelling.cueId;
-    const playbackTimeMs=storytelling.controlsRef.current?.getCurrentTimeMs?.()??0;
-    const heardTextRatio=storytelling.controlsRef.current?.getHeardTextRatio?.(currentSegment.segmentId)??null;
     void storytellingRespondRef.current(async signal=>{
       const res=await storytellingVoiceRef.current({
         audio:blob,
         calledByName,
         pagesPerScene:scenePicsList.map(list=>list.length),
-        currentPage,
+        ...place,
         clientEventId,
         turnId,
         initiator,
         cueId,
         packageRevision:storytellingPackageRevision,
-        sceneId:scene.sceneId,
-        segmentId:currentSegment.segmentId,
-        playbackTimeMs,
-        heardTextRatio,
         currentPlaybackRate:narrationRate,
       },signal);
       return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);
@@ -562,6 +566,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     });
   };
 
+  const storytellingBar=<KidStorytellingBar phase={storytelling.phase} initiator={storytelling.initiator} promptText={storytelling.promptText} responseText={storytelling.responseText} responseAudioFailed={storytelling.responseAudioFailed} voiceOn={turnVoiceAllowed} acceptedIntents={activeCue?.acceptedIntents} skippable={activeCue?.skippable} recorderState={storytelling.recorder.state} recorderSeconds={storytelling.recorder.seconds} handsFreeListening={bargeIn.listening&&waitingForChild} hasVocabulary={vocab.length>0} playbackRate={narrationRate} onSelectIntent={handleStorytellingIntent} onStartVoice={storytelling.startVoiceCapture} onStopVoice={storytelling.recorder.stop} onResume={()=>storytelling.finish('resume')} onDismissResponse={storytelling.clearResponseText}/>;
   if(!c)return null;
   return <article className={`kid-theater${captionMode?' is-caption':''}${captionMode&&chromeIdle?' kid-caption-idle':''}`} aria-label="Sân khấu kể chuyện">
     <KidTimeBanner status={r.timeStatus}/>
@@ -601,8 +606,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
           setConversationOff(!conversationOff);
           rememberPreference({conversationMuted:!conversationOff});
         }}>{conversationOff?'Bật hội thoại':'Tắt hội thoại'}</button>}
-        {showTale&&<KidTale status={tale} on={handsFreeOn} canToggle={handsFreeMode&&!disabled} onToggle={()=>setHandsFreeOffSession(handsFreeOn?c?.sessionId??null:null)}/>}
-        <KidStorytellingBar phase={storytelling.phase} initiator={storytelling.initiator} promptText={storytelling.promptText} responseText={storytelling.responseText} responseAudioFailed={storytelling.responseAudioFailed} voiceOn={turnVoiceAllowed} acceptedIntents={activeCue?.acceptedIntents} skippable={activeCue?.skippable} recorderState={storytelling.recorder.state} recorderSeconds={storytelling.recorder.seconds} handsFreeListening={bargeIn.listening&&waitingForChild} hasVocabulary={vocab.length>0} playbackRate={narrationRate} onSelectIntent={handleStorytellingIntent} onStartVoice={storytelling.startVoiceCapture} onStopVoice={storytelling.recorder.stop} onResume={()=>storytelling.finish('resume')} onDismissResponse={storytelling.clearResponseText}/>
+        {showTale?<KidTale status={tale} on={handsFreeOn} canToggle={handsFreeMode&&!disabled} onToggle={()=>setHandsFreeOffSession(handsFreeOn?c?.sessionId??null:null)} levelRef={bargeIn.levelRef}>{storytellingBar}</KidTale>:storytellingBar}
+
         <nav className="kid-story-navigation" aria-label="Tiến độ truyện"><button type="button" className="kid-side-nav is-prev kid-btn3d is-sky" aria-label="Trang trước" title="Trang trước" disabled={disabled||(index<=0&&active<=0)} onClick={prevPage}><ChevronLeft aria-hidden="true"/></button><span className="kid-scene-count">{captionMode?<span className="sr-only">Trang </span>:'Trang '}{currentPage}/{pageCount}</span><button type="button" className="kid-side-nav is-next kid-btn3d is-sky" aria-label="Trang sau" title="Trang sau" disabled={disabled||(atEnd&&!practice)} onClick={nextPage}><ChevronRight aria-hidden="true"/></button>{/* Xem cả trang chỉ giữ tranh và phụ đề: ẩn Yêu thích, Đọc cả đoạn (đang ghi âm thì captionMode đã tự tắt). */}{!captionMode&&<span className="kid-bar-actions"><button className="kid-btn3d is-sky" disabled={disabled} aria-pressed={!!r.session?.isFavorited} onClick={()=>void r.flag('favorite')}><Heart aria-hidden="true"/>Yêu thích</button></span>}{conversationEnabled&&!captionMode&&!r.done&&<button type="button" className="kid-btn3d is-sky" disabled={disabled||storytellingBlocked||storytelling.phase!=='narrating'||!currentSegment?.audioUrl} onClick={()=>void storytelling.begin(undefined,{initiator:'CHILD',promptText:'Em muốn nhờ người kể làm gì nào?'})}><MessageCircle aria-hidden="true"/>Hỏi người kể</button>}{!captionMode&&<button type="button" className={`kid-btn3d is-sky kid-read-aloud-btn${aloudState==='recording'?' kid-read-aloud-btn--recording':aloudState==='busy'?' kid-read-aloud-btn--busy':''}`} disabled={!currentSegment||currentSegment.segmentId==null||aloudState==='busy'||disabled} onClick={handleMic} aria-label={aloudState==='recording'?'Dừng đọc':aloudState==='busy'?'Đang chấm điểm':'Đọc cả đoạn'} title={!currentSegment||currentSegment.segmentId==null?'Chưa luyện đọc được đoạn này':aloudState==='recording'?'Dừng đọc':aloudState==='busy'?'Đang chấm điểm':'Bé đọc to cả đoạn này'}><Mic aria-hidden="true"/>{aloudState==='recording'?'Dừng':aloudState==='busy'?'Đang chấm':'Đọc cả đoạn'}</button>}{aloudResult&&<button type="button" className="kid-btn3d is-sky kid-btn-icon kid-read-aloud-retry" aria-label="Đọc lại" title="Đọc lại" disabled={aloudState==='busy'||disabled} onClick={handleRetry}><RotateCcw aria-hidden="true"/></button>}{atEnd&&!r.done&&totalPages>1&&<button type="button" className="kid-btn3d is-sky" disabled={disabled} onClick={restart} title="Đọc lại từ trang đầu"><RotateCcw aria-hidden="true"/>Đọc lại từ đầu</button>}{atEnd&&!practice&&!r.done&&<button className="kid-btn3d is-gold" disabled={disabled} onClick={()=>guarded(()=>void r.complete())}><Check aria-hidden="true"/>Bé đã đọc xong</button>}</nav>
       </div>
     </div>}

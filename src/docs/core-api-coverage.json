@@ -10153,7 +10153,6 @@
         "file": "app/services/aiStoryCreationService.ts",
         "line": 172,
         "callers": [
-          "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
         ]
       }
@@ -10238,7 +10237,6 @@
         "file": "app/services/aiStoryCreationService.ts",
         "line": 172,
         "callers": [
-          "app/features/review/ReviewTools.tsx",
           "app/features/story-workflow/useStoryReview.ts"
         ]
       }

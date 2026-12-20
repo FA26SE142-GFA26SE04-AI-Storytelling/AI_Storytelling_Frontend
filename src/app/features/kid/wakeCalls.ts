@@ -24,6 +24,20 @@ const OFFLINE_HINT = 'Tale chưa nối được mạng, em gọi lại sau một
 export const AFTER_REPLAY_MS = 20_000;
 export const justReplayed = (replayedAt: number | null, now: number) => replayedAt !== null && now - replayedAt < AFTER_REPLAY_MS;
 
+/**
+ * Nhớ bé bắt đầu nói ở chỗ nào của truyện cho từng đoạn ghi: truyện vẫn kể trong lúc nghe và hỏi máy chủ nên có thể đã sang
+ * trang khác khi câu hỏi được gửi đi. Đoạn ghi bằng nút thì không có, dùng chỗ hiện tại (truyện đang dừng).
+ */
+export function createAskedPlaces<T>() {
+  const places = new WeakMap<Blob, T>();
+  let started: T | undefined;
+  return {
+    speechStarted(place: T | undefined) { started = place; },
+    recorded(audio: Blob) { if (started !== undefined) places.set(audio, started); started = undefined; },
+    of: (audio: Blob) => places.get(audio),
+  };
+}
+
 /** 'offline': không tới được máy chủ; 'refused': máy chủ không nhận lúc này (ví dụ phiên đọc vừa bị dừng). */
 export type WakeProblem = 'offline' | 'refused';
 /** Không có phản hồi hoặc máy chủ đang hỏng, không phải bị từ chối. */
