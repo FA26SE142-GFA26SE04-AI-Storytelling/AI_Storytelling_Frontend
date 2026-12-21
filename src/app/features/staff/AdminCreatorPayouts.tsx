@@ -66,8 +66,10 @@ export function AdminCreatorPayouts() {
       <Notice note={note} />
       {loadError && <div className="notice err" role="status">{loadError}</div>}
       <div className="row">
-        <h3 className="grow">Danh sách chi</h3>
-        {summary && <span className="sub">{summary}</span>}
+        <div className="grow">
+          <h3>Danh sách chi</h3>
+          {summary && <span className="sub">{summary}</span>}
+        </div>
         <button className="btn btn-g" disabled={actionBusy} onClick={async () => {
           if (!(await confirmDialog("Chốt thu nhập của nhà sáng tạo đến hết hôm nay và cộng vào số dư ngay, không chờ ngày chốt hằng tháng? Lượt đọc còn lại của hôm nay sẽ không được tính; lần chốt sau bắt đầu từ ngày mai."))) return;
           let text = "";
