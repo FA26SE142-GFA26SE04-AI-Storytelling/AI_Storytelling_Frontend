@@ -2,6 +2,7 @@
 
 import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import SafeImage from '@/app/components/SafeImage';
+import FindingMarkChip from './FindingMarkChip';
 import type * as B from '@/app/types/backendContracts';
 import { parseChoices } from './changeRequestOptions';
 
@@ -184,7 +185,8 @@ export function buildFindingVerdicts(
  * Khi duyệt lại một bản gửi lại: Moderator xem từng mục lỗi vòng trước kèm phản hồi của Creator và chọn Đạt / Chưa đạt.
  * Duyệt chỉ được khi mọi mục Đạt; mục Chưa đạt tự chuyển sang vòng sau nếu yêu cầu sửa tiếp.
  */
-export default function FindingVerdictsSection({ findings, value, onChange, disabled = false }: {
+export default function FindingVerdictsSection({ findings, marks, value, onChange, disabled = false }: {
+  marks?: B.FindingChangeMarkDto[];
   findings: B.ModerationFindingDto[];
   value: FindingVerdictState;
   onChange: (next: FindingVerdictState) => void;
@@ -209,6 +211,7 @@ export default function FindingVerdictsSection({ findings, value, onChange, disa
             <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
             <p className="mod-pre"><b>Ghi chú vòng trước:</b> {finding.note}</p>
             <FindingResponseSummary finding={finding} />
+            <FindingMarkChip mark={marks?.find(m => m.findingId === finding.id)} viewer="moderator" />
             <div className="seg" role="radiogroup" aria-label={`Kết luận cho ${findingLocationLabel(finding)}`}>
               {([['Passed', 'Đạt'], ['NotPassed', 'Chưa đạt']] as const).map(([verdict, label]) => (
                 <button

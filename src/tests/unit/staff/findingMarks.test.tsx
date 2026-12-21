@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup as render } from 'react-dom/server';
+import type * as B from '@/app/types/backendContracts';
+import FindingMarkChip, { MARK_STATUS_LABEL } from '@/app/features/staff/FindingMarkChip';
+import { markTag, marksForArtifact, marksForQuote, marksForScene } from '@/app/features/staff/FindingMarksSection';
+import VersionComparison from '@/app/features/staff/VersionComparison';
+import FindingVerdictsSection from '@/app/features/staff/FindingVerdictsSection';
+
+const mark: B.FindingChangeMarkDto = {
+  findingId: 7, partType: 'scene_text', sceneIndex: 2, quote: 'Mưa rơi', key: null,
+  severity: 'Minor', note: 'Sửa cảnh mưa', creatorResponse: 'Fixed', status: 'Unchanged',
+  fixedButUnchanged: true, before: 'Mưa rơi', after: 'Mưa rơi', partId: 1,
+};
+const quiz = { ...mark, findingId: 8, partType: 'quiz', key: 'Vì sao?', quote: null };
+const marks = [mark, quiz];
+
+describe('Dấu thay đổi theo mục lỗi', () => {
+  it('hiện đủ bốn nhãn tiếng Việt', () => {
+    expect(MARK_STATUS_LABEL).toEqual({ Changed: 'Đã thay đổi', Unchanged: 'Chưa đổi gì', Removed: 'Đã bỏ', NotComparable: 'Không so sánh tự động được' });
+  });
+  it('nhắc đúng người xem khi đánh dấu Đã sửa', () => {
+    expect(render(<FindingMarkChip mark={mark} viewer="creator" />)).toContain('Bạn chọn');
+    expect(render(<FindingMarkChip mark={mark} viewer="moderator" />)).toContain('Người sáng tác chọn');
+    expect(render(<FindingMarkChip mark={{ ...mark, fixedButUnchanged: false }} viewer="creator" />)).not.toContain('Bạn chọn');
+    expect(render(<FindingMarkChip viewer="moderator" />)).toBe('');
+  });
+  it('ghép đúng cảnh, câu trích và khóa học liệu', () => {
+    expect(marksForScene(marks, 2)).toEqual([mark]);
+    expect(marksForScene(marks, 0)).toEqual([]);
+    expect(marksForQuote(marks, 'Mưa    rơi rồi')).toEqual([mark]);
+    expect(marksForArtifact(marks, 'quiz', ' VÌ SAO? ')).toEqual([quiz]);
+    expect(marksForArtifact(marks, 'vocabulary', 'Vì sao?')).toEqual([]);
+    expect(markTag(marks, quiz)).toBe('Mục lỗi #2');
+  });
+  it('đánh dấu đúng dòng và vẫn nhắc khi hai bản giống hệt', () => {
+    const data = {
+      against: 'saved', baseVersionNo: 1, currentVersionNo: 2, findingMarks: marks,
+      baseMetrics: {}, currentMetrics: {}, changedFields: [], textDiff: [{ before: 'Mưa rơi' }],
+      sceneChanges: [{ sceneIndex: 2 }], artifactChanges: [{ kind: 'quiz', key: 'Vì sao?' }],
+    } as B.PublicVersionComparisonDto;
+    const html = render(<VersionComparison data={data} viewer="creator" />);
+    expect(html).toContain('Mục lỗi và thay đổi tương ứng');
+    expect(html).toContain('Sửa cảnh mưa');
+    expect(html.match(/Mục lỗi #1/g)).toHaveLength(3);
+    expect(html.match(/Mục lỗi #2/g)).toHaveLength(2);
+    expect(render(<VersionComparison data={{ ...data, isIdentical: true }} />)).toContain('Chưa đổi gì');
+    expect(render(<VersionComparison data={{ ...data, findingMarks: [] }} />)).not.toContain('Mục lỗi và thay đổi tương ứng');
+  });
+});
+
+describe('Kết luận từng mục lỗi', () => {
+  const finding: B.ModerationFindingDto = {
+    ...mark, id: 7, storyVersionId: 10, snapshot: {}, creatorResponseText: null,
+    respondedAt: null, verdict: null, verdictAt: null, previousFindingId: null,
+  };
+  const html = (items?: B.FindingChangeMarkDto[]) => render(
+    <FindingVerdictsSection marks={items} findings={[finding]} value={{}} onChange={vi.fn()} />,
+  );
+  it('nhắc kiểm duyệt viên và vẫn cho chọn kết luận', () => {
+    expect(html([mark])).toContain('Chưa đổi gì');
+    expect(html([mark])).toContain('Người sáng tác chọn');
+    expect(html([mark])).toContain('Chưa đạt');
+  });
+  it('không ghép nhầm mục và hỗ trợ phản hồi cũ không có dấu', () => {
+    expect(html([quiz])).not.toContain('Chưa đổi gì');
+    expect(html()).not.toContain('Chưa đổi gì');
+  });
+});

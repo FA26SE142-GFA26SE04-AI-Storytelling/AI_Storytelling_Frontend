@@ -160,6 +160,9 @@ export default function PublicStoryReviewPanel({
   const [reason, setReason] = useState('');
   const [readTab, setReadTab] = useState<'all' | 'brief' | 'scenes' | 'learning'>('all');
   const [compare, setCompare] = useState<B.PublicVersionComparisonDto | null>(null);
+  const [previousMarks, setPreviousMarks] = useState<B.FindingChangeMarkDto[]>([]);
+  const needsMarks = item?.kind === 'PublicStoryReview' && item.data.itemId === id &&
+    item.data.isResubmission && !!item.data.previousFindings?.length;
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeFailed, setChangeFailed] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -178,6 +181,7 @@ export default function PublicStoryReviewPanel({
     setChecklistOpen(false);
     setReadTab('all');
     setCompare(null);
+    setPreviousMarks([]);
     setChangeOpen(false);
     setChangeFailed(false);
     setRejectOpen(false);
@@ -187,6 +191,14 @@ export default function PublicStoryReviewPanel({
     setFlagDialog(null);
   }, [id]);
 
+  useEffect(() => {
+    if (!needsMarks) return;
+    let cancelled = false;
+    void moderationService.compare(id, 'previous').then(r => {
+      if (!cancelled && r.success && r.data) setPreviousMarks(r.data.findingMarks ?? []);
+    });
+    return () => { cancelled = true; };
+  }, [id, needsMarks]);
   if (!item || item.kind !== 'PublicStoryReview') {
     return (
       <div className="st-card">
@@ -465,7 +477,7 @@ export default function PublicStoryReviewPanel({
         )}
       </div>
 
-      <FindingVerdictsSection findings={previousFindings} value={verdicts} onChange={setVerdicts} disabled={locked} />
+      <FindingVerdictsSection marks={previousMarks} findings={previousFindings} value={verdicts} onChange={setVerdicts} disabled={locked} />
       <FindingsReadOnlyList findings={d.findings ?? []} title="Mục lỗi đã ghi cho hồ sơ này" />
 
       <div id="creator-sec-decision" className="st-group mod-anchor-target mod-decision-dock">

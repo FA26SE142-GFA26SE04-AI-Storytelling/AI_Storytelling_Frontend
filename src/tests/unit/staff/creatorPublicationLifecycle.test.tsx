@@ -271,6 +271,7 @@ const buttonLabeled = (tree: unknown, label: string) =>
   deepNodes(tree).find(el => el.type === 'button' && text(el.props.children as ReactNode).includes(label)) as ReactElement<{ onClick: () => unknown; disabled?: boolean }> | undefined;
 
 const finding = (over: Partial<ModerationFindingDto> = {}): ModerationFindingDto => ({
+  storyVersionId: 10,
   id: 1, partType: 'cover', partId: null, sceneIndex: null, quote: null, snapshot: { coverImageUrl: null }, note: 'Bìa bị mờ',
   creatorResponse: null, creatorResponseText: null, respondedAt: null, verdict: null, verdictAt: null, previousFindingId: null, ...over,
 });

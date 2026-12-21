@@ -39,6 +39,7 @@ const mockReviewItem = {
 vi.mock('@/app/features/staff/useReviewItem', () => ({ useReviewItem: () => mockReviewItem }));
 
 const finding = (over: Partial<B.ModerationFindingDto> = {}): B.ModerationFindingDto => ({
+  storyVersionId: 10,
   id: 1, partType: 'scene_text', partId: 701, sceneIndex: 0, quote: 'Trời đổ cơn mưa rào.',
   snapshot: { sceneIndex: 0, sceneText: 'Trời đổ cơn mưa rào. Minh chạy vào nhà.', quote: 'Trời đổ cơn mưa rào.' },
   note: 'Tránh cảnh trẻ chạy dưới mưa một mình', creatorResponse: null, creatorResponseText: null, respondedAt: null,

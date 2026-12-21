@@ -3873,8 +3873,19 @@
     "controller": "CreatorAuthoringController.cs",
     "action": "History",
     "controllerLine": 23,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/history",
+        "service": "creatorPublicationService",
+        "operation": "history",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 6,
+        "callers": [
+          "app/features/staff/FindingChangesDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",
@@ -3883,8 +3894,19 @@
     "controller": "CreatorAuthoringController.cs",
     "action": "CompareSaved",
     "controllerLine": 30,
-    "evidence": [],
-    "disposition": "MISSING"
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/history/compare",
+        "service": "creatorPublicationService",
+        "operation": "compareHistory",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 9,
+        "callers": [
+          "app/features/staff/FindingChangesDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
   },
   {
     "method": "GET",

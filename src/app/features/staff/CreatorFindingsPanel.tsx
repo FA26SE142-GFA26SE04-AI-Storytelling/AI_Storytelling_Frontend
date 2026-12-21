@@ -2,6 +2,7 @@
 
 import FindingAiFixCard, { hasAiFixDraft, supportsAiFix } from './FindingAiFix';
 import FindingImageFixCard from './FindingImageFix';
+import FindingChangesDialog from './FindingChangesDialog';
 import { confirmDialog } from '@/app/lib/confirm';
 import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
@@ -100,6 +101,7 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
       <p className="sub" role="status">
         Đã phản hồi {answered}/{findings.length} mục.{readOnly ? '' : ' Cần phản hồi đủ mọi mục mới gửi duyệt lại được.'}
       </p>
+      {hasDraft && <FindingChangesDialog storyId={storyId} findings={findings} />}
       {readOnly && (
         <p className="notice warn" role="status" data-inline-notice>
           Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.

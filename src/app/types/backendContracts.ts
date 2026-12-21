@@ -469,6 +469,7 @@ export type FindingVerdict = 'Passed' | 'NotPassed';
 
 /** Một mục lỗi theo vị trí. snapshot do server chụp; ảnh / âm thanh đã ký link (url), bìa đã đổi sang coverImageUrl xem được. */
 export interface ModerationFindingDto {
+  'storyVersionId': number;
   'severity'?: 'Minor' | 'Safety';
   'safetyReasons'?: string[];
   'id': number;
@@ -1881,7 +1882,36 @@ export interface PublicStorySubmissionResultDto {
   'previousItemId': number | null;
 }
 
+export type FindingChangeStatus = 'Changed' | 'Unchanged' | 'Removed' | 'NotComparable';
+
+/** Một mục lỗi và trạng thái thay đổi tại đúng vị trí đó giữa hai phiên bản (không có nghĩa là sửa đúng). */
+export interface FindingChangeMarkDto {
+  'findingId': number;
+  'partType': ModerationFindingPartType | string;
+  'partId': number | null;
+  'sceneIndex': number | null;
+  'quote': string | null;
+  'key': string | null;
+  'severity': 'Minor' | 'Safety';
+  'note': string;
+  'creatorResponse': FindingCreatorResponse | null;
+  'status': FindingChangeStatus;
+  'fixedButUnchanged': boolean;
+  'before': string | null;
+  'after': string | null;
+}
+export interface SavedStoryVersionDto {
+  id: number;
+  versionNo: number;
+  title: string;
+  editType: string;
+  createdAt: string;
+  isCurrent: boolean;
+  content: string | null;
+  lesson: string | null;
+}
 export interface PublicVersionComparisonDto {
+  'findingMarks': FindingChangeMarkDto[];
   'against': string;
   'baseVersionId': number;
   'baseVersionNo': number;
