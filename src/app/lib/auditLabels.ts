@@ -125,6 +125,7 @@ const ACTION: Record<string, string> = {
   BusinessReportPublished: 'Phát hành báo cáo',
   TokenQuotaConfigSet: 'Đổi hạn mức sử dụng',
   PaymentLateTransfer: 'Tiền chuyển sau khi giao dịch hết hạn',
+  PaymentExtraTransfer: 'Khách chuyển thêm tiền cho giao dịch đã xử lý',
   PaymentPaidViaWebhook: 'Thanh toán thành công',
   PaymentMarkedPaidManually: 'Xác nhận thanh toán thủ công',
   PaymentMismatchAmount: 'Thanh toán sai số tiền',
