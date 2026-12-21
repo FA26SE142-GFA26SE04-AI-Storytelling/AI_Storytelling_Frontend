@@ -1,5 +1,6 @@
 'use client';
 
+import FindingAiFixCard, { hasAiFixDraft, supportsAiFix } from './FindingAiFix';
 import { confirmDialog } from '@/app/lib/confirm';
 import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
@@ -37,7 +38,7 @@ const isDirty = (finding: B.ModerationFindingDto, draft: Draft) =>
  * Các mục lỗi của lần yêu cầu sửa mới nhất: Creator xem vị trí và nội dung bị đánh dấu rồi phản hồi từng mục (Đã sửa / Giải trình).
  * Sửa lại được tới khi gửi duyệt lại; `locked` (đã có yêu cầu duyệt đang mở) hoặc backend trả 409 thì danh sách chỉ đọc.
  */
-export default function CreatorFindingsPanel({ storyId, locked = false, onChanged }: { storyId: number; locked?: boolean; onChanged?: () => void }) {
+export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft = false, onChanged }: { storyId: number; hasDraft?: boolean; locked?: boolean; onChanged?: () => void }) {
   const [findings, setFindings] = useState<B.ModerationFindingDto[] | null>(null);
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [error, setError] = useState('');
@@ -114,6 +115,13 @@ export default function CreatorFindingsPanel({ storyId, locked = false, onChange
             <p className="mod-pre"><b>Kiểm duyệt viên ghi chú:</b> {finding.note}</p>
             {readOnly ? <FindingResponseSummary finding={finding} /> : (
               <>
+                {supportsAiFix(finding.partType) && (
+                  <FindingAiFixCard
+                    storyId={storyId} hasDraft={hasDraft}
+                    finding={finding}
+                    onApplied={() => setDrafts(cur => (cur[finding.id]?.response ? cur : { ...cur, [finding.id]: { ...(cur[finding.id] ?? draft), response: 'Fixed' } }))}
+                  />
+                )}
                 <div className="seg" role="radiogroup" aria-label={`Phản hồi cho ${findingLocationLabel(finding)}`}>
                   {RESPONSES.map(option => (
                     <button
@@ -162,7 +170,8 @@ export default function CreatorFindingsPanel({ storyId, locked = false, onChange
 }
 
 /** Thẻ tóm tắt "Đã phản hồi x/y" kèm nút mở danh sách mục lỗi trong popup; không hiện khi lần yêu cầu sửa gần nhất không có mục lỗi. */
-export function CreatorFindingsEntry({ revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, onChanged }: {
+export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, onChanged }: {
+  publication?: B.CreatorPublicationStatus | null;
   revisionDueAt?: string | null;
   isPublished?: boolean;
   expired?: boolean;
@@ -190,7 +199,7 @@ export function CreatorFindingsEntry({ revisionDueAt, isPublished, expired, stor
       {open && (
         <Dialog title="Các mục cần sửa" wide className="st-dlg" onClose={() => { setOpen(false); onChanged?.(); }}>
           {/* Làm mới trạng thái khi đóng popup; làm mới ngay sau mỗi lần lưu sẽ khiến thẻ tóm tắt biến mất giữa chừng. */}
-          <CreatorFindingsPanel storyId={storyId} locked={locked} />
+          <CreatorFindingsPanel hasDraft={hasAiFixDraft(publication)} storyId={storyId} locked={locked} />
         </Dialog>
       )}
     </>

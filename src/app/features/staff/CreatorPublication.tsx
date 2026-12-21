@@ -243,7 +243,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     )}
 
     {status && !lockedByModeration && !isTrashed && (
-      <CreatorFindingsEntry
+      <CreatorFindingsEntry publication={status}
         revisionDueAt={status?.revisionDueAt} isPublished={status?.isPublished} expired={status?.revisionExpiredUnpublished}
         storyId={storyId}
         findingCount={status.findingCount}

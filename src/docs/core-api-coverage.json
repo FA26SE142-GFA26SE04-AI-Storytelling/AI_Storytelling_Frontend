@@ -2430,6 +2430,16 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/child/reading/sessions/{sessionId}/vocabulary/{vocabularyId}/audio",
+    "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
+    "controller": "ChildReadingController.cs",
+    "action": "EnsureVocabularyAudio",
+    "controllerLine": 193,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/child/reading/sessions/{sessionId}/segments/{segmentId}/read-aloud",
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildReadingController.cs",
@@ -3858,6 +3868,26 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/history",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "History",
+    "controllerLine": 23,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/history/compare",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorAuthoringController.cs",
+    "action": "CompareSaved",
+    "controllerLine": 30,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}/manual/listening",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
@@ -4598,6 +4628,48 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/findings",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListFindings",
+    "controllerLine": 31,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/findings",
+        "service": "creatorPublicationService",
+        "operation": "findings",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 42,
+        "callers": [
+          "app/features/staff/CreatorFindingsPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/response",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "RespondToFinding",
+    "controllerLine": 36,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/creator/stories/{}/findings/{}/response",
+        "service": "creatorPublicationService",
+        "operation": "respondFinding",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 45,
+        "callers": [
+          "app/features/staff/CreatorFindingsPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/moderation/public-story-removals/{itemId}/decision",
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication",
@@ -4613,6 +4685,90 @@
         "line": 31,
         "callers": [
           "app/features/staff/PublicStoryRemovalPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "CreateFindingSuggestion",
+    "controllerLine": 46,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
+        "service": "creatorPublicationService",
+        "operation": "createSuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 10,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListFindingSuggestions",
+    "controllerLine": 51,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
+        "service": "creatorPublicationService",
+        "operation": "suggestions",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 7,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/apply",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ApplyFindingSuggestion",
+    "controllerLine": 56,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/apply",
+        "service": "creatorPublicationService",
+        "operation": "applySuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 13,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/discard",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "DiscardFindingSuggestion",
+    "controllerLine": 61,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/discard",
+        "service": "creatorPublicationService",
+        "operation": "discardSuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 16,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
         ]
       }
     ],
@@ -8057,6 +8213,26 @@
       }
     ],
     "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/parent/stories/{storyId}/history",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentAuthoringController.cs",
+    "action": "History",
+    "controllerLine": 17,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/parent/stories/{storyId}/history/compare",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor",
+    "controller": "ParentAuthoringController.cs",
+    "action": "CompareSaved",
+    "controllerLine": 22,
+    "evidence": [],
+    "disposition": "MISSING"
   },
   {
     "method": "POST",

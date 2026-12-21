@@ -487,6 +487,33 @@ export interface ModerationFindingDto {
 }
 
 /** Kết luận của Moderator cho một mục lỗi vòng trước; noteOverride chỉ có nghĩa với NotPassed khi yêu cầu sửa tiếp. */
+/** Trạng thái một lượt AI gợi ý sửa mục lỗi (backend trả chuỗi). */
+export type FindingSuggestionStatus = 'Ready' | 'Applied' | 'Discarded' | 'SafetyRejected';
+
+/** Một lượt gợi ý. `original` / `suggested` cùng hình dạng theo loại phần; `suggested` luôn null khi SafetyRejected. */
+export interface FindingSuggestionDto {
+  'id': number;
+  'findingId': number;
+  'partType': ModerationFindingPartType | string;
+  'partId': number | null;
+  'status': FindingSuggestionStatus;
+  'original': Record<string, unknown>;
+  'suggested': Record<string, unknown> | null;
+  'explanation': string | null;
+  'createdAt': string;
+  'appliedAt': string | null;
+}
+
+export interface FindingSuggestionListDto {
+  'items': FindingSuggestionDto[];
+  'attemptsUsed': number;
+  'attemptsMax': number;
+}
+
+/** Body của Apply: `editedJson` là bản Creator tự chỉnh (cùng hình dạng với `suggested`); bỏ trống = dùng đúng gợi ý của AI. */
+export interface ApplyFindingSuggestionRequest {
+  'editedJson'?: Record<string, unknown> | null;
+}
 export interface FindingVerdictDto {
   'findingId': number;
   'verdict': FindingVerdict;
