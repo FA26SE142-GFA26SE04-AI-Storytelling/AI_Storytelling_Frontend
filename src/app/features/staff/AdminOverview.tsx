@@ -9,7 +9,7 @@ import { count, money } from "@/app/components/stats/statFormat";
 import { useRiseIn } from "@/app/lib/motion";
 import type { CreatorPageProps } from "./CreatorStories";
 import { Payer, PayPill } from "./AdminSystem";
-import { TODO_PERMISSION, useAdminTodo, type AdminTodo } from "./adminTodo";
+import { TODO_PERMISSION, openTodo, useAdminTodo, type AdminTodo } from "./adminTodo";
 import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { Page, fmt } from "./ui";
 import "@/app/styles/features/staff/AdminDashboard.css";
@@ -83,7 +83,7 @@ export default function AdminOverview({ go }: CreatorPageProps) {
           {todos.map(({ key, label, hint, page, tone, icon: Icon }) => {
             const n = todo === null ? undefined : todo[key];
             return (
-              <button key={key} type="button" className={`adm-todo-item${n === 0 ? " done" : ""}`} onClick={() => go(page)}>
+              <button key={key} type="button" className={`adm-todo-item${n === 0 ? " done" : ""}`} onClick={() => openTodo(go, key, page)}>
                 <span className={`adm-todo-ic ${tone}`}><Icon aria-hidden /></span>
                 <span className="adm-todo-txt"><b>{label}</b>{hint && <small>{hint}</small>}</span>
                 <span className={`adm-todo-n ${tone}`}>{show(n)}</span>

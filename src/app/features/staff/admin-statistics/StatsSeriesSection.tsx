@@ -1,3 +1,4 @@
+import type { GoTo } from '@/app/features/staff/adminTodo';
 import { useState, type JSX, type ReactNode } from 'react';
 import KpiCard from '@/app/components/stats/KpiCard';
 import StatsEmpty from '@/app/components/stats/StatsEmpty';
@@ -63,7 +64,7 @@ export default function StatsSeriesSection<K extends string>({
 export type StatsTabProps = {
   filter: StatsFilterValue;
   meta?: StatsMeta | null;
-  go?: (page: string) => void;
+  go?: GoTo;
   onShowAll?: () => void;
 };
 

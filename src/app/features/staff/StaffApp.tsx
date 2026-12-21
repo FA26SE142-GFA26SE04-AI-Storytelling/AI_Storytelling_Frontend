@@ -417,7 +417,7 @@ function StaffAppInner({
         {allowed ? (
           <StaffAccessProvider value={granted}>
             <AccessReadyProvider value={accessReady}><LeaveGuardProvider value={registerGuard}>
-            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId) => void go(id, storyId)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
+            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId, query) => void go(id, storyId, undefined, query)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
             </LeaveGuardProvider></AccessReadyProvider>
           </StaffAccessProvider>
         ) : (
