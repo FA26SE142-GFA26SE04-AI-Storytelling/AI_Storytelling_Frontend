@@ -119,18 +119,18 @@ function allText(tree: ReactNode): string {
   return '';
 }
 
-function findRenewButton(tree: ReactNode): (() => void) | undefined {
+function findRenewButton(tree: ReactNode, label = 'Gia hạn'): (() => void) | undefined {
   if (Array.isArray(tree)) {
     for (const child of tree) {
-      const button = findRenewButton(child);
+      const button = findRenewButton(child, label);
       if (button) return button;
     }
   }
   if (isValidElement<{ children?: ReactNode; onClick?: () => void }>(tree)) {
-    if (tree.type === 'button' && allText(tree.props.children) === 'Gia hạn') {
+    if (tree.type === 'button' && allText(tree.props.children) === label) {
       return tree.props.onClick;
     }
-    return findRenewButton(tree.props.children);
+    return findRenewButton(tree.props.children, label);
   }
 }
 
@@ -269,6 +269,57 @@ describe('PaymentSection library limit', () => {
     expect(host.confirmDialog).toHaveBeenCalledWith(
       `Gia hạn Gói Sáng tạo (100.000 đ): chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.`,
     );
+  });
+
+  /** Bấm nút mua của `plan` khi đang dùng gói `current`, trả về câu xác nhận. */
+  async function confirmText(
+    plan: SubscriptionPlanDto, newLimit: number | null, current: 'Reading' | 'Creative',
+    currentBenefits: Partial<typeof benefits>, label: string,
+  ): Promise<string> {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, weeklyNewLibraryStories: newLimit } }] });
+    host.confirmDialog.mockResolvedValueOnce(false);
+    const tree = await renderQuota({
+      ...baseQuota,
+      plan: { planType: current, planName: 'Gói hiện tại', startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' },
+      benefits: { ...benefits, libraryLimitRule: 'Opens', ...currentBenefits },
+      newLibraryStoriesUsed: 1,
+    });
+    findRenewButton(tree, label)?.();
+    expect(host.confirmDialog).toHaveBeenCalledOnce();
+    return (host.confirmDialog.mock.calls as unknown as string[][])[0][0];
+  }
+
+  it.each([
+    ['gia hạn khi đang không giới hạn', creativePlan, 100, 'Creative', { weeklyNewLibraryStories: null }, 'Gia hạn', 'Chu kỳ mới có 100 lượt đọc thư viện, thay vì không giới hạn như hiện tại.'],
+    ['gia hạn khi hạn mức giảm', creativePlan, 100, 'Creative', { weeklyNewLibraryStories: 150 }, 'Gia hạn', 'Chu kỳ mới có 100 lượt đọc thư viện, thay vì 150 lượt như hiện tại.'],
+    ['chuyển sang gói ít lượt hơn', readingPlan, 60, 'Creative', { weeklyNewLibraryStories: null }, 'Chuyển gói', 'Chu kỳ mới có 60 lượt đọc thư viện, thay vì không giới hạn như hiện tại.'],
+    ['nâng cấp mà mất quyền không giới hạn', creativePlan, 100, 'Reading', { weeklyNewLibraryStories: null }, 'Nâng cấp', 'Chu kỳ mới có 100 lượt đọc thư viện, thay vì không giới hạn như hiện tại.'],
+  ] as const)('báo lượt đọc giảm: %s', async (_, plan, newLimit, current, currentBenefits, label, expected) => {
+    expect(await confirmText(plan, newLimit, current, currentBenefits, label)).toContain(` ${expected}`);
+  });
+
+  it.each([
+    ['hạn mức bằng nhau', 100, { weeklyNewLibraryStories: 100 }],
+    ['hạn mức tăng', 100, { weeklyNewLibraryStories: 60 }],
+    ['gói mới không giới hạn', null, { weeklyNewLibraryStories: 60 }],
+    ['phần chênh chỉ do Gói bổ sung', 100, { weeklyNewLibraryStories: 120, addOnLibraryStories: 20 }],
+    ['cách tính cũ đếm truyện mới, không so được', 60, { weeklyNewLibraryStories: 100, libraryLimitRule: 'NewStories' as const }],
+  ] as const)('không báo giảm khi %s', async (_, newLimit, currentBenefits) => {
+    expect(await confirmText(creativePlan, newLimit, 'Creative', currentBenefits, 'Gia hạn')).not.toContain('thay vì');
+  });
+
+  it.each([readingPlan, creativePlan])('thẻ $name ghi trợ lý viết và lộ trình mẫu theo cấu hình', async (plan) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, writingAssistPerDay: 20 } }] });
+    const text = allText(await renderQuota(baseQuota));
+    expect(text).toContain('20 lượt trợ lý viết mỗi ngày');
+    expect(text).toContain('Dùng lộ trình mẫu cho bé');
+  });
+
+  it.each([readingPlan, creativePlan])('thẻ $name không ghi quyền lợi mà gói không có', async (plan) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, canCopyRoadmapTemplates: false } }] });
+    const text = allText(await renderQuota(baseQuota));
+    expect(text).not.toContain('trợ lý viết');
+    expect(text).not.toContain('Dùng lộ trình mẫu cho bé');
   });
 
   it.each([
