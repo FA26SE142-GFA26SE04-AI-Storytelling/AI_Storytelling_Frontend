@@ -3709,3 +3709,22 @@ export interface CreatorContentReportDto {
   'findingCount'?: number;
   'answeredFindingCount'?: number;
 }
+
+export interface FindingImageOptionsDto {
+  eligible: boolean;
+  blockedReason: string | null;
+  attemptsUsed: number;
+  attemptsMax: number;
+  storyVersionId: number | null;
+  packageRevision: number | null;
+  confirmed: boolean | null;
+  items: { beatId: number; beatOrder: number; visualFocus: string; assetId: number }[];
+}
+
+export interface FindingImageRegenerationRequest {
+  beatId: number;
+  storyVersionId: number;
+  packageRevision: number;
+  expectedConfirmed: boolean;
+  operationId: string;
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import FindingAiFixCard, { hasAiFixDraft, supportsAiFix } from './FindingAiFix';
+import FindingImageFixCard from './FindingImageFix';
 import { confirmDialog } from '@/app/lib/confirm';
 import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
@@ -115,6 +116,7 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
             <p className="mod-pre"><b>Kiểm duyệt viên ghi chú:</b> {finding.note}</p>
             {readOnly ? <FindingResponseSummary finding={finding} /> : (
               <>
+                {finding.partType === 'scene_image' && <FindingImageFixCard storyId={storyId} finding={finding} onStarted={onChanged} />}
                 {supportsAiFix(finding.partType) && (
                   <FindingAiFixCard
                     storyId={storyId} hasDraft={hasDraft}

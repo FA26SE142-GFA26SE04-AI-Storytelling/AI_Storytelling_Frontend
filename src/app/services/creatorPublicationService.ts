@@ -2,6 +2,10 @@ import type * as B from '@/app/types/backendContracts';
 import { apiRequest, apiQuery } from './apiClient';
 const root = (id: number) => `/creator/stories/${id}`;
 export const creatorPublicationService = {
+  findingImageOptions: (id: number, findingId: number, signal?: AbortSignal) =>
+    apiRequest<B.FindingImageOptionsDto>(`/stories/${id}/media/findings/${findingId}/image-options`, 'Không tải được danh sách ảnh.', { signal, cache: 'no-store' }),
+  regenerateFindingImage: (id: number, findingId: number, body: B.FindingImageRegenerationRequest) =>
+    apiRequest<null>(`/stories/${id}/media/findings/${findingId}/image-regeneration`, 'Không tạo lại được ảnh.', { method: 'POST', body, emptyResponse: true }),
   /** Các lượt AI gợi ý sửa của một mục lỗi + số lượt đã dùng / tối đa. */
   suggestions: (id: number, findingId: number, signal?: AbortSignal) =>
     apiRequest<B.FindingSuggestionListDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'Không tải được gợi ý của AI.', { signal }),

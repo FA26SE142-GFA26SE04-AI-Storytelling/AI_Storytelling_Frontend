@@ -7011,6 +7011,48 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/stories/{storyId}/media/findings/{findingId}/image-options",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetFindingImageOptions",
+    "controllerLine": 255,
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/media/findings/{}/image-options",
+        "service": "creatorPublicationService",
+        "operation": "findingImageOptions",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 6,
+        "callers": [
+          "app/features/staff/FindingImageFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/findings/{findingId}/image-regeneration",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "RegenerateFindingImage",
+    "controllerLine": 267,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/findings/{}/image-regeneration",
+        "service": "creatorPublicationService",
+        "operation": "regenerateFindingImage",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 8,
+        "callers": [
+          "app/features/staff/FindingImageFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/moderation/badges",
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
