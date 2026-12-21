@@ -40,6 +40,10 @@ export type AiCostBudgetSettings = {
   tokenBudgetPerCredit: number;
   inputPricePerMillionVnd: number;
   outputPricePerMillionVnd: number;
+  /** Ba giá media; backend cũ chưa trả. */
+  imageOutputPricePerMillionVnd?: number;
+  speechOutputPricePerMillionVnd?: number;
+  speechToTextPricePerMinuteVnd?: number;
 };
 
 /** Tab Chi phí AI; các tỷ lệ trong summary (…Share, costToRevenueRate) ở dạng 0–1. */
@@ -51,6 +55,8 @@ export type AiCostStats = AdminStatsBase & {
   budgetUsage: StatBreakdownRow[];
   /** Số bước AI lỗi theo nguồn (system, user, unknown); backend cũ chưa trả. */
   failuresBySource?: StatBreakdownRow[];
+  /** Chi phí trọn vẹn trung bình của truyện hoàn thành có đủ số liệu, tách theo loại; backend cũ chưa trả. */
+  storyCost?: Record<string, StatMetric>;
   currentBudget: AiCostBudgetSettings;
 };
 

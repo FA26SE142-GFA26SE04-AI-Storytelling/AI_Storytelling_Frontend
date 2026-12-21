@@ -125,3 +125,64 @@ it('bốn KPI bằng 0 thì hiện trạng thái chưa có dữ liệu', () => {
   expect(html).toContain('Chưa có dữ liệu trong kỳ này');
   expect(html).not.toContain('kpi-card');
 });
+
+type StoryCost = Record<string, number>;
+const fullCost: StoryCost = {
+  costedStories: 3, fullCostPerStoryVnd: 21500, textCostPerStoryVnd: 500, imageCostPerStoryVnd: 15000,
+  speechCostPerStoryVnd: 5000, otherMediaCostPerStoryVnd: 1000, maxCostPerStoryVnd: 30200, uncostedMediaCalls: 0,
+};
+const mediaPrices = { imageOutputPricePerMillionVnd: 1560000, speechOutputPricePerMillionVnd: 234000, speechToTextPricePerMinuteVnd: 416 };
+
+function renderMedia(storyCost: StoryCost, prices: Partial<AiCostStats['currentBudget']> = mediaPrices) {
+  render({ costPerCompletedStoryVnd: 700, completedStories: 9 }, prices);
+  const data = (state.result as { data: AiCostStats }).data;
+  data.storyCost = Object.fromEntries(Object.entries(storyCost).map(([key, value]) => [key, metric(value)]));
+  data.byOperationCost.push({ key: 'image', label: 'image', value: 15000, share: 1 }, { key: 'wordTiming', label: 'wordTiming', value: 900, share: 1 });
+  return renderToStaticMarkup(<AiCostStatsTab {...props()} />);
+}
+
+it('thẻ chi phí hiện chi phí trọn vẹn và số truyện đủ số liệu', () => {
+  const card = renderMedia(fullCost).match(/<article[^>]*aria-label="Chi phí \/ truyện hoàn thành.*?<\/article>/s)?.[0] ?? '';
+  expect(card).toContain('21.500');
+  expect(card).toContain('trên 3 truyện hoàn thành đủ số liệu');
+});
+
+it('tách chi phí một truyện theo văn bản, ảnh, giọng đọc và nêu truyện tốn nhất', () => {
+  const html = renderMedia(fullCost);
+  const block = html.slice(html.indexOf('Chi phí trung bình một truyện'));
+  for (const text of ['Văn bản', 'Ảnh', 'Giọng đọc', '15.000', '5.000', 'Truyện tốn nhất: 30.200']) expect(block).toContain(text);
+});
+
+it('chưa có truyện đủ số liệu thì nói rõ thẻ chỉ gồm phần văn bản', () => {
+  const html = renderMedia({ ...fullCost, costedStories: 0, fullCostPerStoryVnd: 0, maxCostPerStoryVnd: 0 });
+  expect(html).toContain('chỉ phần văn bản, chưa có truyện đủ số liệu');
+  expect(html).toContain('Chưa có truyện đủ số liệu trong kỳ này');
+  expect(html).not.toContain('Truyện tốn nhất');
+});
+
+it('có lần tạo ảnh, giọng đọc chưa có giá thì cảnh báo; thiếu giá thì nhắc nhập', () => {
+  const html = renderMedia({ ...fullCost, uncostedMediaCalls: 12 }, { ...mediaPrices, speechToTextPricePerMinuteVnd: 0 });
+  expect(html).toContain('12 lần tạo ảnh, giọng đọc trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế');
+  expect(html).toMatch(/<button[^>]*>Nhập đơn giá/);
+  expect(renderMedia({ ...fullCost, uncostedMediaCalls: 12 })).not.toMatch(/<button[^>]*>Nhập đơn giá/);
+  expect(renderMedia(fullCost)).not.toContain('chưa có giá');
+});
+
+it('cấu hình hiện tại có thêm 3 giá media, giá nghe lại tính theo phút', () => {
+  const html = renderMedia(fullCost, { ...mediaPrices, imageOutputPricePerMillionVnd: 0 });
+  expect(html).toContain('234.000 đ / 1 triệu token');
+  expect(html).toContain('416 đ / phút');
+  expect(html.match(/Chưa nhập giá/g)).toHaveLength(1);
+});
+
+it('nhãn các việc làm media bằng tiếng Việt', () => {
+  const html = renderMedia(fullCost);
+  expect(html).toContain('Tạo ảnh');
+  expect(html).toContain('Căn chữ theo giọng đọc');
+});
+
+it('backend cũ chưa trả chi phí media thì giữ cách hiển thị cũ', () => {
+  const html = render({ costPerCompletedStoryVnd: 700, completedStories: 9 });
+  expect(html).toContain('trên 9 truyện hoàn thành');
+  for (const text of ['Chi phí trung bình một truyện', 'Giá ảnh', 'Giá nghe lại', 'đủ số liệu']) expect(html).not.toContain(text);
+});

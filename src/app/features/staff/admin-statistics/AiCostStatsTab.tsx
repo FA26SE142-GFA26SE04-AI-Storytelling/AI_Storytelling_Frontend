@@ -8,7 +8,7 @@ import type { AiCostStats, AiCostStatsQuery } from '@/app/types/adminStatistics'
 import AiCostBudgetPanel from './AiCostBudgetPanel';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
-import { AI_OPERATION_LABEL, formatMetric, optionsOf, STORY_SCOPE_LABEL } from './statLabels';
+import { AI_MEDIA_OPERATION_LABEL, AI_OPERATION_LABEL, formatMetric, optionsOf, STORY_SCOPE_LABEL } from './statLabels';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
 
 type AiCostFilters = Required<Pick<AiCostStatsQuery, 'scopes'>>;
@@ -32,18 +32,53 @@ export function AiCostStatsFilters({ filters, onFilters }: {
   );
 }
 
-/** Ghi chú khi có token chưa có giá: chi phí hiển thị thấp hơn thực tế. */
+/** Ghi chú khi có token hoặc lần làm ảnh, giọng đọc chưa có giá: chi phí hiển thị thấp hơn thực tế. */
 function UncostedNotice({ data, canEdit, onEdit }: { data: AiCostStats; canEdit: boolean; onEdit: () => void }) {
   const share = data.summary.uncostedTokenShare?.value ?? 0;
-  if (share <= 0) return null;
-  const { inputPricePerMillionVnd, outputPricePerMillionVnd } = data.currentBudget;
-  const noPrice = inputPricePerMillionVnd === 0 && outputPricePerMillionVnd === 0;
+  const mediaCalls = data.storyCost?.uncostedMediaCalls?.value ?? 0;
+  if (share <= 0 && mediaCalls <= 0) return null;
+  const budget = data.currentBudget;
+  const noTokenPrice = budget.inputPricePerMillionVnd === 0 && budget.outputPricePerMillionVnd === 0;
+  const noMediaPrice = [budget.imageOutputPricePerMillionVnd, budget.speechOutputPricePerMillionVnd, budget.speechToTextPricePerMinuteVnd].includes(0);
+  const missingPrice = noTokenPrice || (mediaCalls > 0 && noMediaPrice);
+  const uncosted = [
+    share > 0 && `${formatMetric('uncostedTokenShare', share)} token`,
+    mediaCalls > 0 && `${count(mediaCalls)} lần tạo ảnh, giọng đọc`,
+  ].filter(Boolean).join(' và ');
   const hint = 'Nhập đơn giá trong Cài đặt tạo truyện AI.';
   return (
     <p className="notice warn" role="status" data-inline-notice>
-      {formatMetric('uncostedTokenShare', share)} token trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế.
-      {noPrice && <> {canEdit ? <button type="button" className="link-btn" onClick={onEdit}>{hint}</button> : hint}</>}
+      {uncosted} trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế.
+      {missingPrice && <> {canEdit ? <button type="button" className="link-btn" onClick={onEdit}>{hint}</button> : hint}</>}
     </p>
+  );
+}
+
+const STORY_COST_PARTS = [
+  { key: 'textCostPerStoryVnd', label: 'Văn bản' },
+  { key: 'imageCostPerStoryVnd', label: 'Ảnh' },
+  { key: 'speechCostPerStoryVnd', label: 'Giọng đọc' },
+  { key: 'otherMediaCostPerStoryVnd', label: 'Khác' },
+];
+
+/** Chi phí trọn vẹn của một truyện hoàn thành, để Admin so với giá gói. */
+function StoryCostSection({ storyCost }: { storyCost: NonNullable<AiCostStats['storyCost']> }) {
+  const value = (key: string) => storyCost[key]?.value ?? 0;
+  return (
+    <section className="pane admin-stats-section admin-stats-detail">
+      {value('costedStories') > 0 ? (
+        <>
+          <RankedBars title="Chi phí trung bình một truyện" format={money} sort={false}
+            rows={STORY_COST_PARTS.map((part) => ({ ...part, value: value(part.key), share: null }))} />
+          <p className="hint">Truyện tốn nhất: {money(value('maxCostPerStoryVnd'))}</p>
+        </>
+      ) : (
+        <>
+          <h3 className="sec-h">Chi phí trung bình một truyện</h3>
+          <p className="hint">Chưa có truyện đủ số liệu trong kỳ này. Cần truyện có ảnh, giọng đọc và mọi lần gọi AI đều đã có giá.</p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -53,6 +88,15 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { data } = result;
   const metric = (key: string) => data?.summary[key]?.value ?? 0;
+  // Có truyện đủ số liệu thì thẻ hiện chi phí trọn vẹn; chưa có thì vẫn là phần văn bản như trước và ghi rõ điều đó.
+  const storyCost = data?.storyCost;
+  const costedStories = storyCost?.costedStories?.value ?? 0;
+  const shown = data && storyCost && costedStories > 0
+    ? { ...data, summary: { ...data.summary, costPerCompletedStoryVnd: storyCost.fullCostPerStoryVnd } }
+    : data;
+  const storyCostNote = !storyCost ? `trên ${count(metric('completedStories'))} truyện hoàn thành`
+    : costedStories > 0 ? `trên ${count(costedStories)} truyện hoàn thành đủ số liệu`
+      : 'chỉ phần văn bản, chưa có truyện đủ số liệu';
   const revenueScope = filters.scopes.length > 0 ? 'doanh thu toàn hệ thống' : 'doanh thu';
   const openSettings = () => setSettingsOpen(true);
 
@@ -61,13 +105,14 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
       <StatsTabResults
         {...props}
         {...result}
+        data={shown}
         keys={keys}
         metrics={metrics}
         metricLabels={metricLabels}
         subtitles={data ? {
           totalCostVnd: `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
           totalTokens: `${formatMetric('failedTokenShare', metric('failedTokenShare'))} từ lần gọi lỗi`,
-          costPerCompletedStoryVnd: `trên ${count(metric('completedStories'))} truyện hoàn thành`,
+          costPerCompletedStoryVnd: storyCostNote,
           // Gồm mọi token của truyện, kể cả học liệu sinh sau khi chốt lượt: không so với ngân sách lượt.
           p90TokensPerStory: `trung vị ${count(metric('medianTokensPerStory'))} · gồm cả học liệu`,
         } : undefined}
@@ -76,13 +121,14 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
       >
         {data && (
           <>
+            {storyCost && <StoryCostSection storyCost={storyCost} />}
             <section className="pane admin-stats-section admin-stats-detail">
               <RankedBars rows={data.byOperationTokens} title="Token theo việc" format={count}
                 labelOf={(key, label) => AI_OPERATION_LABEL[key] ?? label} />
             </section>
             <section className="pane admin-stats-section admin-stats-detail">
-              <RankedBars rows={data.byOperationCost} title="Chi phí theo việc" format={money}
-                labelOf={(key, label) => AI_OPERATION_LABEL[key] ?? label} />
+              <RankedBars rows={data.byOperationCost} title="Chi phí theo việc" format={money} max={14}
+                labelOf={(key, label) => AI_OPERATION_LABEL[key] ?? AI_MEDIA_OPERATION_LABEL[key] ?? label} />
             </section>
             <section className="pane admin-stats-section admin-stats-detail">
               <RankedBars rows={data.byScope} title="Chi phí theo phạm vi" format={money}

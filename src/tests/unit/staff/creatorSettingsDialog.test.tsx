@@ -126,10 +126,10 @@ function render() {
   return { form, tree: expandOnce(Children.toArray(form?.children)) };
 }
 
-async function open(component: typeof Current = CreatorSettingsDialog) {
+async function open(component: typeof Current = CreatorSettingsDialog, data: PlanSettings = settings) {
   Current = component;
-  host.settings.mockResolvedValue({ success: true, data: settings });
-  host.updateSettings.mockResolvedValue({ success: true, data: settings });
+  host.settings.mockResolvedValue({ success: true, data });
+  host.updateSettings.mockResolvedValue({ success: true, data });
   render();
   await new Promise<void>((resolve) => setImmediate(resolve));
   return render();
@@ -288,6 +288,27 @@ describe("StoryAiSettingsDialog", () => {
     expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
       aiTokenBudgetPerCredit: 300000, aiInputPricePerMillionTokensVnd: 7600.5,
     }));
+  });
+
+  it("nhập và lưu giá ảnh, giọng đọc, nghe lại; backend cũ không có thì ẩn ô", async () => {
+    const withMedia = { ...settings, aiImageOutputPricePerMillionTokensVnd: 0, aiSpeechOutputPricePerMillionTokensVnd: 0, aiSpeechToTextPricePerMinuteVnd: 0 };
+    let { tree } = await open(StoryAiSettingsDialog, withMedia);
+    input(tree, "Giá ảnh tạo ra *")?.onChange?.("1560000");
+    ({ tree } = render());
+    input(tree, "Giá giọng đọc tạo ra *")?.onChange?.("234000");
+    ({ tree } = render());
+    input(tree, "Giá nghe lại giọng đọc *")?.onChange?.("416");
+    const { form } = render();
+    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
+    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      aiImageOutputPricePerMillionTokensVnd: 1560000, aiSpeechOutputPricePerMillionTokensVnd: 234000, aiSpeechToTextPricePerMinuteVnd: 416,
+    }));
+  });
+
+  it("backend cũ không trả giá media thì không hiện 3 ô đó", async () => {
+    const { tree } = await open(StoryAiSettingsDialog);
+    expect(input(tree, "Giá token ra *")).toBeDefined();
+    expect(input(tree, "Giá ảnh tạo ra *")).toBeUndefined();
   });
 
   it("giá 3 chữ số thập phân thì ẩn Lưu", async () => {

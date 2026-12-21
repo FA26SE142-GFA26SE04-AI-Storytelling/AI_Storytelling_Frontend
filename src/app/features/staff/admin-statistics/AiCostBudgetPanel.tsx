@@ -5,7 +5,7 @@ import type { AiCostStats } from '@/app/types/adminStatistics';
 import { BUDGET_USAGE_LABEL } from './statLabels';
 
 /** Giá 0 nghĩa là Admin chưa nhập giá: không hiện "0 đ" để khỏi đọc nhầm là AI miễn phí. */
-export const priceText = (price: number) => (price > 0 ? `${count(price)} đ / 1 triệu token` : 'Chưa nhập giá');
+export const priceText = (price: number, unit = '1 triệu token') => (price > 0 ? `${count(price)} đ / ${unit}` : 'Chưa nhập giá');
 
 /** Mức dùng ngân sách của các lượt AI đã chốt, đặt cạnh cấu hình đang áp dụng để Admin chỉnh ngân sách. */
 export default function AiCostBudgetPanel({ data, canEdit, onEdit }: {
@@ -30,6 +30,15 @@ export default function AiCostBudgetPanel({ data, canEdit, onEdit }: {
           <dt>Trả lượt</dt><dd>chỉ khi hệ thống lỗi hoặc AI chưa tạo gì</dd>
           <dt>Giá token vào</dt><dd>{priceText(budget.inputPricePerMillionVnd)}</dd>
           <dt>Giá token ra</dt><dd>{priceText(budget.outputPricePerMillionVnd)}</dd>
+          {budget.imageOutputPricePerMillionVnd !== undefined && (
+            <><dt>Giá ảnh</dt><dd>{priceText(budget.imageOutputPricePerMillionVnd)}</dd></>
+          )}
+          {budget.speechOutputPricePerMillionVnd !== undefined && (
+            <><dt>Giá giọng đọc</dt><dd>{priceText(budget.speechOutputPricePerMillionVnd)}</dd></>
+          )}
+          {budget.speechToTextPricePerMinuteVnd !== undefined && (
+            <><dt>Giá nghe lại</dt><dd>{priceText(budget.speechToTextPricePerMinuteVnd, 'phút')}</dd></>
+          )}
         </dl>
         {canEdit && (
           <button type="button" className="btn btn-s" onClick={onEdit}>

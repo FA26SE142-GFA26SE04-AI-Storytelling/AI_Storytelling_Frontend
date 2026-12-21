@@ -106,6 +106,31 @@ describe("planSettingsDraft", () => {
     }
   });
 
+  const MEDIA_PRICES = ["aiImageOutputPricePerMillionTokensVnd", "aiSpeechOutputPricePerMillionTokensVnd", "aiSpeechToTextPricePerMinuteVnd"] as const;
+  const withMedia: PlanSettings = {
+    ...settings, aiImageOutputPricePerMillionTokensVnd: 1560000, aiSpeechOutputPricePerMillionTokensVnd: 234000.5, aiSpeechToTextPricePerMinuteVnd: 416,
+  };
+
+  it("gửi đủ 3 giá media, kể cả khi lưu từ tab khác", () => {
+    expect(toRequest(toDraft(withMedia))).toEqual(withoutUpdatedAt(withMedia));
+    expect(mergeForSave(withMedia, toDraft(withMedia), ["trialAiCredits"])).toMatchObject({ aiSpeechToTextPricePerMinuteVnd: 416 });
+  });
+
+  it.each(MEDIA_PRICES)("%s kiểm giới hạn và nhận ra khi đổi", (key) => {
+    const draft = toDraft(withMedia);
+    for (const [value, valid] of [[0, true], ["416.25", true], ["416.255", false], [10000000, true], ["10000000.01", false], [-1, false], ["", false]] as const)
+      expect(isFieldValid({ ...draft, [key]: value }, key)).toBe(valid);
+    expect(isFieldDirty(draft, withMedia, key)).toBe(false);
+    expect(isFieldDirty({ ...draft, [key]: "5" }, withMedia, key)).toBe(true);
+  });
+
+  it.each(MEDIA_PRICES)("backend cũ không trả %s thì không gửi, không chặn lưu", (key) => {
+    const draft = toDraft(settings);
+    expect(JSON.parse(JSON.stringify(toRequest(draft)))).not.toHaveProperty(key);
+    expect(isFieldValid(draft, key)).toBe(true);
+    expect(isFieldDirty(draft, settings, key)).toBe(false);
+  });
+
   it("backend cũ còn trả ngưỡng trả lượt đã bỏ thì không gửi lại", () => {
     const old = { ...settings, aiCreditRefundMaxUsedPercent: 30 } as PlanSettings;
     expect(toRequest(toDraft(old))).not.toHaveProperty("aiCreditRefundMaxUsedPercent");

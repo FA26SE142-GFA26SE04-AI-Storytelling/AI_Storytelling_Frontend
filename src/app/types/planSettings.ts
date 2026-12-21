@@ -119,6 +119,12 @@ export interface PlanSettings {
   aiInputPricePerMillionTokensVnd: number;
   /** Đơn giá VND cho 1 triệu token ra (0–10.000.000; 0 = chưa nhập giá). */
   aiOutputPricePerMillionTokensVnd: number;
+  /** Đơn giá VND cho 1 triệu token ảnh tạo ra (0 = chưa nhập giá); backend cũ không trả. */
+  aiImageOutputPricePerMillionTokensVnd?: number;
+  /** Đơn giá VND cho 1 triệu token giọng đọc tạo ra (0 = chưa nhập giá); backend cũ không trả. */
+  aiSpeechOutputPricePerMillionTokensVnd?: number;
+  /** Đơn giá VND cho 1 phút nghe lại giọng đọc (0 = chưa nhập giá); backend cũ không trả. */
+  aiSpeechToTextPricePerMinuteVnd?: number;
   /** Thời điểm cập nhật cấu hình lần cuối */
   updatedAt: string | null;
 }
