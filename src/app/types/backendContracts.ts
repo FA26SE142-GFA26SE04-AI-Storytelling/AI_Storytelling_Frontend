@@ -715,6 +715,7 @@ export interface ManualListeningStatusDto {
   'types': ManualListeningTypeDto[];
   'complete': boolean;
   'shortfallReason'?: string | null;
+  'canGenerate'?: boolean;
 }
 
 export interface CreateDataRequestDto {

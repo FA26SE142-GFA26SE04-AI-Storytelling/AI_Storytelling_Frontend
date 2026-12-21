@@ -44,7 +44,7 @@ const ERROR: Record<string, string> = {
   MANUAL_VOCABULARY_REQUIRED: 'Cần có ít nhất 5 từ vựng hợp lệ xuất hiện trong truyện trước khi chốt.',
   MANUAL_QUIZ_REQUIRED: 'Cần có ít nhất 3 câu hỏi đọc hiểu hợp lệ trước khi chốt.',
   MANUAL_LISTENING_REQUIRED: 'Cần sinh đủ bộ tương tác lúc nghe cho phiên bản hiện tại trước khi chốt.',
-  LISTENING_PLAN_INFEASIBLE: 'Truyện chưa đủ đoạn hoặc nhân vật để tạo 5 tương tác lúc nghe.',
+  LISTENING_PLAN_INFEASIBLE: 'Truyện cần ít nhất 6 đoạn để tạo tương tác lúc nghe. Hãy quay lại bước 1 viết thêm rồi lưu bản mới.',
   INVALID_STORY_STATUS: 'Truyện không còn ở trạng thái bản nháp nên không chốt được.',
   MEDIA_JOB_ACTIVE: 'Đang có lượt tạo media chạy cho truyện này. Hãy chờ xong.',
   MEDIA_MODE_INVALID: 'Cách tạo media không hợp lệ. Tải lại trang rồi thử lại.',
