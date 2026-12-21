@@ -2559,6 +2559,8 @@ export interface MyQuotaDto {
     'newLibraryStoriesPeriod': 'Week' | 'Cycle';
     'newLibraryStoriesPeriodStart': string;
     'newLibraryStoriesResetsAt': string;
+    /** Phần Gói bổ sung đã cộng vào hạn mức lượt đọc của chu kỳ này. */
+    'addOnLibraryStories'?: number;
   };
   'newLibraryStoriesUsed'?: number;
 }

@@ -21,19 +21,23 @@ const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 const unlimitedLibrary = 'Đọc không giới hạn thư viện công khai';
 
-function cycleBenefits({ benefits }: SubscriptionPlanDto, fallbackLibrary: string): string[] {
-  if (!benefits) return [fallbackLibrary, 'Tối đa 4 hồ sơ bé'];
+const roadmapBenefit = 'Dùng lộ trình mẫu cho bé';
+
+function cycleBenefits({ benefits, planType }: SubscriptionPlanDto, fallbackLibrary: string): string[] {
+  if (!benefits) return [fallbackLibrary, 'Tối đa 4 hồ sơ bé', ...(planType === 'Reading' ? [roadmapBenefit] : [])];
 
   const limit = benefits.weeklyNewLibraryStories;
   return [
     limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)`,
     `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
+    ...(benefits.canCopyRoadmapTemplates ? [roadmapBenefit] : []),
+    ...(benefits.writingAssistPerDay > 0 ? [`${benefits.writingAssistPerDay} lượt trợ lý viết mỗi ngày`] : []),
   ];
 }
 
 /** Quyền lợi của từng loại gói theo tài liệu cam kết (F-03). */
 const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
-  Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Dùng lộ trình mẫu cho bé', 'Không kèm lượt tạo truyện AI'],
+  Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Không kèm lượt tạo truyện AI'],
   Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
   AddOn: addOnBenefitLines,
   CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Chỉ trừ sau khi dùng hết lượt miễn phí của tháng'],
@@ -44,6 +48,23 @@ const PLAN_ICON: Record<PlanType, typeof Sparkles> = { Reading: BookOpen, Creati
 const STATUS: Record<PaymentStatus, [string, string]> = {
   Pending: ['wait', 'Chờ thanh toán'], Paid: ['ok', 'Đã thanh toán'], Expired: ['draft', 'Đã hết hạn'], MismatchAmount: ['flag', 'Sai số tiền'],
 };
+
+/** Hạn mức được chốt lúc mua, nên gói đang bán có thể ít lượt đọc hơn chu kỳ đang dùng: phải báo trước khi trả tiền. */
+function libraryDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string {
+  const next = plan.benefits?.weeklyNewLibraryStories;
+  const current = quota?.benefits;
+  if (!quota?.plan || typeof next !== 'number' || current?.newLibraryStoriesPeriod !== 'Cycle') return '';
+
+  const limit = current.weeklyNewLibraryStories;
+  if (limit !== null) {
+    // Cách tính cũ đếm truyện mới chứ không đếm lượt đọc, hai con số không so được với nhau.
+    const countsReads = current.libraryLimitRule === 'Reads' || current.libraryLimitRule === 'Opens';
+    if (!countsReads || next >= limit - (current.addOnLibraryStories ?? 0)) return '';
+  }
+
+  const now = limit === null ? 'không giới hạn' : `${limit - (current.addOnLibraryStories ?? 0)} lượt`;
+  return ` Chu kỳ mới có ${next} lượt đọc thư viện, thay vì ${now} như hiện tại.`;
+}
 
 /** Nút và câu xác nhận của một gói, tuỳ gói đang dùng. */
 function action(plan: SubscriptionPlanDto, quota: MyQuotaDto | null, quotaHidden = false): { label: string; confirm: string } {
@@ -175,7 +196,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const buy = async (plan: SubscriptionPlanDto) => {
     if (busy) return;
     const a = action(plan, audience === 'creator' ? null : quota, audience === 'parent' && !canQuota);
-    if (!await confirmDialog(a.confirm)) return;
+    if (!await confirmDialog(a.confirm + (audience === 'parent' ? libraryDropNote(plan, quota) : ''))) return;
     setBusy(true);
     const r = await paymentService.create(plan.id);
     setBusy(false);
