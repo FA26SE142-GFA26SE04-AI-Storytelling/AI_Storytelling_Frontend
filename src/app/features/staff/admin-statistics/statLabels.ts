@@ -202,6 +202,16 @@ export const AI_OPERATION_LABEL: Record<string, string> = {
   other: 'Khác',
 };
 
+/** Các việc làm media: chỉ có trong biểu đồ chi phí, không có trong biểu đồ token. */
+export const AI_MEDIA_OPERATION_LABEL: Record<string, string> = {
+  image: 'Tạo ảnh',
+  imageReview: 'Kiểm tra ảnh',
+  speech: 'Giọng đọc',
+  wordTiming: 'Căn chữ theo giọng đọc',
+  mediaPlanning: 'Chuẩn bị ảnh và giọng đọc',
+  storytelling: 'Soạn hỏi đáp cùng bé',
+};
+
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);
 }
