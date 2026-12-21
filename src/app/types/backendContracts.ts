@@ -455,9 +455,81 @@ export interface ChangePasswordRequestDto {
 }
 
 export interface ChangeRequestPartDto {
+  'severity'?: 'Minor' | 'Safety';
+  'safetyReasons'?: string[];
   'partType': string;
   'partId': number | null;
+  /** Câu trích trong cảnh; chỉ dùng với scene_text, tối đa 500 ký tự và phải có trong chữ của cảnh. */
+  'quote'?: string | null;
   'note': string;
+}
+
+/** Mã vị trí của một mục lỗi (partType); partId là id cảnh cho scene_*, id mục cho quiz / vocabulary / listening, null cho cover / metadata. */
+export type ModerationFindingPartType = 'scene_text' | 'scene_image' | 'scene_audio' | 'cover' | 'metadata' | 'quiz' | 'vocabulary' | 'listening';
+export type FindingCreatorResponse = 'Fixed' | 'Explained';
+export type FindingVerdict = 'Passed' | 'NotPassed';
+
+/** Một mục lỗi theo vị trí. snapshot do server chụp; ảnh / âm thanh đã ký link (url), bìa đã đổi sang coverImageUrl xem được. */
+export interface ModerationFindingDto {
+  'storyVersionId': number;
+  'severity'?: 'Minor' | 'Safety';
+  'safetyReasons'?: string[];
+  'id': number;
+  'partType': ModerationFindingPartType | string;
+  'partId': number | null;
+  'sceneIndex': number | null;
+  'quote': string | null;
+  'snapshot': Record<string, unknown>;
+  'note': string;
+  'creatorResponse': FindingCreatorResponse | null;
+  'creatorResponseText': string | null;
+  'respondedAt': string | null;
+  'verdict': FindingVerdict | null;
+  'verdictAt': string | null;
+  'previousFindingId': number | null;
+}
+
+/** Kết luận của Moderator cho một mục lỗi vòng trước; noteOverride chỉ có nghĩa với NotPassed khi yêu cầu sửa tiếp. */
+/** Trạng thái một lượt AI gợi ý sửa mục lỗi (backend trả chuỗi). */
+export type FindingSuggestionStatus = 'Ready' | 'Applied' | 'Discarded' | 'SafetyRejected';
+
+/** Một lượt gợi ý. `original` / `suggested` cùng hình dạng theo loại phần; `suggested` luôn null khi SafetyRejected. */
+export interface FindingSuggestionDto {
+  'id': number;
+  'findingId': number;
+  'partType': ModerationFindingPartType | string;
+  'partId': number | null;
+  'status': FindingSuggestionStatus;
+  'original': Record<string, unknown>;
+  'suggested': Record<string, unknown> | null;
+  'explanation': string | null;
+  'createdAt': string;
+  'appliedAt': string | null;
+}
+
+export interface FindingSuggestionListDto {
+  'items': FindingSuggestionDto[];
+  'attemptsUsed': number;
+  'attemptsMax': number;
+}
+
+/** Body của Apply: `editedJson` là bản Creator tự chỉnh (cùng hình dạng với `suggested`); bỏ trống = dùng đúng gợi ý của AI. */
+export interface ApplyFindingSuggestionRequest {
+  'editedJson'?: Record<string, unknown> | null;
+}
+export interface FindingVerdictDto {
+  'findingId': number;
+  'verdict': FindingVerdict;
+  'noteOverride'?: string | null;
+}
+
+export interface FindingResponseRequest {
+  'response': FindingCreatorResponse;
+  'text'?: string | null;
+}
+
+export interface ApproveRequestDto {
+  'findingVerdicts'?: (FindingVerdictDto)[];
 }
 
 export interface ChildAccessCredentialDto {
@@ -566,6 +638,8 @@ export interface ContentQualityGateFailureDto {
 }
 
 export interface ContentReportDecisionResultDto {
+  'revisionDueAt'?: string | null;
+  'keptPublic'?: boolean;
   'itemId': number;
   'reportId': number;
   'storyId': number;
@@ -581,7 +655,10 @@ export interface ContentReportDecisionResultDto {
 export interface ContentReportStoryDecisionRequestDto {
   'readingMediaOnlyVerified'?: boolean;
   'outcome': Exclude<ModerationStoryOutcome, 'None' | 'Approved'>;
-  'violatedParts': (ViolatedPart)[];
+  /** Yêu cầu chỉnh sửa: backend suy ra từ parts nên không cần gửi. Gỡ & khóa: theo rejectionReasons hoặc archiveReason. */
+  'violatedParts'?: (ViolatedPart)[];
+  /** Vị trí lỗi: bắt buộc ≥ 1 khi RequestEditAndResubmit (thiếu → 400 FINDINGS_REQUIRED), tùy chọn khi RemoveAndLock. */
+  'parts'?: (ChangeRequestPartDto)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
   /** Gỡ & khóa theo danh sách lý do (giống Từ chối & khóa); có thì không cần violatedParts / archiveReason. */
@@ -590,6 +667,7 @@ export interface ContentReportStoryDecisionRequestDto {
 }
 
 export interface ContentReportDetailDto {
+  'minorRevisionDeadlineDays'?: number;
   'readingMediaOnly'?: boolean;
   'itemId': number;
   'reportId': number;
@@ -608,6 +686,8 @@ export interface ContentReportDetailDto {
   'vocabulary': (ReportedVocabularyDto)[];
   'quizzes': (ReportedQuizDto)[];
   'listening'?: (ReportedListeningDto)[];
+  /** Mục lỗi đã ghi cho chính mục này (rỗng khi chưa quyết định). */
+  'findings'?: (ModerationFindingDto)[];
 }
 
 export interface ReportedListeningOptionDto {
@@ -619,8 +699,10 @@ export interface ReportedListeningOptionDto {
   'imageUrl': string | null;
 }
 
-/** Tương tác khi nghe trong nội dung bị báo cáo / đang công khai (không có id, giữ đúng thứ tự backend trả). */
+/** Tương tác khi nghe trong nội dung bị báo cáo / đang công khai (giữ đúng thứ tự backend trả). */
 export interface ReportedListeningDto {
+  /** Mã tương tác (partId của mục lỗi listening). Backend luôn trả; để optional chỉ phòng gói báo cáo cũ. */
+  'id'?: number;
   'type': string;
   'kind': string | null;
   'prompt': string | null;
@@ -1677,6 +1759,10 @@ export interface PublicReviewPackageDto {
   'previousModeratorName': string | null;
   'reviewHistory': (PublicReviewHistoryEntryDto)[];
   'eventSubmissions'?: (ModerationItemEventSubmissionDto)[];
+  /** Mục lỗi đã ghi cho chính mục duyệt này. */
+  'findings'?: (ModerationFindingDto)[];
+  /** Mục lỗi vòng trước kèm phản hồi của Creator; có thì Duyệt / Yêu cầu sửa / Từ chối phải gửi findingVerdicts đủ từng mục. */
+  'previousFindings'?: (ModerationFindingDto)[];
 }
 
 export interface PublicReviewSafetyScanDto {
@@ -1800,7 +1886,36 @@ export interface PublicStorySubmissionResultDto {
   'previousItemId': number | null;
 }
 
+export type FindingChangeStatus = 'Changed' | 'Unchanged' | 'Removed' | 'NotComparable';
+
+/** Một mục lỗi và trạng thái thay đổi tại đúng vị trí đó giữa hai phiên bản (không có nghĩa là sửa đúng). */
+export interface FindingChangeMarkDto {
+  'findingId': number;
+  'partType': ModerationFindingPartType | string;
+  'partId': number | null;
+  'sceneIndex': number | null;
+  'quote': string | null;
+  'key': string | null;
+  'severity': 'Minor' | 'Safety';
+  'note': string;
+  'creatorResponse': FindingCreatorResponse | null;
+  'status': FindingChangeStatus;
+  'fixedButUnchanged': boolean;
+  'before': string | null;
+  'after': string | null;
+}
+export interface SavedStoryVersionDto {
+  id: number;
+  versionNo: number;
+  title: string;
+  editType: string;
+  createdAt: string;
+  isCurrent: boolean;
+  content: string | null;
+  lesson: string | null;
+}
 export interface PublicVersionComparisonDto {
+  'findingMarks': FindingChangeMarkDto[];
   fieldChanges?: TextDiffEntryDto[];
   'against': string;
   'baseVersionId': number;
@@ -1879,8 +1994,12 @@ export interface RejectRequestDto {
   'reason': string;
   'rejectionReasons'?: string[];
   'violatedParts'?: (ViolatedPart)[];
+  /** Vị trí lỗi tùy chọn để Creator hiểu lý do; không có vòng phản hồi. */
+  'parts'?: (ChangeRequestPartDto)[];
   'targetVersionId'?: number | null;
   'archiveReason'?: ArchivedReasonName | null;
+  /** Bắt buộc đủ từng mục khi hồ sơ là lần gửi lại có mục lỗi vòng trước. */
+  'findingVerdicts'?: (FindingVerdictDto)[];
 }
 
 export interface RenderGuideRequest {
@@ -1905,6 +2024,8 @@ export interface ReportedLabelDto {
 }
 
 export interface ReportedQuizDto {
+  /** Mã câu đố (partId của mục lỗi quiz). Backend luôn trả; để optional chỉ phòng gói báo cáo cũ. */
+  'id'?: number;
   'type': string;
   'question': string;
   'correctAnswer': string | null;
@@ -1912,6 +2033,8 @@ export interface ReportedQuizDto {
 }
 
 export interface ReportedSceneDto {
+  /** Mã cảnh (partId của mục lỗi scene_*). Backend luôn trả; để optional chỉ phòng gói báo cáo cũ không có thì không chỉ được vị trí cảnh. */
+  'sceneId'?: number;
   'sceneIndex': number;
   'text': string;
   'imageUrls': (string)[];
@@ -1919,6 +2042,7 @@ export interface ReportedSceneDto {
 }
 
 export interface ReportedStoryDto {
+  'isPublished'?: boolean;
   'storyId': number;
   'title': string | null;
   'description': string | null;
@@ -1943,6 +2067,8 @@ export interface ReportedVersionDto {
 }
 
 export interface ReportedVocabularyDto {
+  /** Mã từ vựng (partId của mục lỗi vocabulary). Backend luôn trả; để optional chỉ phòng gói báo cáo cũ. */
+  'id'?: number;
   'term': string;
   'definition': string;
 }
@@ -1950,9 +2076,13 @@ export interface ReportedVocabularyDto {
 export interface RequestChangesDto {
   'readingMediaOnlyVerified'?: boolean;
   'generalNote': string;
+  /** Bắt buộc ≥ 1 phần, trừ khi có mục NotPassed của vòng trước được chuyển sang. */
   'parts': (ChangeRequestPartDto)[];
+  /** Backend suy ra từ parts; không cần gửi. */
   'violatedParts'?: (ViolatedPart)[];
   'targetVersionId'?: number | null;
+  /** Bắt buộc đủ từng mục khi hồ sơ là lần gửi lại có mục lỗi vòng trước. */
+  'findingVerdicts'?: (FindingVerdictDto)[];
 }
 
 export interface RequestEmailChangeRequestDto {
@@ -2809,6 +2939,11 @@ export interface RemovalRecordSummaryDto {
 }
 
 export interface CreatorPublicationStatus {
+  'revisionDueAt'?: string | null;
+  'revisionExpiredUnpublished'?: boolean;
+  /** Số mục lỗi của lần yêu cầu sửa mới nhất và số mục Creator đã phản hồi. */
+  'findingCount'?: number;
+  'answeredFindingCount'?: number;
   'safetyCheck'?: CreatorSafetyCheckDto;
   'storyId': number;
   'versionId': number;
@@ -3587,6 +3722,9 @@ export type CreatorContentReportState = 'UnderReview' | 'Dismissed' | 'ChangesRe
 
 /** Báo cáo về truyện của Creator; người báo cáo, mô tả và minh chứng luôn ẩn. */
 export interface CreatorContentReportDto {
+  'revisionDueAt'?: string | null;
+  'revisionExpiredUnpublished'?: boolean;
+  'isPublished'?: boolean;
   'reportId': number;
   'storyId': number;
   'storyTitle': string | null;
@@ -3603,4 +3741,26 @@ export interface CreatorContentReportDto {
   'storyLocked': boolean;
   /** Mã lý do gỡ & khóa Moderator đã chọn. */
   'rejectionReasons'?: string[];
+  /** Số mục lỗi của quyết định yêu cầu sửa và số mục Creator đã phản hồi (0 khi chưa quyết định). */
+  'findingCount'?: number;
+  'answeredFindingCount'?: number;
+}
+
+export interface FindingImageOptionsDto {
+  eligible: boolean;
+  blockedReason: string | null;
+  attemptsUsed: number;
+  attemptsMax: number;
+  storyVersionId: number | null;
+  packageRevision: number | null;
+  confirmed: boolean | null;
+  items: { beatId: number; beatOrder: number; visualFocus: string; assetId: number }[];
+}
+
+export interface FindingImageRegenerationRequest {
+  beatId: number;
+  storyVersionId: number;
+  packageRevision: number;
+  expectedConfirmed: boolean;
+  operationId: string;
 }

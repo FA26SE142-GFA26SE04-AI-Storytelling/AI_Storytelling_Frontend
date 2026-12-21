@@ -3,13 +3,15 @@ import '@/app/styles/features/staff/moderator-workspaces.css';
 import { useState } from 'react';
 import { CONTENT_REPORT_SECTIONS } from './moderationConfig';
 import { ModerationWorkspaceShell, QueueSummaryCard } from './ModerationQueuePrimitives';
-import ContentReportReviewPanel from './ContentReportReviewPanel';
+import ContentReportReviewPanel, { type DecisionInfo } from './ContentReportReviewPanel';
+import { changesRequestedBannerText } from './findingSeverity';
 import { useModerationSectionQueue } from './useModerationSectionQueue';
 
 /** Tài liệu 06 — Trang Báo cáo nội dung (cố định ContentReport). */
 export default function ContentReportsWorkspace() {
   const q = useModerationSectionQueue({ itemType: 'ContentReport', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Dismissed' | 'Archived' | 'ChangesRequested' | null>(null);
+  const [decisionInfo, setDecisionInfo] = useState<DecisionInfo>({});
   const current = q.selectedItem;
   const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Archived'
     ? 'Hồ sơ báo cáo đã xử lý gỡ vi phạm & khóa truyện. Truyện đã được ngừng hiển thị và các hồ sơ liên quan đã được đóng.'
@@ -24,8 +26,9 @@ export default function ContentReportsWorkspace() {
       key={`${q.user?.id ?? 'anon'}:${item.id}`}
       id={item.id}
       queueItem={item}
-      onDecision={outcome => {
+      onDecision={(outcome, info) => {
         setOutcomeBanner(outcome ?? null);
+        setDecisionInfo(info ?? {});
         q.reload();
       }}
     />
@@ -51,7 +54,7 @@ export default function ContentReportsWorkspace() {
         {outcomeBanner === 'Dismissed'
           ? 'Đã bác báo cáo; nội dung được giữ nguyên.'
           : outcomeBanner === 'ChangesRequested'
-            ? 'Đã tạm gỡ công khai (nếu có) và yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.'
+            ? changesRequestedBannerText(decisionInfo)
             : 'Đã xử lý gỡ nội dung vi phạm, khóa chỉnh sửa và lưu hồ sơ báo cáo.'}
       </span>
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Select from '@/app/components/Select';
 import type { ArchivedReasonName, ModerationStoryOutcome, ViolatedPart } from '@/app/types/backendContracts';
 import { Warn } from './PublicReviewEvidence';
@@ -116,6 +117,8 @@ export interface ModerationStoryOutcomeFieldsProps {
    * (thay cho Phần vi phạm, Phiên bản và Phân loại lý do gỡ).
    */
   rejectionReasons?: { value: string[]; onChange: (reasons: string[]) => void };
+  /** Có giá trị: hiện thay cho ô chọn "Phần vi phạm" (Yêu cầu chỉnh sửa theo từng vị trí lỗi, backend tự suy ra phần vi phạm). */
+  partsSlot?: ReactNode;
 }
 
 /** Khối nhập quyết định kiểm duyệt theo phần vi phạm & phiên bản mục tiêu (dùng chung cho Báo cáo nội dung & Duyệt truyện công khai). */
@@ -140,6 +143,7 @@ export default function ModerationStoryOutcomeFields({
   disabled = false,
   readingMediaOnlyVerification,
   rejectionReasons,
+  partsSlot,
 }: ModerationStoryOutcomeFieldsProps) {
   const useRejectionList = outcome === 'RemoveAndLock' && !!rejectionReasons && !!onReasonChange;
   const selectedVersion = versionOptions.find((v) => v.versionId === targetVersionId) ?? versionOptions[0] ?? null;
@@ -173,7 +177,7 @@ export default function ModerationStoryOutcomeFields({
           </div>
           <small className="sub">
             {outcome === 'RequestEditAndResubmit'
-              ? 'Tạm gỡ truyện khỏi thư viện công khai (nếu đang đăng) và yêu cầu nhà sáng tạo tạo bản chỉnh sửa gửi duyệt lại.'
+              ? 'Yêu cầu nhà sáng tạo chỉnh sửa và gửi duyệt lại. Nếu có lỗi An toàn, truyện sẽ bị gỡ ngay.'
               : 'Gỡ truyện khỏi thư viện công khai và khóa chỉnh sửa vĩnh viễn.'}
           </small>
         </div>
@@ -189,7 +193,7 @@ export default function ModerationStoryOutcomeFields({
           readingMediaOnlyVerification={readingMediaOnlyVerification}
         />
       ) : (<>
-      <div className="field" role="group" aria-label="Phần vi phạm">
+      {partsSlot ?? <div className="field" role="group" aria-label="Phần vi phạm">
         <span className="lbl">
           Phần vi phạm (chọn ít nhất 1)
           {violatedParts.length === 0 && <Warn why="Bắt buộc chọn ít nhất một phần vi phạm" />}
@@ -214,7 +218,7 @@ export default function ModerationStoryOutcomeFields({
             );
           })}
         </div>
-      </div>
+      </div>}
 
       <div className="field">
         <span className="lbl">Phiên bản áp dụng</span>

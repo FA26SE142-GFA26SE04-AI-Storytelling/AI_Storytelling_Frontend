@@ -22,6 +22,8 @@ const TEXT: Record<string, string> = {
   staff_invite: "Bạn được mời làm thành viên vận hành",
   story_summary_sent: "Bé vừa gửi tóm tắt sau khi đọc truyện",
   story_moderation_result: "Truyện đã được kiểm duyệt an toàn",
+  content_revision_due_soon: "Truyện của bạn sắp hết hạn sửa",
+  content_revision_expired_unpublished: "Truyện của bạn đã bị gỡ vì quá hạn sửa",
   content_moderation_result: "Nội dung đã được kiểm duyệt",
   story_archived_by_moderation: "Một truyện đã bị lưu trữ sau kiểm duyệt",
   roadmap_story_added: "Có truyện mới trong lộ trình của con",
@@ -229,6 +231,13 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       return `Suất giải thưởng của sự kiện${quoted(p.eventTitle)} đã bị thu hồi${typeof p.reason === "string" && p.reason.trim() ? `. Lý do: ${p.reason.trim()}` : ""}`;
     case "event_appeal_accepted":
       return `Khiếu nại của bạn tại sự kiện${quoted(p.eventTitle)} đã được chấp nhận${typeof p.resolutionNote === "string" && p.resolutionNote.trim() ? `: ${p.resolutionNote.trim()}` : ""}`;
+    case "content_revision_due_soon": {
+      const due = typeof p.revisionDueAt === "string" && Number.isFinite(Date.parse(p.revisionDueAt))
+        ? new Date(p.revisionDueAt).toLocaleDateString("vi-VN") : "";
+      return `Truyện${titleQuoted || " của bạn"} sắp hết hạn sửa${due ? ` (hạn ${due})` : ""}, hãy gửi lại bản sửa`;
+    }
+    case "content_revision_expired_unpublished":
+      return `Truyện${titleQuoted || " của bạn"} đã bị gỡ khỏi thư viện vì quá hạn sửa`;
     case "content_moderation_result": {
       const itemType = typeof p.itemType === "string" ? p.itemType : "";
       const decision = typeof p.decision === "string" ? p.decision.trim().toLowerCase() : "";
@@ -280,6 +289,8 @@ export const notificationText = (n: AppNotification) => {
 export const isUnread = (n: AppNotification) => !n.readAt && n.status.toLowerCase() !== "read";
 
 const CREATOR_STORY_NOTIFICATION_KEYS = new Set([
+  "content_revision_due_soon",
+  "content_revision_expired_unpublished",
   "content_moderation_result",
   "creator_content_flagged",
   "story_archived_by_moderation",
@@ -353,7 +364,8 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   if (key.startsWith("event_")) return "events";
   // Huy hiệu của bé xem ở Học tập › Tổng quan.
   if (key.startsWith("roadmap_") || key === "story_summary_sent" || key === "child_badge_earned") return "roadmap";
-  if (key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
+  if (key === "content_revision_due_soon" || key === "content_revision_expired_unpublished"
+    || key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   if (key.startsWith("child_")) return "children";
   if (key.startsWith("story_rating_") || key.startsWith("content_report")) return "library";

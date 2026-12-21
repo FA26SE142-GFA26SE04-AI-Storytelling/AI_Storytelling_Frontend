@@ -1,16 +1,23 @@
 'use client';
+import { dueSummaryLine } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Headphones, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { useRiseIn } from '@/app/lib/motion';
 import { moderationService } from '@/app/services/moderationService';
-import type * as B from '@/app/types/backendContracts';
 import type { QueueItem } from '@/app/types/staff';
+import ChangePartsEditor from './ChangePartsEditor';
 import ModerationStoryOutcomeFields, {
-  validateModerationStoryOutcome,
   validateRejection,
   type ModerationStoryDecisionOutcome,
 } from './ModerationStoryOutcomeFields';
+import {
+  newPartDraft,
+  reportedPartConfigs,
+  reportedTargetOptions,
+  validateChangeParts,
+  type ChangePartDraft,
+} from './changeRequestOptions';
 import { EditorialReviewSplit, ModerationCallout } from './ModerationInspectionPrimitives';
 import ReportedContentSection, { audioKey } from './ReportedContentSection';
 import { ReviewPanelHeader } from './ReviewPanelHeader';
@@ -40,6 +47,9 @@ export function safeHttpUrl(raw?: string | null): string | null {
   }
 }
 
+/** Kết quả quyết định "yêu cầu sửa": truyện còn công khai không và hạn sửa (nếu có). */
+export type DecisionInfo = { keptPublic?: boolean; revisionDueAt?: string | null };
+
 /** Tài liệu 06 — Panel Báo cáo nội dung: Báo cáo & minh chứng, Nội dung bị báo cáo, Quyết định xử lý. */
 export default function ContentReportReviewPanel({
   id,
@@ -48,7 +58,7 @@ export default function ContentReportReviewPanel({
 }: {
   id: number;
   queueItem?: QueueItem;
-  onDecision: (outcome?: 'Dismissed' | 'Archived' | 'ChangesRequested') => void;
+  onDecision: (outcome?: 'Dismissed' | 'Archived' | 'ChangesRequested', info?: DecisionInfo) => void;
 }) {
   const { item, message, claimBlocked, busy, act, refresh } = useReviewItem(
     'ContentReport',
@@ -58,7 +68,7 @@ export default function ContentReportReviewPanel({
   const riseRef = useRiseIn<HTMLDivElement>('.st-group', [id, item ? 1 : 0], { delay: 40, distance: 10 });
   const [reason, setReason] = useState('');
   const [outcome, setOutcome] = useState<ModerationStoryDecisionOutcome>('RemoveAndLock');
-  const [violatedParts, setViolatedParts] = useState<B.ViolatedPart[]>([]);
+  const [partRows, setPartRows] = useState<ChangePartDraft[]>(() => [newPartDraft('metadata')]);
   const [scopeVerified, setScopeVerified] = useState(false);
   const [targetVersionId, setTargetVersionId] = useState<number | null>(null);
   const [rejectReasons, setRejectReasons] = useState<string[]>([]);
@@ -71,7 +81,7 @@ export default function ContentReportReviewPanel({
   useEffect(() => {
     setReason('');
     setOutcome('RemoveAndLock');
-    setViolatedParts([]);
+    setPartRows([newPartDraft('metadata')]);
     setScopeVerified(false);
     setTargetVersionId(null);
     setRejectReasons([]);
@@ -102,9 +112,24 @@ export default function ContentReportReviewPanel({
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
   const isRemove = outcome === 'RemoveAndLock';
+  const partConfigs = reportedPartConfigs(d);
+  const hasSafety = partRows.some(row => row.severity === 'Safety');
+  const summary = dueSummaryLine({
+    hasSafety,
+    storyPublished: !!story.isPublished, deadlineDays: d.minorRevisionDeadlineDays ?? 14, now: new Date(),
+  });
+  const consequence = summary && !hasSafety
+    ? summary + '. Nếu tác giả bắt đầu sửa trước hạn, truyện sẽ được ẩn ngay lúc đó.' : summary;
+  const partsComplete = partRows.length > 0 && partRows.every(row => {
+    const cfg = partConfigs.find(c => c.value === row.partType);
+    return !!cfg && (row.severity !== 'Safety' || !!row.safetyReasons?.length) && !!row.note.trim() && (!cfg.requiresTarget || !!row.targetId);
+  });
   const canSubmitStoryOutcome = usableReason
-    && (isRemove ? rejectReasons.length > 0 : violatedParts.length > 0)
+    && (isRemove ? rejectReasons.length > 0 : partsComplete)
     && (!d.readingMediaOnly || scopeVerified);
+  // Phòng hờ: backend hiện luôn trả mã cảnh / học liệu; gói cũ thiếu mã thì chỉ chỉ ra được các vị trí không cần mã.
+  const lacksTargetIds = d.scenes.some(s => s.sceneId == null) || d.quizzes.some(q => q.id == null)
+    || d.vocabulary.some(v => v.id == null) || (d.listening ?? []).some(it => it.id == null);
   // Phải nghe hết mọi đoạn âm thanh của truyện bị báo cáo rồi mới được quyết định.
   const audioKeys = d.scenes.flatMap(sc => sc.audioUrls.map((_, idx) => audioKey(sc.sceneIndex, idx)));
   const audioLeft = audioKeys.filter(k => !heard.has(k)).length;
@@ -127,32 +152,41 @@ export default function ContentReportReviewPanel({
 
   const submitStoryOutcome = async () => {
     if (d.readingMediaOnly && !scopeVerified) return;
+    const trimmedReason = reason.trim();
+    const checkedParts = isRemove ? null : validateChangeParts(partRows, partConfigs, partType => reportedTargetOptions(d, partType));
     const err = isRemove
       ? validateRejection({ reasons: rejectReasons, reason })
-      : validateModerationStoryOutcome({ violatedParts, reason });
+      : !trimmedReason ? 'Vui lòng nhập lý do quyết định.'
+        : trimmedReason.length > 1000 ? 'Lý do quyết định tối đa 1.000 ký tự.'
+          : checkedParts && !checkedParts.ok ? checkedParts.error : null;
     if (err) {
       setValidationError(err);
       return;
     }
     setValidationError('');
     const prompt = outcome === 'RequestEditAndResubmit'
-      ? 'Yêu cầu nhà sáng tạo chỉnh sửa & gửi lại? Truyện sẽ tạm ngừng hiển thị công khai (nếu đang đăng) cho tới khi bản chỉnh sửa được duyệt lại.'
+      ? `Yêu cầu nhà sáng tạo chỉnh sửa và gửi lại? ${consequence ?? ''}`
       : 'Gỡ và khóa truyện này? Truyện sẽ ngừng hiển thị, bị khóa vĩnh viễn và hồ sơ liên quan được đóng.';
     if (!(await confirmDialog(prompt))) return;
     const trimmed = reason.trim();
+    let info: DecisionInfo = {};
     const ok = await act(
-      () => moderationService.reportStoryDecision(id, {
-        outcome,
-        violatedParts: isRemove ? [] : violatedParts,
-        targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
-        archiveReason: null,
-        ...(isRemove && { rejectionReasons: rejectReasons }),
-        reason: trimmed,
-        ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
-      }),
+      async () => {
+        const res = await moderationService.reportStoryDecision(id, {
+          outcome,
+          ...(isRemove ? { violatedParts: [] } : { parts: checkedParts?.ok ? checkedParts.parts : [] }),
+          targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
+          archiveReason: null,
+          ...(isRemove && { rejectionReasons: rejectReasons }),
+          reason: trimmed,
+          ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
+        });
+        info = { keptPublic: res.data?.keptPublic === true, revisionDueAt: res.data?.revisionDueAt ?? null };
+        return res;
+      },
       true,
     );
-    if (ok) onDecision(outcome === 'RemoveAndLock' ? 'Archived' : 'ChangesRequested');
+    if (ok) onDecision(outcome === 'RemoveAndLock' ? 'Archived' : 'ChangesRequested', info);
   };
 
   return (
@@ -214,8 +248,25 @@ export default function ContentReportReviewPanel({
             <ModerationStoryOutcomeFields
               outcome={outcome}
               onOutcomeChange={(next) => { setOutcome(next); setValidationError(''); setScopeVerified(false); }}
-              violatedParts={violatedParts}
-              onViolatedPartsChange={(parts) => { setViolatedParts(parts); setValidationError(''); setScopeVerified(false); }}
+              violatedParts={[]}
+              onViolatedPartsChange={() => undefined}
+              partsSlot={(
+                <>
+                  <ChangePartsEditor
+                    rows={partRows}
+                    onChange={(rows) => { setPartRows(rows); setValidationError(''); setScopeVerified(false); }}
+                    configs={partConfigs}
+                    targetsFor={(partType) => reportedTargetOptions(d, partType)}
+                    disabled={locked}
+                  />
+                  {consequence && <p className="notice warn" data-inline-notice role="status">{consequence}</p>}
+                  {lacksTargetIds && (
+                    <p className="notice warn" role="status" data-inline-notice>
+                      Gói báo cáo chưa kèm mã cảnh và học liệu nên tạm thời chỉ chỉ ra được vị trí Thông tin chung và Ảnh bìa.
+                    </p>
+                  )}
+                </>
+              )}
               versionOptions={versionOptions}
               targetVersionId={targetVersionId}
               onTargetVersionIdChange={(value) => { setTargetVersionId(value); setScopeVerified(false); }}

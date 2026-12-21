@@ -1,6 +1,7 @@
 "use client";
 import StoryHistory from "@/app/features/review/StoryHistory";
 
+import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +22,8 @@ import CreatorPreview from "./CreatorPreview";
 import CreatorConversationDialog from "./CreatorConversationDialog";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
 import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
+import { CreatorFindingsEntry, RevisionBaseDialog } from "./CreatorFindingsPanel";
+import { FINDING_PART_LABELS } from "./FindingVerdictsSection";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
@@ -95,6 +98,9 @@ export function CreatorStoryCard({
 const PART_LABELS: Record<string, string> = {
   metadata: "Thông tin chung & nhãn",
   scene_text: "Nội dung truyện",
+  scene_image: "Tranh minh họa",
+  scene_audio: FINDING_PART_LABELS.scene_audio,
+  cover: "Ảnh bìa",
   vocabulary: "Từ vựng",
   quiz: "Câu hỏi ôn tập",
   listening: "Tương tác nghe",
@@ -105,7 +111,7 @@ const PART_LABELS: Record<string, string> = {
 type ParsedFeedback = {
   generalNote: string | null;
   rejectionReasons: string[];
-  parts: Array<{ label: string; note: string }>;
+  parts: Array<{ label: string; note: string; quote?: string; severity?: string; safetyReasons?: string[] }>;
 };
 
 function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
@@ -117,7 +123,7 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
     const generalRaw = typeof obj.generalNote === "string" ? obj.generalNote.trim()
       : typeof obj.reason === "string" ? obj.reason.trim() : "";
     const rawParts = Array.isArray(obj.parts) ? obj.parts : [];
-    const parts: Array<{ label: string; note: string }> = [];
+    const parts: ParsedFeedback['parts'] = [];
     for (const part of rawParts) {
       if (!part || typeof part !== "object") continue;
       const item = part as Record<string, unknown>;
@@ -128,7 +134,9 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
       const label = typeof item.label === "string" && item.label.trim()
         ? item.label.trim()
         : (PART_LABELS[partKey] ?? (partKey || "Nội dung"));
-      parts.push({ label, note });
+      const quote = typeof item.quote === "string" ? item.quote.trim() : "";
+      parts.push({ label, note, quote, severity: item.severity === "Safety" ? "Safety" : "Minor",
+        safetyReasons: Array.isArray(item.safetyReasons) ? item.safetyReasons.filter((x): x is string => typeof x === "string") : [] });
     }
     const rejectionReasons = Array.isArray(obj.rejectionReasons)
       ? obj.rejectionReasons.filter((r): r is string => typeof r === "string") : [];
@@ -229,8 +237,12 @@ export function CreatorModerationNotice({
       {mainReason && <span>{reasonTitle}: {mainReason}</span>}
       {feedback.parts.length > 0 && (
         <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-          {feedback.parts.map((part, idx) => (
-            <li key={`${part.label}-${idx}`}><b>{part.label}:</b> {part.note}</li>
+          {sortSafetyFirst(feedback.parts).map((part, idx) => (
+            <li key={`${part.label}-${idx}`}>
+              <SeverityBadge severity={part.severity} reasons={part.safetyReasons} />
+              <b>{part.label}:</b> {part.note}
+              {part.quote && <blockquote className="sub" style={{ margin: "2px 0 0", paddingLeft: 8, borderLeft: "2px solid var(--line)" }}>“{part.quote}”</blockquote>}
+            </li>
           ))}
         </ul>
       )}
@@ -300,6 +312,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [removing, setRemoving] = useState(false);
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [revising, setRevising] = useState(false);
+  /** Truyện đang chọn bản gốc để tạo bản chỉnh sửa (mặc định là phiên bản hiện tại hoặc bản bị yêu cầu sửa). */
+  const [revisionFor, setRevisionFor] = useState<{ story: CreatorDraft; defaultVersionId: number } | null>(null);
   const [reusing, setReusing] = useState(false);
   const [query, setQuery] = useUrlQuery();
   const tab: "active" | "trash" = query.get("tab") === "trash" ? "trash" : "active";
@@ -465,7 +479,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     return () => c.abort();
   }, [selected, pubTick, list]);
   const lockedByModeration = isStoryLockedByModeration(sel);
-  const canRemove = !!pub && sel?.isPublished === true && !pub.openItemId && !lockedByModeration && !pub.hasOpenContentReport;
+  const canRemove = !!pub && !pub.revisionDueAt && sel?.isPublished === true && !pub.openItemId && !lockedByModeration && !pub.hasOpenContentReport;
   const activeReviewStatus = pub?.reviewStatus ?? sel?.reviewStatus;
   const currentVersionId = pub?.versionId ?? sel?.selectedVersionId ?? null;
   const targetVerId = pub?.targetVersionId ?? sel?.targetVersionId ?? null;
@@ -474,7 +488,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     (pub?.moderationOutcome ?? sel?.moderationOutcome) === "RequestEditAndResubmit"
     && matchesTargetVersion
     && (pub?.allowedActions?.canCreateRevision ?? sel?.allowedActions?.canCreateRevision) !== false;
-  const needsRevision = !!sel && !lockedByModeration && !pub?.openItemId && !(pub ? pub.isPublished : sel.isPublished)
+  const needsRevision = !!sel && !lockedByModeration && !pub?.openItemId
+    && (!(pub ? pub.isPublished : sel.isPublished) || (pub?.revisionDueAt && pub.allowedActions?.canCreateRevision))
     && (activeReviewStatus === "ChangesRequested"
       || isRequestEditActive
       || (activeReviewStatus === "Approved" && (pub ? !pub.isPublished : sel.isPublished === false)));
@@ -489,14 +504,18 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     />
   );
   const open = (s: CreatorDraft) => go(isAi(s) ? "create-ai" : "create-manual", s.storyId);
-  const createRevisionAndOpen = async (s: CreatorDraft) => {
+  const createRevisionAndOpen = (s: CreatorDraft) => {
     if (revising) return;
     const isReqEdit = (pub?.moderationOutcome ?? s.moderationOutcome) === "RequestEditAndResubmit";
-    const sourceVersionId = isReqEdit
+    const defaultVersionId = isReqEdit
       ? (pub?.versionId ?? s.selectedVersionId ?? null)
       : (s.selectedVersionId ?? pub?.versionId ?? null);
-    if (!sourceVersionId) { open(s); return; }
-    if (!(await confirmDialog("Tạo bản chỉnh sửa mới từ phiên bản này? Bạn sẽ được chuyển sang Studio để chỉnh sửa và gửi duyệt lại."))) return;
+    if (!defaultVersionId) { open(s); return; }
+    setRevisionFor({ story: s, defaultVersionId });
+  };
+  const confirmRevision = async (sourceVersionId: number) => {
+    const s = revisionFor?.story;
+    if (!s || revising) return;
     setRevising(true);
     const r = await creatorPublicationService.revision(s.storyId, sourceVersionId);
     setRevising(false);
@@ -504,6 +523,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       showToast(r.message || "Không tạo được bản chỉnh sửa.", "err");
       return;
     }
+    setRevisionFor(null);
     showToast("Đã tạo bản chỉnh sửa mới. Đang mở Studio…", "ok");
     setPubTick((n) => n + 1);
     open(s);
@@ -688,6 +708,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
               <CreatorModerationNotice story={sel} pub={pub} />
+              <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} onChanged={() => setPubTick((n) => n + 1)} />
               {pub?.hasOpenContentReport && (
                 <div className="notice" role="status" data-inline-notice>
                   <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>
@@ -703,7 +724,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               {lockedByModeration ? (
                 <button className="btn btn-p btn-c" onClick={() => setRemovalReasonOpen(true)}><ShieldAlert className="ic" />Xem lý do gỡ</button>
               ) : canCreateRev ? (
-                <button className="btn btn-p btn-c" disabled={revising} onClick={() => void createRevisionAndOpen(sel)}><FilePen className="ic" />{revising ? "Đang tạo bản chỉnh sửa…" : "Tạo bản chỉnh sửa"}</button>
+                <button className="btn btn-p btn-c" disabled={revising} onClick={() => createRevisionAndOpen(sel)}><FilePen className="ic" />{revising ? "Đang tạo bản chỉnh sửa…" : pub?.isPublished && pub.revisionDueAt ? "Bắt đầu sửa" : "Tạo bản chỉnh sửa"}</button>
               ) : (
                 <button className="btn btn-p btn-c" onClick={() => open(sel)}>{isAi(sel) ? <WandSparkles className="ic" /> : <PencilLine className="ic" />}Mở để soạn tiếp</button>
               )}
@@ -716,6 +737,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
         {sel && talking && <CreatorConversationDialog key={sel.storyId} storyId={sel.storyId} title={sel.title || "Truyện chưa đặt tên"} onClose={() => setTalking(false)} />}
         {sel && removing && <RemovalRequestDialog storyId={sel.storyId} title={sel.title} onClose={() => setRemoving(false)} onDone={() => { setPubTick((n) => n + 1); void load(); }} />}
         {sel && removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={sel.title} pub={pub} draft={sel} canReuseIdea={canReuse} reusing={reusing} onReuseIdea={() => void reuseIdea(sel)} onClose={() => setRemovalReasonOpen(false)} />}
+        {revisionFor && <RevisionBaseDialog unpublish={pub?.isPublished} storyId={revisionFor.story.storyId} defaultVersionId={revisionFor.defaultVersionId} busy={revising} onClose={() => setRevisionFor(null)} onConfirm={(versionId) => void confirmRevision(versionId)} />}
         {sel && ratingOpen && <StoryRatingDialog storyId={sel.storyId} title={sel.title} mode="creator" onClose={() => setRatingOpen(false)} />}
       </StoryDetailDock>
     </AsideContext.Provider>

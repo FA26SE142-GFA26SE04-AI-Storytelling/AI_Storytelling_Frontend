@@ -2,6 +2,22 @@ import type * as B from '@/app/types/backendContracts';
 import { apiRequest, apiQuery } from './apiClient';
 const root = (id: number) => `/creator/stories/${id}`;
 export const creatorPublicationService = {
+  findingImageOptions: (id: number, findingId: number, signal?: AbortSignal) =>
+    apiRequest<B.FindingImageOptionsDto>(`/stories/${id}/media/findings/${findingId}/image-options`, 'Không tải được danh sách ảnh.', { signal, cache: 'no-store' }),
+  regenerateFindingImage: (id: number, findingId: number, body: B.FindingImageRegenerationRequest) =>
+    apiRequest<null>(`/stories/${id}/media/findings/${findingId}/image-regeneration`, 'Không tạo lại được ảnh.', { method: 'POST', body, emptyResponse: true }),
+  /** Các lượt AI gợi ý sửa của một mục lỗi + số lượt đã dùng / tối đa. */
+  suggestions: (id: number, findingId: number, signal?: AbortSignal) =>
+    apiRequest<B.FindingSuggestionListDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'Không tải được gợi ý của AI.', { signal }),
+  /** Nhờ AI gợi ý sửa; chỉ lưu gợi ý, không đổi truyện. Lỗi 409/503 mang câu tiếng Việt trong `message`. */
+  createSuggestion: (id: number, findingId: number) =>
+    apiRequest<B.FindingSuggestionDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'AI chưa tạo được gợi ý.', { method: 'POST' }),
+  /** Ghi gợi ý (hoặc bản tự chỉnh) vào bản nháp. Luôn gửi body (`{}` khi không chỉnh) để tránh lỗi body rỗng. */
+  applySuggestion: (id: number, suggestionId: number, editedJson?: Record<string, unknown> | null) =>
+    apiRequest<B.FindingSuggestionDto>(`${root(id)}/ai-suggestions/${suggestionId}/apply`, 'Không áp dụng được gợi ý.',
+      { method: 'POST', body: editedJson ? { editedJson } : {} }),
+  discardSuggestion: (id: number, suggestionId: number) =>
+    apiRequest<B.FindingSuggestionDto>(`${root(id)}/ai-suggestions/${suggestionId}/discard`, 'Không bỏ được gợi ý.', { method: 'POST' }),
   confirmManual: (id: number, body: B.ConfirmManualContentRequest) => apiRequest<B.ConfirmManualContentResult>(`${root(id)}/manual/confirm-content`, 'Không chốt được nội dung thủ công.', { method: 'POST', body }),
   status: (id: number, signal?: AbortSignal) => apiRequest<B.CreatorPublicationStatus>(`${root(id)}/publication`, 'Không tải được trạng thái phát hành.', { signal }),
   check: (id: number, versionId: number) => apiRequest<B.GrayZoneContentCheckDto>(`${root(id)}/content/check`, 'Không kiểm tra được nội dung.', { method: 'POST', body: { versionId } }),
@@ -26,6 +42,12 @@ export const creatorPublicationService = {
   withdraw: (itemId: number) => apiRequest<B.PublicStorySubmissionResultDto>(`/PublicStorySubmission/${itemId}/withdraw`, 'Không rút được yêu cầu.', { method: 'POST' }),
   remove: (id: number, reason: string) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/removal-requests`, 'Không yêu cầu gỡ được truyện.', { method: 'POST', body: { reason } }),
   contentReports: (signal?: AbortSignal) => apiRequest<B.CreatorContentReportDto[]>('/creator/content-reports', 'Không tải được báo cáo nội dung.', { signal }),
+  /** Mục lỗi của lần yêu cầu sửa mới nhất (kèm snapshot và phản hồi của chính Creator). */
+  findings: (id: number, signal?: AbortSignal) => apiRequest<B.ModerationFindingDto[]>(`${root(id)}/findings`, 'Không tải được các mục cần sửa.', { signal }),
+  /** Phản hồi "Đã sửa" hoặc "Giải trình" cho một mục lỗi; sửa lại được tới khi gửi duyệt lại (sau đó 409 FINDING_NOT_EDITABLE). */
+  respondFinding: (id: number, findingId: number, body: B.FindingResponseRequest) =>
+    apiRequest<B.ModerationFindingDto>(`${root(id)}/findings/${findingId}/response`, 'Không lưu được phản hồi.', { method: 'PUT', body }),
+  /** `sourceVersionId`: phiên bản bất kỳ chưa xóa của truyện dùng làm bản gốc cho bản chỉnh sửa. */
   revision: (id: number, sourceVersionId: number) => apiRequest<B.CreatorPublicationResult>(`${root(id)}/revisions`, 'Không tạo được phiên bản chỉnh sửa.', { method: 'POST', body: { sourceVersionId } }),
 };
 export const creatorInputService = {

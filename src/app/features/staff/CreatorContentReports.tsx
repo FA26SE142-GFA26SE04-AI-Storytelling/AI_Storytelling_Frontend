@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDueDate } from './findingSeverity';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CircleCheck, Clock3, Lock, Pencil, RefreshCw } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
@@ -203,7 +204,7 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
         ) : (
           <div ref={gridRef} className="creator-reports-grid">
             {paged.map((it) => {
-              const view = STATE_VIEW[it.state] ?? STATE_VIEW.Closed;
+              const view = reportView(it);
               const Icon = view.icon;
               const name = it.storyTitle || stories.get(it.storyId)?.title || `Truyện #${it.storyId}`;
               return (
@@ -222,6 +223,10 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
                   <span className="creator-report-card-title">{name}</span>
                   <span className="creator-report-card-reason">Lý do: <b>{REPORT_REASON[it.reason] ?? it.reason}</b></span>
                   <span className="creator-report-card-date">{it.decidedAt ? `Quyết định ${fmt(it.decidedAt)}` : `Gửi ${fmt(it.reportedAt)}`}</span>
+                  {it.revisionDueAt && <span className="creator-report-card-date">Hạn sửa {formatDueDate(it.revisionDueAt)}</span>}
+                  {it.state === 'ChangesRequested' && (it.findingCount ?? 0) > 0 && (
+                    <span className="creator-report-card-date">Đã phản hồi {it.answeredFindingCount ?? 0}/{it.findingCount} mục</span>
+                  )}
                 </button>
               );
             })}
@@ -235,7 +240,7 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
         report={opened}
         story={openedStory}
         pub={pub}
-        view={STATE_VIEW[opened.state] ?? STATE_VIEW.Closed}
+        view={reportView(opened)}
         canReuse={canReuse}
         reusing={reusing}
         onReuseIdea={() => void reuseIdea()}
@@ -245,4 +250,12 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
     )}
     </div>
   );
+}
+
+function reportView(it: CreatorContentReportDto): ReportStateView {
+  const view = STATE_VIEW[it.state] ?? STATE_VIEW.Closed;
+  if (!it.revisionDueAt || it.state !== 'ChangesRequested') return view;
+  if (it.revisionExpiredUnpublished) return { ...view, note: 'Truyện đã bị gỡ vì quá hạn sửa. Hãy chỉnh sửa và gửi duyệt lại.' };
+  if (!it.isPublished) return view;
+  return { ...view, note: `Truyện vẫn công khai đến khi bạn bắt đầu sửa hoặc đến hạn ${formatDueDate(it.revisionDueAt)}, tùy thời điểm nào đến trước.` };
 }

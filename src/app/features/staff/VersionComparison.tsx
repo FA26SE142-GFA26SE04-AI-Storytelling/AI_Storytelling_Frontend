@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { sentenceRows, wordDiff } from '@/app/features/review/versionDiff';
 import '@/app/styles/features/version-history.css';
 import type * as B from '@/app/types/backendContracts';
+import FindingMarksSection, { MarkTags, marksForArtifact, marksForQuote, marksForScene } from './FindingMarksSection';
+import type { MarkViewer } from './FindingMarkChip';
 
 const AGAINST: Record<string, string> = { saved: 'bản đã lưu', previous: 'bản trước', public: 'bản công khai' };
 const CHANGE: Record<string, string> = { added: 'Thêm mới', removed: 'Đã bỏ', modified: 'Đã sửa' };
@@ -26,7 +28,8 @@ function Passage({before,after,split}:{before:string;after:string;split:boolean}
     : <div className="vh-line">{show('both')}</div>;
 }
 
-export default function VersionComparison({ data }: { data: B.PublicVersionComparisonDto }) {
+export default function VersionComparison({ data, viewer = 'moderator' }: { data: B.PublicVersionComparisonDto; viewer?: MarkViewer }) {
+  const marks = data.findingMarks ?? [];
   const [split,setSplit]=useState(false);
   const [only,setOnly]=useState(true);
   const [position,setPosition]=useState(-1);
@@ -43,6 +46,7 @@ export default function VersionComparison({ data }: { data: B.PublicVersionCompa
   };
   return <div className="vh-compare" ref={root}>
     <h3>Bản {data.currentVersionNo} so với {AGAINST[data.against] ?? 'bản trước'} (bản {data.baseVersionNo})</h3>
+    <FindingMarksSection marks={marks} viewer={viewer} />
     {data.isIdentical ? <p>Hai phiên bản giống hệt nhau.</p> : <>
       <div className="vh-metrics">
 
@@ -73,12 +77,13 @@ export default function VersionComparison({ data }: { data: B.PublicVersionCompa
         <div className="vh-block" key={i} tabIndex={-1} data-change="">
           <b>{d.type==='moved'?'Đã di chuyển':CHANGE[d.type]??'Thay đổi'}</b>
           <small> · {d.from ? 'Câu '+d.from : '—'} → {d.to ? 'Câu '+d.to : '—'}</small>
+          <MarkTags marks={marks} found={marksForQuote(marks, d.before)} />
           <Passage before={d.before??''} after={d.after??''} split={split}/>
         </div>)}
       {!!data.sceneChanges.length && <><h4>Thay đổi theo cảnh</h4>{data.sceneChanges.map(s=><p key={s.sceneIndex}>
-        Cảnh {s.sceneIndex+1} · {CHANGE[s.change]??s.change} {[s.textChanged&&'chữ',s.imageChanged&&'tranh',s.audioChanged&&'âm thanh'].filter(Boolean).join(', ')}</p>)}</>}
+        Cảnh {s.sceneIndex+1} · {CHANGE[s.change]??s.change} {[s.textChanged&&'chữ',s.imageChanged&&'tranh',s.audioChanged&&'âm thanh'].filter(Boolean).join(', ')} <MarkTags marks={marks} found={marksForScene(marks, s.sceneIndex)} /></p>)}</>}
       {!!data.artifactChanges.length && <><h4>Thay đổi học liệu</h4>{data.artifactChanges.map((a,i)=>
-        <div className="vh-block" key={i}><b>{KIND[a.kind]??a.kind} · {CHANGE[a.change]??a.change}</b> {a.key}
+        <div className="vh-block" key={i}><b>{KIND[a.kind]??a.kind} · {CHANGE[a.change]??a.change}</b> {a.key} <MarkTags marks={marks} found={marksForArtifact(marks, a.kind, a.key)} />
           {a.before!==a.after && <Passage before={a.before??''} after={a.after??''} split={split}/>}
         </div>)}</>}
     </>}

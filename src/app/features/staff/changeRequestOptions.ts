@@ -1,8 +1,6 @@
 import type * as B from '@/app/types/backendContracts';
 import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
 
-export type ViolatedPart = B.ViolatedPart;
-
 export type ChangeReviewItem =
   | { kind: 'PublicStoryReview'; data: B.PublicReviewPackageDto }
   | { kind: 'RoadmapTemplateReview'; data: B.RoadmapReviewPackageDto };
@@ -21,7 +19,31 @@ export type ChangeTargetOption = {
   previewTitle: string;
   previewBody: string;
   previewMeta?: string;
+  /** Chữ của cảnh (chỉ với các mục cảnh): dùng để kiểm câu trích có nằm trong cảnh không. */
+  sceneText?: string;
 };
+
+/** Một dòng vị trí lỗi đang soạn trong hộp thoại (nhiều dòng cho cùng một yêu cầu). */
+export interface ChangePartDraft {
+  severity?: 'Minor' | 'Safety';
+  safetyReasons?: string[];
+  key: string;
+  partType: string;
+  targetId: string;
+  quote: string;
+  note: string;
+}
+
+export const MAX_CHANGE_PARTS = 50;
+export const MAX_PART_NOTE = 1000;
+export const MAX_QUOTE = 500;
+export const MAX_GENERAL_NOTE = 2000;
+
+let draftSeq = 0;
+export function newPartDraft(partType = '', targetId = ''): ChangePartDraft {
+  draftSeq += 1;
+  return { key: `part-${draftSeq}`, partType, targetId, quote: '', note: '' };
+}
 
 export type ValidChangeRequestPayload =
   | { ok: true; kind: 'PublicStoryReview'; body: B.RequestChangesDto }
@@ -31,43 +53,38 @@ export type ChangeRequestBuildResult =
   | ValidChangeRequestPayload
   | { ok: false; error: string };
 
+/**
+ * Lộ trình dùng một phần (partType / targetId / note, ghi chú cũng là ghi chú chung).
+ * Duyệt truyện dùng generalNote và nhiều dòng `parts`.
+ */
 export interface ChangeDialogState {
   readingMediaOnlyVerified: boolean;
   partType: string;
   targetId: string;
   note: string;
+  generalNote: string;
+  parts: ChangePartDraft[];
   localError: string;
-  violatedParts: ViolatedPart[];
-  violatedPartsTouched: boolean;
   targetVersionId: number | null;
 }
 
 export type ChangeDialogAction =
   | { type: 'verifyReadingMediaOnly'; verified: boolean }
-  | { type: 'setPartType'; partType: string; isPublicStory?: boolean }
+  | { type: 'setPartType'; partType: string }
   | { type: 'setTargetId'; targetId: string }
   | { type: 'setNote'; note: string }
-  | { type: 'setViolatedParts'; violatedParts: ViolatedPart[] }
+  | { type: 'setGeneralNote'; note: string }
+  | { type: 'setParts'; parts: ChangePartDraft[] }
   | { type: 'setTargetVersionId'; targetVersionId: number | null }
   | { type: 'setError'; error: string }
-  | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string };
-
-export function defaultViolatedPartsForPartType(partType: string): ViolatedPart[] {
-  switch (partType) {
-    case 'scene_image':
-      return ['illustration'];
-    case 'scene_audio':
-      return ['audio'];
-    default:
-      return ['content'];
-  }
-}
+  | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string; carriedCount?: number };
 
 const PUBLIC_PARTS: ChangePartConfig[] = [
   { value: 'metadata', label: 'Thông tin chung (tiêu đề, mô tả, nhãn)', requiresTarget: false },
+  { value: 'cover', label: 'Ảnh bìa', requiresTarget: false },
   { value: 'scene_text', label: 'Chữ của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa chữ.' },
   { value: 'scene_image', label: 'Tranh của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa tranh.' },
-  { value: 'scene_audio', label: 'Âm thanh của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa âm thanh.' },
+  { value: 'scene_audio', label: 'Giọng đọc của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa âm thanh.' },
   { value: 'quiz', label: 'Câu đố', requiresTarget: true, emptyMessage: 'Truyện này chưa có câu đố nào để yêu cầu sửa.' },
   { value: 'vocabulary', label: 'Từ vựng', requiresTarget: true, emptyMessage: 'Truyện này chưa có từ vựng nào để yêu cầu sửa.' },
   { value: 'listening', label: 'Câu hỏi tương tác khi nghe', requiresTarget: true, emptyMessage: 'Truyện này chưa có tương tác khi nghe nào để yêu cầu sửa.' },
@@ -88,7 +105,7 @@ function snippet(raw: string | null | undefined, max = 64): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
-function parseChoices(raw: string | null | undefined): string[] {
+export function parseChoices(raw: string | null | undefined): string[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -162,6 +179,7 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
         previewTitle: `Cảnh ${scene.sceneIndex + 1}`,
         previewBody: body,
         previewMeta: meta,
+        sceneText: scene.sceneText,
       };
     }));
   }
@@ -235,39 +253,126 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
   return [];
 }
 
+const collapse = (raw: string): string => raw.replace(/\s+/g, ' ').trim();
+
+export type ChangePartsResult = { ok: true; parts: B.ChangeRequestPartDto[] } | { ok: false; error: string };
+
+/**
+ * Kiểm các dòng vị trí lỗi theo luật của backend (tối đa 50 dòng kể cả mục chuyển từ vòng trước; ghi chú 1..1000;
+ * câu trích ≤ 500 ký tự, chỉ với chữ của cảnh và phải nằm trong cảnh) rồi dựng `parts` gửi đi.
+ * `carriedCount` là số mục Chưa đạt của vòng trước sẽ tự chuyển sang: khi có thì được phép không thêm dòng mới.
+ */
+export function validateChangeParts(
+  rows: ChangePartDraft[],
+  configs: ChangePartConfig[],
+  targetsFor: (partType: string) => ChangeTargetOption[],
+  carriedCount = 0,
+): ChangePartsResult {
+  if (rows.length + carriedCount === 0) return { ok: false, error: 'Vui lòng thêm ít nhất một vị trí cần sửa.' };
+  if (rows.length + carriedCount > MAX_CHANGE_PARTS) {
+    return { ok: false, error: `Tối đa ${MAX_CHANGE_PARTS} vị trí cần sửa trong một lần (đã gồm các mục chuyển từ vòng trước).` };
+  }
+  const parts: B.ChangeRequestPartDto[] = [];
+  for (const [index, row] of rows.entries()) {
+    const at = `Vị trí ${index + 1}`;
+    const cfg = configs.find(c => c.value === row.partType);
+    if (!cfg) return { ok: false, error: `${at}: loại phần cần sửa không hợp lệ.` };
+    let partId: number | null = null;
+    let sceneText: string | undefined;
+    if (cfg.requiresTarget) {
+      const options = targetsFor(cfg.value);
+      if (options.length === 0) return { ok: false, error: `${at}: ${cfg.emptyMessage ?? 'không có nội dung phù hợp trong gói duyệt.'}` };
+      const chosen = options.find(o => o.value === row.targetId);
+      if (!chosen) return { ok: false, error: `${at}: vui lòng chọn nội dung cần sửa thuộc gói duyệt hiện tại.` };
+      partId = chosen.id;
+      sceneText = chosen.sceneText;
+    }
+    const note = row.note.trim();
+    if (!note) return { ok: false, error: `${at}: vui lòng nhập nội dung cần sửa.` };
+    if (note.length > MAX_PART_NOTE) return { ok: false, error: `${at}: nội dung cần sửa tối đa 1.000 ký tự.` };
+    const part: B.ChangeRequestPartDto = { partType: cfg.value, partId, note };
+    const quote = cfg.value === 'scene_text' ? collapse(row.quote) : '';
+    if (quote) {
+      if (quote.length > MAX_QUOTE) return { ok: false, error: `${at}: câu trích tối đa 500 ký tự.` };
+      if (sceneText !== undefined && !collapse(sceneText).includes(quote)) {
+        return { ok: false, error: `${at}: câu trích không có trong chữ của cảnh đã chọn.` };
+      }
+      part.quote = quote;
+    }
+    if (row.severity === 'Safety') {
+      if (!row.safetyReasons?.length) return { ok: false, error: `${at}: chọn ít nhất một lý do an toàn.` };
+      part.severity = 'Safety';
+      part.safetyReasons = row.safetyReasons;
+    }
+    parts.push(part);
+  }
+  return { ok: true, parts };
+}
+
+export interface PublicChangeInput {
+  generalNote: string;
+  parts: ChangePartDraft[];
+  targetVersionId?: number | null;
+  readingMediaOnlyVerified?: boolean;
+  /** Kết luận cho từng mục lỗi vòng trước (chỉ gửi khi hồ sơ có previousFindings). */
+  findingVerdicts?: B.FindingVerdictDto[];
+  /** Số mục Chưa đạt tự chuyển sang vòng này (đếm vào giới hạn 50 và cho phép không thêm dòng mới). */
+  carriedCount?: number;
+}
+
+/** Dựng body Yêu cầu chỉnh sửa của Duyệt truyện: ghi chú chung riêng, mỗi vị trí có ghi chú riêng, backend tự suy ra violatedParts. */
+export function buildPublicChangeRequest(data: B.PublicReviewPackageDto, input: PublicChangeInput): ChangeRequestBuildResult {
+  const generalNote = input.generalNote.trim();
+  if (!generalNote) return { ok: false, error: 'Vui lòng nhập ghi chú chung.' };
+  if (generalNote.length > MAX_GENERAL_NOTE) return { ok: false, error: 'Ghi chú chung tối đa 2.000 ký tự.' };
+  const item: ChangeReviewItem = { kind: 'PublicStoryReview', data };
+  const readingMediaOnly = data.readingMediaOnly === true;
+  const checked = validateChangeParts(
+    input.parts,
+    changePartConfigs('PublicStoryReview', readingMediaOnly),
+    partType => changeTargetOptions(item, partType),
+    input.carriedCount ?? 0,
+  );
+  if (!checked.ok) return checked;
+  return {
+    ok: true,
+    kind: 'PublicStoryReview',
+    body: {
+      generalNote,
+      parts: checked.parts,
+      targetVersionId: input.targetVersionId ?? data.storyVersionId,
+      ...(readingMediaOnly ? { readingMediaOnlyVerified: input.readingMediaOnlyVerified } : {}),
+      ...(input.findingVerdicts?.length ? { findingVerdicts: input.findingVerdicts } : {}),
+    },
+  };
+}
+
+/** Một phần + một ghi chú (ghi chú cũng là ghi chú chung): Lộ trình dùng trực tiếp, Duyệt truyện chuyển sang `buildPublicChangeRequest`. */
 export function buildChangeRequestPayload(
   item: ChangeReviewItem,
   partType: string,
   targetId: string,
   rawNote: string,
-  options?: { violatedParts?: ViolatedPart[]; targetVersionId?: number | null; readingMediaOnlyVerified?: boolean },
+  options?: { targetVersionId?: number | null; readingMediaOnlyVerified?: boolean },
 ): ChangeRequestBuildResult {
   const note = rawNote.trim();
   if (!note) return { ok: false, error: 'Vui lòng nhập nội dung cần sửa.' };
-  if (note.length > 1000) return { ok: false, error: 'Nội dung cần sửa tối đa 1.000 ký tự.' };
+  if (note.length > MAX_PART_NOTE) return { ok: false, error: 'Nội dung cần sửa tối đa 1.000 ký tự.' };
 
-  if (item.kind === 'PublicStoryReview' && options?.violatedParts !== undefined && options.violatedParts.length === 0) {
-    return { ok: false, error: 'Vui lòng chọn ít nhất một phần vi phạm.' };
+  if (item.kind === 'PublicStoryReview') {
+    return buildPublicChangeRequest(item.data, {
+      generalNote: note,
+      parts: [{ ...newPartDraft(partType, targetId), note }],
+      targetVersionId: options?.targetVersionId,
+      readingMediaOnlyVerified: options?.readingMediaOnlyVerified,
+    });
   }
 
-  const readingMediaOnly = item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true;
-  const cfg = changePartConfigs(item.kind, readingMediaOnly).find(c => c.value === partType);
+  const cfg = changePartConfigs(item.kind).find(c => c.value === partType);
   if (!cfg) return { ok: false, error: 'Loại phần cần sửa không hợp lệ.' };
-
-  const publicOutcomeExtras = item.kind === 'PublicStoryReview' && options
-    ? {
-        ...(options.violatedParts ? { violatedParts: options.violatedParts } : {}),
-        targetVersionId: options.targetVersionId ?? item.data.storyVersionId,
-        ...(readingMediaOnly ? { readingMediaOnlyVerified: options.readingMediaOnlyVerified } : {}),
-      }
-    : {};
-
   if (!cfg.requiresTarget) {
-    return item.kind === 'PublicStoryReview'
-      ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: null, note }], ...publicOutcomeExtras } }
-      : { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: null, action: null, note }] } };
+    return { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: null, action: null, note }] } };
   }
-
   const optionsList = changeTargetOptions(item, partType);
   if (optionsList.length === 0) {
     return { ok: false, error: cfg.emptyMessage ?? 'Không có nội dung phù hợp trong gói duyệt.' };
@@ -276,10 +381,48 @@ export function buildChangeRequestPayload(
   if (!chosen) {
     return { ok: false, error: 'Vui lòng chọn nội dung cần sửa thuộc gói duyệt hiện tại.' };
   }
+  return { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: chosen.id, action: 'replace', note }] } };
+}
 
-  return item.kind === 'PublicStoryReview'
-    ? { ok: true, kind: 'PublicStoryReview', body: { generalNote: note, parts: [{ partType, partId: chosen.id, note }], ...publicOutcomeExtras } }
-    : { ok: true, kind: 'RoadmapTemplateReview', body: { generalNote: note, parts: [{ partType, storyId: chosen.id, action: 'replace', note }] } };
+/** Các loại vị trí chọn được ở Báo cáo nội dung: Thông tin chung và Ảnh bìa luôn có; phần còn lại cần gói báo cáo kèm mã cảnh / mục. */
+export function reportedPartConfigs(detail: B.ContentReportDetailDto): ChangePartConfig[] {
+  const has = (partType: string) => reportedTargetOptions(detail, partType).length > 0;
+  return changePartConfigs('PublicStoryReview', detail.readingMediaOnly === true)
+    .filter(cfg => !cfg.requiresTarget || has(cfg.value));
+}
+
+/** Danh sách vị trí chọn được theo loại; mục nào thiếu mã (gói báo cáo cũ) thì bị bỏ qua nên danh sách có thể rỗng. */
+export function reportedTargetOptions(detail: B.ContentReportDetailDto, partType: string): ChangeTargetOption[] {
+  if (partType === 'scene_text' || partType === 'scene_image' || partType === 'scene_audio') {
+    const scenes = detail.scenes.filter(s => s.sceneId != null).sort((a, b) => a.sceneIndex - b.sceneIndex);
+    return disambiguateLabels(scenes.map(s => ({
+      value: String(s.sceneId), id: s.sceneId!, label: `Cảnh ${s.sceneIndex + 1} — ${snippet(s.text, 64) || 'Chưa có nội dung chữ'}`,
+      previewTitle: `Cảnh ${s.sceneIndex + 1}`, previewBody: clean(s.text) || 'Cảnh này chưa có nội dung chữ.', sceneText: s.text,
+    })));
+  }
+  if (partType === 'quiz') {
+    return disambiguateLabels(detail.quizzes.filter(q => q.id != null).map((q, idx) => ({
+      value: String(q.id), id: q.id!, label: snippet(q.question, 76) || `Câu đố thứ ${idx + 1}`,
+      previewTitle: `Câu đố ${idx + 1}`, previewBody: clean(q.question) || 'Chưa có nội dung câu hỏi.',
+    })));
+  }
+  if (partType === 'vocabulary') {
+    return disambiguateLabels(detail.vocabulary.filter(v => v.id != null).map((v, idx) => ({
+      value: String(v.id), id: v.id!, label: `${clean(v.term) || `Từ vựng thứ ${idx + 1}`} — ${snippet(v.definition, 60) || 'Chưa có định nghĩa'}`,
+      previewTitle: clean(v.term) || `Từ vựng thứ ${idx + 1}`, previewBody: clean(v.definition) || 'Chưa có định nghĩa.',
+    })));
+  }
+  if (partType === 'listening') {
+    return disambiguateLabels((detail.listening ?? []).filter(it => it.id != null).map((it, idx) => {
+      const kindLabel = LISTENING_TYPE_LABELS[it.type] ?? (clean(it.type) || 'Tương tác');
+      const prompt = clean(it.prompt);
+      return {
+        value: String(it.id), id: it.id!, label: prompt ? `${kindLabel} — ${snippet(prompt, 64)}` : `${kindLabel} #${idx + 1}`,
+        previewTitle: kindLabel, previewBody: prompt || clean(it.sourceQuote) || 'Tương tác chưa có câu hỏi hoặc đoạn trích.',
+      };
+    }));
+  }
+  return [];
 }
 
 export function createChangeDialogState(
@@ -287,18 +430,21 @@ export function createChangeDialogState(
   initialNote = '',
   initialPartType?: string,
   initialTargetId = '',
+  carriedCount = 0,
 ): ChangeDialogState {
   const configs = changePartConfigs(item.kind, item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true);
   const validPart = configs.some(c => c.value === initialPartType) ? initialPartType! : configs[0].value;
+  const isPublic = item.kind === 'PublicStoryReview';
   return {
     readingMediaOnlyVerified: false,
     partType: validPart,
     targetId: initialTargetId,
-    note: initialNote,
+    note: isPublic ? '' : initialNote,
+    generalNote: isPublic ? initialNote : '',
+    // Có mục Chưa đạt chuyển sang thì không bắt buộc thêm dòng mới; ngược lại bắt đầu với một dòng trống.
+    parts: isPublic && carriedCount === 0 ? [newPartDraft(validPart, initialTargetId)] : [],
     localError: '',
-    violatedParts: item.kind === 'PublicStoryReview' ? defaultViolatedPartsForPartType(validPart) : [],
-    violatedPartsTouched: false,
-    targetVersionId: item.kind === 'PublicStoryReview' ? item.data.storyVersionId : null,
+    targetVersionId: isPublic ? item.data.storyVersionId : null,
   };
 }
 
@@ -307,28 +453,21 @@ export function changeDialogReducer(state: ChangeDialogState, action: ChangeDial
     case 'verifyReadingMediaOnly':
       return { ...state, readingMediaOnlyVerified: action.verified, localError: '' };
     case 'setPartType':
-      return {
-        ...state,
-        readingMediaOnlyVerified: false,
-        partType: action.partType,
-        targetId: '',
-        localError: '',
-        violatedParts: action.isPublicStory && !state.violatedPartsTouched
-          ? defaultViolatedPartsForPartType(action.partType)
-          : state.violatedParts,
-      };
+      return { ...state, readingMediaOnlyVerified: false, partType: action.partType, targetId: '', localError: '' };
     case 'setTargetId':
       return { ...state, targetId: action.targetId, localError: '', readingMediaOnlyVerified: false };
     case 'setNote':
       return { ...state, note: action.note, localError: '', readingMediaOnlyVerified: false };
-    case 'setViolatedParts':
-      return { ...state, violatedParts: action.violatedParts, violatedPartsTouched: true, localError: '', readingMediaOnlyVerified: false };
+    case 'setGeneralNote':
+      return { ...state, generalNote: action.note, localError: '', readingMediaOnlyVerified: false };
+    case 'setParts':
+      return { ...state, parts: action.parts, localError: '', readingMediaOnlyVerified: false };
     case 'setTargetVersionId':
       return { ...state, targetVersionId: action.targetVersionId, localError: '', readingMediaOnlyVerified: false };
     case 'setError':
       return { ...state, localError: action.error };
     case 'reset':
-      return createChangeDialogState(action.item, action.initialNote ?? '', action.initialPartType, action.initialTargetId ?? '');
+      return createChangeDialogState(action.item, action.initialNote ?? '', action.initialPartType, action.initialTargetId ?? '', action.carriedCount ?? 0);
   }
 }
 

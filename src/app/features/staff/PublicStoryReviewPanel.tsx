@@ -11,6 +11,14 @@ import type * as B from '@/app/types/backendContracts';
 import type { ApiResponse } from '@/app/types/auth';
 import type { QueueItem } from '@/app/types/staff';
 import ChangeRequestDialog from './ChangeRequestDialog';
+import FindingVerdictsSection, {
+  FindingsReadOnlyList,
+  allVerdictsChosen,
+  allVerdictsPassed,
+  buildFindingVerdicts,
+  notPassedCount,
+  type FindingVerdictState,
+} from './FindingVerdictsSection';
 import LearningMaterials from './LearningMaterials';
 import { RejectionReasonFields, validateRejection } from './ModerationStoryOutcomeFields';
 import {
@@ -152,6 +160,9 @@ export default function PublicStoryReviewPanel({
   const [reason, setReason] = useState('');
   const [readTab, setReadTab] = useState<'all' | 'brief' | 'scenes' | 'learning'>('all');
   const [compare, setCompare] = useState<B.PublicVersionComparisonDto | null>(null);
+  const [previousMarks, setPreviousMarks] = useState<B.FindingChangeMarkDto[]>([]);
+  const needsMarks = item?.kind === 'PublicStoryReview' && item.data.itemId === id &&
+    item.data.isResubmission && !!item.data.previousFindings?.length;
   const comparisonRequest = useRef(0);
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeFailed, setChangeFailed] = useState(false);
@@ -164,12 +175,15 @@ export default function PublicStoryReviewPanel({
   const [flagReason, setFlagReason] = useState('');
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [verdicts, setVerdicts] = useState<FindingVerdictState>({});
 
   useEffect(() => {
+    setVerdicts({});
     comparisonRequest.current++; // bỏ kết quả so sánh của truyện trước
     setChecklistOpen(false);
     setReadTab('all');
     setCompare(null);
+    setPreviousMarks([]);
     setChangeOpen(false);
     setChangeFailed(false);
     setRejectOpen(false);
@@ -179,6 +193,14 @@ export default function PublicStoryReviewPanel({
     setFlagDialog(null);
   }, [id]);
 
+  useEffect(() => {
+    if (!needsMarks) return;
+    let cancelled = false;
+    void moderationService.compare(id, 'previous').then(r => {
+      if (!cancelled && r.success && r.data) setPreviousMarks(r.data.findingMarks ?? []);
+    });
+    return () => { cancelled = true; };
+  }, [id, needsMarks]);
   if (!item || item.kind !== 'PublicStoryReview') {
     return (
       <div className="st-card">
@@ -198,11 +220,22 @@ export default function PublicStoryReviewPanel({
   const blockers = d.approveBlockers;
   const has = (code: string) => blockers.some(b => b.code === code);
   const locked = busy || claimBlocked;
+  // Bản gửi lại có mục lỗi vòng trước: phải kết luận Đạt / Chưa đạt đủ từng mục trước khi Duyệt, Yêu cầu sửa hoặc Từ chối.
+  const previousFindings = d.previousFindings ?? [];
+  const hasPrevious = previousFindings.length > 0;
+  const verdictsChosen = !hasPrevious || allVerdictsChosen(previousFindings, verdicts);
+  const verdictsPassed = !hasPrevious || allVerdictsPassed(previousFindings, verdicts);
+  const carriedCount = hasPrevious ? notPassedCount(previousFindings, verdicts) : 0;
+  const verdictHint = !hasPrevious ? null
+    : !verdictsChosen ? `Chọn Đạt hoặc Chưa đạt cho đủ ${previousFindings.length} mục lỗi vòng trước rồi mới quyết định được.`
+    : !verdictsPassed ? 'Còn mục Chưa đạt nên không duyệt được. Hãy Yêu cầu sửa để chuyển các mục này sang vòng sau.'
+    : null;
+  const verdictBlockedTitle = hasPrevious && !verdictsChosen ? verdictHint ?? undefined : undefined;
   // Từ chối / Yêu cầu sửa cũng phải xem đủ scene và audio bắt buộc như Duyệt (backend kiểm lại).
   const viewsIncomplete = d.progress.requiredViewsComplete === false;
   const viewsBlockedTitle = viewsIncomplete
     ? blockers.find(b => b.code === 'views_incomplete')?.message ?? 'Chưa xem đủ scene và audio bắt buộc.'
-    : undefined;
+    : verdictBlockedTitle;
   const jumpPublic = (targetId: string) => {
     if (targetId === 'creator-sec-checklist') { setChecklistOpen(true); return; }
     if (targetId === 'creator-sec-media' || targetId === 'creator-sec-learning') setReadTab('all');
@@ -454,8 +487,12 @@ export default function PublicStoryReviewPanel({
         )}
       </div>
 
+      <FindingVerdictsSection marks={previousMarks} findings={previousFindings} value={verdicts} onChange={setVerdicts} disabled={locked} />
+      <FindingsReadOnlyList findings={d.findings ?? []} title="Mục lỗi đã ghi cho hồ sơ này" />
+
       <div id="creator-sec-decision" className="st-group mod-anchor-target mod-decision-dock">
         <b className="st-group-title">Quyết định</b>
+        {verdictHint && <p className="notice warn" role="status" data-inline-notice>{verdictHint}</p>}
         {blockers.length > 0 && (
           <ul className="st-blockers" role="status" aria-label="Việc còn thiếu trước khi duyệt">
             {blockers.map(b => {
@@ -490,16 +527,20 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-ok"
-            disabled={locked || !d.canApprove}
-            title={blockers.map(b => b.message).join(' · ') || undefined}
-            onClick={() => void decide('Duyệt truyện này? Truyện sẽ được công khai lên thư viện cộng đồng.', 'Approved', () => moderationService.approve('PublicStoryReview', id))}
+            disabled={locked || !d.canApprove || !verdictsChosen || !verdictsPassed}
+            title={blockers.map(b => b.message).join(' · ') || verdictHint || undefined}
+            onClick={() => void decide(
+              'Duyệt truyện này? Truyện sẽ được công khai lên thư viện cộng đồng.',
+              'Approved',
+              () => moderationService.approve('PublicStoryReview', id, hasPrevious ? { findingVerdicts: buildFindingVerdicts(previousFindings, verdicts) } : undefined),
+            )}
           >
             <Check className="ic" />Duyệt và công khai
           </button>
           <button
             type="button"
             className="btn btn-s"
-            disabled={locked || viewsIncomplete}
+            disabled={locked || viewsIncomplete || !verdictsChosen}
             title={viewsBlockedTitle}
             onClick={() => { setChangeFailed(false); setChangeOpen(true); }}
           >
@@ -508,7 +549,7 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-no"
-            disabled={locked || viewsIncomplete}
+            disabled={locked || viewsIncomplete || !verdictsChosen}
             title={viewsBlockedTitle}
             onClick={() => { setRejectError(''); setRejectFailed(false); setRejectScopeVerified(false); setRejectOpen(true); }}
           >
@@ -547,6 +588,8 @@ export default function PublicStoryReviewPanel({
         initialNote={reason}
         busy={locked}
         errorMessage={changeFailed ? message : ''}
+        findingVerdicts={hasPrevious ? buildFindingVerdicts(previousFindings, verdicts, true) : undefined}
+        carriedCount={carriedCount}
         onClose={() => { setChangeFailed(false); setChangeOpen(false); }}
         onSubmit={async payload => {
           if (payload.kind !== 'PublicStoryReview') return false;
@@ -604,6 +647,7 @@ export default function PublicStoryReviewPanel({
                       reason: reason.trim(),
                       rejectionReasons: rejectReasons,
                       targetVersionId: d.storyVersionId,
+                      ...(hasPrevious && { findingVerdicts: buildFindingVerdicts(previousFindings, verdicts) }),
                       ...(d.readingMediaOnly && { readingMediaOnlyVerified: rejectScopeVerified }),
                     }),
                     false,

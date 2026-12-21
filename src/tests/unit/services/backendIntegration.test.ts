@@ -93,6 +93,16 @@ describe('Backend flow contracts', () => {
     await creatorPublicationService.revision(7,12); expect(fetcher.mock.calls[1][0]).toMatch(/\/creator\/stories\/7\/revisions$/); expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({sourceVersionId:12});
     await moderationService.removalDecision(9,{approve:true,reason:'Gỡ',rowVersion:4}); expect(fetcher.mock.calls[2][0]).toMatch(/\/moderation\/public-story-removals\/9\/decision$/);
   });
+  it('reads findings, saves a response with PUT and sends verdicts only when approving a resubmission', async () => {
+    fetcher.mockResolvedValue(response([]));
+    await creatorPublicationService.findings(7); expect(fetcher.mock.calls[0][0]).toMatch(/\/creator\/stories\/7\/findings$/); expect(fetcher.mock.calls[0][1].method).toBe('GET');
+    await creatorPublicationService.respondFinding(7,31,{response:'Explained',text:'Giữ nguyên vì…'});
+    expect(fetcher.mock.calls[1][0]).toMatch(/\/creator\/stories\/7\/findings\/31\/response$/); expect(fetcher.mock.calls[1][1].method).toBe('PUT');
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({response:'Explained',text:'Giữ nguyên vì…'});
+    await moderationService.approve('PublicStoryReview',19); expect(fetcher.mock.calls[2][0]).toMatch(/\/PublicStoryReview\/19\/approve$/); expect(fetcher.mock.calls[2][1].body).toBeUndefined();
+    await moderationService.approve('PublicStoryReview',19,{findingVerdicts:[{findingId:31,verdict:'Passed'}]});
+    expect(JSON.parse(fetcher.mock.calls[3][1].body)).toEqual({findingVerdicts:[{findingId:31,verdict:'Passed'}]});
+  });
   it('loads the specialized package, checks gray-zone rowVersion and rubric revision', async () => {
     fetcher.mockResolvedValue(response({ itemId:9 }));
     await moderationService.grayDecision(9,{decision:'Clear',reason:'Đã xem',rowVersion:3}); expect(JSON.parse(fetcher.mock.calls[0][1].body).rowVersion).toBe(3);

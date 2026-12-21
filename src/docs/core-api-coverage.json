@@ -195,7 +195,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "List",
-    "controllerLine": 14,
+    "controllerLine": 15,
     "evidence": [
       {
         "key": "GET /api/v1/admin/badges",
@@ -217,7 +217,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Get",
-    "controllerLine": 18,
+    "controllerLine": 19,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -227,7 +227,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
-    "controllerLine": 22,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/decision",
@@ -248,7 +248,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
-    "controllerLine": 27,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/retire",
@@ -3258,7 +3258,7 @@
         "service": "moderationService",
         "operation": "reportDecision",
         "file": "app/services/moderationService.ts",
-        "line": 29,
+        "line": 30,
         "callers": [
           "app/features/staff/ContentReportReviewPanel.tsx"
         ]
@@ -3279,7 +3279,7 @@
         "service": "moderationService",
         "operation": "reportDecision",
         "file": "app/services/moderationService.ts",
-        "line": 29,
+        "line": 30,
         "callers": [
           "app/features/staff/ContentReportReviewPanel.tsx"
         ]
@@ -3300,7 +3300,7 @@
         "service": "moderationService",
         "operation": "reportStoryDecision",
         "file": "app/services/moderationService.ts",
-        "line": 30,
+        "line": 31,
         "callers": [
           "app/features/staff/ContentReportReviewPanel.tsx"
         ]
@@ -3321,7 +3321,7 @@
         "service": "creatorInputService",
         "operation": "context",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 32,
+        "line": 54,
         "callers": [
           "app/features/staff/CreatorGeneration.tsx"
         ]
@@ -3342,7 +3342,7 @@
         "service": "creatorInputService",
         "operation": "inputWarnings",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 33,
+        "line": 55,
         "callers": [
           "app/features/staff/CreatorBrief.tsx"
         ]
@@ -3363,7 +3363,7 @@
         "service": "creatorInputService",
         "operation": "suggestElements",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 34,
+        "line": 56,
         "callers": [
           "app/features/staff/CreatorBrief.tsx"
         ]
@@ -3384,7 +3384,7 @@
         "service": "creatorInputService",
         "operation": "submit",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 35,
+        "line": 57,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3429,7 +3429,7 @@
         "service": "creatorInputService",
         "operation": "progress",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 36,
+        "line": 58,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3450,7 +3450,7 @@
         "service": "creatorInputService",
         "operation": "retry",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 37,
+        "line": 59,
         "callers": [
           "app/features/story-workflow/useCreatorGeneration.ts"
         ]
@@ -3883,7 +3883,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "History",
-    "controllerLine": 23,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/history",
@@ -3892,7 +3892,8 @@
         "file": "app/services/storyHistoryService.ts",
         "line": 12,
         "callers": [
-          "app/features/review/StoryHistory.tsx"
+          "app/features/review/StoryHistory.tsx",
+          "app/features/staff/FindingChangesDialog.tsx"
         ]
       }
     ],
@@ -3904,7 +3905,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "CompareSaved",
-    "controllerLine": 30,
+    "controllerLine": 31,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/history/compare",
@@ -3913,7 +3914,8 @@
         "file": "app/services/storyHistoryService.ts",
         "line": 16,
         "callers": [
-          "app/features/review/StoryHistory.tsx"
+          "app/features/review/StoryHistory.tsx",
+          "app/features/staff/FindingChangesDialog.tsx"
         ]
       }
     ],
@@ -3925,7 +3927,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "ListeningStatus",
-    "controllerLine": 37,
+    "controllerLine": 38,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -3935,7 +3937,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateListening",
-    "controllerLine": 43,
+    "controllerLine": 44,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -3945,14 +3947,14 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "ConfirmContent",
-    "controllerLine": 56,
+    "controllerLine": 57,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/confirm-content",
         "service": "creatorPublicationService",
         "operation": "confirmManual",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 5,
+        "line": 21,
         "callers": [
           "app/features/staff/CreatorContentCheck.tsx"
         ]
@@ -3966,7 +3968,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Create",
-    "controllerLine": 66,
+    "controllerLine": 67,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/manual",
@@ -3987,7 +3989,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Mine",
-    "controllerLine": 70,
+    "controllerLine": 71,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories",
@@ -4011,7 +4013,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Get",
-    "controllerLine": 75,
+    "controllerLine": 76,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}",
@@ -4036,7 +4038,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateTargetAge",
-    "controllerLine": 82,
+    "controllerLine": 83,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -4046,7 +4048,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Save",
-    "controllerLine": 85,
+    "controllerLine": 86,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/versions",
@@ -4067,7 +4069,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GetLearningPackage",
-    "controllerLine": 91,
+    "controllerLine": 92,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/manual/learning",
@@ -4088,7 +4090,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningVocabulary",
-    "controllerLine": 97,
+    "controllerLine": 98,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/vocabulary/generate",
@@ -4109,7 +4111,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateLearningVocabulary",
-    "controllerLine": 104,
+    "controllerLine": 105,
     "evidence": [
       {
         "key": "PUT /api/v1/creator/stories/{}/manual/learning/vocabulary",
@@ -4130,7 +4132,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningQuiz",
-    "controllerLine": 110,
+    "controllerLine": 111,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/quiz/generate",
@@ -4151,7 +4153,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "UpdateLearningQuiz",
-    "controllerLine": 117,
+    "controllerLine": 118,
     "evidence": [
       {
         "key": "PUT /api/v1/creator/stories/{}/manual/learning/quiz",
@@ -4172,7 +4174,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "GenerateLearningListening",
-    "controllerLine": 123,
+    "controllerLine": 124,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/manual/learning/listening/{}/generate",
@@ -4193,7 +4195,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Versions",
-    "controllerLine": 132,
+    "controllerLine": 133,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/content/versions",
@@ -4202,7 +4204,8 @@
         "file": "app/services/creatorService.ts",
         "line": 95,
         "callers": [
-          "app/features/staff/CreatorEditor.tsx"
+          "app/features/staff/CreatorEditor.tsx",
+          "app/features/staff/CreatorFindingsPanel.tsx"
         ]
       }
     ],
@@ -4214,7 +4217,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Version",
-    "controllerLine": 136,
+    "controllerLine": 137,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/content/versions/{}",
@@ -4237,7 +4240,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Restore",
-    "controllerLine": 140,
+    "controllerLine": 141,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/content/restore",
@@ -4258,7 +4261,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Preview",
-    "controllerLine": 144,
+    "controllerLine": 145,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/preview",
@@ -4279,7 +4282,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "PreviewFile",
-    "controllerLine": 148,
+    "controllerLine": 149,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/preview-file",
@@ -4300,7 +4303,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorAuthoringController.cs",
     "action": "Confirm",
-    "controllerLine": 160,
+    "controllerLine": 161,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/imports/confirm",
@@ -4328,7 +4331,7 @@
         "service": "creatorPublicationService",
         "operation": "uploadMedia",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 21,
+        "line": 37,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -4349,7 +4352,7 @@
         "service": "creatorPublicationService",
         "operation": "uploadMedia",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 21,
+        "line": 37,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -4370,7 +4373,7 @@
         "service": "creatorPublicationService",
         "operation": "generateMedia",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 25,
+        "line": 41,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -4391,7 +4394,7 @@
         "service": "creatorPublicationService",
         "operation": "generateMedia",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 25,
+        "line": 41,
         "callers": [
           "app/features/story-workflow/useMediaPackage.ts"
         ]
@@ -4412,7 +4415,7 @@
         "service": "creatorPublicationService",
         "operation": "check",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 7,
+        "line": 23,
         "callers": [
           "app/features/staff/CreatorContentCheck.tsx",
           "app/features/staff/CreatorPublication.tsx"
@@ -4575,20 +4578,22 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "GetStatus",
-    "controllerLine": 12,
+    "controllerLine": 13,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/publication",
         "service": "creatorPublicationService",
         "operation": "status",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 6,
+        "line": 22,
         "callers": [
           "app/features/staff/CreatorContentCheck.tsx",
           "app/features/staff/CreatorContentReports.tsx",
+          "app/features/staff/CreatorFindingsPanel.tsx",
           "app/features/staff/CreatorLibrary.tsx",
           "app/features/staff/CreatorMyStories.tsx",
-          "app/features/staff/CreatorPublication.tsx"
+          "app/features/staff/CreatorPublication.tsx",
+          "app/features/staff/FindingAiFix.tsx"
         ]
       }
     ],
@@ -4600,14 +4605,14 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "ListContentReports",
-    "controllerLine": 17,
+    "controllerLine": 18,
     "evidence": [
       {
         "key": "GET /api/v1/creator/content-reports",
         "service": "creatorPublicationService",
         "operation": "contentReports",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 28,
+        "line": 44,
         "callers": [
           "app/features/staff/CreatorContentReports.tsx"
         ]
@@ -4621,14 +4626,14 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "RequestRemoval",
-    "controllerLine": 21,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/removal-requests",
         "service": "creatorPublicationService",
         "operation": "remove",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 27,
+        "line": 43,
         "callers": [
           "app/features/staff/CreatorPublication.tsx",
           "app/features/staff/RemovalRequestDialog.tsx"
@@ -4643,14 +4648,14 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "CreateRevision",
-    "controllerLine": 25,
+    "controllerLine": 26,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/revisions",
         "service": "creatorPublicationService",
         "operation": "revision",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 29,
+        "line": 51,
         "callers": [
           "app/features/staff/CreatorLibrary.tsx",
           "app/features/staff/CreatorMyStories.tsx",
@@ -4661,21 +4666,147 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/findings",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListFindings",
+    "controllerLine": 31,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/findings",
+        "service": "creatorPublicationService",
+        "operation": "findings",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 46,
+        "callers": [
+          "app/features/staff/CreatorFindingsPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/response",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "RespondToFinding",
+    "controllerLine": 36,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/creator/stories/{}/findings/{}/response",
+        "service": "creatorPublicationService",
+        "operation": "respondFinding",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 49,
+        "callers": [
+          "app/features/staff/CreatorFindingsPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/moderation/public-story-removals/{itemId}/decision",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication",
     "controller": "CreatorPublicationController.cs",
     "action": "DecideRemoval",
-    "controllerLine": 29,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/public-story-removals/{}/decision",
         "service": "moderationService",
         "operation": "removalDecision",
         "file": "app/services/moderationService.ts",
-        "line": 31,
+        "line": 32,
         "callers": [
           "app/features/staff/PublicStoryRemovalPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "CreateFindingSuggestion",
+    "controllerLine": 46,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
+        "service": "creatorPublicationService",
+        "operation": "createSuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 14,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ListFindingSuggestions",
+    "controllerLine": 51,
+    "evidence": [
+      {
+        "key": "GET /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
+        "service": "creatorPublicationService",
+        "operation": "suggestions",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 11,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/apply",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "ApplyFindingSuggestion",
+    "controllerLine": 56,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/apply",
+        "service": "creatorPublicationService",
+        "operation": "applySuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 17,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/discard",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "controller": "CreatorPublicationController.cs",
+    "action": "DiscardFindingSuggestion",
+    "controllerLine": 61,
+    "evidence": [
+      {
+        "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/discard",
+        "service": "creatorPublicationService",
+        "operation": "discardSuggestion",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 20,
+        "callers": [
+          "app/features/staff/FindingAiFix.tsx"
         ]
       }
     ],
@@ -6324,7 +6455,7 @@
         "service": "moderationService",
         "operation": "grayDecision",
         "file": "app/services/moderationService.ts",
-        "line": 28,
+        "line": 29,
         "callers": [
           "app/features/staff/GrayZoneReviewPanel.tsx"
         ]
@@ -6483,6 +6614,7 @@
         "callers": [
           "app/features/created/CoverPickerDialog.tsx",
           "app/features/library/usePreviewPages.ts",
+          "app/features/staff/FindingImageFix.tsx",
           "app/features/story-workflow/useMediaPackage.ts",
           "app/features/story-workflow/useStudioMediaPreview.ts"
         ]
@@ -6918,11 +7050,53 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/stories/{storyId}/media/findings/{findingId}/image-options",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetFindingImageOptions",
+    "controllerLine": 255,
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/media/findings/{}/image-options",
+        "service": "creatorPublicationService",
+        "operation": "findingImageOptions",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 6,
+        "callers": [
+          "app/features/staff/FindingImageFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/findings/{findingId}/image-regeneration",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "RegenerateFindingImage",
+    "controllerLine": 267,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/findings/{}/image-regeneration",
+        "service": "creatorPublicationService",
+        "operation": "regenerateFindingImage",
+        "file": "app/services/creatorPublicationService.ts",
+        "line": 8,
+        "callers": [
+          "app/features/staff/FindingImageFix.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/moderation/badges",
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "List",
-    "controllerLine": 17,
+    "controllerLine": 18,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges",
@@ -6943,7 +7117,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
-    "controllerLine": 21,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges/criteria-types",
@@ -6964,7 +7138,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Get",
-    "controllerLine": 25,
+    "controllerLine": 26,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -6974,7 +7148,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
-    "controllerLine": 29,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges",
@@ -6995,7 +7169,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/badges/{}",
@@ -7016,7 +7190,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "DELETE /api/v1/moderation/badges/{}",
@@ -7037,7 +7211,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
-    "controllerLine": 49,
+    "controllerLine": 50,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/icon",
@@ -7058,7 +7232,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
-    "controllerLine": 62,
+    "controllerLine": 63,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/submit-approval",
@@ -7217,7 +7391,7 @@
         "service": "moderationService",
         "operation": "listRemovalRecords",
         "file": "app/services/moderationService.ts",
-        "line": 37,
+        "line": 38,
         "callers": [
           "app/features/staff/RemovalRecordsReuseView.tsx"
         ]
@@ -7238,7 +7412,7 @@
         "service": "moderationService",
         "operation": "getSavedInputReview",
         "file": "app/services/moderationService.ts",
-        "line": 39,
+        "line": 40,
         "callers": [
           "app/features/staff/SavedInputReviewCard.tsx"
         ]
@@ -7259,7 +7433,7 @@
         "service": "moderationService",
         "operation": "updateSavedInputReview",
         "file": "app/services/moderationService.ts",
-        "line": 41,
+        "line": 42,
         "callers": [
           "app/features/staff/SavedInputReviewCard.tsx"
         ]
@@ -7511,7 +7685,7 @@
     "authorization": "Policy = \"ChildSession\"",
     "controller": "MyRoadmapController.cs",
     "action": "Get",
-    "controllerLine": 20,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "GET /api/v1/MyRoadmap",
@@ -8136,7 +8310,8 @@
         "file": "app/services/storyHistoryService.ts",
         "line": 12,
         "callers": [
-          "app/features/review/StoryHistory.tsx"
+          "app/features/review/StoryHistory.tsx",
+          "app/features/staff/FindingChangesDialog.tsx"
         ]
       }
     ],
@@ -8157,7 +8332,8 @@
         "file": "app/services/storyHistoryService.ts",
         "line": 16,
         "callers": [
-          "app/features/review/StoryHistory.tsx"
+          "app/features/review/StoryHistory.tsx",
+          "app/features/staff/FindingChangesDialog.tsx"
         ]
       }
     ],
@@ -8570,7 +8746,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Create",
-    "controllerLine": 23,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions",
@@ -8591,7 +8767,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Draft",
-    "controllerLine": 27,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
@@ -8612,7 +8788,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Get",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
@@ -8633,7 +8809,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Cancel",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
@@ -8654,7 +8830,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Close",
-    "controllerLine": 45,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
@@ -8683,7 +8859,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Badges",
-    "controllerLine": 29,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
@@ -8704,7 +8880,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "List",
-    "controllerLine": 35,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}",
@@ -8725,7 +8901,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Quiz",
-    "controllerLine": 45,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/quiz",
@@ -8746,7 +8922,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Overview",
-    "controllerLine": 54,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/overview",
@@ -8777,7 +8953,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "ReadAloudRecordings",
-    "controllerLine": 62,
+    "controllerLine": 63,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud",
@@ -8798,7 +8974,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReadAloudRecording",
-    "controllerLine": 71,
+    "controllerLine": 72,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud/{}",
@@ -8819,7 +8995,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Reflection",
-    "controllerLine": 79,
+    "controllerLine": 80,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection",
@@ -8840,7 +9016,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReflectionNote",
-    "controllerLine": 88,
+    "controllerLine": 89,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection/note",
@@ -9679,14 +9855,14 @@
     "authorization": "Permission = Permissions.Review.PublicStory",
     "controller": "PublicStoryReviewController.cs",
     "action": "Approve",
-    "controllerLine": 83,
+    "controllerLine": 85,
     "evidence": [
       {
         "key": "POST /api/v1/PublicStoryReview/{}/approve",
         "service": "moderationService",
         "operation": "approve",
         "file": "app/services/moderationService.ts",
-        "line": 23,
+        "line": 24,
         "callers": [
           "app/features/staff/PublicStoryReviewPanel.tsx",
           "app/features/staff/RoadmapReviewPanel.tsx"
@@ -9701,7 +9877,7 @@
     "authorization": "Permission = Permissions.Review.PublicStory",
     "controller": "PublicStoryReviewController.cs",
     "action": "RequestChanges",
-    "controllerLine": 98,
+    "controllerLine": 104,
     "evidence": [
       {
         "key": "POST /api/v1/PublicStoryReview/{}/request-changes",
@@ -9722,14 +9898,14 @@
     "authorization": "Permission = Permissions.Review.PublicStory",
     "controller": "PublicStoryReviewController.cs",
     "action": "Reject",
-    "controllerLine": 112,
+    "controllerLine": 120,
     "evidence": [
       {
         "key": "POST /api/v1/PublicStoryReview/{}/reject",
         "service": "moderationService",
         "operation": "reject",
         "file": "app/services/moderationService.ts",
-        "line": 25,
+        "line": 26,
         "callers": [
           "app/features/staff/PublicStoryReviewPanel.tsx",
           "app/features/staff/RoadmapReviewPanel.tsx"
@@ -9744,7 +9920,7 @@
     "authorization": "Permission = Permissions.Review.PublicStory",
     "controller": "PublicStoryReviewController.cs",
     "action": "Compare",
-    "controllerLine": 125,
+    "controllerLine": 133,
     "evidence": [
       {
         "key": "GET /api/v1/PublicStoryReview/{}/compare",
@@ -9772,7 +9948,7 @@
         "service": "creatorPublicationService",
         "operation": "submit",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 13,
+        "line": 29,
         "callers": [
           "app/features/staff/CreatorPublication.tsx"
         ]
@@ -9793,7 +9969,7 @@
         "service": "creatorPublicationService",
         "operation": "withdraw",
         "file": "app/services/creatorPublicationService.ts",
-        "line": 26,
+        "line": 42,
         "callers": [
           "app/features/staff/CreatorPublication.tsx"
         ]
@@ -9814,7 +9990,7 @@
         "service": "moderationService",
         "operation": "published",
         "file": "app/services/moderationService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
           "app/features/staff/PublishedReviewWorkspace.tsx",
           "app/features/staff/RoadmapPublishedView.tsx"
@@ -9836,7 +10012,7 @@
         "service": "moderationService",
         "operation": "publishedStory",
         "file": "app/services/moderationService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
           "app/features/staff/PublishedReviewWorkspace.tsx",
           "app/features/staff/RemovalStoryPreview.tsx"
@@ -9858,7 +10034,7 @@
         "service": "moderationService",
         "operation": "publishedRoadmap",
         "file": "app/services/moderationService.ts",
-        "line": 34,
+        "line": 35,
         "callers": [
           "app/features/staff/PublishedReviewWorkspace.tsx",
           "app/features/staff/RoadmapPublishedView.tsx"
@@ -9880,7 +10056,7 @@
         "service": "moderationService",
         "operation": "createReviewItem",
         "file": "app/services/moderationService.ts",
-        "line": 35,
+        "line": 36,
         "callers": [
           "app/features/staff/PublishedReviewWorkspace.tsx"
         ]
@@ -9894,7 +10070,7 @@
     "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetReadingSchedule",
-    "controllerLine": 24,
+    "controllerLine": 25,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/{}",
@@ -9912,10 +10088,10 @@
   {
     "method": "GET",
     "route": "/api/v1/ReadingSchedule/suggestion",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetSuggestion",
-    "controllerLine": 34,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/suggestion",
@@ -9933,10 +10109,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/ReadingSchedule/{childProfileId}",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "SetReadingSchedule",
-    "controllerLine": 43,
+    "controllerLine": 44,
     "evidence": [
       {
         "key": "PUT /api/v1/ReadingSchedule/{}",
@@ -9958,7 +10134,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GetReviewPackage",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review",
@@ -9979,7 +10155,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GenerateArtifacts",
-    "controllerLine": 52,
+    "controllerLine": 53,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/artifacts/generate",
@@ -10000,7 +10176,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GenerateArtifacts",
-    "controllerLine": 55,
+    "controllerLine": 56,
     "evidence": [],
     "disposition": "COMPATIBILITY_ALIAS",
     "canonical": "/api/v1/stories/{storyId}/review/artifacts/generate"
@@ -10011,7 +10187,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GetStory",
-    "controllerLine": 67,
+    "controllerLine": 68,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/story",
@@ -10032,7 +10208,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "UpdateStory",
-    "controllerLine": 75,
+    "controllerLine": 76,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/review/story",
@@ -10053,7 +10229,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "PartialEdit",
-    "controllerLine": 83,
+    "controllerLine": 84,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/story/ai/partial-edit",
@@ -10074,7 +10250,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "CompleteStory",
-    "controllerLine": 92,
+    "controllerLine": 93,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/story/complete",
@@ -10101,7 +10277,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GetVocabulary",
-    "controllerLine": 104,
+    "controllerLine": 105,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/vocabulary",
@@ -10122,7 +10298,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "UpdateVocabulary",
-    "controllerLine": 112,
+    "controllerLine": 113,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/review/vocabulary",
@@ -10144,7 +10320,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "RegenerateVocabulary",
-    "controllerLine": 120,
+    "controllerLine": 121,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/vocabulary/ai/regenerate",
@@ -10165,7 +10341,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "CompleteVocabulary",
-    "controllerLine": 129,
+    "controllerLine": 130,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/vocabulary/complete",
@@ -10184,7 +10360,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GetQuiz",
-    "controllerLine": 141,
+    "controllerLine": 142,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/quiz",
@@ -10206,7 +10382,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "UpdateQuiz",
-    "controllerLine": 149,
+    "controllerLine": 150,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/review/quiz",
@@ -10228,7 +10404,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "RegenerateQuiz",
-    "controllerLine": 157,
+    "controllerLine": 158,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/quiz/ai/regenerate",
@@ -10249,7 +10425,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "CompleteQuiz",
-    "controllerLine": 166,
+    "controllerLine": 167,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/quiz/complete",
@@ -10268,7 +10444,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "GetListening",
-    "controllerLine": 178,
+    "controllerLine": 179,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/listening",
@@ -10290,7 +10466,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "UpdateListening",
-    "controllerLine": 186,
+    "controllerLine": 187,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/review/listening/{}",
@@ -10311,7 +10487,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "RegenerateListening",
-    "controllerLine": 194,
+    "controllerLine": 195,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/listening/{}/ai/regenerate",
@@ -10342,7 +10518,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "CompleteListening",
-    "controllerLine": 203,
+    "controllerLine": 204,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/listening/complete",
@@ -10363,7 +10539,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "Validate",
-    "controllerLine": 215,
+    "controllerLine": 216,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/validation",
@@ -10384,7 +10560,7 @@
     "authorization": "Authenticated",
     "controller": "ReviewController.cs",
     "action": "AutoPublishCheck",
-    "controllerLine": 223,
+    "controllerLine": 224,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/auto-publish-check",
@@ -10405,7 +10581,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "ReviewController.cs",
     "action": "ConfirmCreatorContent",
-    "controllerLine": 237,
+    "controllerLine": 238,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/generation/confirm-content",
@@ -10424,7 +10600,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Shared.StoryReviewApprove",
     "controller": "ReviewController.cs",
     "action": "Approve",
-    "controllerLine": 246,
+    "controllerLine": 247,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/approve",
@@ -10443,7 +10619,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Shared.StoryReviewApprove; Permission = Permissions.Shared.StoryReviewApprove",
     "controller": "ReviewController.cs",
     "action": "Reject",
-    "controllerLine": 255,
+    "controllerLine": 256,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/reject",
@@ -10464,7 +10640,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Shared.StoryReviewApprove; Permission = Permissions.Shared.StoryReviewApprove",
     "controller": "ReviewController.cs",
     "action": "GetProposal",
-    "controllerLine": 268,
+    "controllerLine": 269,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/review/proposals/{}",
@@ -10485,7 +10661,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Shared.StoryReviewApprove; Permission = Permissions.Shared.StoryReviewApprove",
     "controller": "ReviewController.cs",
     "action": "ApplyProposal",
-    "controllerLine": 280,
+    "controllerLine": 281,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/proposals/{}/apply",
@@ -10506,7 +10682,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Shared.StoryReviewApprove; Permission = Permissions.Shared.StoryReviewApprove",
     "controller": "ReviewController.cs",
     "action": "DiscardProposal",
-    "controllerLine": 288,
+    "controllerLine": 289,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/proposals/{}/discard",
@@ -10642,7 +10818,7 @@
         "service": "moderationService",
         "operation": "roadmapChecklist",
         "file": "app/services/moderationService.ts",
-        "line": 26,
+        "line": 27,
         "callers": [
           "app/features/staff/RoadmapReviewPanel.tsx"
         ]
@@ -10663,7 +10839,7 @@
         "service": "moderationService",
         "operation": "approve",
         "file": "app/services/moderationService.ts",
-        "line": 23,
+        "line": 24,
         "callers": [
           "app/features/staff/PublicStoryReviewPanel.tsx",
           "app/features/staff/RoadmapReviewPanel.tsx"
@@ -10685,7 +10861,7 @@
         "service": "moderationService",
         "operation": "roadmapChanges",
         "file": "app/services/moderationService.ts",
-        "line": 27,
+        "line": 28,
         "callers": [
           "app/features/staff/RoadmapReviewPanel.tsx"
         ]
@@ -10706,7 +10882,7 @@
         "service": "moderationService",
         "operation": "reject",
         "file": "app/services/moderationService.ts",
-        "line": 25,
+        "line": 26,
         "callers": [
           "app/features/staff/PublicStoryReviewPanel.tsx",
           "app/features/staff/RoadmapReviewPanel.tsx"
@@ -11631,7 +11807,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Get",
-    "controllerLine": 13,
+    "controllerLine": 14,
     "evidence": [
       {
         "key": "GET /api/v1/story-outline-templates",
@@ -11652,7 +11828,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "GetById",
-    "controllerLine": 16,
+    "controllerLine": 17,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -11662,7 +11838,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Render",
-    "controllerLine": 20,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "POST /api/v1/story-outline-templates/{}/render",
@@ -11683,7 +11859,7 @@
     "authorization": "Permission = Permissions.Shared.StoryPackageConfirm",
     "controller": "StoryPackageConfirmationController.cs",
     "action": "Confirm",
-    "controllerLine": 21,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/review/confirm-package",
@@ -11789,7 +11965,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "GetDetail",
-    "controllerLine": 24,
+    "controllerLine": 25,
     "evidence": [
       {
         "key": "GET /api/v1/StoryRatingModeration/{}",
@@ -11810,7 +11986,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Approve",
-    "controllerLine": 33,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/approve",
@@ -11831,7 +12007,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Hide",
-    "controllerLine": 42,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/hide",
@@ -11852,7 +12028,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "ListPublished",
-    "controllerLine": 51,
+    "controllerLine": 52,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -11862,7 +12038,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Remove",
-    "controllerLine": 60,
+    "controllerLine": 61,
     "evidence": [],
     "disposition": "MISSING"
   },
