@@ -2,11 +2,6 @@ import type * as B from '@/app/types/backendContracts';
 import { apiRequest, apiQuery } from './apiClient';
 const root = (id: number) => `/creator/stories/${id}`;
 export const creatorPublicationService = {
-  /** Các phiên bản đã lưu của truyện (kèm bản hiện hành); dùng để chọn hai bản so sánh. */
-  history: (id: number, signal?: AbortSignal) => apiRequest<B.SavedStoryVersionDto[]>(`${root(id)}/history`, 'Không tải được lịch sử phiên bản.', { signal }),
-  /** So sánh hai bản đã lưu (from cũ hơn to); khi from là bản bị yêu cầu sửa, kết quả có findingMarks. */
-  compareHistory: (id: number, from: number, to: number, signal?: AbortSignal) =>
-    apiRequest<B.PublicVersionComparisonDto>(`${root(id)}/history/compare${apiQuery({ from, to })}`, 'Không so sánh được phiên bản.', { signal }),
   findingImageOptions: (id: number, findingId: number, signal?: AbortSignal) =>
     apiRequest<B.FindingImageOptionsDto>(`/stories/${id}/media/findings/${findingId}/image-options`, 'Không tải được danh sách ảnh.', { signal, cache: 'no-store' }),
   regenerateFindingImage: (id: number, findingId: number, body: B.FindingImageRegenerationRequest) =>

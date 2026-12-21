@@ -2,13 +2,13 @@
 
 import "@/app/styles/features/review/review-tools.css";
 import { useState } from "react";
-import { Check, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Check, Plus, Trash2, X } from "lucide-react";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import type { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill } from "./ArtifactList";
+import { NeedsReviewPill, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -61,10 +61,8 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
     setSaved(`Đã lưu ${ARTIFACT_LABEL[tab].toLowerCase()}.`);
   });
 
-  const regenerate = () => r.run(async (signal) => {
-    await r.createProposal(await api.regenerateReviewArtifact(b.summary.storyId, tab, signal), signal);
-    onClose();
-  });
+  // Chỉ đóng khi đã có đề xuất; AI lỗi thì hộp thoại ở lại để hiện lý do.
+  const regenerate = () => r.regenerateArtifact(tab, onClose);
 
   const blank: Record<Artifact, Item> = {
     vocabulary: { term: "", definition: "" },
@@ -80,12 +78,16 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
         {items.map((it, i) => (
           <div key={i} className="edit-item">
             {tab === "vocabulary" && (() => { const v = it as VocabularyItemDto; return (
-              <>
-                <input className="inp" value={v.term} onChange={(e) => patch(i, { term: e.target.value })} placeholder="Từ" aria-label="Từ" style={{ maxWidth: 180 }} />
-                <input className="inp" value={v.definition} onChange={(e) => patch(i, { definition: e.target.value })} placeholder="Nghĩa, phù hợp tuổi của bé" aria-label="Nghĩa" />
-                <NeedsReviewPill on={v.needsReview} />
-                {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
-              </>
+              <div className="sec grow" style={{ gap: 6 }}>
+                <div className="row">
+                  <input className="inp" value={v.term} onChange={(e) => patch(i, { term: e.target.value })} placeholder="Từ" aria-label="Từ" style={{ maxWidth: 180 }} />
+                  <input className="inp" value={v.definition} onChange={(e) => patch(i, { definition: e.target.value })} placeholder="Nghĩa, phù hợp tuổi của bé" aria-label="Nghĩa" />
+                  <NeedsReviewPill on={v.needsReview} />
+                  {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
+                </div>
+                <VocabQuote quote={v.sourceQuote} term={v.term} />
+                <VocabDefHint definition={v.definition} />
+              </div>
             ); })()}
             {tab === "quiz" && (() => { const q = it as QuizQuestionDto; return (
               <div className="sec grow" style={{ gap: 6 }}>
@@ -127,11 +129,12 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
         {items.length === 0 && <p className="sub">Chưa có mục nào.</p>}
       </div>
       {tab === "quiz" && ageBand === "Age_6_8" && <p className="sub">Bé 6–8 tuổi chỉ dùng trắc nghiệm và đúng/sai, không có tự luận.</p>}
+      {r.aiTask && <div className="notice" role="status">{r.aiTask}</div>}
       {r.error && <div className="notice err" role="alert">{r.error}</div>}
       {saved && !dirty && <div className="notice ok" role="status">{saved}</div>}
       <div className="row">
         <button className="btn btn-s" onClick={() => set([...items, blank[tab]])}><Plus className="ic" />Thêm</button>
-        <button className="btn btn-s" disabled={r.busy || !!r.proposal} onClick={() => void regenerate()}><RefreshCw className="ic" />AI tạo lại</button>
+        <RegenerateButton label="AI tạo lại" counter={r.bundle?.[tab].regeneration} disabled={r.busy || !!r.proposal} onClick={() => void regenerate()} />
         <span className="grow" />
         <button className="btn btn-p" disabled={r.busy || !dirty} onClick={() => void save()}><Check className="ic" />Lưu {ARTIFACT_LABEL[tab].toLowerCase()}</button>
       </div>

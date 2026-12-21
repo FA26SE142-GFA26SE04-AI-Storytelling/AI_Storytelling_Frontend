@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { GitCompare } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
-import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { storyHistoryService, type SavedVersion } from '@/app/services/storyHistoryService';
 import type * as B from '@/app/types/backendContracts';
 import VersionComparison from './VersionComparison';
 
 type Findings = readonly Pick<B.ModerationFindingDto, 'storyVersionId'>[];
 
-export function pickCompareTargets(findings: Findings, versions: readonly Pick<B.SavedStoryVersionDto, 'id' | 'isCurrent'>[]) {
+export function pickCompareTargets(findings: Findings, versions: readonly Pick<SavedVersion, 'id' | 'isCurrent'>[]) {
   const from = findings[0]?.storyVersionId;
   const to = versions.find(v => v.isCurrent)?.id;
   return from && to && from !== to ? { from, to } : null;
@@ -29,7 +29,7 @@ export default function FindingChangesDialog({ storyId, findings }: { storyId: n
     pending.current = controller;
     const { signal } = controller;
     setView({ state: 'loading' });
-    const history = await creatorPublicationService.history(storyId, signal);
+    const history = await storyHistoryService.list('creator', storyId, signal);
     if (signal.aborted) return;
     if (!history.success || !history.data) {
       setView({ state: 'error', message: history.message || 'Không tải được lịch sử phiên bản.' });
@@ -37,7 +37,7 @@ export default function FindingChangesDialog({ storyId, findings }: { storyId: n
     }
     const targets = pickCompareTargets(findings, history.data);
     if (!targets) return setView({ state: 'missing' });
-    const result = await creatorPublicationService.compareHistory(storyId, targets.from, targets.to, signal);
+    const result = await storyHistoryService.compare('creator', storyId, targets.from, targets.to, signal);
     if (signal.aborted) return;
     setView(result.success && result.data
       ? { state: 'ready', comparison: result.data }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createWakeCalls, taleStatus } from "@/app/features/kid/wakeCalls";
+import { AFTER_REPLAY_MS, createAskedPlaces, createWakeCalls, justReplayed, taleStatus } from "@/app/features/kid/wakeCalls";
 import type { StorytellingWakeCheck } from "@/app/types/childReading";
 
 const other: StorytellingWakeCheck = { addressed: false, hasQuestion: false, promptText: null, promptAudioUrl: null };
@@ -59,6 +59,33 @@ describe("taleStatus (biểu tượng Tale cho biết người kể đang làm g
     expect(handsFreeStatus({ ...idle, micFailed: true, ready: false }, "Tale ơi")).toContain("cho phép micro");
     expect(handsFreeStatus({ ...idle, hearing: true }, "Tale ơi")).toBe("Nghe thấy tiếng nói…");
     expect(handsFreeStatus({ ...idle, checking: true }, "Tale ơi")).toBe("Đang xem em có gọi Tale không…");
+  });
+});
+
+describe("createAskedPlaces (TC13: câu hỏi thuộc về trang lúc bé bắt đầu nói)", () => {
+  it("keeps the page the child spoke on after the story moved to the next page", () => {
+    const places = createAskedPlaces<{ page: number }>();
+    const question = clip("đoạn này kể gì");
+
+    places.speechStarted({ page: 5 });
+    places.recorded(question);
+    places.speechStarted({ page: 6 });
+    const later = clip("câu sau");
+    places.recorded(later);
+
+    expect(places.of(question)).toEqual({ page: 5 });
+    expect(places.of(later)).toEqual({ page: 6 });
+  });
+
+  it("knows no place for a recording made with the button, so the current page is used", () => {
+    const places = createAskedPlaces<{ page: number }>();
+    places.speechStarted({ page: 5 });
+    expect(places.of(clip("bấm nút"))).toBeUndefined();
+    // Đoạn ghi không có lúc bắt đầu thì không mượn vị trí của đoạn trước.
+    places.recorded(clip("a"));
+    const second = clip("b");
+    places.recorded(second);
+    expect(places.of(second)).toBeUndefined();
   });
 });
 
@@ -166,5 +193,13 @@ describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
     expect(pending).toHaveLength(1);
     calls.submit(clip("c"));
     expect(pending).toHaveLength(2);
+  });
+});
+
+describe("justReplayed (bé hỏi tiếp ngay sau khi Tale kể lại một đoạn)", () => {
+  it("is open for a short while after a replay the child asked for, and never before one", () => {
+    expect(justReplayed(null, 5_000)).toBe(false);
+    expect(justReplayed(1_000, 1_000 + 14_000)).toBe(true);
+    expect(justReplayed(1_000, 1_000 + AFTER_REPLAY_MS)).toBe(false);
   });
 });

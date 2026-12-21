@@ -882,7 +882,7 @@ Ký hiệu: ✏️ = câu đã được Web/Mobile đổi lại. Chữ `…` là
 | LISTENING_FREE_ANSWER_MISSING | Còn thiếu thông tin cần thiết. Bạn kiểm tra lại các mục bắt buộc nhé. | ChildListeningService |
 | LISTENING_NOT_SUPPORTED | Truyện này chưa hỗ trợ luyện nghe. | StoryReviewService.Listening |
 | LISTENING_PACKAGE_INVALID | Gói luyện nghe chưa hợp lệ. | ParentStoryPackageProcessor, StoryReviewService.Listening |
-| LISTENING_PLAN_INFEASIBLE | Truyện chưa đủ nội dung để tạo bài luyện nghe. | ListeningInteractionGenerator, ParentStoryPackageProcessor |
+| LISTENING_PLAN_INFEASIBLE | Truyện chưa đủ nội dung để tạo bài luyện nghe. Truyện tự viết cần ít nhất 6 đoạn; thiếu loại mà truyện không làm được thì không báo lỗi này. | ListeningInteractionGenerator, ParentStoryPackageProcessor, CreatorManualLearningService, CreatorManualListeningService |
 | LISTENING_PROPOSAL_INVALID | Đề xuất luyện nghe chưa hợp lệ. | StoryReviewService.Listening |
 | LISTENING_SENTENCE_NOT_BUILT | Yêu cầu chưa thực hiện được. Bạn vui lòng thử lại; nếu vẫn lỗi, hãy tải lại trang hoặc liên hệ quản trị viên. | ChildReadAloudService |
 | LISTENING_STEPS_BEFORE_ANSWER | Yêu cầu chưa thực hiện được. Bạn vui lòng thử lại; nếu vẫn lỗi, hãy tải lại trang hoặc liên hệ quản trị viên. | ChildListeningService |

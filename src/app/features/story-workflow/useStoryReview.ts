@@ -3,15 +3,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
 import { ApiResponse } from '@/app/types/auth';
-import { normalizeQuizType } from '@/app/lib/storyRules';
+import { normalizeQuizType, regenerationMessage } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
-import { AIProposalDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import type { RegenerationCounter, VocabularyItemDto } from '@/app/types/aiStory';
+import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
 export type { StoryReviewBundle } from './storyReviewBundle';
 
+/** Chặn trên số request tạo tương tác nghe trong một lần bấm, phòng khi máy chủ không bao giờ báo xong. */
+const MAX_LISTENING_REQUESTS = 12;
+
 type LearningFeedback = { tone: 'pending' | 'ok' | 'warn' | 'err'; message: string };
+type FailedListening = NonNullable<ArtifactGenerationResultDto['listeningFailed']>;
+
+/** Câu báo các loại AI chưa làm đạt; `kept`: lần bấm này có phần đã được lưu. */
+function failedListeningMessage(failed: FailedListening[], kept: boolean): string {
+  const names = [...new Set(failed.map(item => LISTENING_TYPE_LABELS[item.type] ?? item.type))];
+  if (names.length === 1) return `${failed[0].message}${kept ? ' Các phần đã tạo xong vẫn được giữ.' : ''}`;
+  return `AI chưa tạo được ${names.length} tương tác: ${names.map(name => `“${name}”`).join(', ')}. ${kept ? 'Các phần đã tạo xong vẫn được giữ; bấm lại để thử tiếp.' : 'Bấm lại để thử tiếp.'}`;
+}
 
 /** Các câu hỏi trong nội dung đề xuất của AI (`{ items: [...] }`), loại câu hỏi đưa về mã của backend; sai dạng thì trả null. */
 function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
@@ -30,6 +42,10 @@ function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
   return items;
 }
 
+/** Một lần sinh lại đã được máy chủ tính: giảm số còn lại ngay, không chờ tải lại. */
+function spend<T extends RegenerationCounter>(counter: T): T {
+  return { ...counter, used: counter.used + 1, remaining: Math.max(0, counter.remaining - 1) };
+}
 
 export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'parent') {
   const [bundle, setBundle] = useState<StoryReviewBundle | null>(null);
@@ -87,9 +103,23 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     lock.current = true; setBusy(true); setError(null); setLearningFeedback(null);
     const c = new AbortController(); controller.current = c;
     try { await action(c.signal); }
-    catch (e) { if (!c.signal.aborted) setError((e as Error).message); }
+    catch (e) { if (!c.signal.aborted) setError(regenerationMessage((e as Error).message)); }
     finally { if (!c.signal.aborted) { lock.current = false; setBusy(false); } }
   };
+
+  const saveVocabulary = (items: VocabularyItemDto[], onSaved: () => void) => run(async signal => {
+    if (!bundle || bundle.summary.storyId !== storyId || !bundle.summary.canEdit || proposal) return;
+    const versionId = bundle.vocabulary.versionId;
+    const vocabulary = requireData(await api.updateVocabularyReview(storyId, { versionId, items }, signal));
+    if (signal.aborted) return;
+    if (vocabulary.storyId !== storyId || vocabulary.versionId !== versionId)
+      throw new Error('Phiên bản truyện đã thay đổi. Hãy tải lại trang.');
+    // Giữ ID máy chủ cấp ngay cả khi tải lại các phần khác của bản thảo thất bại.
+    setBundle({ ...bundle, vocabulary });
+    onSaved();
+    showToast('Đã lưu từ vựng.', 'ok');
+    await load(signal);
+  });
 
   const createProposal = async (result: ApiResponse<{ proposalId: string }>, signal: AbortSignal) => {
     if (signal.aborted) return;
@@ -162,22 +192,37 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   /** Gọi AI tạo đề xuất; aiTask là nhãn hiển thị trong lúc chờ (AI có thể mất vài giây). */
-  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>) => run(async signal => {
+  const askAi = (label: string, call: (signal: AbortSignal) => Promise<ApiResponse<{ proposalId: string }>>, onCreated?: () => void,
+    counted?: (current: StoryReviewBundle) => StoryReviewBundle) => run(async signal => {
     if (!bundle || proposal) return;
     setAiTask(label);
-    try { await createProposal(await call(signal), signal); }
+    try {
+      const result = await call(signal);
+      if (!signal.aborted && result.success && counted) setBundle(counted(bundle));
+      await createProposal(result, signal);
+      if (!signal.aborted) onCreated?.();
+    }
     finally { if (!signal.aborted) setAiTask(null); }
   });
 
   /** Sinh lại một loại tương tác khi nghe (loại bị lỗi thời hoặc thiếu); ra đề xuất để xem trước rồi mới áp dụng. */
   const regenerateListening = (type: string, targetAge?: number | null) =>
-    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, targetAge, signal));
+    askAi('AI đang soạn lại tương tác khi nghe…', signal => api.regenerateListening(storyId, type, targetAge, signal), undefined, current => ({
+      ...current,
+      listening: current.listening && {
+        ...current.listening,
+        regenerations: current.listening.regenerations?.map(x => x.type === type && x.targetAge === targetAge ? spend(x) : x),
+      },
+    }));
 
   const reviseStory = (selection: PartialEditRequestDto['selection'], instruction: string) =>
     askAi('AI đang viết lại đoạn đã chọn…', signal => api.partialEditStory(storyId, { versionId: bundle!.story.versionId, selection, instruction }, signal));
 
-  const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>) =>
-    askAi('AI đang soạn lại học liệu…', signal => api.regenerateReviewArtifact(storyId, artifact, signal));
+  const regenerateArtifact = (artifact: Exclude<ReviewArtifact, 'story'>, onCreated?: () => void) =>
+    askAi('AI đang soạn lại học liệu, có thể mất khoảng một phút…', signal => api.regenerateReviewArtifact(storyId, artifact, signal), onCreated, current => {
+      const counter = current[artifact].regeneration;
+      return counter ? { ...current, [artifact]: { ...current[artifact], regeneration: spend(counter) } } : current;
+    });
 
   const saveStory = (draft: { title: string; content: string; lesson: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
     if (!bundle) return;
@@ -190,20 +235,45 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   const generateMissingLearning = () => run(async signal => {
     if (!bundle || proposal || !bundle.summary.canEdit || !hasMissingLearning(bundle)) return;
     const request = missingLearning(bundle);
-    setLearningFeedback({ tone: 'pending', message: 'Đang tạo học liệu còn thiếu…' });
+    let partSaved = false;
     let saved = false;
-    try {
-      const result = requireData(await api.generateArtifacts(storyId, request, signal));
-      if (signal.aborted) return;
+    /** Mỗi request chỉ tạo một phần: ngắn hơn giới hạn thời gian của kết nối, và bị ngắt thì phần đã xong vẫn còn. */
+    const generatePart = async (message: string, part: GenerateArtifactsRequestDto) => {
+      setLearningFeedback({ tone: 'pending', message });
+      const result = requireData(await api.generateArtifacts(storyId, {
+        storyVersionId: request.storyVersionId, includeVocabulary: false, includeQuiz: false, includeListening: false, ...part,
+      }, signal));
+      if (signal.aborted) return null;
       if (!result.success) throw new Error(result.message || 'Máy chủ chưa trả kết quả tạo học liệu.');
       if (result.storyId !== storyId || result.storyVersionId !== request.storyVersionId)
         throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trang để kiểm tra.');
-      saved = true;
+      // Loại AI làm không đạt thì máy chủ không lưu gì.
+      if (!result.listeningFailed) partSaved = true;
+      return result;
+    };
+    try {
+      if (request.includeVocabulary && !await generatePart('Đang tạo từ vựng…', { includeVocabulary: true })) return;
+      // Sau từ vựng: câu hỏi được soạn theo từ vựng hiện có.
+      if (request.includeQuiz && !await generatePart('Đang tạo câu hỏi…', { includeQuiz: true })) return;
+      let remaining = Infinity;
+      const failed: FailedListening[] = [];
+      for (let sent = 0; request.includeListening && sent < MAX_LISTENING_REQUESTS; sent++) {
+        const result = await generatePart(sent === 0 ? 'Đang tạo tương tác khi nghe…' : `Đang tạo tương tác khi nghe, còn ${remaining} phần…`,
+          { includeListening: true, missingListeningOnly: true, skipListening: failed.map(({ type, targetAge }) => ({ type, targetAge })) });
+        if (!result) return;
+        if (result.listeningFailed) failed.push(result.listeningFailed);
+        const left = result.listeningRemaining ?? 0;
+        if (left <= 0 || left >= remaining) break;
+        remaining = left;
+      }
+      saved = partSaved;
 
       const updated = await load(signal);
       if (!updated) return;
       if (updated.summary.storyVersionId !== request.storyVersionId) {
         setLearningFeedback({ tone: 'warn', message: 'Bản thảo đã thay đổi. Hãy kiểm tra học liệu của bản hiện tại.' });
+      } else if (failed.length > 0) {
+        setLearningFeedback({ tone: 'warn', message: failedListeningMessage(failed, partSaved) });
       } else if (hasMissingLearning(updated)) {
         setLearningFeedback({ tone: 'warn', message: 'Đã cập nhật học liệu. Bản thảo vẫn còn mục cần bổ sung hoặc sửa.' });
       } else {
@@ -212,13 +282,20 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     } catch (cause) {
       if (signal.aborted) return;
       const detail = cause instanceof Error ? cause.message : 'Hãy kiểm tra lại trạng thái bản thảo.';
-      setLearningFeedback(saved
-        ? { tone: 'warn', message: 'Máy chủ đã tạo học liệu nhưng chưa tải được bản cập nhật. Hãy tải lại trang để kiểm tra.' }
-        : { tone: 'err', message: `Chưa hoàn tất tạo học liệu. ${detail}` });
+      if (saved) {
+        setLearningFeedback({ tone: 'warn', message: 'Máy chủ đã tạo học liệu nhưng chưa tải được bản cập nhật. Hãy tải lại trang để kiểm tra.' });
+        return;
+      }
+      if (partSaved) {
+        // Hiện các phần đã lưu; tải lại lỗi thì vẫn báo lỗi gốc.
+        await load(signal).catch(() => undefined);
+        if (signal.aborted) return;
+      }
+      setLearningFeedback({ tone: 'err', message: `Chưa hoàn tất tạo học liệu. ${detail}${partSaved ? ' Các phần đã tạo xong vẫn được giữ; bấm lại để làm tiếp.' : ''}` });
     }
   });
 
   return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, confirmListening, regenerateListening,
-    reviseStory, regenerateArtifact, saveStory,
+    reviseStory, regenerateArtifact, saveStory, saveVocabulary,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

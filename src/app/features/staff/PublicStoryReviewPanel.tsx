@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import InfoTip from '@/app/components/InfoTip';
@@ -163,6 +163,7 @@ export default function PublicStoryReviewPanel({
   const [previousMarks, setPreviousMarks] = useState<B.FindingChangeMarkDto[]>([]);
   const needsMarks = item?.kind === 'PublicStoryReview' && item.data.itemId === id &&
     item.data.isResubmission && !!item.data.previousFindings?.length;
+  const comparisonRequest = useRef(0);
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeFailed, setChangeFailed] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -178,6 +179,7 @@ export default function PublicStoryReviewPanel({
 
   useEffect(() => {
     setVerdicts({});
+    comparisonRequest.current++; // bỏ kết quả so sánh của truyện trước
     setChecklistOpen(false);
     setReadTab('all');
     setCompare(null);
@@ -418,13 +420,21 @@ export default function PublicStoryReviewPanel({
           </details>}
           <div className="row">
             {/* Backend chỉ có "bản trước" khi hồ sơ là bản gửi lại. */}
-            {(d.isResubmission ? ['previous', 'public'] as const : ['public'] as const).map(against => (
+            {!d.isResubmission && d.hasPublicComparison === false && <p className="sub">Đây là lần gửi đầu tiên, chưa có bản để đối chiếu.</p>}
+            {(['previous','public'] as const).filter(key => key === 'previous' ? d.isResubmission : d.hasPublicComparison !== false).map(against => (
               <button
                 key={against}
                 type="button"
                 className="btn btn-s"
                 disabled={locked}
-                onClick={() => void moderationService.compare(id, against).then(r => { if (r.success) setCompare(r.data); else showToast(r.message || 'Chưa so sánh được phiên bản. Bạn thử lại nhé.', 'warn'); })}
+                onClick={async () => {
+                  const request = ++comparisonRequest.current;
+                  setCompare(null);
+                  const r = await moderationService.compare(id, against);
+                  if (comparisonRequest.current !== request) return;
+                  if (r.success) setCompare(r.data);
+                  else showToast(r.message || 'Chưa so sánh được phiên bản. Bạn thử lại nhé.', 'warn');
+                }}
               >
                 So với {against === 'previous' ? 'bản trước' : 'bản công khai'}
               </button>

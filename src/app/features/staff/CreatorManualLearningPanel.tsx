@@ -4,19 +4,19 @@ import '@/app/styles/features/review/review.css';
 import '@/app/styles/features/review/review-tools.css';
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Headphones, Loader2, PencilLine, Plus, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
-import { ArtifactItems } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, RegenerateButton, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
 import ListeningItemDetails, { checkpointKindLabel } from '@/app/features/review/ListeningItemDetails';
 import { creatorService } from '@/app/services/creatorService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
-import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from '@/app/lib/storyRules';
+import { normalizeQuizType, normalizeTrueFalse, quizTypesFor, regenerationMessage } from '@/app/lib/storyRules';
 import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type QuizQuestionDto, type VocabularyItemDto } from '@/app/types/aiStory';
-import type { CreatorDraft, CreatorResult, ManualLearningPackage } from '@/app/types/creator';
+import type { CreatorDraft, CreatorResult, ManualLearningPackage, ManualListeningState } from '@/app/types/creator';
 import { CreatorManualConfirmSection } from './CreatorContentCheck';
 
 type LearningTab = 'vocabulary' | 'quiz' | 'listening';
 
 const ERRORS: Record<string, string> = {
-  LISTENING_PLAN_INFEASIBLE: 'Truyện chưa đủ đoạn hoặc nhân vật để tạo 5 tương tác lúc nghe. Hãy quay lại bước 1 sửa nội dung rồi lưu bản mới.',
+  LISTENING_PLAN_INFEASIBLE: 'Truyện cần ít nhất 6 đoạn để tạo tương tác lúc nghe. Hãy quay lại bước 1 viết thêm rồi lưu bản mới.',
   STALE_STORY_VERSION: 'Nội dung vừa được lưu bản mới. Hãy tải lại bước này rồi tạo học liệu cho bản mới.',
   MANUAL_CONTENT_REQUIRED: 'Hãy viết và lưu nội dung truyện trước khi tạo học liệu.',
   LEARNING_ARTIFACT_NOT_ENABLED: 'Truyện này đang ở chế độ Chỉ đọc/nghe.',
@@ -24,8 +24,11 @@ const ERRORS: Record<string, string> = {
   INVALID_STORY_STATUS: 'Truyện không còn ở trạng thái bản nháp nên không sửa hoặc sinh thêm được.',
   QUIZ_TYPE_NOT_ALLOWED: 'Bé 6–8 tuổi chỉ dùng trắc nghiệm và đúng/sai.',
 };
-const errorText = (message: string) => Object.entries(ERRORS).find(([code]) => message.includes(code))?.[1] ?? message;
+const errorText = (message: string) => Object.entries(ERRORS).find(([code]) => message.includes(code))?.[1] ?? regenerationMessage(message);
 const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
+
+/** Truyện có đủ đoạn để tạo bộ nghe không. Backend cũ chưa trả `canGenerate` thì khoá khi còn lời nhắn thiếu, như trước. */
+export const canGenerateListening = (listening: ManualListeningState) => listening.canGenerate ?? !listening.shortfallReason;
 
 export type LearningSequenceHandlers = {
   generateVocabulary: () => Promise<CreatorResult<ManualLearningPackage>>;
@@ -65,6 +68,7 @@ export async function generateManualLearningSequence(
   }
 
   if (current.listening.required && !current.listening.complete) {
+    if (!canGenerateListening(current.listening)) return current.listening.shortfallReason ?? ERRORS.LISTENING_PLAN_INFEASIBLE;
     const badTypes = new Set(current.listening.issues.map((i) => i.type).filter((t): t is string => !!t));
     const missingTypes = current.listening.plan
       .map((p) => p.type)
@@ -298,6 +302,10 @@ export default function CreatorManualLearningPanel({
             />
           </div>
 
+          {!confirmed && (pkg.vocabulary.items.length > 0 || pkg.quiz.items.length > 0) && (
+            <p className="sub">Khi bạn sửa truyện, học liệu còn khớp được giữ lại. Hãy đọc lại từ vựng và câu hỏi trước khi chốt.</p>
+          )}
+
           <div className="tabs cml-tabs" role="tablist" aria-label="Thành phần học liệu">
             <button type="button" role="tab" aria-selected={tab === 'vocabulary'} className={tab === 'vocabulary' ? 'on' : ''} onClick={() => { setTab('vocabulary'); setEditing(null); }}>
               Từ vựng <span className={`pill ${pkg.vocabulary.valid ? 'ok' : 'wait'}`}>{pkg.vocabulary.items.length}</span>
@@ -316,9 +324,8 @@ export default function CreatorManualLearningPanel({
                 <h4 className="grow">Từ vựng ({pkg.vocabulary.items.length})</h4>
                 {!confirmed && editing !== 'vocabulary' && (
                   <>
-                    <button type="button" className="btn btn-s" disabled={!canMutate} onClick={() => void runAction('AI đang trích xuất từ vựng…', () => creatorService.generateManualVocabulary(draft.storyId), 'Đã tạo từ vựng bằng AI.')}>
-                      <WandSparkles className="ic" />{pkg.vocabulary.items.length > 0 ? 'AI tạo lại' : 'AI tạo từ vựng'}
-                    </button>
+                    <RegenerateButton label={pkg.vocabulary.items.length > 0 ? 'AI tạo lại' : 'AI tạo từ vựng'} counter={pkg.vocabulary.valid ? pkg.vocabulary.regeneration : null}
+                      disabled={!canMutate} onClick={() => void runAction('AI đang trích xuất từ vựng…', () => creatorService.generateManualVocabulary(draft.storyId), 'Đã tạo từ vựng bằng AI.')} />
                     <button type="button" className="btn btn-g" disabled={!canMutate} onClick={startVocabEdit}>
                       <PencilLine className="ic" />Chỉnh sửa thủ công
                     </button>
@@ -332,8 +339,14 @@ export default function CreatorManualLearningPanel({
                   <div className="edit-list cml-edit-list">
                     {vocabDraft.map((v, i) => (
                       <div key={i} className="edit-item">
-                        <input className="inp" value={v.term} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, term: e.target.value } : it)))} placeholder="Từ (phải có trong truyện)" aria-label="Từ" style={{ maxWidth: 200 }} />
-                        <input className="inp" value={v.definition} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, definition: e.target.value } : it)))} placeholder="Giải nghĩa phù hợp độ tuổi" aria-label="Nghĩa" />
+                        <div className="sec grow" style={{ gap: 6 }}>
+                          <div className="row">
+                            <input className="inp" value={v.term} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, term: e.target.value } : it)))} placeholder="Từ (phải có trong truyện)" aria-label="Từ" style={{ maxWidth: 200 }} />
+                            <input className="inp" value={v.definition} onChange={(e) => setVocabDraft((list) => list.map((it, k) => (k === i ? { ...it, definition: e.target.value } : it)))} placeholder="Giải nghĩa phù hợp độ tuổi" aria-label="Nghĩa" />
+                          </div>
+                          <VocabQuote quote={v.sourceQuote} term={v.term} />
+                          <VocabDefHint definition={v.definition} />
+                        </div>
                         <button type="button" className="btn btn-g" aria-label="Xoá từ" onClick={() => setVocabDraft((list) => list.filter((_, k) => k !== i))}><Trash2 className="ic" /></button>
                       </div>
                     ))}
@@ -358,9 +371,8 @@ export default function CreatorManualLearningPanel({
                 <h4 className="grow">Câu hỏi đọc hiểu ({pkg.quiz.items.length})</h4>
                 {!confirmed && editing !== 'quiz' && (
                   <>
-                    <button type="button" className="btn btn-s" disabled={!canMutate} onClick={() => void runAction('AI đang soạn câu hỏi đọc hiểu…', () => creatorService.generateManualQuiz(draft.storyId), 'Đã tạo câu hỏi đọc hiểu bằng AI.')}>
-                      <WandSparkles className="ic" />{pkg.quiz.items.length > 0 ? 'AI tạo lại' : 'AI tạo câu hỏi'}
-                    </button>
+                    <RegenerateButton label={pkg.quiz.items.length > 0 ? 'AI tạo lại' : 'AI tạo câu hỏi'} counter={pkg.quiz.valid ? pkg.quiz.regeneration : null}
+                      disabled={!canMutate} onClick={() => void runAction('AI đang soạn câu hỏi đọc hiểu…', () => creatorService.generateManualQuiz(draft.storyId), 'Đã tạo câu hỏi đọc hiểu bằng AI.')} />
                     <button type="button" className="btn btn-g" disabled={!canMutate} onClick={startQuizEdit}>
                       <PencilLine className="ic" />Chỉnh sửa thủ công
                     </button>
@@ -448,7 +460,7 @@ export default function CreatorManualLearningPanel({
                   <button
                     type="button"
                     className="btn btn-s"
-                    disabled={!canMutate || !!pkg.listening.shortfallReason}
+                    disabled={!canMutate || !canGenerateListening(pkg.listening)}
                     onClick={() => void runAction('AI đang tạo các tương tác còn thiếu…', async () => {
                       let last: CreatorResult<ManualLearningPackage> = { ok: true, status: 200, message: '', data: pkg };
                       for (const t of missingListeningTypes) {
@@ -486,14 +498,12 @@ export default function CreatorManualLearningPanel({
                               {items.length > 0 ? (needsFix ? 'Cần sinh lại' : 'Đã tạo') : 'Chưa tạo'}
                             </span>
                             {!confirmed && (
-                              <button
-                                type="button"
-                                className="btn btn-s"
-                                disabled={!canMutate || !!pkg.listening.shortfallReason}
+                              <RegenerateButton
+                                label={items.length > 0 ? 'Sinh lại' : 'Sinh'}
+                                counter={needsFix ? null : pkg.listening.regenerations?.find((x) => x.type === planItem.type)}
+                                disabled={!canMutate || !canGenerateListening(pkg.listening)}
                                 onClick={() => void runAction(`AI đang tạo "${typeLabel(planItem.type)}"…`, () => creatorService.generateManualListening(draft.storyId, planItem.type))}
-                              >
-                                <WandSparkles className="ic" />{items.length > 0 ? 'Sinh lại' : 'Sinh'}
-                              </button>
+                              />
                             )}
                           </div>
                           {items.length === 0

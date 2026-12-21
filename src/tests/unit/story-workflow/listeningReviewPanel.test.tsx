@@ -4,6 +4,7 @@ import { listeningChanges } from '@/app/features/review/ListeningEditor';
 import ListeningPanel from '@/app/features/review/ListeningPanel';
 import ListeningItemDetails, { letterUnits } from '@/app/features/review/ListeningItemDetails';
 import ProposalCard from '@/app/features/review/ProposalCard';
+import VocabularyPanel from '@/app/features/review/VocabularyPanel';
 import { listeningOptionRole, type AIProposalDto, type ListeningInteractionDto, type ListeningOptionDto, type ListeningReviewDto } from '@/app/types/aiStory';
 
 const opt = (id: number, patch: Partial<ListeningOptionDto> = {}): ListeningOptionDto => ({
@@ -67,6 +68,28 @@ describe('ProposalCard (đề xuất sinh lại tương tác khi nghe)', () => {
   });
 });
 
+describe('ProposalCard (đề xuất sinh lại học liệu)', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => ({ term: `từ ${i}`, definition: 'nghĩa' }));
+  const render = (original: unknown, count: number) => renderToStaticMarkup(<ProposalCard busy={false} onApply={vi.fn()} onDiscard={vi.fn()} proposal={{
+    proposalId: 'p2', requestedByUserId: 1, storyId: 1, storyVersionId: 2, artifactType: 'vocabulary', operationType: 'regenerate',
+    originalContent: original, suggestedContent: { items: words(count) }, status: 'pending', createdAt: '', expiresAt: '',
+  } as AIProposalDto} />);
+
+  it('cảnh báo khi bản mới ít mục hơn bản hiện tại', () => {
+    const html = render({ items: words(12) }, 8);
+    expect(html).toContain('role="alert"');
+    // Phải nằm cố định trong thẻ, không bị ToastHost chuyển thành thông báo tự tắt.
+    expect(html).toContain('data-inline-notice');
+    expect(html).toContain('Bản mới ít hơn 4 mục: 12 → 8.');
+  });
+
+  it('không cảnh báo khi đủ mục hoặc không có danh sách hiện tại', () => {
+    expect(render({ items: words(12) }, 12)).toContain('12 mục hiện tại → 12 mục mới.');
+    expect(render({ items: words(12) }, 12)).not.toContain('role="alert"');
+    expect(render({}, 3)).not.toContain('Áp dụng sẽ thay');
+  });
+});
+
 describe('ListeningPanel', () => {
   const base: ListeningReviewDto = {
     storyId: 1, versionId: 2, required: true, reviewed: false, items: [], issues: [],
@@ -112,5 +135,46 @@ describe('ListeningPanel', () => {
     expect(html).toContain('Điền từ còn thiếu');
     expect(html).toContain('cháo');
     expect(html).not.toContain('Sinh lại');
+  });
+
+  const counted = (remaining: number) => renderToStaticMarkup(<ListeningPanel
+    listening={{ ...base, items: [item(2, 'TrueFalse', { targetAge: 7 })], ageSets: [{ targetAge: 7, items: [item(2, 'TrueFalse', { targetAge: 7 })] }],
+      plan: [{ targetAge: 7, type: 'TrueFalse', count: 1, zones: [] }],
+      regenerations: [{ type: 'TrueFalse', targetAge: 7, used: 3 - remaining, limit: 3, remaining }, { type: 'TrueFalse', targetAge: 8, used: 0, limit: 3, remaining: 3 }],
+      issues: [{ code: 'STALE', type: 'TrueFalse', itemIndex: 0, field: null }] }}
+    busy={false} canConfirm canRegenerate onConfirm={vi.fn()} onRegenerate={vi.fn()} onEdit={vi.fn()} />);
+
+  it('nút sinh lại hiện số lần còn lại của đúng loại và tuổi', () => {
+    const html = counted(2);
+    expect(html).toContain('Sinh lại (còn 2)');
+    expect(html).not.toContain('Đã hết lần sinh lại phần này.');
+  });
+
+  it('hết lần thì khóa nút, nói rõ lý do và chỉ sang "Tạo học liệu còn thiếu"; nút Chỉnh sửa vẫn dùng được', () => {
+    const html = counted(0);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Sinh lại \(còn 0\)/);
+    expect(html).toContain('Đã hết lần sinh lại phần này.');
+    expect(html).toContain('Hãy bấm “Tạo học liệu còn thiếu” để tạo lại phần này.');
+    expect(html.match(/<button/g)).toHaveLength(3); // Xác nhận, Sinh lại, Chỉnh sửa: khung cảnh báo không còn nút.
+    expect(html).toMatch(/<button type="button" class="btn btn-s" aria-label="Chỉnh sửa/);
+  });
+});
+
+describe('VocabularyPanel', () => {
+  const render = (regeneration?: { used: number; limit: number; remaining: number }) => renderToStaticMarkup(
+    <VocabularyPanel items={[{ term: 'thỏ', definition: 'con vật' }]} content="Bạn thỏ." busy={false} disabled={false} error={null}
+      save={vi.fn()} regenerate={vi.fn()} regeneration={regeneration} />);
+
+  it('hiện số lần còn lại; hết lần chỉ khóa nút sinh lại', () => {
+    expect(render({ used: 1, limit: 3, remaining: 2 })).toContain('Sinh lại bằng AI (còn 2)');
+    const html = render({ used: 3, limit: 3, remaining: 0 });
+    expect(html).toContain('Đã hết lần sinh lại phần này.');
+    expect(html.match(/disabled=""/g)).toHaveLength(1);
+  });
+
+  it('backend cũ không có bộ đếm thì như trước', () => {
+    const html = render();
+    expect(html).toContain('Sinh lại bằng AI</button>');
+    expect(html).not.toContain('còn');
   });
 });

@@ -1,4 +1,5 @@
 "use client";
+import StoryHistory from "@/app/features/review/StoryHistory";
 import { confirmDialog } from "@/app/lib/confirm";
 import "@/app/styles/features/authoring/authoring.css";
 import "@/app/styles/features/studio/workflow.css";
@@ -611,7 +612,8 @@ export default function ParentAuthoringWorkspace({
         },
       ];
   // Cột bước: chỉ mở bước đã qua; bấm bước cũ thì chỉ xem, sửa phải bấm Quay lại.
-  const rail = stepRail(steps, stepId, viewId, setViewId);
+  // Cách nhiều bé không có nút "Bước tiếp theo" nên bấm bước chưa làm là chuyển hẳn sang bước đó.
+  const rail = stepRail(steps, stepId, viewId, setViewId, multi ? setStepId : undefined);
   const active = rail.active;
   const inPackages = PACKAGE_STEPS.includes(active.id);
   // Bấm bước 3 hoặc 4 của cách nhiều bé: cuộn tới thẻ gói hoặc phần giao.
@@ -786,6 +788,7 @@ export default function ParentAuthoringWorkspace({
                 </>
               )}
             </span>
+            {story && <StoryHistory actor="parent" storyId={story.storyId}/>}
             {story && switchable.length > 1 && switchable.some((s) => s.storyId === story.storyId) && (
               <select
                 className="pa-story-switch"
@@ -1413,7 +1416,10 @@ export default function ParentAuthoringWorkspace({
                           !h.busy && !h.uncertain && !!canApprove && !!canAssign
                         }
                         reselectMode={reselectMode}
-                        onReselectDone={() => setReselectMode(false)}
+                        onReselectDone={() => {
+                          setReselectMode(false);
+                          setStepId("pk-make");
+                        }}
                         onCancelReselect={() => setReselectMode(false)}
                         onBusyChange={setPackageCommandBusy}
                         onReload={() => h.load(story.storyId)}

@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { parentReadingFeedbackService } from "@/app/services/childReadingService";
 import type { ParentQuizDetail } from "@/app/types/childReading";
+import { isQuizAnswer, quizAnswerText } from "@/app/lib/storyRules";
 import { showToast } from "@/app/lib/toast";
 
 export default function QuizDetailDialog({
@@ -69,8 +70,8 @@ export default function QuizDetailDialog({
                 {q.type === "MultipleChoice" || q.type === "TrueFalse" ? (
                   <div className="chips">
                     {q.choices.map((choice, i) => {
-                      const isCorrect = choice === q.correctAnswer;
-                      const isWrong = choice === q.latestAnswer && q.latestIsCorrect === false;
+                      const isCorrect = isQuizAnswer(choice, q.correctAnswer);
+                      const isWrong = isQuizAnswer(choice, q.latestAnswer) && q.latestIsCorrect === false;
                       const chipClass = `chip${isCorrect ? " on" : ""}${isWrong ? " block" : ""}`;
                       return (
                         <span key={i} className={chipClass}>
@@ -83,8 +84,8 @@ export default function QuizDetailDialog({
                   </div>
                 ) : (
                   <>
-                    <p className="sub">Bé trả lời: {q.latestAnswer ?? "—"}</p>
-                    <p className="sub">Đáp án: {q.correctAnswer ?? "—"}</p>
+                    <p className="sub">Bé trả lời: {quizAnswerText(q.latestAnswer) || "—"}</p>
+                    <p className="sub">Đáp án: {quizAnswerText(q.correctAnswer) || "—"}</p>
                   </>
                 )}
                 {q.timesAnswered === 0 ? (

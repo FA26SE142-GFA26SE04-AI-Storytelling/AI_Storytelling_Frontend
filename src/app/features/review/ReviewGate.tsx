@@ -3,7 +3,7 @@ import { useTabActions } from "@/app/features/story-workflow/tabActions";
 
 import "@/app/styles/features/review/review.css";
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw, WandSparkles } from "lucide-react";
+import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
 import { hasMissingLearning } from "@/app/features/story-workflow/storyReviewLearning";
@@ -15,13 +15,15 @@ import Frog from "@/app/components/brand/Frog";
 import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
 import { useRiseIn, useSwap } from "@/app/lib/motion";
-import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
+import { ArtifactItems, ARTIFACT_LABEL, RegenerateButton, type ArtifactKind } from "./ArtifactList";
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
+import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
 import { StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
+import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
@@ -116,6 +118,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
       <div className="review-doc gate">
         <div className="gate-tabs">
           {tabButton("story", "Truyện")}
+          <StoryHistory actor={actor} storyId={storyId}/>
           {artifacts.map((k) => tabButton(k, ARTIFACT_LABEL[k], items[k].length))}
           {listening?.required && tabButton("listening", "Khi nghe", listening.items.length)}
           {tabActions && <div className="tab-actions">{tabActions}</div>}
@@ -176,14 +179,17 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
               onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+          ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
+            <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
+              disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
+              regenerate={() => void r.regenerateArtifact("vocabulary")} regeneration={bundle.vocabulary.regeneration} />
           ) : (
             <article className="sheet">
               <div className="row">
                 <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
                 {!locked && summary.canEdit && items[tab].length > 0 && (
-                  <button className="btn btn-s" disabled={busy || !!proposal || editing} onClick={() => { void r.regenerateArtifact(tab); }}>
-                    <WandSparkles className="ic" />Sinh lại bằng AI
-                  </button>
+                  <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
+                    onClick={() => { void r.regenerateArtifact(tab); }} />
                 )}
               </div>
               <ArtifactItems kind={tab} items={items[tab]} />
@@ -237,7 +243,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
               <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal}
                 aria-busy={generatingLearning} onClick={() => void r.generateMissingLearning()}>
                 <RefreshCw className={generatingLearning ? 'ic spin' : 'ic'} aria-hidden="true" />
-                {generatingLearning ? 'Đang tạo học liệu…' : 'Tạo học liệu còn thiếu'}
+                {generatingLearning ? learningFeedback?.message : 'Tạo học liệu còn thiếu'}
               </button>
             )}
             <div role="status" data-inline-notice>

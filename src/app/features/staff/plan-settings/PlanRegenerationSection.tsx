@@ -7,13 +7,14 @@ import PlanNumberField from "./PlanNumberField";
 /** Trần của giới hạn sinh lại, khớp backend (PlanSettingsService.MaxRegenerationLimit). */
 export const MAX_REGENERATION_LIMIT = 20;
 
-type RegenerationKey = "outlineRegenerationLimit" | "contentRegenerationLimit" | "imageRegenerationLimit" | "audioRegenerationLimit";
+type RegenerationKey = "outlineRegenerationLimit" | "contentRegenerationLimit" | "imageRegenerationLimit" | "audioRegenerationLimit" | "learningRegenerationLimit";
 
 const FIELDS: { key: RegenerationKey; label: string }[] = [
   { key: "outlineRegenerationLimit", label: "Dàn ý (lần) *" },
   { key: "contentRegenerationLimit", label: "Nội dung (lần) * (chỉ lưu)" },
   { key: "imageRegenerationLimit", label: "Ảnh (số ảnh) *" },
   { key: "audioRegenerationLimit", label: "Audio (lần) *" },
+  { key: "learningRegenerationLimit", label: "Học liệu (lần mỗi phần) *" },
 ];
 
 /**

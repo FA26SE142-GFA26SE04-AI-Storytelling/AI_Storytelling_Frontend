@@ -232,10 +232,11 @@ export interface StoryReviewDto {
  * needsReview: chỉ đọc, đoạn truyện liên quan đã bị sửa nên người duyệt phải xem lại mục này trước khi duyệt.
  * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
  */
-export interface VocabularyItemDto { id?: number | null; term: string; definition: string; needsReview?: boolean; reviewed?: boolean }
+export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
-export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[] }
-export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[] }
+/** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
+export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
+export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
 export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
 export interface ArtifactStatusDto { state: string; itemCount: number }
@@ -292,9 +293,18 @@ export interface GenerateArtifactsRequestDto {
   includeVocabulary?: boolean;
   includeQuiz?: boolean;
   includeListening?: boolean;
+  /** Mỗi request chỉ tạo một loại tương tác nghe còn thiếu hoặc lỗi; gọi lại tới khi listeningRemaining = 0. */
+  missingListeningOnly?: boolean;
+  /** Loại bỏ qua trong lần này. Có gửi (kể cả rỗng) thì loại AI làm không đạt được trả ở listeningFailed thay vì lỗi 409. */
+  skipListening?: ListeningTypeRef[];
 }
+export interface ListeningTypeRef { type: string; targetAge: number }
 export interface ArtifactGenerationResultDto {
   storyId: number; storyVersionId: number; vocabularyCount: number; quizCount: number; listeningCount: number; success: boolean; message: string;
+  /** Số loại tương tác nghe còn phải tạo; backend cũ không trả. */
+  listeningRemaining?: number | null;
+  /** Loại AI chưa làm đạt trong request này; chỉ có khi gửi skipListening. */
+  listeningFailed?: (ListeningTypeRef & { message: string }) | null;
 }
 export interface ApproveResponseDto { success: boolean; storyId: number; status: string; approvedAt: string }
 export interface ArchiveRequestDto { reason?: string }
@@ -495,7 +505,10 @@ export interface ListeningInteractionDto {
   acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
 }
 export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null }
+/** Số lần sinh lại của một loại tương tác nghe ở một tuổi. */
+export interface ListeningRegeneration extends RegenerationCounter { type: string; targetAge: number }
 export interface ListeningReviewDto {
+  regenerations?: ListeningRegeneration[] | null;
   storyId: number; versionId: number; required: boolean; reviewed: boolean;
   plan: { targetAge?: number | null; type: ListeningType | string; count: number; zones: string[][] }[];
   items: ListeningInteractionDto[];

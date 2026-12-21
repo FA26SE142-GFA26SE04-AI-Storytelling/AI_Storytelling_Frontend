@@ -147,4 +147,16 @@ export function normalizeTrueFalse(answer?: string | null): "true" | "false" | n
   if (a === "false" || a === "sai") return "false";
   return null;
 }
+/** Đáp án để hiển thị: câu Đúng/Sai được lưu là "true"/"false" nên đổi sang chữ cho người đọc. */
+export function quizAnswerText(answer?: string | null): string {
+  const a = (answer ?? "").trim();
+  return a.toLowerCase() === "true" ? "Đúng" : a.toLowerCase() === "false" ? "Sai" : a;
+}
+/** Lựa chọn có trùng đáp án không; câu Đúng/Sai lưu "true"/"false" nhưng lựa chọn ghi "Đúng"/"Sai". */
+export function isQuizAnswer(choice: string, answer?: string | null): boolean {
+  if (!answer) return false;
+  if (choice === answer) return true;
+  const stored = answer.trim().toLowerCase();
+  return (stored === "true" || stored === "false") && normalizeTrueFalse(choice) === stored;
+}
 export const quizTypesFor = (ageBand: string) => QUIZ_TYPES.filter((t) => ageBand !== "Age_6_8" || t.id !== "ShortAnswer");
