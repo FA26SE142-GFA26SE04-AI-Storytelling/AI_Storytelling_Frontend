@@ -1,5 +1,6 @@
 'use client';
 
+import type { GoTo } from '@/app/features/staff/adminTodo';
 import { useEffect, useState } from 'react';
 import { useUrlQuery } from '@/app/lib/urlQuery';
 import StatsFilterBar, { type StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
@@ -30,7 +31,7 @@ const tabs = [
 
 type Tab = typeof tabs[number]['id'];
 
-export function AdminStatistics({ go }: { go?: (page: string) => void } = {}) {
+export function AdminStatistics({ go }: { go?: GoTo } = {}) {
   const [filter, setFilter] = useState<StatsFilterValue>(() => ({
     range: presetRange(DEFAULT_PRESET), groupBy: 'auto',
   }));

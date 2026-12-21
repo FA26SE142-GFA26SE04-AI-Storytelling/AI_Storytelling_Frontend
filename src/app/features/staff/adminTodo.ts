@@ -31,6 +31,21 @@ export const TODO_PERMISSION: Record<keyof AdminTodo, string> = {
   pendingBadges: "badge.approve",
 };
 
+/** Việc nằm ở tab phụ của trang thì phải mở đúng tab đó; không có ở đây là tab mặc định. */
+const TODO_QUERY: Partial<Record<keyof AdminTodo, Record<string, string>>> = {
+  openReconciliations: { tab: "rec" },
+  payoutsDue: { tab: "payouts" },
+};
+
+export type GoTo = (page: string, target?: number | null, query?: Record<string, string | number>) => void;
+
+/** Mở nơi xử lý một việc đang chờ. */
+export function openTodo(go: GoTo, key: keyof AdminTodo, page: string) {
+  const query = TODO_QUERY[key];
+  if (query) go(page, null, query);
+  else go(page);
+}
+
 export type Can = (permission: string) => boolean;
 const ANY: Can = () => true;
 

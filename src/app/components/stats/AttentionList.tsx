@@ -2,7 +2,7 @@
 
 import { ChevronRight } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
-import type { AdminTodo } from '@/app/features/staff/adminTodo';
+import { openTodo, type AdminTodo, type GoTo } from '@/app/features/staff/adminTodo';
 import { count as formatCount } from './statFormat';
 import '@/app/styles/components/stats/AttentionList.css';
 
@@ -27,7 +27,7 @@ export function attentionRows(todo: AdminTodo | null): AttentionRow[] {
 
 export default function AttentionList({ todo, go, canOpen }: {
   todo: AdminTodo | null;
-  go: (page: string) => void;
+  go: GoTo;
   canOpen: (page: string) => boolean;
 }) {
   if (todo === null) return <p className="stats-attention-status" role="status">Đang tải…</p>;
@@ -57,7 +57,7 @@ export default function AttentionList({ todo, go, canOpen }: {
         return (
           <li key={key} className={pending ? 'stats-attention-pending' : undefined}>
             {actionable ? (
-              <button type="button" className="btn btn-g stats-attention-row" onClick={() => go(page)}>{content}</button>
+              <button type="button" className="btn btn-g stats-attention-row" onClick={() => openTodo(go, key, page)}>{content}</button>
             ) : (
               <div className="stats-attention-row">{content}</div>
             )}
