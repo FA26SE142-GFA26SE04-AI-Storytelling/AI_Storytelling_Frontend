@@ -1,5 +1,6 @@
 'use client';
 
+import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import SafeImage from '@/app/components/SafeImage';
 import type * as B from '@/app/types/backendContracts';
 import { parseChoices } from './changeRequestOptions';
@@ -126,10 +127,11 @@ export function FindingsReadOnlyList({ findings, title }: { findings: B.Moderati
   return (
     <div className="st-group st-findings" id="creator-sec-own-findings">
       <b className="st-group-title">{title} ({findings.length})</b>
-      {findings.map(finding => (
+      {sortSafetyFirst(findings).map(finding => (
         <div className="st-finding" key={finding.id}>
           <span className="pill flag">{findingLocationLabel(finding)}</span>
           <FindingPreview finding={finding} />
+          <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
           <p className="mod-pre"><b>Ghi chú:</b> {finding.note}</p>
           {finding.creatorResponse && <FindingResponseSummary finding={finding} />}
         </div>
@@ -198,12 +200,13 @@ export default function FindingVerdictsSection({ findings, value, onChange, disa
         Xem Creator đã sửa hay giải trình từng mục rồi chọn Đạt hoặc Chưa đạt. Đã chọn {chosen}/{findings.length} mục.
         Chỉ duyệt được khi mọi mục Đạt; mục Chưa đạt sẽ tự chuyển sang vòng sau nếu bạn yêu cầu sửa tiếp.
       </p>
-      {findings.map(finding => {
+      {sortSafetyFirst(findings).map(finding => {
         const choice = choiceOf(value, finding.id);
         return (
           <div className="st-finding" key={finding.id}>
             <span className="pill flag">{findingLocationLabel(finding)}</span>
             <FindingPreview finding={finding} />
+            <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
             <p className="mod-pre"><b>Ghi chú vòng trước:</b> {finding.note}</p>
             <FindingResponseSummary finding={finding} />
             <div className="seg" role="radiogroup" aria-label={`Kết luận cho ${findingLocationLabel(finding)}`}>

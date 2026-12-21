@@ -109,6 +109,21 @@ describe('Creator publication requests and revisions', () => {
     expect(text(render()).includes('Dùng lại ý tưởng')).toBe(locked);
   });
 
+  it('offers a direct revision for a public minor finding and warns before removal', async () => {
+    host.status.mockResolvedValue(ok(data({
+      isPublished: true, reviewStatus: 'ChangesRequested', moderationOutcome: 'RequestEditAndResubmit',
+      revisionDueAt: '2026-12-30T00:00:00Z', allowedActions: { canCreateRevision: true },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    const tree = render();
+    expect(text(tree)).not.toContain('Yêu cầu gỡ để chỉnh sửa');
+    const button = nodes(tree).find(el => el.type === 'button' && text(el).includes('Bắt đầu sửa'))!;
+    expect(openRevisionDialog(render, button)).toMatchObject({ defaultVersionId: 101, unpublish: true });
+    expect(host.revision).not.toHaveBeenCalled();
+  });
+
   it('explains a removed approved version and creates a revision only after the user selects the action', async () => {
     host.status.mockResolvedValue(ok(data()));
     host.revision.mockResolvedValue({ success: true, message: 'Đã tạo' });
@@ -357,7 +372,7 @@ describe('ContentReportReviewPanel request-edit payload', () => {
         scenes: [{ sceneId: 31, sceneIndex: 0, text: 'Cảnh một', imageUrls: [], audioUrls: [] }], vocabulary: [], quizzes: [], listening: [],
       } as unknown as ContentReportDetailDto,
     };
-    host.decision.mockResolvedValue({ success: true, data: {}, message: '' });
+    host.decision.mockResolvedValue({ success: true, data: { keptPublic: true, revisionDueAt: '2026-12-30T12:00:00Z' }, message: '' });
     const onDecision = vi.fn();
     const render = () => { host.begin(); const tree = ContentReportReviewPanel({ id: 28, onDecision }); host.commit(); return tree; };
     render();
@@ -383,6 +398,6 @@ describe('ContentReportReviewPanel request-edit payload', () => {
       ],
     });
     expect(body).not.toHaveProperty('violatedParts');
-    expect(onDecision).toHaveBeenCalledWith('ChangesRequested');
+    expect(onDecision).toHaveBeenCalledWith('ChangesRequested', { keptPublic: true, revisionDueAt: '2026-12-30T12:00:00Z' });
   });
 });

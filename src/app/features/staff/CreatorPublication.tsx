@@ -244,6 +244,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
 
     {status && !lockedByModeration && !isTrashed && (
       <CreatorFindingsEntry
+        revisionDueAt={status?.revisionDueAt} isPublished={status?.isPublished} expired={status?.revisionExpiredUnpublished}
         storyId={storyId}
         findingCount={status.findingCount}
         answeredFindingCount={status.answeredFindingCount}
@@ -282,13 +283,14 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
         )}
         {canSubmit && <><CreatorQuotaChip kind="submit" onBuy={onBuyCredits} /><button className="btn btn-p" disabled={busy || !safetyReady || !cover || labelIds.length === 0 || sameAsReturned} title={!cover ? 'Chọn ảnh bìa trước khi gửi' : labelIds.length === 0 ? 'Chọn ít nhất một nhãn nội dung trước khi gửi' : sameAsReturned ? 'Hãy thay đổi bộ nhãn so với lần bị trả về' : undefined} onClick={() => { if (safetyReady && !checkRequest.current && status?.storyId === storyId && status.versionId === versionId) void act(() => service.submit(storyId, status.versionId, labelIds).then((r) => { if (r.success) notifyCreatorQuotaChanged(); return r; })); }}><Send className="ic" />{labelsOnlyReturn ? 'Gửi lại với nhãn mới' : withdrawn ? 'Gửi lại phiên bản hiện tại' : 'Gửi bản hiện tại cho kiểm duyệt viên'}</button></>}
         {pendingReview && <button className="btn btn-s" disabled={busy} onClick={async () => { if (!(await confirmDialog("Rút yêu cầu duyệt? Nội dung, tranh và giọng đọc đã xác nhận được giữ nguyên. Bạn có thể gửi lại cùng phiên bản khi sẵn sàng."))) return; void act(() => service.withdraw(status!.openItemId!)); }}>Rút yêu cầu duyệt</button>}
-        {canRevise && <button className="btn btn-s" disabled={busy} onClick={() => setRevisionOpen(true)}><FilePen className="ic" />{publicationState?.kind === 'revision' ? 'Tạo bản chỉnh sửa để gửi lại' : 'Tạo bản chỉnh sửa'}</button>}
+        {canRevise && <button className="btn btn-s" disabled={busy} onClick={() => setRevisionOpen(true)}><FilePen className="ic" />{status?.isPublished && status.revisionDueAt ? 'Bắt đầu sửa' : publicationState?.kind === 'revision' ? 'Tạo bản chỉnh sửa để gửi lại' : 'Tạo bản chỉnh sửa'}</button>}
         <button className="btn btn-g icon-only" aria-label="Tải lại trạng thái" title="Tải lại trạng thái" disabled={busy} onClick={() => setRefresh(n => n + 1)}><RefreshCw className="ic" /></button>
       </div>
     </div>
 
     {revisionOpen && status && (
       <RevisionBaseDialog
+        unpublish={status?.isPublished}
         storyId={storyId}
         defaultVersionId={status.versionId}
         busy={busy}
@@ -299,7 +301,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     {dock && pickers && createPortal(pickers, dock)}
     {/* Không có ngăn ở khung giữa (soạn thủ công…) thì chọn ảnh bìa bằng popup. */}
     {canPickCover && pickingCover && !dock && <CoverPickerDialog storyId={storyId} cover={cover} onClose={() => setPickingCover(false)} onSaved={onCoverSaved} />}
-    {status?.isPublished && !status.openItemId && !lockedByModeration && !isTrashed && <div className="pa-step">
+    {status?.isPublished && !status.revisionDueAt && !status.openItemId && !lockedByModeration && !isTrashed && <div className="pa-step">
       <b>Yêu cầu gỡ để chỉnh sửa</b>
       <p className="sub">Truyện đang công khai nên không sửa trực tiếp được. Gỡ xuống, sửa rồi gửi duyệt lại.</p>
       <div className="pa-actions"><button className="btn btn-s" disabled={busy} onClick={() => setRemoving(true)}><Trash2 className="ic" />Yêu cầu gỡ</button></div>

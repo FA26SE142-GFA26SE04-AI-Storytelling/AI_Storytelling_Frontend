@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type * as B from '@/app/types/backendContracts';
 import type { ReviewPackage } from '@/app/services/moderationService';
@@ -279,5 +280,143 @@ describe('PublicStoryReviewPanel with previous findings', () => {
     expect(html).not.toContain('Mục lỗi vòng trước');
     expect(html).toContain('Mục lỗi đã ghi cho hồ sơ này (1)');
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Duyệt và công khai/);
+  });
+});
+
+import {
+  FINDING_SAFETY_CODES, FINDING_SAFETY_OPTIONS, SeverityBadge, RevisionDueBanner,
+  dueSummaryLine, daysLeft, sortSafetyFirst, severityOf, formatDueDate, changesRequestedBannerText,
+} from '@/app/features/staff/findingSeverity';
+
+describe('findingSeverity helpers', () => {
+  it('has exactly the 10 safety codes and options for each', () => {
+    expect(FINDING_SAFETY_CODES).toHaveLength(10);
+    expect(FINDING_SAFETY_OPTIONS.map((o) => o.value).sort()).toEqual([...FINDING_SAFETY_CODES].sort());
+    expect(FINDING_SAFETY_OPTIONS.map((o) => o.value)).not.toContain('idea_deviation');
+  });
+  it('treats missing severity as Minor and sorts Safety first (stable)', () => {
+    expect(severityOf({})).toBe('Minor');
+    const sorted = sortSafetyFirst([
+      { id: 1, severity: 'Minor' }, { id: 2, severity: 'Safety' }, { id: 3 }, { id: 4, severity: 'Safety' },
+    ]);
+    expect(sorted.map((x) => x.id)).toEqual([2, 4, 1, 3]);
+  });
+  it('renders a Safety badge with reason labels', () => {
+    const html = renderToStaticMarkup(<SeverityBadge severity="Safety" reasons={['self_harm']} />);
+    expect(html).toContain('An toàn');
+  });
+  it('summary line: any Safety on a published story => removed now', () => {
+    expect(dueSummaryLine({ hasSafety: true, storyPublished: true, deadlineDays: 14, now: new Date('2026-12-20T00:00:00Z') }))
+      .toBe('Truyện sẽ bị gỡ khỏi thư viện ngay');
+  });
+  it('summary line: only Minor on a published story => stays public with due date', () => {
+    expect(dueSummaryLine({ hasSafety: false, storyPublished: true, deadlineDays: 14, now: new Date('2026-12-20T12:00:00Z') }))
+      .toBe('Truyện vẫn công khai, hạn sửa đến 03/01');
+  });
+  it('summary line: unpublished story => no extra sentence', () => {
+    expect(dueSummaryLine({ hasSafety: false, storyPublished: false, deadlineDays: 14, now: new Date() })).toBeNull();
+  });
+  it('banner shows due date and days left only while the story is public', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const html = renderToStaticMarkup(<RevisionDueBanner revisionDueAt="2026-12-30T12:00:00Z" isPublished now={now} />);
+    expect(html).toContain('Truyện vẫn đang công khai, cần gửi lại trước 30/12 (còn 10 ngày)');
+    expect(html).toContain('creator-report-callout wait');
+    expect(renderToStaticMarkup(<RevisionDueBanner revisionDueAt="2026-12-30T12:00:00Z" isPublished={false} now={now} />))
+      .not.toContain('còn');
+    expect(daysLeft('2026-12-30T12:00:00Z', now)).toBe(10);
+  });
+  it('banner explains the removal reason once the due date has passed and the story is unpublished', () => {
+    const html = renderToStaticMarkup(
+      <RevisionDueBanner revisionDueAt="2026-12-10T00:00:00Z" isPublished={false} now={new Date('2026-12-20T00:00:00Z')} />);
+    expect(html).toContain('quá hạn');
+    expect(html).toContain('creator-report-callout flag');
+  });
+  it('formats the due date in the viewer\'s local calendar day, like the notification text', () => {
+    const iso = '2026-12-30T20:30:00Z';
+    const d = new Date(iso);
+    expect(formatDueDate(iso)).toBe(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
+    expect(formatDueDate(d)).toBe(formatDueDate(iso));
+  });
+  it('moderator banner: kept public shows the due date, otherwise the removed wording', () => {
+    const due = new Date(2026, 11, 28, 9, 0).toISOString();
+    expect(changesRequestedBannerText({ keptPublic: true, revisionDueAt: due }))
+      .toBe('Truyện vẫn công khai, hạn sửa đến 28/12. Đã yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.');
+    expect(changesRequestedBannerText({ keptPublic: false, revisionDueAt: null }))
+      .toBe('Đã tạm gỡ công khai (nếu có) và yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.');
+    expect(changesRequestedBannerText({})).toContain('Đã tạm gỡ công khai');
+  });
+});
+
+it('validates safety reasons and omits severity for minor findings', () => {
+  const draft = row('metadata', '', 'Sửa');
+  const validate = (part: ChangePartDraft) => validateChangeParts([part], changePartConfigs('PublicStoryReview'), () => []);
+  expect(validate(draft)).toEqual({ ok: true, parts: [{ partType: 'metadata', note: 'Sửa', partId: null }] });
+  expect(validate({ ...draft, severity: 'Safety' })).toMatchObject({ ok: false, error: expect.stringContaining('lý do') });
+  expect(validate({ ...draft, severity: 'Safety', safetyReasons: ['self_harm'] })).toMatchObject({
+    ok: true, parts: [{ severity: 'Safety', safetyReasons: ['self_harm'] }],
+  });
+});
+
+it('does not report a deadline removal for a revision started early', () => {
+  const html = renderToStaticMarkup(<RevisionDueBanner revisionDueAt="2026-12-10T00:00:00Z"
+    isPublished={false} expired={false} now={new Date('2026-12-20T00:00:00Z')} />);
+  expect(html).not.toContain('quá hạn');
+});
+
+describe('ChangePartsEditor severity controls', () => {
+  type El = ReactElement<Record<string, unknown>>;
+  const deep = (node: unknown): El[] => {
+    if (Array.isArray(node)) return node.flatMap(deep);
+    if (!node || typeof node !== 'object' || !('props' in node)) return [];
+    const el = node as El;
+    return [el, ...Object.values(el.props).flatMap(deep)];
+  };
+  const configs = changePartConfigs('PublicStoryReview');
+  const editor = (rows: ChangePartDraft[], onChange: (r: ChangePartDraft[]) => void = () => undefined) =>
+    ChangePartsEditor({ rows, onChange, configs, targetsFor: () => [] });
+  const radios = (tree: unknown) => deep(tree).filter(el => el.type === 'input' && el.props.type === 'radio');
+  const reasonBoxes = (tree: unknown) => deep(tree).filter(el => el.type === 'input' && el.props.type === 'checkbox');
+
+  it('shows Nhẹ/An toàn radios for every row, Nhẹ checked by default, and hides the reason picker', () => {
+    const rows = [row('cover', '', 'Bìa mờ'), row('metadata', '', 'Mô tả')];
+    const html = renderToStaticMarkup(<ChangePartsEditor rows={rows} onChange={() => undefined} configs={configs} targetsFor={() => []} />);
+    expect(html.match(/Mức độ lỗi/g)).toHaveLength(2);
+    expect(html.match(/>Nhẹ</g)).toHaveLength(2);
+    expect(html.match(/>An toàn</g)).toHaveLength(2);
+    expect(html).not.toContain('Chọn ít nhất một lý do an toàn');
+    expect(reasonBoxes(editor(rows))).toHaveLength(0);
+    expect(radios(editor(rows)).filter(r => r.props.checked === true)).toHaveLength(2);
+  });
+
+  it('shows the 10-reason picker only for rows set to An toàn', () => {
+    const rows = [{ ...row('cover', '', 'Bìa'), severity: 'Safety' as const, safetyReasons: [] }, row('metadata', '', 'Mô tả')];
+    const html = renderToStaticMarkup(<ChangePartsEditor rows={rows} onChange={() => undefined} configs={configs} targetsFor={() => []} />);
+    expect(html.match(/Chọn ít nhất một lý do an toàn/g)).toHaveLength(1);
+    expect(reasonBoxes(editor(rows))).toHaveLength(10);
+  });
+
+  it('clears the chosen reasons when switching back to Nhẹ and emits severity only for Safety', () => {
+    const emitted: ChangePartDraft[][] = [];
+    const base = [row('cover', '', 'Bìa mờ')];
+    // Chọn "An toàn": radio thứ hai của dòng đầu.
+    (radios(editor(base, r => emitted.push(r)))[1].props.onChange as () => void)();
+    expect(emitted[0][0]).toMatchObject({ severity: 'Safety', safetyReasons: [] });
+    // Tick một lý do.
+    const safetyRows = [{ ...base[0], severity: 'Safety' as const, safetyReasons: [] as string[] }];
+    (reasonBoxes(editor(safetyRows, r => emitted.push(r)))[0].props.onChange as (e: { target: { checked: boolean } }) => void)({ target: { checked: true } });
+    const withReason = emitted[1];
+    expect(withReason[0].safetyReasons).toEqual([FINDING_SAFETY_CODES[0]]);
+    const validate = (rows: ChangePartDraft[]) => validateChangeParts(rows, configs, () => []);
+    expect(validate(withReason)).toEqual({
+      ok: true,
+      parts: [{ partType: 'cover', partId: null, note: 'Bìa mờ', severity: 'Safety', safetyReasons: [FINDING_SAFETY_CODES[0]] }],
+    });
+    // Quay lại "Nhẹ": lý do bị xoá, payload không còn severity/safetyReasons.
+    (radios(editor(withReason, r => emitted.push(r)))[0].props.onChange as () => void)();
+    const back = emitted[2];
+    expect(back[0]).toMatchObject({ severity: 'Minor', safetyReasons: [] });
+    expect(validate(back)).toEqual({ ok: true, parts: [{ partType: 'cover', partId: null, note: 'Bìa mờ' }] });
+    expect(renderToStaticMarkup(<ChangePartsEditor rows={back} onChange={() => undefined} configs={configs} targetsFor={() => []} />))
+      .not.toContain('Chọn ít nhất một lý do an toàn');
   });
 });

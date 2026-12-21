@@ -177,7 +177,7 @@ export default function ModerationStoryOutcomeFields({
           </div>
           <small className="sub">
             {outcome === 'RequestEditAndResubmit'
-              ? 'Tạm gỡ truyện khỏi thư viện công khai (nếu đang đăng) và yêu cầu nhà sáng tạo tạo bản chỉnh sửa gửi duyệt lại.'
+              ? 'Yêu cầu nhà sáng tạo chỉnh sửa và gửi duyệt lại. Nếu có lỗi An toàn, truyện sẽ bị gỡ ngay.'
               : 'Gỡ truyện khỏi thư viện công khai và khóa chỉnh sửa vĩnh viễn.'}
           </small>
         </div>

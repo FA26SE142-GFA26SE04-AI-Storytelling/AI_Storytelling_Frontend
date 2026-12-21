@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationQuery, notificationTarget, notificationText } from "@/app/lib/notifications";
+import { staffNotificationAction, notificationQuery, notificationTarget, notificationText } from "@/app/lib/notifications";
 
 const holdUntil = "2026-12-06T08:00:00Z";
 const accountChanged = { change: "PayoutAccountChanged", bankName: "Ngân hàng A", accountNumber: "****1234" };
@@ -55,4 +55,13 @@ describe("bé nhận huy hiệu (gửi phụ huynh)", () => {
     expect(notificationTarget(earned)).toBe("roadmap");
     expect(notificationQuery(earned)).toEqual({ childId: "12" });
   });
+});
+
+it('describes minor-revision reminder and expiry notifications and routes the creator to the story', () => {
+  const base = { id: 1, status: 'Unread', group: 'stories', createdAt: '2026-12-20T00:00:00Z', readAt: null } as const;
+  const due = { ...base, type: 'ContentRevisionDueSoon', payload: JSON.stringify({ storyId: 7, storyTitle: 'Chú mèo', moderationItemId: 3, revisionDueAt: '2026-12-23T00:00:00Z' }) };
+  const gone = { ...base, type: 'ContentRevisionExpiredUnpublished', payload: JSON.stringify({ storyId: 7, storyTitle: 'Chú mèo', moderationItemId: 3, revisionDueAt: '2026-12-23T00:00:00Z' }) };
+  expect(notificationText(due)).toContain('Chú mèo');
+  expect(notificationText(gone)).toContain('đã bị gỡ');
+  expect(staffNotificationAction(gone, 'ContentCreator')).toEqual({ page: 'my-stories', target: 7 });
 });

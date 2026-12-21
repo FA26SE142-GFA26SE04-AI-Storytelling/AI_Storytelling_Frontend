@@ -453,6 +453,8 @@ export interface ChangePasswordRequestDto {
 }
 
 export interface ChangeRequestPartDto {
+  'severity'?: 'Minor' | 'Safety';
+  'safetyReasons'?: string[];
   'partType': string;
   'partId': number | null;
   /** Câu trích trong cảnh; chỉ dùng với scene_text, tối đa 500 ký tự và phải có trong chữ của cảnh. */
@@ -467,6 +469,8 @@ export type FindingVerdict = 'Passed' | 'NotPassed';
 
 /** Một mục lỗi theo vị trí. snapshot do server chụp; ảnh / âm thanh đã ký link (url), bìa đã đổi sang coverImageUrl xem được. */
 export interface ModerationFindingDto {
+  'severity'?: 'Minor' | 'Safety';
+  'safetyReasons'?: string[];
   'id': number;
   'partType': ModerationFindingPartType | string;
   'partId': number | null;
@@ -604,6 +608,8 @@ export interface ContentQualityGateFailureDto {
 }
 
 export interface ContentReportDecisionResultDto {
+  'revisionDueAt'?: string | null;
+  'keptPublic'?: boolean;
   'itemId': number;
   'reportId': number;
   'storyId': number;
@@ -631,6 +637,7 @@ export interface ContentReportStoryDecisionRequestDto {
 }
 
 export interface ContentReportDetailDto {
+  'minorRevisionDeadlineDays'?: number;
   'readingMediaOnly'?: boolean;
   'itemId': number;
   'reportId': number;
@@ -1972,6 +1979,7 @@ export interface ReportedSceneDto {
 }
 
 export interface ReportedStoryDto {
+  'isPublished'?: boolean;
   'storyId': number;
   'title': string | null;
   'description': string | null;
@@ -2868,6 +2876,8 @@ export interface RemovalRecordSummaryDto {
 }
 
 export interface CreatorPublicationStatus {
+  'revisionDueAt'?: string | null;
+  'revisionExpiredUnpublished'?: boolean;
   /** Số mục lỗi của lần yêu cầu sửa mới nhất và số mục Creator đã phản hồi. */
   'findingCount'?: number;
   'answeredFindingCount'?: number;
@@ -3649,6 +3659,9 @@ export type CreatorContentReportState = 'UnderReview' | 'Dismissed' | 'ChangesRe
 
 /** Báo cáo về truyện của Creator; người báo cáo, mô tả và minh chứng luôn ẩn. */
 export interface CreatorContentReportDto {
+  'revisionDueAt'?: string | null;
+  'revisionExpiredUnpublished'?: boolean;
+  'isPublished'?: boolean;
   'reportId': number;
   'storyId': number;
   'storyTitle': string | null;

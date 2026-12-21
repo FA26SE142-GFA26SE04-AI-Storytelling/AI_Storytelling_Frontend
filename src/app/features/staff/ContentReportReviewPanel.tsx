@@ -1,4 +1,5 @@
 'use client';
+import { dueSummaryLine } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Headphones, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
@@ -46,6 +47,9 @@ export function safeHttpUrl(raw?: string | null): string | null {
   }
 }
 
+/** Kết quả quyết định "yêu cầu sửa": truyện còn công khai không và hạn sửa (nếu có). */
+export type DecisionInfo = { keptPublic?: boolean; revisionDueAt?: string | null };
+
 /** Tài liệu 06 — Panel Báo cáo nội dung: Báo cáo & minh chứng, Nội dung bị báo cáo, Quyết định xử lý. */
 export default function ContentReportReviewPanel({
   id,
@@ -54,7 +58,7 @@ export default function ContentReportReviewPanel({
 }: {
   id: number;
   queueItem?: QueueItem;
-  onDecision: (outcome?: 'Dismissed' | 'Archived' | 'ChangesRequested') => void;
+  onDecision: (outcome?: 'Dismissed' | 'Archived' | 'ChangesRequested', info?: DecisionInfo) => void;
 }) {
   const { item, message, claimBlocked, busy, act, refresh } = useReviewItem(
     'ContentReport',
@@ -109,9 +113,16 @@ export default function ContentReportReviewPanel({
   const usableReason = !!reason.trim();
   const isRemove = outcome === 'RemoveAndLock';
   const partConfigs = reportedPartConfigs(d);
+  const hasSafety = partRows.some(row => row.severity === 'Safety');
+  const summary = dueSummaryLine({
+    hasSafety,
+    storyPublished: !!story.isPublished, deadlineDays: d.minorRevisionDeadlineDays ?? 14, now: new Date(),
+  });
+  const consequence = summary && !hasSafety
+    ? summary + '. Nếu tác giả bắt đầu sửa trước hạn, truyện sẽ được ẩn ngay lúc đó.' : summary;
   const partsComplete = partRows.length > 0 && partRows.every(row => {
     const cfg = partConfigs.find(c => c.value === row.partType);
-    return !!cfg && !!row.note.trim() && (!cfg.requiresTarget || !!row.targetId);
+    return !!cfg && (row.severity !== 'Safety' || !!row.safetyReasons?.length) && !!row.note.trim() && (!cfg.requiresTarget || !!row.targetId);
   });
   const canSubmitStoryOutcome = usableReason
     && (isRemove ? rejectReasons.length > 0 : partsComplete)
@@ -154,23 +165,28 @@ export default function ContentReportReviewPanel({
     }
     setValidationError('');
     const prompt = outcome === 'RequestEditAndResubmit'
-      ? 'Yêu cầu nhà sáng tạo chỉnh sửa & gửi lại? Truyện sẽ tạm ngừng hiển thị công khai (nếu đang đăng) cho tới khi bản chỉnh sửa được duyệt lại.'
+      ? `Yêu cầu nhà sáng tạo chỉnh sửa và gửi lại? ${consequence ?? ''}`
       : 'Gỡ và khóa truyện này? Truyện sẽ ngừng hiển thị, bị khóa vĩnh viễn và hồ sơ liên quan được đóng.';
     if (!(await confirmDialog(prompt))) return;
     const trimmed = reason.trim();
+    let info: DecisionInfo = {};
     const ok = await act(
-      () => moderationService.reportStoryDecision(id, {
-        outcome,
-        ...(isRemove ? { violatedParts: [] } : { parts: checkedParts?.ok ? checkedParts.parts : [] }),
-        targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
-        archiveReason: null,
-        ...(isRemove && { rejectionReasons: rejectReasons }),
-        reason: trimmed,
-        ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
-      }),
+      async () => {
+        const res = await moderationService.reportStoryDecision(id, {
+          outcome,
+          ...(isRemove ? { violatedParts: [] } : { parts: checkedParts?.ok ? checkedParts.parts : [] }),
+          targetVersionId: targetVersionId ?? d.version?.versionId ?? null,
+          archiveReason: null,
+          ...(isRemove && { rejectionReasons: rejectReasons }),
+          reason: trimmed,
+          ...(d.readingMediaOnly && { readingMediaOnlyVerified: scopeVerified }),
+        });
+        info = { keptPublic: res.data?.keptPublic === true, revisionDueAt: res.data?.revisionDueAt ?? null };
+        return res;
+      },
       true,
     );
-    if (ok) onDecision(outcome === 'RemoveAndLock' ? 'Archived' : 'ChangesRequested');
+    if (ok) onDecision(outcome === 'RemoveAndLock' ? 'Archived' : 'ChangesRequested', info);
   };
 
   return (
@@ -243,6 +259,7 @@ export default function ContentReportReviewPanel({
                     targetsFor={(partType) => reportedTargetOptions(d, partType)}
                     disabled={locked}
                   />
+                  {consequence && <p className="notice warn" data-inline-notice role="status">{consequence}</p>}
                   {lacksTargetIds && (
                     <p className="notice warn" role="status" data-inline-notice>
                       Gói báo cáo chưa kèm mã cảnh và học liệu nên tạm thời chỉ chỉ ra được vị trí Thông tin chung và Ảnh bìa.

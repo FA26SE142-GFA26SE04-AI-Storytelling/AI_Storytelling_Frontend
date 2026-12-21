@@ -25,6 +25,8 @@ export type ChangeTargetOption = {
 
 /** Một dòng vị trí lỗi đang soạn trong hộp thoại (nhiều dòng cho cùng một yêu cầu). */
 export interface ChangePartDraft {
+  severity?: 'Minor' | 'Safety';
+  safetyReasons?: string[];
   key: string;
   partType: string;
   targetId: string;
@@ -296,6 +298,11 @@ export function validateChangeParts(
         return { ok: false, error: `${at}: câu trích không có trong chữ của cảnh đã chọn.` };
       }
       part.quote = quote;
+    }
+    if (row.severity === 'Safety') {
+      if (!row.safetyReasons?.length) return { ok: false, error: `${at}: chọn ít nhất một lý do an toàn.` };
+      part.severity = 'Safety';
+      part.safetyReasons = row.safetyReasons;
     }
     parts.push(part);
   }

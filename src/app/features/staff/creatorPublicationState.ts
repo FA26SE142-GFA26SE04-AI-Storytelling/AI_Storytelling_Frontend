@@ -5,7 +5,7 @@ import type { CreatorDraft, CreatorPublication } from '@/app/types/creator';
 type State = Pick<
   CreatorDraft,
   'reviewStatus' | 'isPublished' | 'openItemType' | 'openItemStatus' | 'isArchived' | 'moderationOutcome' | 'isLocked' | 'allowedActions' | 'targetVersionId' | 'isTrashed' | 'trashedAt'
-> & { selectedVersionId?: number | null; versionId?: number };
+> & { revisionDueAt?: string | null; selectedVersionId?: number | null; versionId?: number };
 
 export function isStoryLockedByModeration(
   s:
@@ -101,6 +101,10 @@ export function creatorPublicationState(s: State) {
     return s.openItemStatus === 'Claimed'
       ? { kind: 'removal_claimed', label: 'Kiểm duyệt viên đang xử lý yêu cầu gỡ', hint: 'Yêu cầu gỡ đã có người nhận xử lý. Bạn chưa thể chỉnh sửa hoặc gửi yêu cầu gỡ khác.' }
       : { kind: 'removal_pending', label: 'Đã yêu cầu gỡ — chờ tiếp nhận', hint: 'Yêu cầu gỡ đang chờ kiểm duyệt viên tiếp nhận. Truyện chưa được gỡ bởi yêu cầu này; hiện chưa hỗ trợ hủy yêu cầu gỡ.' };
+  }
+  if (s.isPublished && s.revisionDueAt) {
+    return { kind: 'changes_requested', label: 'Đang công khai, cần sửa',
+      hint: 'Truyện sẽ tạm ẩn khi bạn bắt đầu sửa hoặc khi hết hạn. Truyện chỉ công khai lại sau khi được duyệt.' };
   }
   if (s.isPublished) return { kind: 'published', label: 'Đã công khai', hint: 'Truyện đang công khai. Muốn chỉnh sửa, hãy gửi yêu cầu gỡ truyện.' };
   if (s.openItemType === 'PublicStoryReview' && s.openItemStatus === 'Claimed')

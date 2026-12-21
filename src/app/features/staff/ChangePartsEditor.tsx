@@ -1,5 +1,6 @@
 'use client';
 
+import { FINDING_SAFETY_OPTIONS } from './findingSeverity';
 import { Plus, Trash2 } from 'lucide-react';
 import Select from '@/app/components/Select';
 import {
@@ -69,6 +70,31 @@ export default function ChangePartsEditor({ rows, onChange, configs, targetsFor,
                 <Trash2 className="ic" />
               </button>
             </div>
+            <fieldset className="field" disabled={disabled}>
+              <legend className="lbl">Mức độ lỗi</legend>
+              <div className="row st-wrap">
+                {(['Minor', 'Safety'] as const).map(level => (
+                  <label key={level} className="row">
+                    <input type="radio" name={`severity-${row.key}`} checked={(row.severity ?? 'Minor') === level}
+                      onChange={() => patch(row.key, { severity: level, safetyReasons: [] })} />
+                    {level === 'Minor' ? 'Nhẹ' : 'An toàn'}
+                  </label>
+                ))}
+              </div>
+              {row.severity === 'Safety' && (
+                <div className="field">
+                  <span className="lbl">Chọn ít nhất một lý do an toàn</span>
+                  {FINDING_SAFETY_OPTIONS.map(({ value, label }) => (
+                    <label key={value} className="row">
+                      <input type="checkbox" checked={row.safetyReasons?.includes(value) ?? false}
+                        onChange={e => patch(row.key, { safetyReasons: e.target.checked
+                          ? [...(row.safetyReasons ?? []), value] : row.safetyReasons?.filter(code => code !== value) })} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
             <div className="field">
               <span className="lbl">Phần cần sửa</span>
               <Select<string>

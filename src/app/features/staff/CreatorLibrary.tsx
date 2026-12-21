@@ -1,5 +1,6 @@
 "use client";
 
+import { RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, FilePen, PencilLine, ShieldAlert, Sparkles, WandSparkles } from "lucide-react";
@@ -90,7 +91,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
   const pub = pubState && sel && pubState.storyId === sel.id ? pubState.data : null;
   const lockedByModeration = isStoryLockedByModeration(pub);
   const matchesTargetVersion = pub?.targetVersionId == null || pub.versionId === pub.targetVersionId;
-  const canCreateRev = !!pub && !lockedByModeration && !pub.openItemId && !pub.isPublished
+  const canCreateRev = !!pub && !lockedByModeration && !pub.openItemId && (!pub.isPublished || !!pub.revisionDueAt)
     && (pub.reviewStatus === "ChangesRequested"
       || (pub.moderationOutcome === "RequestEditAndResubmit" && matchesTargetVersion)
       || pub.reviewStatus === "Approved")
@@ -128,7 +129,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
   const createRevisionAndOpen = async () => {
     if (!sel || !pub || revising) return;
     const sourceVersionId = pub.versionId;
-    if (!(await confirmDialog("Tạo bản chỉnh sửa mới từ phiên bản này? Bạn sẽ được chuyển sang Studio để chỉnh sửa và gửi duyệt lại."))) return;
+    if (!(await confirmDialog(pub?.isPublished ? START_REVISION_WARNING : "Tạo bản chỉnh sửa mới từ phiên bản này? Bạn sẽ được chuyển sang Studio để chỉnh sửa và gửi duyệt lại."))) return;
     setRevising(true);
     const r = await creatorPublicationService.revision(sel.id, sourceVersionId);
     setRevising(false);
@@ -264,6 +265,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
           {mine && pub && syntheticDraft && (!pub.isPublished || lockedByModeration || pub.moderationOutcome === "RequestEditAndResubmit") && (
             <div style={{ width: "100%" }}>
               <CreatorModerationNotice story={syntheticDraft} pub={pub} />
+              <RevisionDueBanner revisionDueAt={pub.revisionDueAt} isPublished={pub.isPublished} expired={pub.revisionExpiredUnpublished} />
             </div>
           )}
           {mine && (
@@ -276,7 +278,7 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
               ) : canCreateRev ? (
                 <button type="button" className="btn btn-p btn-c" disabled={revising} onClick={() => void createRevisionAndOpen()}>
                   <FilePen className="ic" aria-hidden="true" />
-                  {revising ? "Đang tạo bản chỉnh sửa…" : "Tạo bản chỉnh sửa"}
+                  {revising ? "Đang tạo bản chỉnh sửa…" : pub?.isPublished ? "Bắt đầu sửa" : "Tạo bản chỉnh sửa"}
                 </button>
               ) : (
                 <button type="button" className="btn btn-p btn-c" onClick={() => go(sel.fromAi ? "create-ai" : "create-manual", sel.id)}>

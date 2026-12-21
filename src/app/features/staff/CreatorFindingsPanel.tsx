@@ -1,5 +1,7 @@
 'use client';
 
+import { confirmDialog } from '@/app/lib/confirm';
+import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, FilePen, ListChecks, RefreshCw } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
@@ -101,13 +103,14 @@ export default function CreatorFindingsPanel({ storyId, locked = false, onChange
           Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.
         </p>
       )}
-      {findings.map(finding => {
+      {sortSafetyFirst(findings).map(finding => {
         const draft = drafts[finding.id] ?? draftOf(finding);
         const dirty = isDirty(finding, draft);
         return (
           <div className="st-finding" key={finding.id}>
             <span className="pill flag">{findingLocationLabel(finding)}</span>
             <FindingPreview finding={finding} />
+            <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
             <p className="mod-pre"><b>Kiểm duyệt viên ghi chú:</b> {finding.note}</p>
             {readOnly ? <FindingResponseSummary finding={finding} /> : (
               <>
@@ -159,7 +162,10 @@ export default function CreatorFindingsPanel({ storyId, locked = false, onChange
 }
 
 /** Thẻ tóm tắt "Đã phản hồi x/y" kèm nút mở danh sách mục lỗi trong popup; không hiện khi lần yêu cầu sửa gần nhất không có mục lỗi. */
-export function CreatorFindingsEntry({ storyId, findingCount, answeredFindingCount, locked = false, onChanged }: {
+export function CreatorFindingsEntry({ revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, onChanged }: {
+  revisionDueAt?: string | null;
+  isPublished?: boolean;
+  expired?: boolean;
   storyId: number;
   findingCount?: number;
   answeredFindingCount?: number;
@@ -173,6 +179,7 @@ export function CreatorFindingsEntry({ storyId, findingCount, answeredFindingCou
   const answered = answeredFindingCount ?? 0;
   return (
     <>
+      <RevisionDueBanner revisionDueAt={revisionDueAt} isPublished={!!isPublished} expired={expired} />
       <div className={`notice ${locked || answered >= total ? 'ok' : 'warn'}`} role="status" data-inline-notice>
         <span>
           Kiểm duyệt viên chỉ ra {total} vị trí cần sửa. Đã phản hồi {answered}/{total}.
@@ -191,7 +198,8 @@ export function CreatorFindingsEntry({ storyId, findingCount, answeredFindingCou
 }
 
 /** Chọn phiên bản làm bản gốc khi tạo bản chỉnh sửa (mặc định là phiên bản hiện tại hoặc phiên bản bị yêu cầu sửa). */
-export function RevisionBaseDialog({ storyId, defaultVersionId, busy = false, onClose, onConfirm }: {
+export function RevisionBaseDialog({ unpublish = false, storyId, defaultVersionId, busy = false, onClose, onConfirm }: {
+  unpublish?: boolean;
   storyId: number;
   defaultVersionId: number;
   busy?: boolean;
@@ -233,8 +241,11 @@ export function RevisionBaseDialog({ storyId, defaultVersionId, busy = false, on
         </div>
         <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-g" disabled={busy} onClick={onClose}>Huỷ</button>
-          <button type="button" className="btn btn-p" disabled={busy || !Number(picked)} onClick={() => onConfirm(Number(picked))}>
-            <FilePen className="ic" />{busy ? 'Đang tạo…' : 'Tạo bản chỉnh sửa'}
+          <button type="button" className="btn btn-p" disabled={busy || !Number(picked)} onClick={async () => {
+            if (unpublish && !(await confirmDialog(START_REVISION_WARNING))) return;
+            onConfirm(Number(picked));
+          }}>
+            <FilePen className="ic" />{busy ? 'Đang tạo…' : unpublish ? 'Bắt đầu sửa' : 'Tạo bản chỉnh sửa'}
           </button>
         </div>
       </div>
