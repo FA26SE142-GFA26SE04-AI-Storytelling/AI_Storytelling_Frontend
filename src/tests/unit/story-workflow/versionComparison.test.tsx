@@ -24,7 +24,7 @@ describe('Lịch sử bản truyện',()=>{
     const metrics={wordCount:5,sentenceCount:2,averageSentenceLength:2.5,readabilityFkgl:null,readabilityFre:null};
     const html=renderToStaticMarkup(<VersionComparison data={{
       against:'saved',baseVersionId:1,baseVersionNo:1,currentVersionId:3,currentVersionNo:3,
-      isIdentical:false,baseMetrics:metrics,currentMetrics:metrics,changedFields:['lesson'],
+      isIdentical:false,findingMarks:[],baseMetrics:metrics,currentMetrics:metrics,changedFields:['lesson'],
       fieldChanges:[{type:'lesson',before:'Chào hỏi',after:'Dũng cảm'}],
       textDiff:[{type:'unchanged',before:'Bé chào mẹ.',after:'Bé chào mẹ.'},
         {type:'modified',before:'Bé vui.',after:'Bé buồn.'}],

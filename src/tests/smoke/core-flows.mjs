@@ -146,6 +146,9 @@ function api({ path, method, body, url, state }) {
         { ...communityStory, id: 20, title: 'Chuyến đi xa', genre: 'Phiêu lưu', ageBand: '6-8', viewCount: 1, favoriteCount: 0 },
       ]);
     }
+    // Kệ "Đề xuất cho bé": backend đã lọc sẵn theo sở thích và độ tuổi của bé.
+    case path === '/Story/community/recommended': return { childProfileId: Number(url.searchParams.get('childProfileId')), interests: ['Khám phá'], hasInterests: true,
+      stories: paged(state.libraryDiscovery ? [{ ...story, viewCount: 0, favoriteCount: 0 }] : []) };
     case path === '/Story/7': return story;
     case path === '/parent/stories': return paged([]);
     // Học tập của bé
