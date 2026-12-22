@@ -84,6 +84,8 @@ export default function CreatorTrashView({
             const countdown = trashCountdownLabel(item.restoreDeadlineAt, nowMs ?? clock);
             const isRemoved = item.trashKind === 'RemovedAndLocked';
             const archiveLabel = archivedReasonLabel(item.archivedReason);
+            // Còn hạn mà không khôi phục được: lần xóa vĩnh viễn trước đã bắt đầu nhưng chưa xong.
+            const purgeUnfinished = !item.canRestore && !countdown.expired;
             const disabled = !item.canRestore || countdown.expired || busyId !== null;
             return (
               <div key={item.storyId} className="story-trash-card">
@@ -104,16 +106,21 @@ export default function CreatorTrashView({
                       {!parent && <span className={`pill ${isRemoved ? 'flag' : 'draft'}`}>
                         {isRemoved ? 'Đã gỡ & khóa' : 'Bản nháp'}
                       </span>}
-                      <span className={`pill ${countdown.expired ? 'flag' : 'wait'}`} title={`Hạn khôi phục: ${countdown.deadlineLabel}`}>
-                        <Trash2 className="ic" />{countdown.label}
-                      </span>
+                      {purgeUnfinished
+                        ? <span className="pill flag"><Trash2 className="ic" />Đang xóa dở, không khôi phục được</span>
+                        : <span className={`pill ${countdown.expired ? 'flag' : 'wait'}`} title={`Hạn khôi phục: ${countdown.deadlineLabel}`}>
+                          <Trash2 className="ic" />{countdown.label}
+                        </span>}
                     </div>
                     <small className="sub">
                       {item.source?.toLowerCase() === 'ai' ? 'Do AI tạo' : 'Thủ công'}
                       {item.lastVersionNo > 0 ? ` · V${item.lastVersionNo}` : ''}
                       {` · Chuyển vào lúc ${formatTrashTime(item.trashedAt)}`}
-                      {` · Hạn khôi phục: ${countdown.deadlineLabel}`}
+                      {!purgeUnfinished && ` · Hạn khôi phục: ${countdown.deadlineLabel}`}
                     </small>
+                    {purgeUnfinished && onPurge && (
+                      <small className="sub">Lần xóa trước chưa hoàn tất. Bấm “Xóa ngay” để xóa nốt.</small>
+                    )}
                     {isRemoved && (archiveLabel || (item.violatedParts?.length ?? 0) > 0) && (
                       <div className="row st-wrap" style={{ gap: 4, alignItems: 'center' }}>
                         {archiveLabel && <small className="sub">Nhóm vi phạm: <b>{archiveLabel}</b></small>}

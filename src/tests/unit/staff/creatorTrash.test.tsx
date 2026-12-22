@@ -162,6 +162,40 @@ describe('Wave 3 Creator 15-Day Trash', () => {
     expect(renderAt(deadline)).toContain('disabled=""');
   });
 
+  it('explains an unfinished purge instead of counting down when the story cannot be restored', () => {
+    const render = (canRestore: boolean, nowIso: string, onPurge?: () => void) => renderToStaticMarkup(
+      <CreatorTrashView
+        items={[{
+          storyId: 1, title: 'Thỏ Bông', source: 'Ai', status: 'Draft', trashKind: 'UnsentDraft',
+          trashedAt: '2026-12-01T00:00:00Z', restoreDeadlineAt: '2026-12-16T00:00:00Z', coverImageUrl: null, lastVersionNo: 1, canRestore,
+        }]}
+        loading={false} error="" busyId={null} nowMs={Date.parse(nowIso)}
+        onReload={vi.fn()} onRestore={vi.fn()} onPurge={onPurge} />,
+    );
+    const label = 'Đang xóa dở, không khôi phục được';
+    const hint = 'Bấm “Xóa ngay” để xóa nốt.';
+
+    const stuck = render(false, '2026-12-10T00:00:00Z', vi.fn());
+    expect(stuck).toContain(label);
+    expect(stuck).toContain(hint);
+    expect(stuck).toContain('disabled=""');
+    expect(stuck).not.toContain('Còn 6 ngày');
+    expect(stuck).not.toContain('Hạn khôi phục');
+
+    // Không có nút "Xóa ngay" thì không gợi ý bấm nút đó.
+    const noPurge = render(false, '2026-12-10T00:00:00Z');
+    expect(noPurge).toContain(label);
+    expect(noPurge).not.toContain(hint);
+
+    const restorable = render(true, '2026-12-10T00:00:00Z', vi.fn());
+    expect(restorable).toContain('Còn 6 ngày 0 giờ');
+    expect(restorable).not.toContain(label);
+
+    const expired = render(false, '2026-12-17T00:00:00Z', vi.fn());
+    expect(expired).toContain('Đã hết hạn khôi phục');
+    expect(expired).not.toContain(label);
+  });
+
   it('shows 12 trashed stories per page and keeps "Xóa tất cả" for the whole trash', () => {
     const render = (count: number) => renderToStaticMarkup(
       <CreatorTrashView
