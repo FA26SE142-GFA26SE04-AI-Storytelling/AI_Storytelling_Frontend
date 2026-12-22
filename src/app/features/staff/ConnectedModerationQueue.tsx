@@ -99,7 +99,6 @@ export default function ConnectedModerationQueue({
   const visibleTypes = (allowedTypes && allowedTypes.length > 0 ? allowedTypes : ALL_TYPES).filter(mayClaim);
   const [status, setStatus] = useState<QueueItemStatus>('Pending');
   const [kind, setKind] = useState<QueueItemType | ''>(allowedTypes?.length ? allowedTypes[0] : '');
-  const [onlyMyEventSubmissions, setOnlyMyEventSubmissions] = useState(false);
   const [pageIndex, setPageIndex] = useState(1);
   const [items, setItems] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -133,7 +132,7 @@ export default function ConnectedModerationQueue({
       return;
     }
     setAccessNotice('');
-  }, [status, kind, onlyMyEventSubmissions, pageIndex, selected]);
+  }, [status, kind, pageIndex, selected]);
 
   useEffect(() => {
     let alive = true;
@@ -150,12 +149,10 @@ export default function ConnectedModerationQueue({
       setTotalPages(0);
     }
     const effectiveType = kind || (allowedTypes?.length === 1 ? allowedTypes[0] : undefined);
-    const applyEventFilter = onlyMyEventSubmissions && (!effectiveType || effectiveType === 'PublicStoryReview');
     void staffService.queue(
       {
         status,
         itemType: effectiveType,
-        ...(applyEventFilter ? { onlyMyEventSubmissions: true } : {}),
         pageIndex,
         pageSize: 6,
       },
@@ -180,7 +177,7 @@ export default function ConnectedModerationQueue({
       alive = false;
       controller.abort();
     };
-  }, [status, kind, onlyMyEventSubmissions, pageIndex, revision, user?.id, allowedTypes]);
+  }, [status, kind, pageIndex, revision, user?.id, allowedTypes]);
 
   // Ghi sau khi tải xong để lúc đang tải (chưa chọn lại) không xoá mất itemId của link.
   useEffect(() => { if (!loading) setQuery({ itemId: selected }); }, [loading, selected, setQuery]);
@@ -221,16 +218,6 @@ export default function ConnectedModerationQueue({
         <button type="button" className="btn btn-g" aria-label="Tải lại" onClick={() => { setAccessNotice(''); reload(); }}>
           <RefreshCw className="ic" />
         </button>
-        {visibleTypes.includes('PublicStoryReview') && (!kind || kind === 'PublicStoryReview') && (
-          <button
-            type="button"
-            className={`chip${onlyMyEventSubmissions ? ' on' : ''}`}
-            aria-pressed={onlyMyEventSubmissions}
-            onClick={() => { setOnlyMyEventSubmissions(v => !v); setPageIndex(1); }}
-          >
-            {user?.role === 'Administrator' ? 'Bài dự thi sự kiện' : 'Bài dự thi của sự kiện tôi phụ trách'}
-          </button>
-        )}
         {visibleTypes.includes('PublicStoryReview') && (
           <button
             type="button"

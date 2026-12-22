@@ -100,6 +100,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const [publicationStatus, setPublicationStatus] = useState<B.CreatorPublicationStatus | null>(null);
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [findingsTick, setFindingsTick] = useState(0);
   const [submitted, setSubmitted] = useState<B.SubmitCreatorAIStoryInputRequestDto | null>(null);
   useEffect(() => {
     if (initialId !== null || seed !== null) return;
@@ -196,7 +197,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const reviewing = flow.id !== null && stage === 'review';
   // Bước Tranh & giọng đọc có bố cục riêng như phụ huynh: khung giữa + cột phải cuộn riêng (không còn một trang dài cuộn dọc).
   const mediaStage = flow.id !== null && flow.stage === 'media' && stage === 'media';
-  const publication = (hidden: boolean) => flow.id !== null && <CreatorPublication storyId={flow.id} versionId={versionId} storyStatus={storyStatus} storySource="Ai" onLockChange={setLocked} onPublicationChange={setPublicationStatus} onRevision={refreshState} hidden={hidden} onBuyCredits={onBuyCredits} onReuseIdea={onReuseIdea} />;
+  const publication = (hidden: boolean) => flow.id !== null && <CreatorPublication storyId={flow.id} versionId={versionId} storyStatus={storyStatus} storySource="Ai" onLockChange={setLocked} onPublicationChange={setPublicationStatus} onRevision={refreshState} hidden={hidden} refreshToken={findingsTick} onBuyCredits={onBuyCredits} onReuseIdea={onReuseIdea} />;
   const moderationLocked = isStoryLockedByModeration(publicationStatus);
   const effectiveLocked = locked || moderationLocked;
   const mediaLocked = !canEditCreatorMedia(publicationStatus, flow.id, versionId, effectiveLocked);
@@ -283,13 +284,16 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     </StudioSteps>
     <TabActions.Provider value={controls}>
     <ApproveSlot.Provider value={setApprove}>
-      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} onVersionChange={setSavedVersion} />}
+      {reviewing && <ReviewGate key={`${flow.id}:${refresh}`} storyId={flow.id!} ageBand={ageBand} actor="creator" locked={effectiveLocked} onApproved={refreshState} onVersionChange={setSavedVersion}
+        revision={!moderationLocked && publicationStatus?.storyId === flow.id && publicationStatus?.moderationOutcome === 'RequestEditAndResubmit' ? publicationStatus : null} />}
       {/* Giữ cùng bộ theo dõi quyền khi bản chỉnh sửa chuyển từ lỗi học liệu sang màn duyệt. */}
       {!mediaStage && publication(true)}
       {mediaStage && flow.id !== null && (
         <CreatorMedia storyId={flow.id} versionId={versionId} media={media} locked={mediaLocked} busy={flow.busy}
           onRetry={() => void flow.command(() => api.retryMedia(flow.id!)).then(() => media.refresh())}
-          onChanged={() => { media.refresh(); refreshState(); }}>
+          onChanged={() => { media.refresh(); refreshState(); }}
+          publication={publicationStatus?.storyId === flow.id ? publicationStatus : null}
+          onFindingsClosed={() => setFindingsTick(n => n + 1)}>
           {publication(false)}
         </CreatorMedia>
       )}

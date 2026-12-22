@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Check, CircleAlert, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { Check, CircleAlert, Flag, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import InfoTip from '@/app/components/InfoTip';
 import Select from '@/app/components/Select';
@@ -11,6 +11,7 @@ import type * as B from '@/app/types/backendContracts';
 import type { ApiResponse } from '@/app/types/auth';
 import type { QueueItem } from '@/app/types/staff';
 import ChangeRequestDialog from './ChangeRequestDialog';
+import { MAX_PART_NOTE, newPartDraft, type ChangePartDraft } from './changeRequestOptions';
 import FindingVerdictsSection, {
   FindingsReadOnlyList,
   allVerdictsChosen,
@@ -138,6 +139,74 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
   ];
 }
 
+/** Ghi chú mẫu theo loại phần: bấm để điền nhanh, vẫn sửa thêm được. AI dùng ghi chú này làm chỉ dẫn khi sửa. */
+const NOTE_TEMPLATES = {
+  scene_text: ['Sai chính tả hoặc ngữ pháp', 'Từ ngữ chưa phù hợp độ tuổi', 'Câu quá dài, khó hiểu', 'Nội dung chưa phù hợp với trẻ'],
+  scene_image: ['Tranh không khớp nội dung cảnh', 'Nhân vật không giống các cảnh khác', 'Tranh bị lỗi hình (méo, thừa chi tiết)', 'Hình ảnh gây sợ hoặc không phù hợp'],
+  quiz: ['Đáp án đúng bị sai', 'Câu hỏi khó hiểu hoặc mơ hồ', 'Có nhiều lựa chọn cùng đúng', 'Câu hỏi không có trong nội dung truyện'],
+  vocabulary: ['Nghĩa của từ chưa đúng', 'Giải thích khó hiểu với độ tuổi', 'Từ quá dễ hoặc quá khó', 'Từ chưa phù hợp với trẻ'],
+  listening: ['Câu hỏi khó hiểu', 'Đáp án hoặc lời phản hồi chưa đúng', 'Tranh đáp án không khớp', 'Không khớp nội dung đoạn truyện'],
+} as const;
+
+const addTemplate = (note: string, text: string) =>
+  note.includes(text) ? note : [note.trim(), text].filter(Boolean).join('; ').slice(0, MAX_PART_NOTE);
+
+/** Đánh dấu lỗi ngay lúc đang xem / nghe; các mục này được điền sẵn vào hộp thoại Yêu cầu sửa. */
+export function PartMarker({ partType, targetId: partId, label, marks, onChange, disabled }: {
+  partType: keyof typeof NOTE_TEMPLATES;
+  targetId: number;
+  label: string;
+  marks: ChangePartDraft[];
+  onChange: (next: ChangePartDraft[]) => void;
+  disabled: boolean;
+}) {
+  const targetId = String(partId);
+  const same = (m: ChangePartDraft) => m.partType === partType && m.targetId === targetId;
+  const mine = marks.filter(same);
+  return (
+    <div className="st-mark">
+      <button
+        type="button"
+        className="btn btn-g st-mark-btn"
+        aria-pressed={mine.length > 0}
+        disabled={disabled}
+        onClick={() => onChange(mine.length > 0 ? marks.filter(m => !same(m)) : [...marks, newPartDraft(partType, targetId)])}
+      >
+        <Flag className="ic" aria-hidden="true" />
+        {mine.length > 0 ? `Bỏ đánh dấu ${label}` : `Đánh dấu lỗi ${label}`}
+      </button>
+      {mine.map(mark => (
+        <div key={mark.key} className="st-mark-note">
+          <div className="row st-wrap" role="group" aria-label={`Ghi chú mẫu cho ${label}`}>
+            {NOTE_TEMPLATES[partType].map(text => (
+              <button
+                key={text}
+                type="button"
+                className="btn btn-s"
+                aria-pressed={mark.note.includes(text)}
+                disabled={disabled}
+                onClick={() => onChange(marks.map(m => (m.key === mark.key ? { ...m, note: addTemplate(m.note, text) } : m)))}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          <textarea
+            className="inp"
+            rows={2}
+            maxLength={MAX_PART_NOTE}
+            disabled={disabled}
+            aria-label={`Nội dung cần sửa của ${label}`}
+            placeholder="Chọn ghi chú mẫu hoặc tự ghi chỗ cần sửa…"
+            value={mark.note}
+            onChange={e => onChange(marks.map(m => (m.key === mark.key ? { ...m, note: e.target.value } : m)))}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function PublicStoryReviewPanel({
   id,
   queueItem,
@@ -176,9 +245,11 @@ export default function PublicStoryReviewPanel({
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [verdicts, setVerdicts] = useState<FindingVerdictState>({});
+  const [marks, setMarks] = useState<ChangePartDraft[]>([]);
 
   useEffect(() => {
     setVerdicts({});
+    setMarks([]);
     comparisonRequest.current++; // bỏ kết quả so sánh của truyện trước
     setChecklistOpen(false);
     setReadTab('all');
@@ -217,7 +288,9 @@ export default function PublicStoryReviewPanel({
   const d = item.data;
   const discussion = d.discussionQuestions ?? [];
   const content = d.version.content ?? '';
-  const blockers = d.approveBlockers;
+  // Đã đánh dấu lỗi thì không còn là hướng Duyệt: ẩn phần chấm tiêu chí và khóa nút Duyệt.
+  const hasMarks = marks.length > 0;
+  const blockers = hasMarks ? d.approveBlockers.filter(b => b.code !== 'checklist_incomplete') : d.approveBlockers;
   const has = (code: string) => blockers.some(b => b.code === code);
   const locked = busy || claimBlocked;
   // Bản gửi lại có mục lỗi vòng trước: phải kết luận Đạt / Chưa đạt đủ từng mục trước khi Duyệt, Yêu cầu sửa hoặc Từ chối.
@@ -291,6 +364,8 @@ export default function PublicStoryReviewPanel({
     </div>
   );
 
+  const markProps = { marks, onChange: setMarks, disabled: claimBlocked };
+
   const showBrief = readTab === 'all' || readTab === 'brief';
   const showScenes = readTab === 'all' || readTab === 'scenes';
   const showLearning = readTab === 'all' || readTab === 'learning';
@@ -301,7 +376,7 @@ export default function PublicStoryReviewPanel({
         item={item}
         queueItem={queueItem}
         message={message}
-        snapshot={<InspectionSnapshotBar metrics={buildPublicMetrics(d)} onJump={jumpPublic} />}
+        snapshot={<InspectionSnapshotBar metrics={buildPublicMetrics(d).filter(m => !hasMarks || m.id !== 'checks')} onJump={jumpPublic} />}
       />
       {claimBlocked && (
         <div className="notice err row st-wrap" role="alert" data-inline-notice>
@@ -348,6 +423,7 @@ export default function PublicStoryReviewPanel({
                   viewed={scene.viewed}
                   headerBadge={!scene.viewed ? <Warn why="Chưa xác nhận đã xem cảnh này" /> : null}
                   prose={scene.sceneText}
+                  proseExtra={<PartMarker partType="scene_text" targetId={scene.sceneId} label="chữ" {...markProps} />}
                   hasMedia={hasMedia}
                   mediaSlot={
                     <>
@@ -364,6 +440,7 @@ export default function PublicStoryReviewPanel({
                               </div>
                             ))}
                           </div>
+                          <PartMarker partType="scene_image" targetId={scene.sceneId} label="tranh" {...markProps} />
                         </div>
                       )}
                       {scene.segments.length > 0 && (
@@ -401,12 +478,20 @@ export default function PublicStoryReviewPanel({
       </div>
 
       <div id="creator-sec-learning" className={`mod-anchor-target${showLearning ? '' : ' mod-hidden-section'}`}>
-        {!d.readingMediaOnly && <ListeningList items={d.listeningInteractions ?? []} />}
+        {!d.readingMediaOnly && <ListeningList
+          items={d.listeningInteractions ?? []}
+          itemExtra={(itemId, no) => <PartMarker partType="listening" targetId={itemId} label={`tương tác ${no}`} {...markProps} />}
+        />}
         <div className="st-group">
           <b className="st-group-title">{d.readingMediaOnly ? 'So sánh phiên bản' : 'Học liệu và so sánh phiên bản'}</b>
           {!d.readingMediaOnly && <details open>
             <summary>Học liệu</summary>
-            <LearningMaterials vocabulary={d.vocabulary} quizzes={d.quizzes} />
+            <LearningMaterials
+              vocabulary={d.vocabulary}
+              quizzes={d.quizzes}
+              vocabularyExtra={(wordId, term) => <PartMarker partType="vocabulary" targetId={wordId} label={`từ “${term}”`} {...markProps} />}
+              quizExtra={(quizId, no) => <PartMarker partType="quiz" targetId={quizId} label={`câu đố ${no}`} {...markProps} />}
+            />
             {discussion.length > 0 && (
               <div className="st-learn">
                 <section>
@@ -462,14 +547,14 @@ export default function PublicStoryReviewPanel({
         />
       </div>
 
-      <div id="creator-sec-checklist" className="st-group mod-anchor-target">
+      {!hasMarks && <div id="creator-sec-checklist" className="st-group mod-anchor-target">
         <b className="st-group-title">
           Tiêu chí chấm điểm
           {has('checklist_incomplete') && <Warn why="Checklist chưa chấm đủ" />}
         </b>
         {!checklistOpen && checklistFields}
         {checklistOpen && <p className="sub">Đang chấm trong cửa sổ Checklist.</p>}
-      </div>
+      </div>}
 
       <div id="creator-sec-labels" className="st-group mod-anchor-target">
         <b className="st-group-title">
@@ -487,7 +572,7 @@ export default function PublicStoryReviewPanel({
         )}
       </div>
 
-      <FindingVerdictsSection marks={previousMarks} findings={previousFindings} value={verdicts} onChange={setVerdicts} disabled={locked} />
+      <FindingVerdictsSection marks={previousMarks} current={d} findings={previousFindings} value={verdicts} onChange={setVerdicts} disabled={locked} />
       <FindingsReadOnlyList findings={d.findings ?? []} title="Mục lỗi đã ghi cho hồ sơ này" />
 
       <div id="creator-sec-decision" className="st-group mod-anchor-target mod-decision-dock">
@@ -511,6 +596,15 @@ export default function PublicStoryReviewPanel({
             })}
           </ul>
         )}
+        {hasMarks && (
+          <div className="notice row st-wrap" role="status" data-inline-notice>
+            <span>
+              Đã đánh dấu {marks.length} vị trí cần sửa nên không duyệt được. {viewsIncomplete ? 'Xem và nghe đủ rồi' : 'Bạn có thể'} bấm Yêu cầu sửa để gửi.
+            </span>
+            {/* Mục thêm trong hộp thoại (ảnh bìa, thông tin chung) không có nút bỏ đánh dấu riêng. */}
+            <button type="button" className="btn btn-s" disabled={locked} onClick={() => setMarks([])}>Bỏ tất cả đánh dấu</button>
+          </div>
+        )}
         <label className="field">
           <span className="lbl">
             Lý do / ghi chú quyết định <InfoTip text="Bắt buộc khi Từ chối hoặc Yêu cầu sửa." />
@@ -527,8 +621,8 @@ export default function PublicStoryReviewPanel({
           <button
             type="button"
             className="btn btn-ok"
-            disabled={locked || !d.canApprove || !verdictsChosen || !verdictsPassed}
-            title={blockers.map(b => b.message).join(' · ') || verdictHint || undefined}
+            disabled={locked || hasMarks || !d.canApprove || !verdictsChosen || !verdictsPassed}
+            title={hasMarks ? 'Đang có vị trí được đánh dấu cần sửa.' : blockers.map(b => b.message).join(' · ') || verdictHint || undefined}
             onClick={() => void decide(
               'Duyệt truyện này? Truyện sẽ được công khai lên thư viện cộng đồng.',
               'Approved',
@@ -590,12 +684,14 @@ export default function PublicStoryReviewPanel({
         errorMessage={changeFailed ? message : ''}
         findingVerdicts={hasPrevious ? buildFindingVerdicts(previousFindings, verdicts, true) : undefined}
         carriedCount={carriedCount}
+        initialParts={marks}
+        onKeepParts={setMarks}
         onClose={() => { setChangeFailed(false); setChangeOpen(false); }}
         onSubmit={async payload => {
           if (payload.kind !== 'PublicStoryReview') return false;
           setChangeFailed(false);
           const ok = await act(() => moderationService.publicChanges(id, payload.body), false);
-          if (ok) onDecision('ChangesRequested');
+          if (ok) { setMarks([]); onDecision('ChangesRequested'); }
           else setChangeFailed(true);
           return ok;
         }}

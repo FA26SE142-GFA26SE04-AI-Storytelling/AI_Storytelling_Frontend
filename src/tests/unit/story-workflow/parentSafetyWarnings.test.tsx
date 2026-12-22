@@ -102,6 +102,30 @@ function makeReviewState(warnings?: StorySafetyWarningDto[]) {
   };
 }
 
+describe('nhãn lỗi trên các tab của bước Duyệt', () => {
+  const tabsHtml = (needsReview: boolean) => {
+    const state = makeReviewState();
+    const summary = { ...state.bundle.summary, outputMode: 'interactive' };
+    mockUseStoryReview.mockReturnValue({
+      ...state,
+      bundle: {
+        ...state.bundle, summary,
+        vocabulary: { storyId: 10, versionId: 20, items: [{ id: 1, term: 'rừng', definition: 'Nơi nhiều cây', needsReview }] },
+        quiz: { storyId: 10, versionId: 20, items: [{ id: 2, type: 'TrueFalse', question: 'Bé về nhà?', correctAnswer: 'true', choices: null }] },
+      },
+      validation: { canApprove: false, issues: [], checks: [{ name: 'learning_sources_current', passed: !needsReview, message: '' }] },
+    });
+    const html = renderToStaticMarkup(<ReviewGate storyId={10} ageBand="6-7" onApproved={() => undefined} />);
+    return html.slice(html.indexOf('gate-tabs'), html.indexOf('gate-body'));
+  };
+
+  it('chỉ tab có mục cần xem lại mới có nhãn', () => {
+    expect(tabsHtml(true).match(/cần xem lại/g)).toHaveLength(1);
+    expect(tabsHtml(true)).toMatch(/Từ vựng(?:(?!<\/button>).)*1 cần xem lại/);
+    expect(tabsHtml(false)).not.toContain('cần xem lại');
+  });
+});
+
 describe('parent safety warnings in Studio review', () => {
   it('filters valid content offset ranges and ignores null or out-of-bounds offsets', () => {
     const ranges = safetyHighlightRanges(sampleContent, [

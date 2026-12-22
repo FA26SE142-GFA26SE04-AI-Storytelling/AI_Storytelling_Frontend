@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ArtifactItems } from '@/app/features/review/ArtifactList';
 import { LearningEditor } from '@/app/features/review/ReviewTools';
-import { findContextExcerpt, splitQuoteByTerm, vocabularyDefinitionHint } from '@/app/features/review/vocabularyReviewHints';
+import { contextProblem, defaultContext, findContextExcerpt, splitQuoteByTerm, vocabularyDefinitionHint } from '@/app/features/review/vocabularyReviewHints';
 
 describe('vocabularyReviewHints helpers', () => {
   it('splits quote around matched term case-insensitively with NFC safety', () => {
@@ -21,6 +21,29 @@ describe('vocabularyReviewHints helpers', () => {
     expect(vocabularyDefinitionHint('Không sợ khó khăn, dám thử điều mới.')?.tooLong).toBe(false);
     const longDef = 'Từ này dùng để chỉ một trạng thái cảm xúc rất mạnh mẽ khi nhân vật trong câu chuyện vượt qua mọi nỗi sợ hãi ban đầu để giúp đỡ bạn bè.';
     expect(vocabularyDefinitionHint(longDef)?.tooLong).toBe(true);
+  });
+});
+
+describe('ngữ cảnh của từ', () => {
+  const content = 'Bông bay lơ lửng trên bầu trời xanh. Gió nhẹ đưa Bông đi.\nBông lại lơ lửng bên “bạn Gió”.';
+
+  it('giữ câu cũ khi còn trong truyện, câu cũ đã bị sửa thì lấy câu hiện tại', () => {
+    expect(defaultContext(content, 'lơ lửng', 'Bông lại lơ lửng bên “bạn Gió”.')).toBe('Bông lại lơ lửng bên “bạn Gió”.');
+    expect(defaultContext(content, 'lơ lửng', 'Bông bay lơ lửng trên bầu trời xanh biếc.')).toBe('Bông bay lơ lửng trên bầu trời xanh.');
+    expect(defaultContext(content, 'Gió nhẹ', 'Bông lại lơ lửng bên “bạn Gió”.')).toBe('Gió nhẹ đưa Bông đi.');
+    expect(defaultContext(content, 'cầu vồng', null)).toBe('');
+  });
+
+  it('lấy trọn câu dài, không chèn dấu ba chấm vì câu phải có đúng trong truyện', () => {
+    const long = `Bông ${'rất '.repeat(60)}lơ lửng trên trời.`;
+    expect(defaultContext(long, 'lơ lửng', null)).toBe(long);
+  });
+
+  it('chỉ nhận câu có trong truyện và có chứa từ', () => {
+    expect(contextProblem(content, 'lơ lửng', 'Bông  lại lơ lửng bên "bạn Gió".')).toBeNull();
+    expect(contextProblem(content, 'lơ lửng', 'Bông lơ lửng trên núi.')).toContain('không có trong truyện');
+    expect(contextProblem(content, 'lơ lửng', 'Gió nhẹ đưa Bông đi.')).toContain('chưa có từ');
+    expect(contextProblem(content, 'lơ lửng', ' ')).toContain('Nhập câu');
   });
 });
 

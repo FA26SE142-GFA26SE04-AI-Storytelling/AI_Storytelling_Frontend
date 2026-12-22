@@ -40,7 +40,7 @@ vi.mock('@/app/features/story-workflow/storyReviewBundle', async importOriginal 
 }));
 
 import { useStoryReview } from '@/app/features/story-workflow/useStoryReview';
-import { checkRows } from '@/app/features/review/ValidationChecks';
+import { checkRows, tabProblems } from '@/app/features/review/ValidationChecks';
 
 const bundle = { summary: { storyVersionId: 1, outputMode: 'learning', canEdit: true } } as unknown as StoryReviewBundle;
 const result = (canApprove: boolean): ApiResponse<ValidationResultDto> => ({
@@ -124,6 +124,32 @@ describe('review validation', () => {
     await ready();
     await vi.waitFor(() => expect(RenderReview().validationError).toContain('Chưa kiểm tra được'));
     expect(RenderReview()).toMatchObject({ busy: false, validation: null });
+  });
+});
+
+describe('tabProblems', () => {
+  const check = (name: string, passed: boolean, message = '') => ({ name, passed, message });
+  const result = (...checks: ReturnType<typeof check>[]) => ({ canApprove: false, checks, issues: [] });
+
+  it('đưa từng mục chưa đạt về đúng tab, tab đạt thì không có nhãn', () => {
+    const tabs = tabProblems(result(
+      check('story_complete', true), check('safety_passed', false), check('vocabulary_valid', true),
+      check('quiz_valid', false, 'Còn thiếu dạng câu hỏi'), check('listening_valid', true), check('listening_reviewed', false),
+    ), { vocabulary: 0, quiz: 0 });
+    expect(tabs.story).toMatchObject({ label: 'Chưa đạt', tone: 'flag' });
+    expect(tabs.vocabulary).toBeUndefined();
+    expect(tabs.quiz).toMatchObject({ label: 'Chưa đạt', why: 'Câu hỏi đọc hiểu: Còn thiếu dạng câu hỏi' });
+    expect(tabs.listening).toMatchObject({ label: 'Chờ xác nhận', tone: 'wait' });
+  });
+
+  it('báo số mục cần xem lại ngay cả khi chưa có kết quả kiểm tra', () => {
+    const tabs = tabProblems(null, { vocabulary: 1, quiz: 0 });
+    expect(tabs.vocabulary).toMatchObject({ label: '1 cần xem lại', tone: 'flag' });
+    expect(tabs.quiz).toBeUndefined();
+  });
+
+  it('bỏ qua mục không áp dụng', () => {
+    expect(tabProblems(result(check('listening_reviewed', false, 'Không áp dụng')), { vocabulary: 0, quiz: 0 })).toEqual({});
   });
 });
 

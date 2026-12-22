@@ -1,6 +1,7 @@
 'use client';
 import type * as B from '@/app/types/backendContracts';
 import SafeImage from '@/app/components/SafeImage';
+import type { ReactNode } from 'react';
 import { Check, ShieldCheck } from 'lucide-react';
 import { coverFor } from '@/app/lib/storyView';
 import { readingLevelBadgeText } from '@/app/lib/guardian';
@@ -168,8 +169,8 @@ type ListeningOptionView = Pick<B.PublicReviewListeningOptionDto, 'text' | 'isMa
 /** Đủ cho cả gói duyệt (có id) lẫn nội dung bị báo cáo / đang công khai (ReportedListeningDto, không có id). */
 type ListeningItemView = Pick<B.PublicReviewListeningDto, 'type' | 'characterName' | 'sourceQuote' | 'prompt' | 'hiddenWord' | 'hint' | 'explanation'> & { id?: number; options: ListeningOptionView[] };
 
-/** Danh sách tương tác khi nghe để chấm tiêu chí "Tương tác". */
-export function ListeningList({ items }: { items: ListeningItemView[] }) {
+/** Danh sách tương tác khi nghe để chấm tiêu chí "Tương tác". `itemExtra` thêm nút dưới từng mục có mã. */
+export function ListeningList({ items, itemExtra }: { items: ListeningItemView[]; itemExtra?: (id: number, no: number) => ReactNode }) {
   return <div className="st-group"><b className="st-group-title">Tương tác khi nghe ({items.length})</b>
     {items.length === 0 ? <p className="sub">Truyện không có tương tác khi nghe.</p>
       : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id ?? i}>
@@ -182,6 +183,7 @@ export function ListeningList({ items }: { items: ListeningItemView[] }) {
           {o.imageUrl && <SafeImage className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
         </li>)}</ul>}
         {it.explanation && <p className="sub">Giải thích: {it.explanation}</p>}
+        {it.id != null && itemExtra?.(it.id, i + 1)}
       </article>)}</div>}
   </div>;
 }

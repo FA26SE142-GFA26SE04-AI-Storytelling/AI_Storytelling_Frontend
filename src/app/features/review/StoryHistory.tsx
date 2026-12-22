@@ -33,9 +33,10 @@ function HistoryBody({actor,storyId}:Props) {
     void storyHistoryService.list(actor,storyId,c.signal).then(r=>{
       if(c.signal.aborted)return;
       if(!r.success||!r.data){setError(r.message||'Chưa tải được lịch sử.');return;}
-      setList(r.data);
-      setCurrent(r.data[0]?.id??0);
-      setBase(r.data[1]?.id??0);
+      const shown=r.data.filter(v=>v.showInList!==false);
+      setList(shown);
+      setCurrent(shown[0]?.id??0);
+      setBase(shown[1]?.id??0);
     });
     return ()=>c.abort();
   },[actor,storyId,retry]);

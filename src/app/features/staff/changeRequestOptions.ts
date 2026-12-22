@@ -21,6 +21,8 @@ export type ChangeTargetOption = {
   previewMeta?: string;
   /** Chữ của cảnh (chỉ với các mục cảnh): dùng để kiểm câu trích có nằm trong cảnh không. */
   sceneText?: string;
+  /** Tranh của cảnh (chỉ với loại Tranh của cảnh) để người duyệt nhìn đúng tranh đang đánh dấu. */
+  images?: string[];
 };
 
 /** Một dòng vị trí lỗi đang soạn trong hộp thoại (nhiều dòng cho cùng một yêu cầu). */
@@ -77,14 +79,13 @@ export type ChangeDialogAction =
   | { type: 'setParts'; parts: ChangePartDraft[] }
   | { type: 'setTargetVersionId'; targetVersionId: number | null }
   | { type: 'setError'; error: string }
-  | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string; carriedCount?: number };
+  | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string; carriedCount?: number; initialParts?: ChangePartDraft[] };
 
 const PUBLIC_PARTS: ChangePartConfig[] = [
   { value: 'metadata', label: 'Thông tin chung (tiêu đề, mô tả, nhãn)', requiresTarget: false },
   { value: 'cover', label: 'Ảnh bìa', requiresTarget: false },
   { value: 'scene_text', label: 'Chữ của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa chữ.' },
   { value: 'scene_image', label: 'Tranh của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa tranh.' },
-  { value: 'scene_audio', label: 'Giọng đọc của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa âm thanh.' },
   { value: 'quiz', label: 'Câu đố', requiresTarget: true, emptyMessage: 'Truyện này chưa có câu đố nào để yêu cầu sửa.' },
   { value: 'vocabulary', label: 'Từ vựng', requiresTarget: true, emptyMessage: 'Truyện này chưa có từ vựng nào để yêu cầu sửa.' },
   { value: 'listening', label: 'Câu hỏi tương tác khi nghe', requiresTarget: true, emptyMessage: 'Truyện này chưa có tương tác khi nghe nào để yêu cầu sửa.' },
@@ -162,16 +163,14 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
   }
 
   const d = item.data;
-  if (partType === 'scene_text' || partType === 'scene_image' || partType === 'scene_audio') {
+  if (partType === 'scene_text' || partType === 'scene_image') {
     const scenes = [...d.scenes].sort((a, b) => a.sceneIndex - b.sceneIndex);
     return disambiguateLabels(scenes.map((scene, idx) => {
       const body = clean(scene.sceneText) || 'Cảnh này chưa có nội dung chữ.';
       const head = snippet(scene.sceneText, 64) || 'Chưa có nội dung chữ';
       const meta = partType === 'scene_image'
         ? [`Vị trí ${idx + 1}/${scenes.length}`, `${scene.illustrations.length} tranh minh hoạ`, clean(scene.visualDescription) ? `Mô tả tranh: ${clean(scene.visualDescription)}` : null].filter(Boolean).join(' · ')
-        : partType === 'scene_audio'
-          ? `Vị trí ${idx + 1}/${scenes.length} · ${scene.segments.length} đoạn âm thanh`
-          : `Vị trí ${idx + 1}/${scenes.length} · ${scene.sceneText.trim().length} ký tự`;
+        : `Vị trí ${idx + 1}/${scenes.length} · ${scene.sceneText.trim().length} ký tự`;
       return {
         value: String(scene.sceneId),
         id: scene.sceneId,
@@ -180,6 +179,7 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
         previewBody: body,
         previewMeta: meta,
         sceneText: scene.sceneText,
+        ...(partType === 'scene_image' && { images: scene.illustrations.map(i => i.url).filter((url): url is string => !!url) }),
       };
     }));
   }
@@ -393,11 +393,12 @@ export function reportedPartConfigs(detail: B.ContentReportDetailDto): ChangePar
 
 /** Danh sách vị trí chọn được theo loại; mục nào thiếu mã (gói báo cáo cũ) thì bị bỏ qua nên danh sách có thể rỗng. */
 export function reportedTargetOptions(detail: B.ContentReportDetailDto, partType: string): ChangeTargetOption[] {
-  if (partType === 'scene_text' || partType === 'scene_image' || partType === 'scene_audio') {
+  if (partType === 'scene_text' || partType === 'scene_image') {
     const scenes = detail.scenes.filter(s => s.sceneId != null).sort((a, b) => a.sceneIndex - b.sceneIndex);
     return disambiguateLabels(scenes.map(s => ({
       value: String(s.sceneId), id: s.sceneId!, label: `Cảnh ${s.sceneIndex + 1} — ${snippet(s.text, 64) || 'Chưa có nội dung chữ'}`,
       previewTitle: `Cảnh ${s.sceneIndex + 1}`, previewBody: clean(s.text) || 'Cảnh này chưa có nội dung chữ.', sceneText: s.text,
+      ...(partType === 'scene_image' && { images: s.imageUrls }),
     })));
   }
   if (partType === 'quiz') {
@@ -431,6 +432,7 @@ export function createChangeDialogState(
   initialPartType?: string,
   initialTargetId = '',
   carriedCount = 0,
+  initialParts: ChangePartDraft[] = [],
 ): ChangeDialogState {
   const configs = changePartConfigs(item.kind, item.kind === 'PublicStoryReview' && item.data.readingMediaOnly === true);
   const validPart = configs.some(c => c.value === initialPartType) ? initialPartType! : configs[0].value;
@@ -442,7 +444,8 @@ export function createChangeDialogState(
     note: isPublic ? '' : initialNote,
     generalNote: isPublic ? initialNote : '',
     // Có mục Chưa đạt chuyển sang thì không bắt buộc thêm dòng mới; ngược lại bắt đầu với một dòng trống.
-    parts: isPublic && carriedCount === 0 ? [newPartDraft(validPart, initialTargetId)] : [],
+    // Đã đánh dấu sẵn lúc xem/nghe thì mở hộp thoại với đúng các mục đó.
+    parts: !isPublic ? [] : initialParts.length > 0 ? initialParts : carriedCount === 0 ? [newPartDraft(validPart, initialTargetId)] : [],
     localError: '',
     targetVersionId: isPublic ? item.data.storyVersionId : null,
   };
@@ -467,7 +470,7 @@ export function changeDialogReducer(state: ChangeDialogState, action: ChangeDial
     case 'setError':
       return { ...state, localError: action.error };
     case 'reset':
-      return createChangeDialogState(action.item, action.initialNote ?? '', action.initialPartType, action.initialTargetId ?? '', action.carriedCount ?? 0);
+      return createChangeDialogState(action.item, action.initialNote ?? '', action.initialPartType, action.initialTargetId ?? '', action.carriedCount ?? 0, action.initialParts);
   }
 }
 

@@ -209,6 +209,8 @@ export interface QueueItem {
   priority: 'High' | 'Medium' | 'Low' | string;
   storyId: number | null;
   storyTitle?: string | null;
+  /** Link ảnh bìa đã ký; null với vùng xám và truyện riêng của gia đình. */
+  storyCoverUrl?: string | null;
   storyVersionId: number | null;
   contentReportId: number | null;
   readingRoadmapId: number | null;

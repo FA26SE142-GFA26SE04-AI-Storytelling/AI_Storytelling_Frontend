@@ -83,6 +83,7 @@
 .mod-compact-card-main { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
 .mod-compact-card-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; }
 .mod-compact-card-icon .ic { width: 22px; height: 22px; }
+.mod-compact-card-cover { flex: none; width: 84px; aspect-ratio: 3 / 4; border-radius: 12px; border: 1px solid var(--line); }
 .mod-compact-card-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .mod-compact-card-kicker { color: var(--muted); font-size: var(--fs-xs); font-weight: 800; }
 .mod-compact-card-title { max-width: 100%; color: var(--text); font-size: var(--fs-lg); line-height: 1.25; overflow-wrap: anywhere; }
@@ -134,6 +135,8 @@
   .mod-compact-card-icon { width: 40px; height: 40px; }
   .mod-compact-card-icon .ic { width: 18px; height: 18px; }
   .mod-compact-card-copy { flex-basis: calc(100% - 50px); }
+  .mod-compact-card-cover { width: 60px; }
+  .mod-compact-card-cover + .mod-compact-card-copy { flex-basis: calc(100% - 70px); }
   .mod-compact-card-toggle { margin-left: 50px; align-self: auto; }
   .mod-compact-card-detail { padding: 0 10px 10px; }
 }

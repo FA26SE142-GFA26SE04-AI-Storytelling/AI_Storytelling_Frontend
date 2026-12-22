@@ -38,7 +38,7 @@ export const REVIEW: Record<string, string> = {
 };
 const OPEN_ITEM: Record<string, string> = { Pending: 'đang chờ kiểm duyệt viên nhận', Claimed: 'Kiểm duyệt viên đang xem xét', Approved: 'đã duyệt', Rejected: 'bị từ chối' };
 
-export default function CreatorPublication({ storyId, versionId, storyStatus, storySource, onRevision, onLockChange, onPublicationChange, onBuyCredits, onReuseIdea, hidden = false, showCheck = true, stepNo = 3 }: { storyId: number; versionId: number | null; storyStatus?: string; storySource?: string; onRevision: () => void; onLockChange?: (locked: boolean) => void; onPublicationChange?: (status: B.CreatorPublicationStatus | null) => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void; hidden?: boolean; showCheck?: boolean; stepNo?: number }) {
+export default function CreatorPublication({ storyId, versionId, storyStatus, storySource, onRevision, onLockChange, onPublicationChange, onBuyCredits, onReuseIdea, hidden = false, showCheck = true, stepNo = 3, refreshToken = 0 }: { /** Đổi giá trị để đọc lại trạng thái mà không xóa phần đang hiện. */ refreshToken?: number; storyId: number; versionId: number | null; storyStatus?: string; storySource?: string; onRevision: () => void; onLockChange?: (locked: boolean) => void; onPublicationChange?: (status: B.CreatorPublicationStatus | null) => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void; hidden?: boolean; showCheck?: boolean; stepNo?: number }) {
   const { user } = useAuth();
   const [status, setStatus] = useState<B.CreatorPublicationStatus | null>(null);
   const [reason, setReason] = useState('');
@@ -90,6 +90,14 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     silentRefreshRef.current = true;
     setRefresh(n => n + 1);
   });
+
+  const seenToken = useRef(refreshToken);
+  useEffect(() => {
+    if (seenToken.current === refreshToken) return;
+    seenToken.current = refreshToken;
+    silentRefreshRef.current = true;
+    setRefresh(n => n + 1);
+  }, [refreshToken]);
 
   // Ignore publication/check results from earlier stories, versions or accounts.
   useEffect(() => {

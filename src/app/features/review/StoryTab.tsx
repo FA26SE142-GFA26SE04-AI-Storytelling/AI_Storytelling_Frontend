@@ -7,6 +7,7 @@ import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
 import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
 import { safetyHighlightRanges, splitParagraphHighlights } from "@/app/features/story-workflow/safetyWarnings";
+import type { SafetyHighlightRange } from "@/app/features/story-workflow/safetyWarnings";
 import {
   normalizeSelection, overlapInParagraph, paragraphSelection, paragraphsWithOffsets, type StorySelection,
 } from "@/app/features/story-workflow/storySelection";
@@ -16,6 +17,8 @@ type ViewProps = {
   selection: StorySelection | null;
   selectable: boolean;
   showSafetyWarnings?: boolean;
+  /** Đoạn Kiểm duyệt viên đánh dấu, tô cùng kiểu với lưu ý an toàn. */
+  notes?: SafetyHighlightRange[];
   onSelect: (s: StorySelection | null) => void;
 };
 
@@ -31,11 +34,11 @@ function offsetOf(node: Node | null, offset: number): number | null {
 }
 
 /** Bản thảo để đọc và chọn đoạn: bôi đen để chọn một phần, chạm vào đoạn để chọn cả đoạn. */
-export function StoryView({ story, selection, selectable, showSafetyWarnings = true, onSelect }: ViewProps) {
+export function StoryView({ story, selection, selectable, showSafetyWarnings = true, notes, onSelect }: ViewProps) {
   const paragraphs = useMemo(() => paragraphsWithOffsets(story.content), [story.content]);
   const safetyRanges = useMemo(
-    () => (showSafetyWarnings ? safetyHighlightRanges(story.content, story.safetyWarnings) : []),
-    [showSafetyWarnings, story.content, story.safetyWarnings],
+    () => [...(showSafetyWarnings ? safetyHighlightRanges(story.content, story.safetyWarnings) : []), ...(notes ?? [])],
+    [showSafetyWarnings, story.content, story.safetyWarnings, notes],
   );
 
   const pick = (e: React.MouseEvent) => {

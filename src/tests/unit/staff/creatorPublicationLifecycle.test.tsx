@@ -318,7 +318,7 @@ describe('Creator findings panel', () => {
     const tree = render();
     expect(host.toast).toHaveBeenCalledWith('Mục lỗi không còn sửa được.', 'err');
     expect(text(tree)).toContain('Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.');
-    expect(text(tree)).not.toContain('Cần phản hồi đủ mọi mục');
+    expect(text(tree)).not.toContain('Đủ mọi mục mới gửi duyệt lại');
     expect(buttonLabeled(tree, 'Lưu phản hồi')).toBeUndefined();
     expect(deepNodes(tree).some(el => el.props.role === 'radiogroup')).toBe(false);
   });
@@ -330,7 +330,7 @@ describe('Creator findings panel', () => {
     const tree = render();
     expect(text(tree)).toContain('Đã phản hồi 1/1 mục.');
     expect(text(tree)).toContain('Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.');
-    expect(text(tree)).not.toContain('Cần phản hồi đủ mọi mục');
+    expect(text(tree)).not.toContain('Đủ mọi mục mới gửi duyệt lại');
     expect(deepNodes(tree).some(el => el.props.role === 'radiogroup')).toBe(false);
   });
 });

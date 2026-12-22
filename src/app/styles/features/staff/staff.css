@@ -525,20 +525,51 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .dlg.st-change-dlg { width: min(560px, 100%); }
 .dlg.st-change-dlg .st-form { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 .st-change-preview { max-height: 180px; overflow-y: auto; }
+.st-part-img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--panel); }
 .st-change-preview p, .st-change-preview .st-review-meta { overflow-wrap: anywhere; word-break: break-word; }
 /* Nhiều vị trí cần sửa trong một yêu cầu chỉnh sửa: mỗi vị trí là một thẻ riêng. */
 .st-parts { display: flex; flex-direction: column; gap: 12px; }
 .st-part-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .st-part-head { align-items: center; }
 .st-part-warn { color: var(--warn-ink); font-size: var(--fs-xs); font-weight: 700; }
+.st-mark { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.st-mark textarea { width: 100%; }
+.st-mark-note { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.st-mark-note .btn[aria-pressed="true"] { color: var(--warn-ink); }
+.st-mark-btn[aria-pressed="true"] { color: var(--warn-ink); }
 /* Mục lỗi theo vị trí: danh sách cho Moderator (kết luận Đạt / Chưa đạt) và cho Creator (phản hồi). */
 .st-findings { display: flex; flex-direction: column; gap: 12px; }
 .st-finding { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .st-finding > * { max-width: 100%; }
+.st-finding-todo { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
 .st-finding .field { align-self: stretch; }
 .st-finding-preview { align-self: stretch; }
+.st-ai-fix { align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
+.st-ai-fix-compare { display: flex; flex-direction: column; gap: 14px; }
+.st-ai-fix-why { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 16%, transparent); line-height: 1.6; }
+.st-ai-fix-field { display: flex; flex-direction: column; gap: 8px; }
+.st-ai-fix-head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.st-ai-fix-version { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.st-ai-fix-version.now { border: 2px solid var(--mint); background: color-mix(in srgb, var(--mint) 8%, var(--paper)); }
+.st-ai-fix-version p, .st-ai-fix-version .inp { margin: 0; font-family: var(--font-story); font-size: var(--fs-md); line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+.st-ai-fix-version .inp { align-self: stretch; }
+.st-ai-fix-version del, .st-ai-fix-version ins { color: var(--text); border-radius: 4px; padding: 0 2px; }
+.st-ai-fix-version del { background: color-mix(in srgb, var(--danger) 20%, transparent); text-decoration: line-through; }
+.st-ai-fix-version ins { background: color-mix(in srgb, var(--mint) 32%, transparent); text-decoration: none; font-weight: 800; }
 .st-finding-preview audio { width: 100%; }
 .st-finding-img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; }
+.st-finding-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.st-finding-pair figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* Hai ô kết luận tách màu: Đạt xanh, Chưa đạt đỏ; ô đã chọn tô đặc, ô còn lại chỉ có viền. */
+.st-verdict { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-verdict button { --tone: var(--ok-ink); display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 16px; border: 1px solid var(--tone); border-radius: 999px; background: color-mix(in srgb, var(--tone) 8%, var(--panel)); color: var(--tone); font-weight: 700; font-size: var(--fs-sm); white-space: nowrap; transition: background .15s, color .15s; }
+.st-verdict button.fail { --tone: var(--danger); }
+.st-verdict button:hover:not(:disabled) { background: color-mix(in srgb, var(--tone) 18%, var(--panel)); }
+.st-verdict button[aria-checked="true"], .st-verdict button[aria-checked="true"]:hover:not(:disabled) { background: var(--tone); color: var(--panel); }
+.st-verdict button:disabled { opacity: .55; }
+.st-verdict .ic { width: 16px; height: 16px; }
+.st-finding-cover { width: 150px; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; }
+.st-finding-pair figcaption { font-size: var(--fs-xs); }
 .st-finding-quote { font-weight: 800; overflow-wrap: anywhere; }
 .st-finding-response { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .st-finding-response p { margin: 0; }

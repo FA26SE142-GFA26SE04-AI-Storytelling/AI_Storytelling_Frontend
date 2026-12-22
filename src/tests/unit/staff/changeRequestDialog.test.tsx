@@ -169,10 +169,16 @@ const roadmapItem: ChangeReviewItem = {
 };
 
 describe('ChangeRequestDialog target selection & contract mapping', () => {
+  it('opens with the positions already marked on the scene cards', () => {
+    const marked = [{ key: 'm1', partType: 'scene_image', targetId: '701', quote: '', note: 'Tranh bị mờ' }];
+    const state = createChangeDialogState(publicStoryItem, 'Ghi chú', undefined, '', 0, marked);
+    expect(state.parts).toEqual(marked);
+    expect(createChangeDialogState(publicStoryItem).parts).toHaveLength(1);
+  });
   it('limits changes for reading-only stories and includes moderator verification', () => {
     const item: ChangeReviewItem = { kind: 'PublicStoryReview', data: { ...publicStoryItem.data, readingMediaOnly: true } };
     const parts = changePartConfigs(item.kind, true).map(p => p.value);
-    expect(parts).toEqual(['metadata', 'cover', 'scene_text', 'scene_image', 'scene_audio']);
+    expect(parts).toEqual(['metadata', 'cover', 'scene_text', 'scene_image']);
     expect(buildChangeRequestPayload(item, 'quiz', '401', 'Sửa câu hỏi').ok).toBe(false);
 
     const state = createChangeDialogState(item, 'Sửa tranh', 'scene_image', '701');
@@ -198,8 +204,8 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
     expect(changeDialogReducer(verified, { type: 'setGeneralNote', note: 'Lý do mới' }).readingMediaOnlyVerified).toBe(false);
     expect(changeDialogReducer(verified, { type: 'setParts', parts: [] }).readingMediaOnlyVerified).toBe(false);
   });
-  it('maps scene_text, scene_image, and scene_audio to sceneId instead of assetId or segmentId', () => {
-    for (const partType of ['scene_text', 'scene_image', 'scene_audio'] as const) {
+  it('maps scene_text and scene_image to sceneId instead of assetId or segmentId', () => {
+    for (const partType of ['scene_text', 'scene_image'] as const) {
       const opts = changeTargetOptions(publicStoryItem, partType);
       expect(opts.map(o => o.id)).toEqual([701, 702]);
       expect(opts[0].label).toContain('Cảnh 1');
@@ -219,6 +225,11 @@ describe('ChangeRequestDialog target selection & contract mapping', () => {
         },
       });
     }
+  });
+
+  it('không còn cho đánh dấu lỗi giọng đọc', () => {
+    expect(changePartConfigs('PublicStoryReview').map(p => p.value)).not.toContain('scene_audio');
+    expect(buildChangeRequestPayload(publicStoryItem, 'scene_audio', '701', 'Phát âm sai').ok).toBe(false);
   });
 
   it('maps quizzes, duplicate vocabulary, and listening fallbacks cleanly with full previews', () => {
