@@ -354,6 +354,8 @@ describe("Library UI components", () => {
   it("LibraryStoriesView and LibraryRoadmapsView render inline retryable error panels and cross-tab search hint", () => {
     const storyErrHtml = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [], author: "all", onAuthor: () => {} }}
         stories={[]}
         sorted={[]}
@@ -387,6 +389,8 @@ describe("Library UI components", () => {
 
     const noStoryWithRoadmapsHtml = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [], author: "all", onAuthor: () => {} }}
         stories={[makeStory()]}
         sorted={[makeStory()]}
@@ -443,6 +447,8 @@ describe("Library UI components", () => {
 
     const viewsSpotlightHtml = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [], author: "all", onAuthor: () => {} }}
         stories={[viewedPositive, viewedZero, viewedUndefined]}
         sorted={[viewedPositive, viewedZero, viewedUndefined]}
@@ -695,6 +701,8 @@ describe("Library UI components", () => {
 
     const viewHtml = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [{ key: "9", label: "Lê Thị Mai", count: 2 }], author: "all", onAuthor: () => {} }}
         stories={[story, story2]}
         sorted={[story, story2]}
@@ -767,6 +775,8 @@ describe("Library UI components", () => {
     const zeroStatB = makeStory({ id: 32, title: "Truyện mẫu B", creator: true, viewCount: 0, favoriteCount: 0 });
     const zeroStatsViewHtml = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [], author: "all", onAuthor: () => {} }}
         stories={[zeroStatA, zeroStatB]}
         sorted={[zeroStatA, zeroStatB]}
@@ -808,6 +818,8 @@ describe("Library UI components", () => {
     const storyB = makeStory({ id: 502, title: "Đêm Trăng Đầm Sen" });
     const html = renderToStaticMarkup(
       <LibraryStoriesView
+        page={1}
+        onPageChange={() => {}}
         authors={{ authors: [], author: "all", onAuthor: () => {} }}
         stories={[storyA, storyB]}
         sorted={[storyA, storyB]}

@@ -152,6 +152,8 @@ export default function LibraryWorkspace({ go, onKid }: Pick<WorkspaceProps, "go
                   stories={stories}
                   sorted={discovery.sorted}
                   results={discovery.results}
+                  page={discovery.page}
+                  onPageChange={discovery.setPage}
                   storiesLoading={storiesLoading}
                   error={error}
                   focused={discovery.focused}

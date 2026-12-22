@@ -33,11 +33,13 @@ describe('Dấu thay đổi theo mục lỗi', () => {
     expect(markTag(marks, quiz)).toBe('Mục lỗi #2');
   });
   it('đánh dấu đúng dòng và vẫn nhắc khi hai bản giống hệt', () => {
-    const data = {
-      against: 'saved', baseVersionNo: 1, currentVersionNo: 2, findingMarks: marks,
-      baseMetrics: {}, currentMetrics: {}, changedFields: [], textDiff: [{ before: 'Mưa rơi' }],
-      sceneChanges: [{ sceneIndex: 2 }], artifactChanges: [{ kind: 'quiz', key: 'Vì sao?' }],
-    } as B.PublicVersionComparisonDto;
+    const metrics: B.PublicVersionMetricsDto = { wordCount: 2, sentenceCount: 1, averageSentenceLength: 2, readabilityFkgl: null, readabilityFre: null };
+    const data: B.PublicVersionComparisonDto = {
+      against: 'saved', baseVersionId: 1, baseVersionNo: 1, currentVersionId: 2, currentVersionNo: 2, isIdentical: false, findingMarks: marks,
+      baseMetrics: metrics, currentMetrics: metrics, changedFields: [], textDiff: [{ type: 'modified', before: 'Mưa rơi', after: 'Mưa to' }],
+      sceneChanges: [{ sceneIndex: 2, change: 'modified', textChanged: true, imageChanged: false, audioChanged: false }],
+      artifactChanges: [{ kind: 'quiz', key: 'Vì sao?', change: 'modified' }],
+    };
     const html = render(<VersionComparison data={data} viewer="creator" />);
     expect(html).toContain('Mục lỗi và thay đổi tương ứng');
     expect(html).toContain('Sửa cảnh mưa');
