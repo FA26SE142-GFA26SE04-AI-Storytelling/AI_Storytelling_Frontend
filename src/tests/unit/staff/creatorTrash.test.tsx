@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { creatorPublicationState } from '@/app/features/staff/creatorPublicationState';
-import { filterActiveStories, trashCountdownLabel } from '@/app/features/staff/creatorTrash';
+import { filterActiveStories, formatTrashTime, trashCountdownLabel } from '@/app/features/staff/creatorTrash';
 import CreatorTrashView from '@/app/features/staff/CreatorTrashView';
 import type { CreatorDraft, CreatorTrashedStoryDto } from '@/app/types/creator';
 
@@ -25,13 +25,13 @@ const makeDraft = (over: Partial<CreatorDraft>): CreatorDraft => ({
 });
 
 describe('Wave 3 Creator 15-Day Trash', () => {
-  it('computes UTC restoreDeadlineAt countdown and exact expiry boundary', () => {
+  it('computes restoreDeadlineAt countdown, shows it in Vietnam time and exact expiry boundary', () => {
     const deadline = '2026-12-16T08:30:00Z';
     const threeDaysBefore = Date.parse('2026-12-13T04:30:00Z');
     const c1 = trashCountdownLabel(deadline, threeDaysBefore);
     expect(c1.expired).toBe(false);
     expect(c1.label).toBe('Còn 3 ngày 4 giờ');
-    expect(c1.deadlineLabel).toBe('16/12/2026 08:30 UTC');
+    expect(c1.deadlineLabel).toBe('15:30 16/12/2026');
 
     const twoHoursBefore = Date.parse('2026-12-16T06:15:00Z');
     const c2 = trashCountdownLabel(deadline, twoHoursBefore);
@@ -42,11 +42,29 @@ describe('Wave 3 Creator 15-Day Trash', () => {
     expect(trashCountdownLabel(deadline, exactDeadline)).toEqual({
       expired: true,
       label: 'Đã hết hạn khôi phục',
-      deadlineLabel: '16/12/2026 08:30 UTC',
+      deadlineLabel: '15:30 16/12/2026',
     });
 
     const pastDeadline = Date.parse('2026-12-16T08:30:01Z');
     expect(trashCountdownLabel(deadline, pastDeadline).expired).toBe(true);
+  });
+
+  it('shows trashed time and restore deadline in the same Vietnam timezone', () => {
+    // 18:30 UTC đã sang ngày hôm sau ở Việt Nam.
+    const trashedAt = '2026-12-01T18:30:00Z';
+    const restoreDeadlineAt = '2026-12-16T18:30:00Z';
+    expect(formatTrashTime(trashedAt)).toBe('01:30 02/12/2026');
+    expect(formatTrashTime(null)).toBe('—');
+    expect(formatTrashTime('không phải ngày')).toBe('—');
+
+    const html = renderToStaticMarkup(
+      <CreatorTrashView
+        items={[{ storyId: 1, title: 'Thỏ Bông', source: 'Manual', lastVersionNo: 1, trashKind: 'UnsentDraft', trashedAt, restoreDeadlineAt, canRestore: true } as CreatorTrashedStoryDto]}
+        loading={false} error="" busyId={null} onReload={() => {}} onRestore={() => {}} nowMs={Date.parse('2026-12-10T00:00:00Z')} />,
+    );
+    expect(html).toContain('Chuyển vào lúc 01:30 02/12/2026');
+    expect(html).toContain('Hạn khôi phục: 01:30 17/12/2026');
+    expect(html).not.toContain('UTC');
   });
 
   it('filters trashed stories from active list and reports trashed publication state', () => {

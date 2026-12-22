@@ -87,7 +87,7 @@ export function creatorPublicationState(s: State) {
     return {
       kind: 'trashed',
       label: 'Trong thùng rác',
-      hint: 'Truyện đang nằm trong thùng rác (giữ 15 ngày theo giờ UTC). Hãy khôi phục nếu muốn tiếp tục thao tác.',
+      hint: 'Truyện đang nằm trong thùng rác (giữ 15 ngày). Hãy khôi phục nếu muốn tiếp tục thao tác.',
     };
   }
   if (isStoryLockedByModeration(s)) {
