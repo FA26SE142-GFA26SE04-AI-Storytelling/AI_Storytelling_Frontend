@@ -1,6 +1,6 @@
 # Sửa phân trang hàng chờ kiểm duyệt và thêm phân trang cho 4 danh sách
 
-Ngày: 2026-12-22. Trạng thái: đã duyệt (Claude tự code cả hai việc theo sự cho phép của người dùng).
+Ngày: 2026-12-22. Trạng thái: đã duyệt.
 
 ## 1. Lý do
 Rà soát các danh sách trên web cho thấy:
