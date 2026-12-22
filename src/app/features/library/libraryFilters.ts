@@ -252,6 +252,17 @@ export function filterAndSortStories(sortedByNewest: StoryCard[], filters: Libra
   return filtered;
 }
 
+/** Số truyện mỗi trang của lưới thư viện (chia hết cho 2, 3, 4 và 6 cột). */
+export const LIBRARY_PAGE_SIZE = 24;
+
+/** Cắt danh sách đã lọc và sắp xếp theo trang; `page` ngoài khoảng thì lấy trang gần nhất còn tồn tại. */
+export function paginateStories(stories: StoryCard[], page: number) {
+  const totalPages = Math.max(1, Math.ceil(stories.length / LIBRARY_PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), totalPages);
+  const offset = (current - 1) * LIBRARY_PAGE_SIZE;
+  return { items: stories.slice(offset, offset + LIBRARY_PAGE_SIZE), page: current, totalPages, offset };
+}
+
 /**
  * Đề xuất truyện sẵn sàng phù hợp độ tuổi của bé đang chọn (hoặc các bé trong gia đình): so theo tuổi cụ thể khi cả bé và truyện
  * đều có, không thì so theo nhóm tuổi.

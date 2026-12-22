@@ -220,6 +220,8 @@ export function CreatorLibrary({ go }: CreatorPageProps) {
                 stories={stories}
                 sorted={d.sorted}
                 results={d.results}
+                page={d.page}
+                onPageChange={d.setPage}
                 storiesLoading={storiesLoading}
                 error={error}
                 focused={d.focused}
