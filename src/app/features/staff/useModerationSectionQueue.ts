@@ -37,7 +37,29 @@ export function resolvePostClaimSelection(items: readonly Pick<QueueItem, 'id'>[
   return items.some(item => item.id === targetId) ? targetId : null;
 }
 
-/** Gộp Claimed (của tôi trước, rồi Pending, rồi Claimed người khác) và phân trang client-side. */
+/** Mỗi trang tối đa 100 hồ sơ (giới hạn của backend). */
+const OPEN_FETCH_SIZE = 100;
+const OPEN_MAX_PAGES = 50;
+
+/** Tải lần lượt mọi trang của một trạng thái; một trang lỗi thì coi như cả lượt lỗi. `isCurrent` sai thì ngừng tải tiếp. */
+async function loadAllQueuePages(
+  fetchPage: (pageIndex: number) => ReturnType<typeof staffService.queue>,
+  isCurrent: () => boolean,
+): Promise<{ success: boolean; items: QueueItem[]; message?: string | null }> {
+  const items: QueueItem[] = [];
+  for (let page = 1; page <= OPEN_MAX_PAGES; page++) {
+    const r = await fetchPage(page);
+    if (!r.success || !r.data) return { success: false, items: [], message: r.message };
+    items.push(...r.data.items);
+    if (!r.data.hasNextPage || r.data.items.length === 0 || !isCurrent()) break;
+  }
+  return { success: true, items };
+}
+
+/**
+ * Gộp Claimed của tôi, rồi Pending, rồi Claimed người khác.
+ * Hồ sơ vừa được nhận giữa hai request có mặt ở cả hai danh sách: chỉ giữ bản Claimed.
+ */
 export function mergeOpenQueueItems(
   claimedItems: readonly QueueItem[],
   pendingItems: readonly QueueItem[],
@@ -45,11 +67,14 @@ export function mergeOpenQueueItems(
 ): QueueItem[] {
   const mine: QueueItem[] = [];
   const others: QueueItem[] = [];
+  const claimedIds = new Set(claimedItems.map(item => item.id));
   for (const item of claimedItems) {
     if (currentUserId != null && item.claimedByUserId === currentUserId) mine.push(item);
     else others.push(item);
   }
-  return [...mine, ...pendingItems, ...others];
+  const merged = [...mine, ...pendingItems.filter(item => !claimedIds.has(item.id)), ...others];
+  // Danh sách dịch chỗ giữa hai lần tải trang thì một hồ sơ có thể lặp lại.
+  return [...new Map(merged.map(item => [item.id, item])).values()];
 }
 
 export function useModerationSectionQueue({
@@ -116,46 +141,41 @@ export function useModerationSectionQueue({
     }
 
     if (status === 'Open') {
-      const fetchSize = Math.min(100, Math.max(50, pageSize * 5));
-      const claimedQuery = buildModerationQueueQuery({
-        itemType,
-        status: 'Claimed',
-        priority,
-        onlyOverdue,
-        onlyMyEventSubmissions,
-        pageIndex: 1,
-        pageSize: fetchSize,
-      });
-      const pendingQuery = buildModerationQueueQuery({
-        itemType,
-        status: 'Pending',
-        priority,
-        onlyOverdue,
-        onlyMyEventSubmissions,
-        pageIndex: 1,
-        pageSize: fetchSize,
-      });
-      void Promise.all([
-        staffService.queue(claimedQuery, controller.signal),
-        staffService.queue(pendingQuery, controller.signal),
-      ]).then(([claimedRes, pendingRes]) => {
+      const loadStatus = (openStatus: 'Claimed' | 'Pending') => loadAllQueuePages(
+        page => staffService.queue(buildModerationQueueQuery({
+          itemType,
+          status: openStatus,
+          priority,
+          onlyOverdue,
+          onlyMyEventSubmissions,
+          pageIndex: page,
+          pageSize: OPEN_FETCH_SIZE,
+        }), controller.signal),
+        () => scope.current === run,
+      );
+      void Promise.all([loadStatus('Claimed'), loadStatus('Pending')]).then(([claimed, pending]) => {
         if (scope.current !== run) return;
         setLoading(false);
-        if (!claimedRes.success || !claimedRes.data || !pendingRes.success || !pendingRes.data) {
+        const failed = [claimed, pending].find(result => !result.success);
+        if (failed) {
           pendingSelectId.current = null;
           pendingFocusClaim.current = false;
-          const failed = !claimedRes.success ? claimedRes : pendingRes;
           setError(failed.message || 'Không tải được danh sách hồ sơ.');
           return;
         }
-        const merged = mergeOpenQueueItems(claimedRes.data.items, pendingRes.data.items, user?.id);
-        const combinedCount = claimedRes.data.totalCount + pendingRes.data.totalCount;
+        const merged = mergeOpenQueueItems(claimed.items, pending.items, user?.id);
         const computedTotalPages = Math.max(1, Math.ceil(merged.length / pageSize));
-        const start = (pageIndex - 1) * pageSize;
+        // Vừa xử lý xong hồ sơ cuối của trang cuối: lùi về trang còn tồn tại, tải ngầm để danh sách không nháy.
+        const currentPage = Math.min(pageIndex, computedTotalPages);
+        if (currentPage !== pageIndex) {
+          silentRefreshRef.current = true;
+          setPageIndex(currentPage);
+        }
+        const start = (currentPage - 1) * pageSize;
         const pagedItems = merged.slice(start, start + pageSize);
         setItems(pagedItems);
         setHasNextPage(start + pageSize < merged.length);
-        setTotalCount(combinedCount);
+        setTotalCount(merged.length);
         setTotalPages(computedTotalPages);
         const selectAfterClaim = resolvePostClaimSelection(pagedItems, pendingSelectId.current);
         pendingSelectId.current = null;

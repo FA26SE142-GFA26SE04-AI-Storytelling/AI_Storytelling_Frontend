@@ -143,4 +143,21 @@ describe('Wave 3 Creator 15-Day Trash', () => {
     expect(renderAt(deadline - 1)).not.toContain('disabled=""');
     expect(renderAt(deadline)).toContain('disabled=""');
   });
+
+  it('shows 12 trashed stories per page and keeps "Xóa tất cả" for the whole trash', () => {
+    const render = (count: number) => renderToStaticMarkup(
+      <CreatorTrashView
+        items={Array.from({ length: count }, (_, i): CreatorTrashedStoryDto => ({
+          storyId: i + 1, title: `Bản nháp ${i + 1}.`, source: 'Manual', status: 'Draft', trashKind: 'UnsentDraft',
+          trashedAt: '2026-12-01T00:00:00Z', restoreDeadlineAt: '2026-12-16T00:00:00Z', coverImageUrl: null, lastVersionNo: 1, canRestore: true,
+        }))}
+        loading={false} error="" busyId={null} nowMs={Date.parse('2026-12-10T00:00:00Z')}
+        onReload={vi.fn()} onRestore={vi.fn()} onPurgeAll={vi.fn()} />,
+    );
+    const paged = render(13);
+    expect(paged.match(/class="story-trash-card"/g)).toHaveLength(12);
+    expect(paged).toContain('1/2');
+    expect(paged).toContain('Xóa tất cả');
+    expect(render(12)).not.toContain('class="pager"');
+  });
 });

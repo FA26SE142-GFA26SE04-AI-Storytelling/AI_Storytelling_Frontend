@@ -5,14 +5,14 @@ import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Flag, Info, MessageCircle, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { Eye, FilePen, Flag, Info, MessageCircle, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
+import { usePageState } from "@/app/hooks/usePageState";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { useUrlQuery } from "@/app/lib/urlQuery";
 import { purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
-import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
 import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
@@ -32,6 +32,7 @@ import type { CreatorPublicationStatus, CreatorTrashedStoryDto } from "@/app/typ
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import StoryDetailDock from "@/app/features/created/StoryDetailDock";
+import StoryShelves from "@/app/features/created/StoryShelves";
 import Frog from "@/app/components/brand/Frog";
 import { storyAiBudgetService } from "@/app/services/storyAiBudgetService";
 import { notifyCreatorQuotaChanged } from "@/app/services/paymentService";
@@ -451,7 +452,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       && (!needle || (s.title || "").toLowerCase().includes(needle)))
     .map((s) => resolveStoryDisplayState(s, pub));
   const shelves = groupCreatorStories(shown);
-  const openShelf = shelves.find((g) => g.id === expanded) ?? null;
+  const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
   const ratingEligible = sel?.isPublished === true;
@@ -664,17 +665,8 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               {error && <p className="notice err" role="alert">{error}</p>}
               {loading && !all.length && <p className="sub" role="status">Đang tải truyện…</p>}
 
-              {openShelf ? (
-                <Shelf title={openShelf.title} sub={`${openShelf.items.length} truyện`} items={openShelf.items.map((x) => ({ id: x.storyId }))}>
-                  <button className="shelf-back" onClick={() => setExpanded(null)}><ChevronLeft className="ic" />Quay lại</button>
-                  <div className="created-grid">{openShelf.items.map(card)}</div>
-                </Shelf>
-              ) : shelves.length > 0 ? (
-                shelves.map((g) => (
-                  <Shelf key={g.id} title={g.title} sub={`${g.items.length} truyện`} items={g.items.map((x) => ({ id: x.storyId }))} onAll={g.items.length > 5 ? () => setExpanded(g.id) : undefined}>
-                    <ShelfRow>{g.items.map(card)}</ShelfRow>
-                  </Shelf>
-                ))
+              {shelves.length > 0 ? (
+                <StoryShelves shelves={shelves} openId={expanded} onOpen={setExpanded} page={page} onPage={setPage} idOf={(s) => s.storyId} card={card} />
               ) : !loading && (
                 <div className="empty">
                   <Frog size={110} mood="think" />

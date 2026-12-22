@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Pager from '@/app/components/Pager';
 import KpiCard from '@/app/components/stats/KpiCard';
 import FunnelChart from '@/app/components/stats/FunnelChart';
 import MonthBars from '@/app/components/stats/MonthBars';
@@ -8,7 +9,10 @@ import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { count, pct } from '@/app/components/stats/statFormat';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
+import { paginate } from '@/app/lib/paginate';
 import { showToast } from '@/app/lib/toast';
+import { usePageState } from '@/app/hooks/usePageState';
+import { jumpToSection } from '@/app/features/library/LibraryDiscoveryHighlights';
 import { prefersReducedMotion } from '@/app/lib/motion';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import type { CreatorReadingStatisticsDto, CreatorStoryReadingDto } from '@/app/types/backendContracts';
@@ -22,10 +26,14 @@ import { chartPeriodNote, metric, periodMonthKey } from '@/app/features/staff/cr
 import { useCreatorPeriodStats } from '@/app/features/staff/creator-statistics/useCreatorPeriodStats';
 import '@/app/styles/features/staff/CreatorReadingTab.css';
 
+const PAGE_SIZE = 20;
+const TABLE_HEADING_ID = 'creator-reading-table-heading';
+
 export function CreatorReadingTab({ period, months }: { period: Period; months: MonthPeriod[] }) {
   const { data, previous, previousLabel, loading, error, retry } = useCreatorPeriodStats(creatorStatisticsService.reading, period);
   const [filters, setFilters] = useState(defaultFilters);
   const [sort, setSort] = useState(defaultSort);
+  const [page, setPage] = usePageState(JSON.stringify([filters, sort, period.start, period.end]));
   const [selection, setSelection] = useState<{
     story: Pick<CreatorStoryReadingDto, 'storyId' | 'title'> | null;
     previousMonthly: ReturnType<typeof useMonthlyStats>;
@@ -95,6 +103,7 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
   }
 
   const visibleStories = sortStories(filterStories(stories, filters), sort);
+  const paged = paginate(visibleStories, page, PAGE_SIZE);
   const scopedRow = selectedRow
     ?? (detail?.periodData === data && detail.storyId === selectedStoryId ? detail.story : undefined);
   const totals = sumStories(selectedStoryId === undefined ? visibleStories : scopedRow ? [scopedRow] : []);
@@ -192,8 +201,15 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
         </>
       )}
 
-      <h3 className="sec-h">Theo từng truyện</h3>
-      <CreatorReadingTable stories={visibleStories} sort={sort} onSort={changeSort} onSelect={selectStory} />
+      <h3 id={TABLE_HEADING_ID} tabIndex={-1} className="sec-h">Theo từng truyện</h3>
+      <CreatorReadingTable stories={paged.items} sort={sort} onSort={changeSort} onSelect={selectStory} />
+      <Pager
+        page={paged.page}
+        totalPages={paged.totalPages}
+        hasPrev={paged.page > 1}
+        hasNext={paged.page < paged.totalPages}
+        onPage={(next) => { setPage(next); jumpToSection(TABLE_HEADING_ID); }}
+      />
     </div>
   );
 }

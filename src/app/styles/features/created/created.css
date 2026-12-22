@@ -11,6 +11,9 @@
 /* Bìa rộng cố định: khi khung Chi tiết co/giãn, bìa không bị kéo giãn theo từng khung hình (trông như tải lại trang). */
 .created-grid { display: grid; grid-template-columns: repeat(auto-fill, 190px); justify-content: start; gap: 24px 20px; }
 .created-grid > .bk { min-width: 0; }
+.created-grid + .pager { margin-top: 20px; }
+/* Nhận focus khi chuyển trang để trình đọc màn hình đọc từ đầu danh sách, không cần viền. */
+.created-open-shelf:focus, .story-trash-list:focus { outline: none; }
 
 /* Bộ lọc gọn trong một hàng: các nhãn trạng thái nhỏ hơn, nguồn là ô chọn nằm cạnh các nút. */
 .created { gap: 16px; }

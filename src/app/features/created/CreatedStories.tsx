@@ -6,7 +6,8 @@ import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appWorkspaceRoute } from "@/app/lib/workspaceLocation";
 import { useUrlQuery } from "@/app/lib/urlQuery";
-import { BookOpen, ChevronLeft, Eye, ImagePlus, Info, PencilLine, RefreshCw, Route, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { BookOpen, Eye, ImagePlus, Info, PencilLine, RefreshCw, Route, Search, Send, SquarePen, Trash2, WandSparkles, X } from "lucide-react";
+import { usePageState } from "@/app/hooks/usePageState";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { moveStoryToTrash, purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
 import Select from "@/app/components/Select";
@@ -23,11 +24,11 @@ import { parentPackageService } from "@/app/services/parentPackageService";
 import { STALE_PACKAGE_STATUSES } from "@/app/features/authoring/packageReselect";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
-import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
 import StoryDetailDock from "./StoryDetailDock";
+import StoryShelves from "./StoryShelves";
 import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
 import AddToRoadmapDialog from "@/app/features/roadmap/AddToRoadmapDialog";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
@@ -132,8 +133,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     && matchesGenreFilter(s.raw.genre, genres) && matchesAgeFilter(s.raw, age)
     && (!needle || (s.title || "").toLowerCase().includes(needle)));
   // Mỗi nhóm trạng thái là một kệ; nhóm không có truyện thì ẩn.
-  const shelves = GROUPS.map((g) => ({ ...g, items: shown.filter((s) => groupOf(s) === g.id) })).filter((g) => g.items.length > 0);
-  const openShelf = shelves.find((g) => g.id === expanded) ?? null;
+  const shelves = GROUPS.map((g) => ({ id: g.id, title: g.label, accent: g.id === "review", items: shown.filter((s) => groupOf(s) === g.id) })).filter((g) => g.items.length > 0);
+  const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
 
   // Khung Chi tiết bên phải thu gọn được; mới vào thì thu gọn, bấm vào một truyện hoặc mở từ ?storyId= sẽ tự mở.
   const [selected, setSelected] = useState<number | null>(resumeStoryId);
@@ -310,17 +311,8 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
         {error && <p className="notice err" role="alert">{error}</p>}
         {loading && !all.length && <p className="sub" role="status">Đang tải truyện đã tạo…</p>}
 
-        {openShelf ? (
-          <Shelf title={openShelf.label} sub={`${openShelf.items.length} truyện`} items={openShelf.items}>
-            <button className="shelf-back" onClick={() => setExpanded(null)}><ChevronLeft className="ic" />Quay lại</button>
-            <div className="created-grid">{openShelf.items.map(card)}</div>
-          </Shelf>
-        ) : shelves.length > 0 ? (
-          shelves.map((g) => (
-            <Shelf key={g.id} accent={g.id === "review"} title={g.label} sub={`${g.items.length} truyện`} items={g.items} onAll={g.items.length > 5 ? () => setExpanded(g.id) : undefined}>
-              <ShelfRow>{g.items.map(card)}</ShelfRow>
-            </Shelf>
-          ))
+        {shelves.length > 0 ? (
+          <StoryShelves shelves={shelves} openId={expanded} onOpen={setExpanded} page={page} onPage={setPage} idOf={(s) => s.id} card={card} />
         ) : !loading && (error && !all.length ? (
           <div className="empty">
             <Frog size={110} mood="think" />
