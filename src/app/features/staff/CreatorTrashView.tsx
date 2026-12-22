@@ -9,9 +9,8 @@ import { archivedReasonLabel } from '@/app/lib/notifications';
 import { paginate } from '@/app/lib/paginate';
 import { coverFor } from '@/app/lib/storyView';
 import type { CreatorTrashedStoryDto } from '@/app/types/backendContracts';
-import { trashCountdownLabel } from './creatorTrash';
+import { formatTrashTime, trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
-import { fmt } from './ui';
 import '@/app/styles/features/created/created.css';
 
 const PAGE_SIZE = 12;
@@ -112,7 +111,7 @@ export default function CreatorTrashView({
                     <small className="sub">
                       {item.source?.toLowerCase() === 'ai' ? 'Do AI tạo' : 'Thủ công'}
                       {item.lastVersionNo > 0 ? ` · V${item.lastVersionNo}` : ''}
-                      {` · Chuyển vào lúc ${fmt(item.trashedAt)}`}
+                      {` · Chuyển vào lúc ${formatTrashTime(item.trashedAt)}`}
                       {` · Hạn khôi phục: ${countdown.deadlineLabel}`}
                     </small>
                     {isRemoved && (archiveLabel || (item.violatedParts?.length ?? 0) > 0) && (

@@ -4,6 +4,16 @@ export function filterActiveStories<T extends Pick<CreatorDraft, 'trashedAt' | '
   return stories.filter((s) => s.trashedAt == null && s.isTrashed !== true);
 }
 
+const VN_TIME_FORMAT = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
+});
+
+/** Mốc giờ của thùng rác, luôn theo giờ Việt Nam để lúc chuyển vào và hạn khôi phục so được với nhau. */
+export function formatTrashTime(iso: string | null | undefined): string {
+  const ms = Date.parse(iso ?? '');
+  return Number.isNaN(ms) ? '—' : VN_TIME_FORMAT.format(ms);
+}
+
 export interface TrashCountdownInfo {
   expired: boolean;
   label: string;
@@ -18,9 +28,7 @@ export function trashCountdownLabel(
   if (!restoreDeadlineAt || Number.isNaN(deadlineMs)) {
     return { expired: true, label: 'Đã hết hạn khôi phục', deadlineLabel: '—' };
   }
-  const d = new Date(deadlineMs);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const deadlineLabel = `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  const deadlineLabel = formatTrashTime(restoreDeadlineAt);
   const diffMs = deadlineMs - nowMs;
   if (diffMs <= 0) {
     return { expired: true, label: 'Đã hết hạn khôi phục', deadlineLabel };
