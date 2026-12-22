@@ -355,6 +355,35 @@ describe('Creator Statistics Tabs', () => {
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
 
+    it('chia bảng 20 truyện mỗi trang, KPI vẫn cộng đủ, đổi sắp xếp thì về trang 1', async () => {
+      const [base] = readingFixture.stories;
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: Array.from({ length: 21 }, (_, i) => ({ ...base, storyId: i + 1, title: `Truyện ${i + 1}`, validReads: 100 - i })),
+        },
+      });
+      const rows = (tree: ReactNode) => nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng').length;
+      const pagerOf = (tree: ReactNode) => nodes(tree, (node) => typeof node.props.onPage === 'function')[0]?.props;
+      renderReading();
+      await tick();
+      let tree = renderReading();
+      expect(rows(tree)).toBe(20);
+      expect(pagerOf(tree)).toMatchObject({ page: 1, totalPages: 2 });
+      const [kpi] = nodes(tree, (node) => node.props.label === 'Lượt đọc hợp lệ');
+      expect(kpi.props.metric).toMatchObject({ value: 1890 });
+
+      vi.stubGlobal('document', { getElementById: () => null });
+      (pagerOf(tree)!.onPage as (page: number) => void)(2);
+      tree = renderReading();
+      expect(rows(tree)).toBe(1);
+      const [table] = nodes(tree, (node) => typeof node.props.onSort === 'function');
+      (table.props.onSort as (key: string) => void)('title');
+      tree = renderReading();
+      expect(rows(tree)).toBe(20);
+    });
+
     it('không cuộn khi xem tất cả', async () => {
       const scrollIntoView = vi.fn();
       const focus = vi.fn();

@@ -3,13 +3,19 @@
 import { RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Frog from '@/app/components/brand/Frog';
+import Pager from '@/app/components/Pager';
+import { jumpToSection } from '@/app/features/library/LibraryDiscoveryHighlights';
 import { archivedReasonLabel } from '@/app/lib/notifications';
+import { paginate } from '@/app/lib/paginate';
 import { coverFor } from '@/app/lib/storyView';
 import type { CreatorTrashedStoryDto } from '@/app/types/backendContracts';
 import { trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import { fmt } from './ui';
 import '@/app/styles/features/created/created.css';
+
+const PAGE_SIZE = 12;
+const LIST_ID = 'story-trash-list';
 
 export default function CreatorTrashView({
   items,
@@ -37,6 +43,8 @@ export default function CreatorTrashView({
   parent?: boolean;
 }) {
   const [clock, setClock] = useState(Date.now);
+  const [page, setPage] = useState(1);
+  const paged = paginate(items, page, PAGE_SIZE);
   useEffect(() => {
     if (nowMs !== undefined || items.length === 0) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -72,8 +80,8 @@ export default function CreatorTrashView({
           {!parent && <span>Chỉ chuyển vào thùng rác được bản nháp chưa từng gửi duyệt hoặc truyện đã gỡ &amp; khóa.</span>}
         </div>
       ) : (
-        <div className="story-trash-list">
-          {items.map((item) => {
+        <div id={LIST_ID} tabIndex={-1} className="story-trash-list">
+          {paged.items.map((item) => {
             const countdown = trashCountdownLabel(item.restoreDeadlineAt, nowMs ?? clock);
             const isRemoved = item.trashKind === 'RemovedAndLocked';
             const archiveLabel = archivedReasonLabel(item.archivedReason);
@@ -136,6 +144,8 @@ export default function CreatorTrashView({
               </div>
             );
           })}
+          <Pager page={paged.page} totalPages={paged.totalPages} hasPrev={paged.page > 1} hasNext={paged.page < paged.totalPages}
+            onPage={(next) => { setPage(next); jumpToSection(LIST_ID); }} />
         </div>
       )}
     </div>

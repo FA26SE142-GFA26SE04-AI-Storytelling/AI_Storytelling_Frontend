@@ -1,5 +1,6 @@
 import type * as B from "@/app/types/backendContracts";
 import { ageLabel, statusKey, type StoryCard } from "@/app/lib/storyView";
+import { paginate } from "@/app/lib/paginate";
 import { splitGenres } from "@/app/lib/storyRules";
 
 /** Nhóm trạng thái hiển thị cho phụ huynh (Luồng 2 mục 6.9). */
@@ -257,10 +258,7 @@ export const LIBRARY_PAGE_SIZE = 24;
 
 /** Cắt danh sách đã lọc và sắp xếp theo trang; `page` ngoài khoảng thì lấy trang gần nhất còn tồn tại. */
 export function paginateStories(stories: StoryCard[], page: number) {
-  const totalPages = Math.max(1, Math.ceil(stories.length / LIBRARY_PAGE_SIZE));
-  const current = Math.min(Math.max(1, page), totalPages);
-  const offset = (current - 1) * LIBRARY_PAGE_SIZE;
-  return { items: stories.slice(offset, offset + LIBRARY_PAGE_SIZE), page: current, totalPages, offset };
+  return paginate(stories, page, LIBRARY_PAGE_SIZE);
 }
 
 /**
