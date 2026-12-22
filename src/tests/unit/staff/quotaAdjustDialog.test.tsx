@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -136,5 +137,13 @@ describe('QuotaAdjustDialog', () => {
     expect(host.adjust).not.toHaveBeenCalled();
     expect(notices(tree)).toHaveLength(0);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuotaAdjustDialog layout', () => {
+  it('lets the error notice and the buttons after it span the whole two-column form', () => {
+    const css = readFileSync(new URL('../../../app/styles/features/staff/staff.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.st-form > \.notice\s*\{[^}]*grid-column:\s*1 \/ -1/);
+    expect(css).toMatch(/\.st-form > \.notice \+ \.row\s*\{[^}]*grid-column:\s*1 \/ -1/);
   });
 });
