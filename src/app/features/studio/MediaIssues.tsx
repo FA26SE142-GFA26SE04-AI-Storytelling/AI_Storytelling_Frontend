@@ -6,7 +6,7 @@ import { mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
 
 /**
  * Thử lại các mục đã dừng. Backend chỉ cho tạo lại (regenerate) mục đã Ready; mục hỏng phải qua POST retry,
- * và retry chỉ nhận khi job gói media đã Failed. `blockedReason`: lý do chưa cho bấm; null thì bấm được.
+ * và retry chỉ nhận khi gói media, nhánh tranh hoặc nhánh giọng đọc đã Failed. `blockedReason`: lý do chưa cho bấm; null thì bấm được.
  */
 export type MediaIssueRetry = {
   run: () => void;

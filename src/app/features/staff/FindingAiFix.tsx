@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Sparkles, X } from 'lucide-react';
+import { Check, GitCompare, PenLine, Sparkles, X } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
 import { showToast } from '@/app/lib/toast';
+import { wordDiff } from '@/app/features/review/versionDiff';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
 import type * as B from '@/app/types/backendContracts';
 
@@ -64,37 +65,65 @@ export function setFragmentField(json: Record<string, unknown>, path: FragmentPa
   return write(json, path) as Record<string, unknown>;
 }
 
-/** So sánh từng trường, tự xuống dòng trên màn hình hẹp. */
-export function SuggestionCompare({ suggestion, edited, disabled, onEdit }: {
+/** Một bên của phép so sánh: chữ giữ nguyên, cộng phần bị bỏ (bản gốc) hoặc phần mới (bản gợi ý) được đánh dấu. */
+function DiffText({ before, after, side }: { before: string; after: string; side: 'before' | 'after' }) {
+  const skip = side === 'before' ? 'add' : 'remove';
+  return (
+    <p>
+      {wordDiff(before.trim(), after.trim()).filter(part => part.kind !== skip).map((part, i) =>
+        part.kind === 'remove' ? <del key={i}>{part.text}</del> : part.kind === 'add' ? <ins key={i}>{part.text}</ins> : part.text)}
+    </p>
+  );
+}
+
+/** So sánh từng trường: bản gốc ở trên, bản gợi ý ở dưới, cùng cỡ chữ để đọc đối chiếu. Đang sửa thì bản gợi ý là ô nhập. */
+export function SuggestionCompare({ suggestion, edited, disabled, onEdit, onToggleEdit }: {
   suggestion: B.FindingSuggestionDto;
   edited: Record<string, unknown>;
   disabled: boolean;
   onEdit: (next: Record<string, unknown>) => void;
+  /** Bật / tắt sửa tay ngay trên khung bản gợi ý; không truyền thì không hiện nút. */
+  onToggleEdit?: () => void;
 }) {
+  const fields = fragmentFields(edited);
+  const firstEditable = fields.find(field => !field.readOnly);
   return (
     <div className="st-ai-fix-compare">
-      {suggestion.explanation && <p className="sub"><b>AI giải thích:</b> {suggestion.explanation}</p>}
-      {fragmentFields(edited).map(field => {
-        const was = valueAt(suggestion.original, field.path);
+      {suggestion.explanation && <p className="st-ai-fix-why"><b>AI giải thích:</b> {suggestion.explanation}</p>}
+      {fields.map(field => {
+        const original = valueAt(suggestion.original, field.path);
+        const was = typeof original === 'string' ? original : null;
         const id = `ai-fix-${suggestion.id}-${field.path.join('-')}`;
+        const change = (value: string) => onEdit(setFragmentField(edited, field.path, value));
         return (
-          <div className="field" key={field.path.join('.')} style={{ minWidth: 0 }}>
-            <label className="lbl" htmlFor={id}>{field.label}</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))', gap: '0.75rem' }}>
-            {typeof was === 'string' && !field.readOnly && <p className="mod-pre sub"><b>Bản gốc:</b> {was}</p>}
-            <div style={{ minWidth: 0 }}>
-            {!field.readOnly && <span className="sub">Bản gợi ý</span>}
-            {field.readOnly ? (
-              <p className="mod-pre" id={id}>{field.value}</p>
-            ) : field.multiline ? (
-              <textarea id={id} className="inp" rows={3} disabled={disabled} value={field.value}
-                onChange={event => onEdit(setFragmentField(edited, field.path, event.target.value))} />
-            ) : (
-              <input id={id} className="inp" disabled={disabled} value={field.value}
-                onChange={event => onEdit(setFragmentField(edited, field.path, event.target.value))} />
+          <div className="st-ai-fix-field" key={field.path.join('.')}>
+            <label className="lbl" htmlFor={disabled ? undefined : id}>{field.label}</label>
+            {field.readOnly ? <p className="mod-pre" id={id}>{field.value}</p> : (
+              <>
+                {was !== null && (
+                  <div className="st-ai-fix-version">
+                    <span className="st-diff-tag removed">Bản gốc</span>
+                    <DiffText before={was} after={field.value} side="before" />
+                  </div>
+                )}
+                <div className="st-ai-fix-version now">
+                  <div className="st-ai-fix-head">
+                    <span className="st-diff-tag">Bản gợi ý</span>
+                    {onToggleEdit && field === firstEditable && (
+                      <button type="button" className="btn btn-s" onClick={onToggleEdit}>
+                        {disabled ? <><PenLine className="ic" />Sửa tay</> : <><GitCompare className="ic" />Xem chỗ đã đổi</>}
+                      </button>
+                    )}
+                  </div>
+                  {disabled ? <DiffText before={was ?? ''} after={field.value} side="after" /> : field.multiline ? (
+                    <textarea id={id} className="inp" rows={Math.min(16, Math.max(3, Math.ceil(field.value.length / 65)))}
+                      value={field.value} onChange={event => change(event.target.value)} />
+                  ) : (
+                    <input id={id} className="inp" value={field.value} onChange={event => change(event.target.value)} />
+                  )}
+                </div>
+              </>
             )}
-            </div>
-            </div>
           </div>
         );
       })}
@@ -196,10 +225,10 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
       {ready && current && (
         <>
           <p className="sub">Đây là gợi ý do AI tạo. Bạn hãy kiểm tra kỹ trước khi gửi duyệt lại.</p>
-          <SuggestionCompare suggestion={ready} edited={current} disabled={!editing || busy || !hasDraft} onEdit={next => setEdited(cur => ({ ...cur, [ready.id]: next }))} />
+          <SuggestionCompare suggestion={ready} edited={current} disabled={!editing || busy || !hasDraft} onEdit={next => setEdited(cur => ({ ...cur, [ready.id]: next }))}
+            onToggleEdit={busy || !hasDraft ? undefined : () => setEditing(on => !on)} />
           <div className="row st-wrap">
             <button type="button" className="btn btn-p" disabled={busy || !hasDraft} onClick={() => void apply()}><Check className="ic" />Áp dụng vào bản nháp</button>
-            {!editing && <button type="button" className="btn btn-s" disabled={busy || !hasDraft} onClick={() => setEditing(true)}>Sửa rồi áp dụng</button>}
             <button type="button" className="btn btn-g" disabled={busy} onClick={discard}><X className="ic" />Bỏ gợi ý</button>
           </div>
         </>

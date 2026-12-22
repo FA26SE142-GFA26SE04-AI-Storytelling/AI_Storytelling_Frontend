@@ -252,7 +252,7 @@ describe('Moderator inspection UI primitives', () => {
     expect(shellWithSelection).toContain('Xử lý hồ sơ');
     expect(shellWithSelection).toContain('Kết quả xử lý');
     expect(shellWithSelection).toContain('Cần xử lý');
-    expect(shellWithSelection).toContain('Chờ sửa');
+    expect(shellWithSelection).toContain('Đã yêu cầu sửa');
     expect(shellWithSelection).not.toContain('Đã duyệt');
     expect(shellWithSelection).not.toContain('Từ chối');
     expect(shellWithSelection).not.toContain('Đã rút');
@@ -291,7 +291,7 @@ describe('Moderator inspection UI primitives', () => {
     expect(shellInResultsTier).toContain('Đã rút');
     expect(shellInResultsTier).toContain('Đã đóng');
     expect(shellInResultsTier).not.toContain('Cần xử lý');
-    expect(shellInResultsTier).not.toContain('Chờ sửa');
+    expect(shellInResultsTier).not.toContain('Đã yêu cầu sửa');
 
     const singleGroupShell = renderToStaticMarkup(
       <ModerationWorkspaceShell
@@ -355,9 +355,6 @@ describe('EditorialReviewSplit rail mode', () => {
         onPriorityChange={() => {}}
         onlyOverdue={false}
         onOnlyOverdueChange={() => {}}
-        showEventSubmissionsFilter
-        onlyMyEventSubmissions
-        onOnlyMyEventSubmissionsChange={() => {}}
         items={[]}
         selectedId={null}
         onSelect={() => {}}
@@ -374,8 +371,7 @@ describe('EditorialReviewSplit rail mode', () => {
         detail={null}
       />,
     );
-    expect(shellHtml).toContain('Bài dự thi của sự kiện tôi phụ trách');
-    expect(shellHtml).toContain('aria-label="Lọc bài dự thi sự kiện"');
+    expect(shellHtml).not.toContain('aria-label="Lọc bài dự thi sự kiện"');
 
     mockReviewItem.claimBlocked = true;
     mockReviewItem.message = 'Bạn chưa được phân công phụ trách sự kiện "Lễ hội Truyện".';

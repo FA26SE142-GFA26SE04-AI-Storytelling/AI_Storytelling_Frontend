@@ -75,10 +75,22 @@ describe('SuggestionCompare', () => {
   };
   it('hiện bản gốc, ô chỉnh sửa chứa bản gợi ý và lời giải thích', () => {
     const html = renderToStaticMarkup(<SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled={false} onEdit={() => {}} />);
-    expect(html).toContain('Minh chạy một mình dưới mưa');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Minh chạy một mình dưới mưa');
     expect(html).toContain('Minh đi cùng bà dưới chiếc ô');
     expect(html).toContain('Cho bé đi cùng người lớn.');
     expect(html).toContain('<textarea');
+  });
+  it('khi chưa sửa thì hiện chữ đọc được, đánh dấu từ bị bỏ và từ mới', () => {
+    const html = renderToStaticMarkup(<SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled onEdit={() => {}} />);
+    expect(html).not.toContain('<textarea');
+    expect(html).toMatch(/<del>[^<]*chạy[^<]*<\/del>/);
+    expect(html).toMatch(/<ins>[^<]*đi[^<]*<\/ins>/);
+  });
+  it('có nút sửa tay ngay trên khung bản gợi ý, đang sửa thì đổi thành xem lại chỗ đã đổi', () => {
+    const render = (disabled: boolean) => renderToStaticMarkup(
+      <SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled={disabled} onEdit={() => {}} onToggleEdit={() => {}} />);
+    expect(render(true)).toContain('Sửa tay');
+    expect(render(false)).toContain('Xem chỗ đã đổi');
   });
   it('ô khóa (từ cần giải nghĩa) không phải textarea', () => {
     const vocab: B.FindingSuggestionDto = {

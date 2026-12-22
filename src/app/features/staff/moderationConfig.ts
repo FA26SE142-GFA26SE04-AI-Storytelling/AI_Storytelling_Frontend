@@ -99,7 +99,7 @@ const FALLBACK_STATUS_LABELS: Record<string, string> = {
 
 export const PUBLIC_STORY_SECTIONS: ModerationSectionDef[] = [
   { status: 'Open', label: 'Cần xử lý', group: 'work', hint: 'Hồ sơ nhà sáng tạo mới gửi chờ tiếp nhận và hồ sơ đang được giữ duyệt (tối đa 2 giờ).' },
-  { status: 'ChangesRequested', label: 'Chờ sửa', group: 'waiting', hint: 'Đã gửi yêu cầu chỉnh sửa cho nhà sáng tạo; chỉ xem tóm tắt.' },
+  { status: 'ChangesRequested', label: 'Đã yêu cầu sửa', group: 'waiting', hint: 'Đã gửi yêu cầu chỉnh sửa cho nhà sáng tạo; chỉ xem tóm tắt.' },
   { status: 'Approved', label: 'Đã duyệt', group: 'results', hint: 'Hồ sơ đã được duyệt công khai.' },
   { status: 'Rejected', label: 'Từ chối', group: 'results', hint: 'Hồ sơ đã bị từ chối.' },
   { status: 'Withdrawn', label: 'Đã rút', group: 'results', hint: 'Nhà sáng tạo đã rút yêu cầu khi đang chờ.' },

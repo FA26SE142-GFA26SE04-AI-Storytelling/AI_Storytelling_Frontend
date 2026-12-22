@@ -19,7 +19,7 @@ import {
   resolvePostClaimSelection,
 } from '@/app/features/staff/useModerationSectionQueue';
 import { publicBlockerAnchor } from '@/app/features/staff/PublicStoryReviewPanel';
-import { queueSourceLabel } from '@/app/features/staff/moderationQueueDisplay';
+import { queueShowsCover, queueSourceLabel } from '@/app/features/staff/moderationQueueDisplay';
 import type { QueueItem } from '@/app/types/staff';
 
 afterEach(() => {
@@ -179,7 +179,7 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
         onPriorityChange={() => {}}
         onlyOverdue={false}
         onOnlyOverdueChange={() => {}}
-        items={[creatorClaimedMine]}
+        items={[{ ...creatorClaimedMine, storyCoverUrl: 'https://signed.test/bia.png' }]}
         selectedId={null}
         onSelect={() => {}}
         currentUserId={5}
@@ -199,7 +199,16 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
     expect(html).toContain('mod-compact-card');
     expect(html).toContain('Xem chi tiết');
     expect(html).not.toContain('Chi tiết hồ sơ');
+    expect(html).toContain('mod-compact-card-cover');
+    expect(html).toContain('https://signed.test/bia.png');
+    expect(html).not.toContain('Hồ sơ #');
     expect(renderCard).not.toHaveBeenCalled();
+  });
+
+  it('shows covers for story items but not for gray zone or roadmap items', () => {
+    expect(queueShowsCover({ itemType: 'PublicStoryReview', storyId: 44 })).toBe(true);
+    expect(queueShowsCover({ itemType: 'GrayZoneStory', storyId: 44 })).toBe(false);
+    expect(queueShowsCover({ itemType: 'RoadmapTemplateReview', storyId: null })).toBe(false);
   });
 
   it('renders CommunitySubmission rows and summaries anonymously as Gia đình chia sẻ without leaking identity or faking versionNo', () => {

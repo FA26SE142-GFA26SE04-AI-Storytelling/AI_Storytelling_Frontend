@@ -28,12 +28,15 @@ describe('Lịch sử bản truyện',()=>{
       fieldChanges:[{type:'lesson',before:'Chào hỏi',after:'Dũng cảm'}],
       textDiff:[{type:'unchanged',before:'Bé chào mẹ.',after:'Bé chào mẹ.'},
         {type:'modified',before:'Bé vui.',after:'Bé buồn.'}],
-      sceneChanges:[],artifactChanges:[{kind:'listening',key:'A',change:'modified',before:'Cam',after:'Quýt'}],
+      sceneChanges:[],artifactChanges:[{kind:'listening',key:'WhoSaidIt@1165',change:'modified',before:'Cam',after:'Quýt'}],
     }}/>);
     expect(html).not.toContain('Bé chào mẹ.');
     expect(html).not.toContain('unchanged');
     expect(html).toContain('Bé <del>vui</del><ins>buồn</ins>.');
     expect(html).toContain('Tương tác nghe');
+    expect(html).toContain('Ai đã nói câu này');
+    expect(html).not.toContain('WhoSaidIt');
+    expect(html).not.toContain('@1165');
     expect(html).toContain('Quýt');
     expect(html).toContain('Dũng');
   });

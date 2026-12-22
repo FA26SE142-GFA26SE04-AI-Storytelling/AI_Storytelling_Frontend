@@ -2,7 +2,7 @@
 import { useTabActions } from "@/app/features/story-workflow/tabActions";
 
 import "@/app/styles/features/review/review.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
@@ -27,7 +27,9 @@ import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
-import ValidationChecks, { viIssues } from './ValidationChecks';
+import ValidationChecks, { tabProblems, viIssues } from './ValidationChecks';
+import { CreatorRevisionGuide, findingHighlightRanges, findingMarkTitle, openFindingTabs, useRevisionFindings, type FindingTab } from '@/app/features/staff/CreatorFindingsPanel';
+import type { CreatorPublicationStatus, ModerationFindingDto } from '@/app/types/backendContracts';
 
 type Tab = "story" | "listening" | ArtifactKind;
 const ARTIFACTS: ArtifactKind[] = ["vocabulary", "quiz"];
@@ -41,13 +43,15 @@ type Props = {
   onApproved: () => void;
   /** Báo phiên bản bản thảo hiện tại mỗi khi sửa tay/áp đề xuất tạo phiên bản mới. */
   onVersionChange?: (versionId: number) => void;
+  /** Lần yêu cầu sửa đang xử lý (Content Creator), để chỉ rõ phần nào cần sửa. */
+  revision?: CreatorPublicationStatus | null;
 };
 
 /**
  * Cổng duyệt (Luồng 2 mục 6.6): đọc bản thảo và học liệu, chỉnh sửa theo chủ đích hoặc sửa tay,
  * sinh lại học liệu có xem trước, rồi Duyệt. Trả về 2 cột: vùng đọc và cột quyết định.
  */
-export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChange, actor = 'parent', locked = false }: Props) {
+export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChange, actor = 'parent', locked = false, revision = null }: Props) {
   const r = useStoryReview(storyId, actor);
   const { bundle, busy, aiTask, learningFeedback, error, validation, validating, proposal } = r;
   const currentVersionId = bundle?.summary.storyVersionId;
@@ -65,6 +69,19 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const sideRef = useRiseIn<HTMLDivElement>(".sec", [bundle ? 1 : 0], { delay: 35, distance: 10 });
 
   const content = bundle?.story.content ?? "";
+  const findings = useRevisionFindings(storyId, !!revision && (revision.findingCount ?? 0) > 0);
+  const findingNotes = useMemo(() => findingHighlightRanges(content, findings), [content, findings]);
+  const flagged = openFindingTabs(findings);
+  // Mở đúng tab rồi cuộn tới đoạn đã tô (đợi tab vẽ xong).
+  const showFinding = (target: FindingTab, finding: ModerationFindingDto) => {
+    setTab(target);
+    requestAnimationFrame(() => {
+      const mark = [...(docRef.current?.querySelectorAll<HTMLElement>('mark[title]') ?? [])]
+        .find(m => m.title.includes(findingMarkTitle(finding)));
+      if (mark) mark.scrollIntoView({ block: 'center' });
+      else docRef.current?.scrollTo({ top: 0 });
+    });
+  };
   // Lý do chưa duyệt được; tính trước khi return sớm vì hook đăng ký duyệt phải chạy ở mọi lần render.
   const approveBlock = !bundle ? "Đang tải bản thảo…"
     : locked ? "Truyện đang bị khóa, không thể chỉnh sửa hoặc xác nhận."
@@ -105,13 +122,20 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const learning = !isReadingOnly(summary.outputMode);
   const artifacts = learning ? ARTIFACTS : [];
   const canEdit = !locked && summary.canEdit && !proposal && !editing;
+  const outdated = (list: { needsReview?: boolean }[]) => learning ? list.filter((item) => item.needsReview).length : 0;
+  const problems = tabProblems(validation, { vocabulary: outdated(bundle.vocabulary.items), quiz: outdated(bundle.quiz.items) });
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
 
-  const tabButton = (t: Tab, label: string, n?: number) => (
-    <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-      {label}{n !== undefined && <span className={`pill ${n > 0 ? "draft" : "wait"}`}>{n}</span>}
-    </button>
-  );
+  const tabButton = (t: Tab, label: string, n?: number) => {
+    const problem = problems[t];
+    return (
+      <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+        {label}{n !== undefined && <span className={`pill ${n > 0 ? "draft" : "wait"}`}>{n}</span>}
+        {flagged.has(t) && <span className="pill flag">Cần sửa</span>}
+        {problem && <span className={`pill ${problem.tone}`} title={problem.why}>{problem.label}</span>}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -172,7 +196,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                       </ul>
                     </aside>
                   )}
-                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} onSelect={setSelection} />
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} onSelect={setSelection} />
                 </>
               )}
             </article>
@@ -199,6 +223,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
       </div>
 
       <AsidePane title="Duyệt truyện" icon={ClipboardCheck} bodyRef={sideRef}>
+          {revision && <CreatorRevisionGuide storyId={storyId} publication={revision} findings={findings} onShow={showFinding} onChanged={onApproved} />}
           <div className="sec">
             <div className="sec-h">Gói duyệt</div>
             <button className="ck ck-link" onClick={() => setTab("story")}>

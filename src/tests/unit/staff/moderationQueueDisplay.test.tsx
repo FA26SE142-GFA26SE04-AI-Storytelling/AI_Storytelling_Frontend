@@ -304,7 +304,7 @@ describe('Moderation queue work title & submitter display', () => {
       'utf8',
     );
     expect(src).toMatch(
-      /useEffect\(\(\)\s*=>\s*\{[\s\S]*?setAccessNotice\(''\);\s*\},\s*\[status,\s*kind,\s*onlyMyEventSubmissions,\s*pageIndex,\s*selected\]\)/,
+      /useEffect\(\(\)\s*=>\s*\{[\s\S]*?setAccessNotice\(''\);\s*\},\s*\[status,\s*kind,\s*pageIndex,\s*selected\]\)/,
     );
   });
 });

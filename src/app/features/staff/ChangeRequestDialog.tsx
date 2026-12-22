@@ -15,6 +15,7 @@ import {
   changeTargetOptions,
   createChangeDialogState,
   submitChangeRequest,
+  type ChangePartDraft,
   type ChangeReviewItem,
   type ValidChangeRequestPayload,
 } from './changeRequestOptions';
@@ -31,6 +32,10 @@ export interface ChangeRequestDialogProps {
   findingVerdicts?: B.FindingVerdictDto[];
   /** Số mục Chưa đạt của vòng trước tự chuyển sang vòng này. */
   carriedCount?: number;
+  /** Các vị trí đã đánh dấu ngay trên thẻ cảnh. */
+  initialParts?: ChangePartDraft[];
+  /** Đóng mà chưa gửi: trả lại các dòng đang soạn để không mất. */
+  onKeepParts?: (parts: ChangePartDraft[]) => void;
   onClose: () => void;
   onSubmit: (payload: ValidChangeRequestPayload) => Promise<boolean>;
 }
@@ -49,13 +54,15 @@ export default function ChangeRequestDialog({
   errorMessage,
   findingVerdicts,
   carriedCount = 0,
+  initialParts,
+  onKeepParts,
   onClose,
   onSubmit,
 }: ChangeRequestDialogProps) {
   const [state, dispatch] = useReducer(
     changeDialogReducer,
     undefined,
-    () => createChangeDialogState(item, initialNote, initialPartType, initialTargetId, carriedCount),
+    () => createChangeDialogState(item, initialNote, initialPartType, initialTargetId, carriedCount, initialParts),
   );
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
@@ -69,9 +76,9 @@ export default function ChangeRequestDialog({
     }
     if (prevOpenKey.current !== itemKey) {
       prevOpenKey.current = itemKey;
-      dispatch({ type: 'reset', item, initialNote, initialPartType, initialTargetId, carriedCount });
+      dispatch({ type: 'reset', item, initialNote, initialPartType, initialTargetId, carriedCount, initialParts });
     }
-  }, [open, itemKey, item, initialNote, initialPartType, initialTargetId, carriedCount]);
+  }, [open, itemKey, item, initialNote, initialPartType, initialTargetId, carriedCount, initialParts]);
 
   if (!open) return null;
 
@@ -94,6 +101,12 @@ export default function ChangeRequestDialog({
   const roadmapReady = !!state.note.trim() && (!activePart.requiresTarget || !!selectedOption);
   const canSubmit = isPublic ? publicReady : roadmapReady;
   const displayError = state.localError || errorMessage || '';
+
+  const cancel = () => {
+    if (locked) return;
+    onKeepParts?.(state.parts.filter(row => row.targetId || row.note.trim()));
+    onClose();
+  };
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -126,7 +139,7 @@ export default function ChangeRequestDialog({
     <Dialog
       title="Yêu cầu chỉnh sửa"
       className="st-dlg st-change-dlg"
-      onClose={() => { if (!locked) onClose(); }}
+      onClose={cancel}
     >
       <div className="st-form">
         {item.kind === 'PublicStoryReview' ? (
@@ -232,7 +245,7 @@ export default function ChangeRequestDialog({
         {displayError && <div className="notice err" role="alert">{displayError}</div>}
 
         <div className="row st-wrap" style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className="btn btn-g" disabled={locked} onClick={onClose}>Huỷ</button>
+          <button type="button" className="btn btn-g" disabled={locked} onClick={cancel}>Huỷ</button>
           <button type="button" className="btn btn-p" disabled={locked || !canSubmit} onClick={() => void handleSubmit()}>
             <Check className="ic" />{locked ? 'Đang gửi…' : 'Gửi yêu cầu'}
           </button>
