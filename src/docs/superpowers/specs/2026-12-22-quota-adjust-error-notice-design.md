@@ -90,3 +90,11 @@ Mọi lệnh phải pass. Không sửa kỳ vọng của test cũ. Nếu test c�
 - Codex chỉ sửa các file ở mục 5.
 - Không đọc hoặc in `.env` hay file cấu hình chứa khoá.
 - Không commit, push hay tạo branch.
+
+## 10. Bổ sung sau khi test trên prod (22/12/2026)
+
+Trên prod, `.st-form` là lưới 2 cột (`repeat(auto-fill, minmax(200px, 1fr))`), nên thông báo chiếm một ô cạnh ô Lý do và hàng nút Huỷ / Lưu bị đẩy lệch. Sửa trong `app/styles/features/staff/staff.css`:
+- `.st-form > .notice { grid-column: 1 / -1; margin: 0; }`
+- `.st-form > .notice + .row { grid-column: 1 / -1; }`
+
+Chỉ hộp Điều chỉnh lượt đặt `Notice` bên trong `.st-form`; các form khác đặt `Notice` bên ngoài nên không bị ảnh hưởng. Test: `QuotaAdjustDialog layout` trong `tests/unit/staff/quotaAdjustDialog.test.tsx` kiểm hai quy tắc CSS trên.
