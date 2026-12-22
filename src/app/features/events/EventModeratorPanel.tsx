@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Award, CheckCircle2, ChevronDown, ChevronUp, Lock, Pencil, Send, ShieldCheck, Sparkles, Trash2, XCircle } from "lucide-react";
+import Pager from "@/app/components/Pager";
+import { usePagedList, type ListPaging } from "@/app/hooks/usePagedList";
 import { eventService } from "@/app/services/eventService";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
@@ -16,7 +18,6 @@ import {
   type EventRewardType,
   type EventStatus,
   type EventSubmissionDto,
-  type EventVoteDto,
   type TrackCompletionMode,
   type UpsertEventTaskDto,
 } from "@/app/types/event";
@@ -56,11 +57,37 @@ function criteriaOf(value?: string | null): RubricCriterion[] {
   } catch { return DEFAULT_CRITERIA; }
 }
 
+/** Lỗi tải và nút chuyển trang ở cuối một danh sách. */
+function ListFooter({ paging }: { paging?: ListPaging }) {
+  if (!paging) return null;
+  return (
+    <>
+      {paging.error && (
+        <div className="row" style={{ gap: 8 }}>
+          <p className="sub grow" style={{ margin: 0 }}>{paging.error}</p>
+          <button type="button" className="btn btn-s" onClick={paging.reload}>Thử lại</button>
+        </div>
+      )}
+      <Pager page={paging.page} totalPages={paging.totalPages} hasPrev={paging.hasPrev} hasNext={paging.hasNext} onPage={paging.setPage} />
+    </>
+  );
+}
+
 export type EventModeratorPanelProps = {
   detail: EventDetailDto;
   isAdmin: boolean;
+  /** Các đơn của trang đang xem. */
   appeals: EventAppealDto[];
+  appealsPaging?: ListPaging;
+  /** Mọi đơn chưa kết luận, kể cả ở trang khác; bỏ trống thì lọc từ `appeals`. */
+  openAppeals?: EventAppealDto[];
+  openAppealsError?: string | null;
+  /** Các bài của trang đang xem. */
   submissions?: EventSubmissionDto[];
+  submissionsPaging?: ListPaging;
+  /** Bài của phụ huynh đang chờ duyệt, kèm toàn văn. */
+  pendingSubmissions?: EventSubmissionDto[];
+  pendingPaging?: ListPaging;
   summary: EventReportSummaryDto | null;
   onRefresh: () => void;
   onDraftDeleted?: (eventId: number) => void;
@@ -72,7 +99,13 @@ export default function EventModeratorPanel({
   detail,
   isAdmin,
   appeals,
+  appealsPaging,
+  openAppeals = appeals.filter((a) => a.status === "Open" || a.status === "UnderReview" || a.status === "Escalated"),
+  openAppealsError,
   submissions = [],
+  submissionsPaging,
+  pendingSubmissions = [],
+  pendingPaging,
   summary,
   onRefresh,
   onDraftDeleted,
@@ -100,7 +133,8 @@ export default function EventModeratorPanel({
   const [evalComment, setEvalComment] = useState("");
   const [txCodes, setTxCodes] = useState<Record<number, string>>({});
   const [appealNotes, setAppealNotes] = useState<Record<number, string>>({});
-  const [votes, setVotes] = useState<EventVoteDto[]>([]);
+  const votes = usePagedList((page) => eventService.votesPage(detail.id, page, 20), detail.id, { auto: false });
+  const appealsTotal = appealsPaging?.totalCount ?? appeals.length;
   const [voteReasons, setVoteReasons] = useState<Record<number, string>>({});
   const isFinalized = Boolean(detail.resultsFinalizedAt);
   const closeBlockedReason = isActivityBased && detail.awards.length > 0
@@ -182,12 +216,6 @@ export default function EventModeratorPanel({
     if (okMsg) showToast(okMsg, "ok");
     onSuccess();
     return true;
-  };
-
-  const reloadVotes = () => {
-    void eventService.listVotes(detail.id).then((r) => {
-      if (r.success && r.data) setVotes(r.data);
-    });
   };
 
   const deleteDraft = async () => {
@@ -484,9 +512,9 @@ export default function EventModeratorPanel({
       {!isAdmin && detail.status === "Published" && (creatorCanVote(detail.scoringMode) || (isActivityBased && (subAct?.allowedAudience === "Parent" || subAct?.allowedAudience === "Both"))) && (
         <div className="ev-card">
           <h3 className="display">Duyệt truyện dự thi của Parent</h3>
-          {submissions.filter((submission) => submission.submittedText && submission.status === "PendingReview").length === 0 &&
+          {pendingSubmissions.length === 0 && !pendingPaging?.error && pendingPaging?.loaded !== false &&
             <p className="sub">Chưa có bài cần duyệt.</p>}
-          {submissions.filter((submission) => submission.submittedText && submission.status === "PendingReview").map((submission) => (
+          {pendingSubmissions.map((submission) => (
             <details className="ev-task-row" key={submission.id}>
               <summary>{submission.submittedTitle}</summary>
               <div style={{ whiteSpace: "pre-wrap" }}>{submission.submittedText}</div>
@@ -505,6 +533,7 @@ export default function EventModeratorPanel({
               </div>
             </details>
           ))}
+          <ListFooter paging={pendingPaging} />
         </div>
       )}
 
@@ -512,7 +541,7 @@ export default function EventModeratorPanel({
         (isActivityBased && !detail.resultsFinalizedAt && subAct != null && detail.awards.some((a) => a.resultSource === "SubmissionScore"))) && (
         <div className="ev-card">
           <div className="ev-card-head">
-            <h3 className="display">Chấm điểm bài dự thi Creator ({submissions.length})</h3>
+            <h3 className="display">Chấm điểm bài dự thi Creator ({submissionsPaging?.totalCount ?? submissions.length})</h3>
           </div>
           {submissions.length > 0 && (
             <div className="ev-task-list">
@@ -530,6 +559,7 @@ export default function EventModeratorPanel({
               ))}
             </div>
           )}
+          <ListFooter paging={submissionsPaging} />
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <input
               aria-label="Submission ID"
@@ -914,19 +944,19 @@ export default function EventModeratorPanel({
       {(parentCanVote(detail.scoringMode) || creatorCanVote(detail.scoringMode) || (isActivityBased && Boolean(voteAct))) && (
         <div className="ev-card">
           <div className="ev-card-head">
-            <h3 className="display">Quản lý phiếu bình chọn ({votes.length})</h3>
+            <h3 className="display">Quản lý phiếu bình chọn ({votes.totalCount})</h3>
             <button
               type="button"
               className="btn btn-s"
               disabled={busy}
-              onClick={reloadVotes}
+              onClick={votes.reload}
             >
               Tải danh sách phiếu
             </button>
           </div>
-          {votes.length > 0 && (
+          {votes.items.length > 0 && (
             <div className="ev-task-list">
-              {votes.map((v) => (
+              {votes.items.map((v) => (
                 <div key={v.id} className="ev-task-row">
                   <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
                     <b>{v.storyTitle || "Truyện dự thi"}</b>
@@ -966,7 +996,7 @@ export default function EventModeratorPanel({
                           void runAction(
                             () => eventService.disqualifyVote(v.id, voteReasons[v.id]?.trim() || "Vi phạm thể lệ bình chọn."),
                             "Đã loại phiếu bình chọn.",
-                            reloadVotes,
+                            votes.reload,
                           )
                         }
                       >
@@ -978,6 +1008,7 @@ export default function EventModeratorPanel({
               ))}
             </div>
           )}
+          <ListFooter paging={votes} />
         </div>
       )}
 
@@ -1068,9 +1099,9 @@ export default function EventModeratorPanel({
               (detail.status === "Published" || detail.status === "Paused") &&
               detail.resultsPublishedAt &&
               ((detail.appealWindowEndsAt && Date.parse(detail.appealWindowEndsAt) > Date.now()) ||
-                appeals.some((a) => a.status === "Open" || a.status === "UnderReview" || a.status === "Escalated")),
+                openAppeals.length > 0),
             )}
-            openAppeals={appeals.filter((a) => a.status === "Open" || a.status === "UnderReview" || a.status === "Escalated")}
+            openAppeals={openAppeals}
             onAssignmentSaved={onRefresh}
             onCodeChange={(id, value) => setTxCodes((prev) => ({ ...prev, [id]: value }))}
             onFulfill={(id) => void runAction(
@@ -1080,11 +1111,17 @@ export default function EventModeratorPanel({
         </div>
       )}
 
-      {appeals.length > 0 && (
+      {(appealsTotal > 0 || appealsPaging?.error || openAppealsError) && (
         <div className="ev-card">
           <div className="ev-card-head">
-            <h3 className="display">Đơn khiếu nại xác minh ({appeals.length})</h3>
+            <h3 className="display">Đơn khiếu nại xác minh ({appealsTotal}){openAppeals.length > 0 && ` · ${openAppeals.length} đơn chờ xử lý`}</h3>
           </div>
+          {openAppealsError && (
+            <div className="row" style={{ gap: 8 }}>
+              <p className="sub grow" style={{ margin: 0 }}>Chưa tải được các đơn đang mở nên có thể thiếu lựa chọn khi thu hồi giải. {openAppealsError}</p>
+              <button type="button" className="btn btn-s" onClick={onRefresh}>Thử lại</button>
+            </div>
+          )}
           <div className="ev-task-list">
             {appeals.map((ap) => (
               <div key={ap.id} className="ev-task-row">
@@ -1159,6 +1196,7 @@ export default function EventModeratorPanel({
               </div>
             ))}
           </div>
+          <ListFooter paging={appealsPaging} />
         </div>
       )}
     </div>

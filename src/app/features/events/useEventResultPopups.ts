@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/app/context/AuthContext";
+import { loadAllPages, MAX_PAGE_SIZE } from "@/app/lib/loadAllPages";
 import { eventService } from "@/app/services/eventService";
 import { guardianService } from "@/app/services/guardianService";
 import type { AppNotification } from "@/app/types/progress";
@@ -13,6 +14,17 @@ import {
   rememberShownAward,
   type EventPopup,
 } from "./eventPopups";
+
+/** Pop-up chỉ dựa vào thông báo chưa đọc, nhưng phải xét đủ mọi trang để không sót tin thu hồi giải. */
+export async function loadEventPopups(signal: AbortSignal): Promise<EventPopup[]> {
+  const [resResults, resNotifs] = await Promise.all([
+    eventService.myResults(signal),
+    loadAllPages((pageIndex) => guardianService.notificationsPage(pageIndex, { unreadOnly: true, pageSize: MAX_PAGE_SIZE })),
+  ]);
+  const results = resResults.success && resResults.data ? resResults.data : [];
+  const notifs = resNotifs.success && resNotifs.data ? resNotifs.data : [];
+  return pickEventPopups(results, notifs, readShownAwardIds(), readDismissedNotificationIds());
+}
 
 export function useEventResultPopups() {
   const { user, accessToken } = useAuth();
@@ -27,14 +39,9 @@ export function useEventResultPopups() {
     }
     const abort = new AbortController();
     let active = true;
-    void Promise.all([eventService.myResults(abort.signal), guardianService.notifications()]).then(
-      ([resResults, resNotifs]) => {
-        if (!active || abort.signal.aborted) return;
-        const results = resResults.success && resResults.data ? resResults.data : [];
-        const notifs = resNotifs.success && resNotifs.data ? resNotifs.data : [];
-        setQueue(pickEventPopups(results, notifs, readShownAwardIds(), readDismissedNotificationIds()));
-      },
-    );
+    void loadEventPopups(abort.signal).then((popups) => {
+      if (active && !abort.signal.aborted) setQueue(popups);
+    });
     return () => {
       active = false;
       abort.abort();
