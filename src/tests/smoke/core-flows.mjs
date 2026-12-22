@@ -107,7 +107,7 @@ function api({ path, method, body, url, state }) {
     case path === '/Auth/sessions': return state.manySessions ? Array.from({ length: 12 }, (_, i) => ({ id: i + 1, issuedAt: now, expiresAt: '2026-11-16T00:00:00Z' })).filter((s) => s.id !== state.revoked) : [];
     case path.startsWith('/Auth/sessions/') && method === 'DELETE': state.revoked = Number(path.split('/').pop()); return null;
     case path === '/Notification/unread-count': return 0;
-    case path === '/Notification': return [];
+    case path === '/Notification/paged': return paged([]);
     case path === '/ChildProfile/mine': return state.kids ?? [sen, lan];
     case path === '/ChildProfile' && method === 'POST': state.createdKid = body; return { ...sen, id: 12, nickname: body.nickname, status: 'Draft' };
     case path === '/ChildProfile/12/activate': state.activated = true; return { ...sen, id: 12, status: 'Active' };

@@ -7,6 +7,7 @@ import { apiRequest } from './apiClient';
 import { roadmapService } from './roadmapService';
 import { roadmapItems, roadmapAddResult, roadmapCopyResult } from './roadmapAdapters';
 import type * as B from '@/app/types/backendContracts';
+import type { PagedResult } from '@/app/types/story';
 
 /** Parent workspace facade: available operations always use the Core API. */
 
@@ -57,9 +58,11 @@ export const guardianService = {
   myReports: (signal?: AbortSignal) => apiRequest<B.MyContentReportDto[]>('/ContentReport/mine', 'Không tải được danh sách nội dung đã báo cáo.', { signal }),
 
   // ---------- Thông báo (API đã có ở backend) ----------
-  async notifications(): Promise<ApiResponse<AppNotification[]>> {
-    const r = await apiRequest<AppNotification[]>('/Notification', 'Không tải được thông báo.');
-    return r;
+  notificationsPage(
+    pageIndex: number,
+    { unreadOnly = false, pageSize = 20 }: { unreadOnly?: boolean; pageSize?: number } = {},
+  ): Promise<ApiResponse<PagedResult<AppNotification>>> {
+    return apiRequest(`/Notification/paged?pageIndex=${pageIndex}&pageSize=${pageSize}&unreadOnly=${unreadOnly}`, 'Không tải được thông báo.');
   },
   async markNotificationRead(n: AppNotification): Promise<void> {
     await apiRequest(`/Notification/${n.id}/read`, '', { method: 'PUT' });

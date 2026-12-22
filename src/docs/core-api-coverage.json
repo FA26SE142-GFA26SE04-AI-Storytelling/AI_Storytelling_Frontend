@@ -195,7 +195,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "List",
-    "controllerLine": 15,
+    "controllerLine": 14,
     "evidence": [
       {
         "key": "GET /api/v1/admin/badges",
@@ -217,7 +217,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Get",
-    "controllerLine": 19,
+    "controllerLine": 18,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -227,7 +227,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
-    "controllerLine": 23,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/decision",
@@ -248,7 +248,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/retire",
@@ -3195,7 +3195,7 @@
         "service": "guardianService",
         "operation": "reportStory",
         "file": "app/services/guardianService.ts",
-        "line": 54,
+        "line": 55,
         "callers": [
           "app/features/library/ModerationDialogs.tsx"
         ]
@@ -3216,7 +3216,7 @@
         "service": "guardianService",
         "operation": "myReports",
         "file": "app/services/guardianService.ts",
-        "line": 57,
+        "line": 58,
         "callers": [
           "app/features/report/useMyReports.ts"
         ]
@@ -3890,7 +3890,7 @@
         "service": "storyHistoryService",
         "operation": "list",
         "file": "app/services/storyHistoryService.ts",
-        "line": 12,
+        "line": 14,
         "callers": [
           "app/features/review/StoryHistory.tsx",
           "app/features/staff/FindingChangesDialog.tsx"
@@ -3912,7 +3912,7 @@
         "service": "storyHistoryService",
         "operation": "compare",
         "file": "app/services/storyHistoryService.ts",
-        "line": 16,
+        "line": 18,
         "callers": [
           "app/features/review/StoryHistory.tsx",
           "app/features/staff/FindingChangesDialog.tsx"
@@ -4324,7 +4324,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorMediaUploadsController.cs",
     "action": "UploadImage",
-    "controllerLine": 20,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/media/illustration-beats/{}/upload",
@@ -4345,7 +4345,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorMediaUploadsController.cs",
     "action": "UploadAudio",
-    "controllerLine": 25,
+    "controllerLine": 26,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/media/segments/{}/upload",
@@ -4366,7 +4366,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorMediaUploadsController.cs",
     "action": "GenerateImage",
-    "controllerLine": 31,
+    "controllerLine": 32,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/media/illustration-beats/{}/generate",
@@ -4387,7 +4387,7 @@
     "authorization": "Permission = Permissions.Creator.Studio",
     "controller": "CreatorMediaUploadsController.cs",
     "action": "GenerateAudio",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/media/segments/{}/generate",
@@ -4578,7 +4578,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "GetStatus",
-    "controllerLine": 13,
+    "controllerLine": 12,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/publication",
@@ -4605,7 +4605,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "ListContentReports",
-    "controllerLine": 18,
+    "controllerLine": 17,
     "evidence": [
       {
         "key": "GET /api/v1/creator/content-reports",
@@ -4626,7 +4626,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "RequestRemoval",
-    "controllerLine": 22,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/removal-requests",
@@ -4648,7 +4648,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "CreateRevision",
-    "controllerLine": 26,
+    "controllerLine": 25,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/revisions",
@@ -4671,7 +4671,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "ListFindings",
-    "controllerLine": 31,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/findings",
@@ -4680,7 +4680,8 @@
         "file": "app/services/creatorPublicationService.ts",
         "line": 46,
         "callers": [
-          "app/features/staff/CreatorFindingsPanel.tsx"
+          "app/features/staff/CreatorFindingsPanel.tsx",
+          "app/features/staff/CreatorMedia.tsx"
         ]
       }
     ],
@@ -4692,7 +4693,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "RespondToFinding",
-    "controllerLine": 36,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "PUT /api/v1/creator/stories/{}/findings/{}/response",
@@ -4713,7 +4714,7 @@
     "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication",
     "controller": "CreatorPublicationController.cs",
     "action": "DecideRemoval",
-    "controllerLine": 40,
+    "controllerLine": 39,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/public-story-removals/{}/decision",
@@ -4731,10 +4732,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "CreateFindingSuggestion",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
@@ -4752,10 +4753,10 @@
   {
     "method": "GET",
     "route": "/api/v1/creator/stories/{storyId}/findings/{findingId}/ai-suggestions",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "ListFindingSuggestions",
-    "controllerLine": 51,
+    "controllerLine": 50,
     "evidence": [
       {
         "key": "GET /api/v1/creator/stories/{}/findings/{}/ai-suggestions",
@@ -4773,10 +4774,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/apply",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "ApplyFindingSuggestion",
-    "controllerLine": 56,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/apply",
@@ -4794,10 +4795,10 @@
   {
     "method": "POST",
     "route": "/api/v1/creator/stories/{storyId}/ai-suggestions/{suggestionId}/discard",
-    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
+    "authorization": "Authenticated; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Review.CreatorPublication; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio; Permission = Permissions.Creator.Studio",
     "controller": "CreatorPublicationController.cs",
     "action": "DiscardFindingSuggestion",
-    "controllerLine": 61,
+    "controllerLine": 60,
     "evidence": [
       {
         "key": "POST /api/v1/creator/stories/{}/ai-suggestions/{}/discard",
@@ -5072,7 +5073,7 @@
         "service": "eventService",
         "operation": "list",
         "file": "app/services/eventService.ts",
-        "line": 113,
+        "line": 114,
         "callers": [
           "app/features/events/EventHighlightBanner.tsx",
           "app/features/events/EventsWorkspace.tsx"
@@ -5094,7 +5095,7 @@
         "service": "eventService",
         "operation": "rewardPlans",
         "file": "app/services/eventService.ts",
-        "line": 109,
+        "line": 110,
         "callers": [
           "app/features/events/EventRewardPlanField.tsx"
         ]
@@ -5115,7 +5116,7 @@
         "service": "eventService",
         "operation": "detail",
         "file": "app/services/eventService.ts",
-        "line": 117,
+        "line": 118,
         "callers": [
           "app/features/events/EventsWorkspace.tsx",
           "app/features/events/useEventListDetails.ts"
@@ -5137,7 +5138,7 @@
         "service": "eventService",
         "operation": "updateLeadModerator",
         "file": "app/services/eventService.ts",
-        "line": 121,
+        "line": 122,
         "callers": [
           "app/features/events/EventModeratorAssignment.tsx"
         ]
@@ -5158,7 +5159,7 @@
         "service": "eventService",
         "operation": "cloneToActivityDraft",
         "file": "app/services/eventService.ts",
-        "line": 145,
+        "line": 146,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5179,7 +5180,7 @@
         "service": "eventService",
         "operation": "create",
         "file": "app/services/eventService.ts",
-        "line": 127,
+        "line": 128,
         "callers": [
           "app/features/events/CreateEventModal.tsx",
           "app/features/events/EventActivityWizard.tsx"
@@ -5201,7 +5202,7 @@
         "service": "eventService",
         "operation": "update",
         "file": "app/services/eventService.ts",
-        "line": 134,
+        "line": 135,
         "callers": [
           "app/features/events/CreateEventModal.tsx",
           "app/features/events/EventActivityWizard.tsx"
@@ -5223,7 +5224,7 @@
         "service": "eventService",
         "operation": "deleteDraft",
         "file": "app/services/eventService.ts",
-        "line": 141,
+        "line": 142,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5244,7 +5245,7 @@
         "service": "eventService",
         "operation": "updateRulesSection",
         "file": "app/services/eventService.ts",
-        "line": 162,
+        "line": 163,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5265,7 +5266,7 @@
         "service": "eventService",
         "operation": "updateScheduleSection",
         "file": "app/services/eventService.ts",
-        "line": 181,
+        "line": 182,
         "callers": []
       }
     ],
@@ -5284,7 +5285,7 @@
         "service": "eventService",
         "operation": "updateTasksSection",
         "file": "app/services/eventService.ts",
-        "line": 196,
+        "line": 197,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5305,7 +5306,7 @@
         "service": "eventService",
         "operation": "updateAwardsSection",
         "file": "app/services/eventService.ts",
-        "line": 210,
+        "line": 211,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5326,7 +5327,7 @@
         "service": "eventService",
         "operation": "upsertRules",
         "file": "app/services/eventService.ts",
-        "line": 227,
+        "line": 228,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5347,7 +5348,7 @@
         "service": "eventService",
         "operation": "submitApproval",
         "file": "app/services/eventService.ts",
-        "line": 234,
+        "line": 235,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5368,7 +5369,7 @@
         "service": "eventService",
         "operation": "approve",
         "file": "app/services/eventService.ts",
-        "line": 238,
+        "line": 239,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5389,7 +5390,7 @@
         "service": "eventService",
         "operation": "publish",
         "file": "app/services/eventService.ts",
-        "line": 245,
+        "line": 246,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5410,7 +5411,7 @@
         "service": "eventService",
         "operation": "taskFilterStories",
         "file": "app/services/eventService.ts",
-        "line": 105,
+        "line": 106,
         "callers": [
           "app/features/events/EventTaskFilterEditor.tsx"
         ]
@@ -5431,7 +5432,7 @@
         "service": "eventService",
         "operation": "seedStories",
         "file": "app/services/eventService.ts",
-        "line": 249,
+        "line": 250,
         "callers": [
           "app/features/events/EventCuratedStoryPicker.tsx"
         ]
@@ -5452,7 +5453,7 @@
         "service": "eventService",
         "operation": "summary",
         "file": "app/services/eventService.ts",
-        "line": 256,
+        "line": 257,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -5473,7 +5474,7 @@
         "service": "eventService",
         "operation": "close",
         "file": "app/services/eventService.ts",
-        "line": 260,
+        "line": 261,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5494,7 +5495,7 @@
         "service": "eventService",
         "operation": "register",
         "file": "app/services/eventService.ts",
-        "line": 270,
+        "line": 271,
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/EventCreatorView.tsx",
@@ -5517,7 +5518,7 @@
         "service": "eventService",
         "operation": "creatorSubmit",
         "file": "app/services/eventService.ts",
-        "line": 304,
+        "line": 305,
         "callers": [
           "app/features/events/EventCreatorView.tsx"
         ]
@@ -5538,7 +5539,7 @@
         "service": "eventService",
         "operation": "parentSubmit",
         "file": "app/services/eventService.ts",
-        "line": 292,
+        "line": 293,
         "callers": [
           "app/features/events/ParentEventSubmission.tsx"
         ]
@@ -5559,7 +5560,7 @@
         "service": "eventService",
         "operation": "submitActivityStory",
         "file": "app/services/eventService.ts",
-        "line": 281,
+        "line": 282,
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx"
         ]
@@ -5580,7 +5581,7 @@
         "service": "eventService",
         "operation": "mySubmissions",
         "file": "app/services/eventService.ts",
-        "line": 288,
+        "line": 289,
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx"
         ]
@@ -5601,7 +5602,7 @@
         "service": "eventService",
         "operation": "reviewParentSubmission",
         "file": "app/services/eventService.ts",
-        "line": 298,
+        "line": 299,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5616,13 +5617,23 @@
     "controller": "EventsController.cs",
     "action": "ListSubmissions",
     "controllerLine": 183,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/events/{eventId}/submissions/paged",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "controller": "EventsController.cs",
+    "action": "ListSubmissionsPaged",
+    "controllerLine": 191,
     "evidence": [
       {
-        "key": "GET /api/v1/events/{}/submissions",
+        "key": "GET /api/v1/events/{}/submissions/paged",
         "service": "eventService",
-        "operation": "listSubmissions",
+        "operation": "submissionsPage",
         "file": "app/services/eventService.ts",
-        "line": 311,
+        "line": 313,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -5633,17 +5644,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/my-submission",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MySubmission",
-    "controllerLine": 191,
+    "controllerLine": 200,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/my-submission",
         "service": "eventService",
         "operation": "mySubmission",
         "file": "app/services/eventService.ts",
-        "line": 315,
+        "line": 317,
         "callers": [
           "app/features/events/EventCreatorView.tsx",
           "app/features/events/ParentEventSubmission.tsx"
@@ -5655,17 +5666,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/my-participation",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MyParticipation",
-    "controllerLine": 196,
+    "controllerLine": 205,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/my-participation",
         "service": "eventService",
         "operation": "myParticipation",
         "file": "app/services/eventService.ts",
-        "line": 319,
+        "line": 321,
         "callers": [
           "app/features/events/EventCreatorView.tsx"
         ]
@@ -5676,17 +5687,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/my-participations",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MyParticipations",
-    "controllerLine": 202,
+    "controllerLine": 211,
     "evidence": [
       {
         "key": "GET /api/v1/events/my-participations",
         "service": "eventService",
         "operation": "myParticipations",
         "file": "app/services/eventService.ts",
-        "line": 323,
+        "line": 325,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -5697,17 +5708,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/mission-dashboard",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MissionDashboard",
-    "controllerLine": 207,
+    "controllerLine": 216,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/mission-dashboard",
         "service": "eventService",
         "operation": "missionDashboard",
         "file": "app/services/eventService.ts",
-        "line": 327,
+        "line": 329,
         "callers": [
           "app/features/events/CreatorEventBallot.tsx",
           "app/features/events/EventsWorkspace.tsx"
@@ -5719,17 +5730,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/voting-stories",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "VotingStories",
-    "controllerLine": 212,
+    "controllerLine": 221,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/voting-stories",
         "service": "eventService",
         "operation": "votingStories",
         "file": "app/services/eventService.ts",
-        "line": 331,
+        "line": 333,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -5740,17 +5751,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/votes",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "CastVote",
-    "controllerLine": 217,
+    "controllerLine": 226,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/votes",
         "service": "eventService",
         "operation": "castVote",
         "file": "app/services/eventService.ts",
-        "line": 338,
+        "line": 340,
         "callers": [
           "app/features/events/CreatorEventBallot.tsx",
           "app/features/events/EventActivityParticipantView.tsx",
@@ -5763,17 +5774,27 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/votes",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "ListVotes",
-    "controllerLine": 222,
+    "controllerLine": 231,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/events/{eventId}/votes/paged",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "controller": "EventsController.cs",
+    "action": "ListVotesPaged",
+    "controllerLine": 239,
     "evidence": [
       {
-        "key": "GET /api/v1/events/{}/votes",
+        "key": "GET /api/v1/events/{}/votes/paged",
         "service": "eventService",
-        "operation": "listVotes",
+        "operation": "votesPage",
         "file": "app/services/eventService.ts",
-        "line": 345,
+        "line": 347,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5784,17 +5805,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/votes/{voteId}/disqualify",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "DisqualifyVote",
-    "controllerLine": 230,
+    "controllerLine": 248,
     "evidence": [
       {
         "key": "POST /api/v1/events/votes/{}/disqualify",
         "service": "eventService",
         "operation": "disqualifyVote",
         "file": "app/services/eventService.ts",
-        "line": 349,
+        "line": 351,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5805,17 +5826,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/leaderboard",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated",
     "controller": "EventsController.cs",
     "action": "Leaderboard",
-    "controllerLine": 235,
+    "controllerLine": 253,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/leaderboard",
         "service": "eventService",
         "operation": "leaderboard",
         "file": "app/services/eventService.ts",
-        "line": 356,
+        "line": 358,
         "callers": [
           "app/features/events/CreatorEventBallot.tsx",
           "app/features/events/EventActivityParticipantView.tsx",
@@ -5829,17 +5850,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/tasks/{taskDefinitionId}/complete",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate",
     "controller": "EventsController.cs",
     "action": "CompleteTask",
-    "controllerLine": 245,
+    "controllerLine": 263,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/tasks/{}/complete",
         "service": "eventService",
         "operation": "completeTask",
         "file": "app/services/eventService.ts",
-        "line": 364,
+        "line": 366,
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/EventMissionView.tsx"
@@ -5851,17 +5872,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/verify",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "Verify",
-    "controllerLine": 250,
+    "controllerLine": 268,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/verify",
         "service": "eventService",
         "operation": "verify",
         "file": "app/services/eventService.ts",
-        "line": 371,
+        "line": 373,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5872,17 +5893,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/appeals",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "CreateAppeal",
-    "controllerLine": 255,
+    "controllerLine": 273,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/appeals",
         "service": "eventService",
         "operation": "createAppeal",
         "file": "app/services/eventService.ts",
-        "line": 380,
+        "line": 382,
         "callers": [
           "app/features/events/EventCreatorView.tsx",
           "app/features/events/EventMissionView.tsx",
@@ -5895,17 +5916,27 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/appeals",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "ListAppeals",
-    "controllerLine": 260,
+    "controllerLine": 278,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/events/{eventId}/appeals/paged",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "controller": "EventsController.cs",
+    "action": "ListAppealsPaged",
+    "controllerLine": 286,
     "evidence": [
       {
-        "key": "GET /api/v1/events/{}/appeals",
+        "key": "GET /api/v1/events/{}/appeals/paged",
         "service": "eventService",
-        "operation": "listAppeals",
+        "operation": "appealsPage",
         "file": "app/services/eventService.ts",
-        "line": 392,
+        "line": 395,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -5916,17 +5947,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/appeals/{appealId}/decide",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "DecideAppeal",
-    "controllerLine": 268,
+    "controllerLine": 295,
     "evidence": [
       {
         "key": "POST /api/v1/events/appeals/{}/decide",
         "service": "eventService",
         "operation": "decideAppeal",
         "file": "app/services/eventService.ts",
-        "line": 396,
+        "line": 399,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5937,17 +5968,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/submissions/{submissionId}/evaluate",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "EvaluateSubmission",
-    "controllerLine": 273,
+    "controllerLine": 300,
     "evidence": [
       {
         "key": "POST /api/v1/events/submissions/{}/evaluate",
         "service": "eventService",
         "operation": "evaluateSubmission",
         "file": "app/services/eventService.ts",
-        "line": 406,
+        "line": 409,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5958,17 +5989,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/awards/propose",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage",
     "controller": "EventsController.cs",
     "action": "ProposeAwards",
-    "controllerLine": 281,
+    "controllerLine": 308,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/awards/propose",
         "service": "eventService",
         "operation": "proposeAwards",
         "file": "app/services/eventService.ts",
-        "line": 413,
+        "line": 416,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -5979,17 +6010,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/awards/{awardId}/candidates",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
     "controller": "EventsController.cs",
     "action": "AwardCandidates",
-    "controllerLine": 286,
+    "controllerLine": 313,
     "evidence": [
       {
         "key": "GET /api/v1/events/awards/{}/candidates",
         "service": "eventService",
         "operation": "awardCandidates",
         "file": "app/services/eventService.ts",
-        "line": 417,
+        "line": 420,
         "callers": [
           "app/features/events/EventAwardsTable.tsx"
         ]
@@ -6000,17 +6031,17 @@
   {
     "method": "PUT",
     "route": "/api/v1/events/awards/{awardId}/assignment",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
     "controller": "EventsController.cs",
     "action": "ManualAssignAward",
-    "controllerLine": 291,
+    "controllerLine": 318,
     "evidence": [
       {
         "key": "PUT /api/v1/events/awards/{}/assignment",
         "service": "eventService",
         "operation": "manualAssignAward",
         "file": "app/services/eventService.ts",
-        "line": 427,
+        "line": 430,
         "callers": [
           "app/features/events/EventAwardsTable.tsx"
         ]
@@ -6021,17 +6052,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/awards/confirm",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage",
     "controller": "EventsController.cs",
     "action": "ConfirmAwards",
-    "controllerLine": 297,
+    "controllerLine": 324,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/awards/confirm",
         "service": "eventService",
         "operation": "confirmAwards",
         "file": "app/services/eventService.ts",
-        "line": 434,
+        "line": 437,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -6042,17 +6073,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/awards/approve",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove",
     "controller": "EventsController.cs",
     "action": "ApproveAwards",
-    "controllerLine": 302,
+    "controllerLine": 329,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/awards/approve",
         "service": "eventService",
         "operation": "approveAwards",
         "file": "app/services/eventService.ts",
-        "line": 440,
+        "line": 443,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -6063,17 +6094,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/awards/{awardId}/revoke",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage",
     "controller": "EventsController.cs",
     "action": "RevokeAward",
-    "controllerLine": 307,
+    "controllerLine": 334,
     "evidence": [
       {
         "key": "POST /api/v1/events/awards/{}/revoke",
         "service": "eventService",
         "operation": "revokeAward",
         "file": "app/services/eventService.ts",
-        "line": 447,
+        "line": 450,
         "callers": [
           "app/features/events/EventAwardsTable.tsx"
         ]
@@ -6084,17 +6115,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/my-results",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MyResults",
-    "controllerLine": 313,
+    "controllerLine": 340,
     "evidence": [
       {
         "key": "GET /api/v1/events/my-results",
         "service": "eventService",
         "operation": "myResults",
         "file": "app/services/eventService.ts",
-        "line": 454,
+        "line": 457,
         "callers": [
           "app/features/events/EventsWorkspace.tsx",
           "app/features/events/useEventResultPopups.ts"
@@ -6106,17 +6137,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/{eventId}/results",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "PublicResults",
-    "controllerLine": 318,
+    "controllerLine": 345,
     "evidence": [
       {
         "key": "GET /api/v1/events/{}/results",
         "service": "eventService",
         "operation": "publicResults",
         "file": "app/services/eventService.ts",
-        "line": 458,
+        "line": 461,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -6127,17 +6158,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/my-rewards",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "MyRewards",
-    "controllerLine": 323,
+    "controllerLine": 350,
     "evidence": [
       {
         "key": "GET /api/v1/events/my-rewards",
         "service": "eventService",
         "operation": "myRewards",
         "file": "app/services/eventService.ts",
-        "line": 462,
+        "line": 465,
         "callers": [
           "app/features/events/EventsWorkspace.tsx"
         ]
@@ -6148,17 +6179,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/awards/{awardId}/claim",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate",
     "controller": "EventsController.cs",
     "action": "ClaimReward",
-    "controllerLine": 328,
+    "controllerLine": 355,
     "evidence": [
       {
         "key": "POST /api/v1/events/awards/{}/claim",
         "service": "eventService",
         "operation": "claimReward",
         "file": "app/services/eventService.ts",
-        "line": 473,
+        "line": 476,
         "callers": [
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/EventCreatorView.tsx",
@@ -6172,17 +6203,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/awards/process-expired",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "ProcessExpired",
-    "controllerLine": 333,
+    "controllerLine": 360,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/awards/process-expired",
         "service": "eventService",
         "operation": "processExpired",
         "file": "app/services/eventService.ts",
-        "line": 480,
+        "line": 483,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -6193,17 +6224,17 @@
   {
     "method": "GET",
     "route": "/api/v1/events/awards/{awardId}/recipient",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "RewardRecipient",
-    "controllerLine": 338,
+    "controllerLine": 365,
     "evidence": [
       {
         "key": "GET /api/v1/events/awards/{}/recipient",
         "service": "eventService",
         "operation": "rewardRecipient",
         "file": "app/services/eventService.ts",
-        "line": 484,
+        "line": 487,
         "callers": [
           "app/features/events/EventAwardsTable.tsx"
         ]
@@ -6214,17 +6245,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/{eventId}/awards/notify",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "NotifyAwardWinners",
-    "controllerLine": 344,
+    "controllerLine": 371,
     "evidence": [
       {
         "key": "POST /api/v1/events/{}/awards/notify",
         "service": "eventService",
         "operation": "resendAwardNotifications",
         "file": "app/services/eventService.ts",
-        "line": 488,
+        "line": 491,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -6235,17 +6266,17 @@
   {
     "method": "POST",
     "route": "/api/v1/events/awards/{awardId}/fulfill",
-    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
+    "authorization": "Authenticated; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Creator.Studio; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Authenticated; Permission = Permissions.Parent.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Admin.EventApprove; Permission = Permissions.Moderation.EventManage; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Shared.EventParticipate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate; Permission = Permissions.Moderation.EventOperate",
     "controller": "EventsController.cs",
     "action": "Fulfill",
-    "controllerLine": 349,
+    "controllerLine": 376,
     "evidence": [
       {
         "key": "POST /api/v1/events/awards/{}/fulfill",
         "service": "eventService",
         "operation": "fulfillReward",
         "file": "app/services/eventService.ts",
-        "line": 495,
+        "line": 498,
         "callers": [
           "app/features/events/EventModeratorPanel.tsx"
         ]
@@ -6577,7 +6608,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetProgress",
-    "controllerLine": 26,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/progress",
@@ -6603,7 +6634,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetPackage",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/package",
@@ -6628,7 +6659,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateIllustrationBeat",
-    "controllerLine": 46,
+    "controllerLine": 47,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/illustration-beats/{}/regenerate",
@@ -6649,7 +6680,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "Confirm",
-    "controllerLine": 61,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/confirm",
@@ -6671,7 +6702,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateSegmentAudio",
-    "controllerLine": 73,
+    "controllerLine": 74,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/segments/{}/regenerate",
@@ -6692,7 +6723,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "Retry",
-    "controllerLine": 86,
+    "controllerLine": 87,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/retry",
@@ -6715,7 +6746,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "KeepCurrent",
-    "controllerLine": 102,
+    "controllerLine": 103,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/replacements/{}/keep-current",
@@ -6736,7 +6767,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetStorytellingPackage",
-    "controllerLine": 113,
+    "controllerLine": 114,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/storytelling",
@@ -6760,7 +6791,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GenerateStorytellingPackage",
-    "controllerLine": 122,
+    "controllerLine": 123,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/generate",
@@ -6781,7 +6812,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "UpdateStorytellingItem",
-    "controllerLine": 132,
+    "controllerLine": 133,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/media/storytelling/items/{}",
@@ -6802,7 +6833,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "DeleteStorytellingItem",
-    "controllerLine": 143,
+    "controllerLine": 144,
     "evidence": [
       {
         "key": "DELETE /api/v1/stories/{}/media/storytelling/items/{}",
@@ -6823,7 +6854,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateStorytellingItem",
-    "controllerLine": 151,
+    "controllerLine": 152,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/items/{}/regenerate",
@@ -6844,7 +6875,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "ConfirmStorytellingPackage",
-    "controllerLine": 161,
+    "controllerLine": 162,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/confirm",
@@ -6865,7 +6896,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "ReopenStorytellingPackage",
-    "controllerLine": 172,
+    "controllerLine": 173,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/reopen",
@@ -6886,7 +6917,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "AddStorytellingQuestion",
-    "controllerLine": 181,
+    "controllerLine": 182,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/questions",
@@ -6907,7 +6938,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "SuggestStorytellingQuestions",
-    "controllerLine": 190,
+    "controllerLine": 191,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/questions/suggest",
@@ -6928,7 +6959,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetUnansweredStorytellingQuestions",
-    "controllerLine": 201,
+    "controllerLine": 202,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/storytelling/unanswered",
@@ -6949,7 +6980,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "SuggestStorytellingFacts",
-    "controllerLine": 209,
+    "controllerLine": 210,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/facts/suggest",
@@ -6970,7 +7001,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "AddStorytellingFact",
-    "controllerLine": 219,
+    "controllerLine": 220,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/facts",
@@ -6991,7 +7022,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "UpdateStorytellingFact",
-    "controllerLine": 228,
+    "controllerLine": 229,
     "evidence": [
       {
         "key": "PUT /api/v1/stories/{}/media/storytelling/facts/{}",
@@ -7012,7 +7043,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "ApproveStorytellingFact",
-    "controllerLine": 237,
+    "controllerLine": 238,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/storytelling/facts/{}/approve",
@@ -7033,7 +7064,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "DeleteStorytellingFact",
-    "controllerLine": 246,
+    "controllerLine": 247,
     "evidence": [
       {
         "key": "DELETE /api/v1/stories/{}/media/storytelling/facts/{}",
@@ -7054,7 +7085,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "GetFindingImageOptions",
-    "controllerLine": 255,
+    "controllerLine": 256,
     "evidence": [
       {
         "key": "GET /api/v1/stories/{}/media/findings/{}/image-options",
@@ -7075,7 +7106,7 @@
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
     "action": "RegenerateFindingImage",
-    "controllerLine": 267,
+    "controllerLine": 268,
     "evidence": [
       {
         "key": "POST /api/v1/stories/{}/media/findings/{}/image-regeneration",
@@ -7096,7 +7127,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "List",
-    "controllerLine": 18,
+    "controllerLine": 17,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges",
@@ -7117,7 +7148,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
-    "controllerLine": 22,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges/criteria-types",
@@ -7138,7 +7169,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Get",
-    "controllerLine": 26,
+    "controllerLine": 25,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -7148,7 +7179,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
-    "controllerLine": 30,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges",
@@ -7169,7 +7200,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/badges/{}",
@@ -7190,7 +7221,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
-    "controllerLine": 41,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "DELETE /api/v1/moderation/badges/{}",
@@ -7211,7 +7242,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
-    "controllerLine": 50,
+    "controllerLine": 49,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/icon",
@@ -7232,7 +7263,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
-    "controllerLine": 63,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/submit-approval",
@@ -7685,7 +7716,7 @@
     "authorization": "Policy = \"ChildSession\"",
     "controller": "MyRoadmapController.cs",
     "action": "Get",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "GET /api/v1/MyRoadmap",
@@ -7707,13 +7738,23 @@
     "controller": "NotificationController.cs",
     "action": "ListNotifications",
     "controllerLine": 24,
+    "evidence": [],
+    "disposition": "MISSING"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/Notification/paged",
+    "authorization": "Authenticated",
+    "controller": "NotificationController.cs",
+    "action": "ListNotificationsPaged",
+    "controllerLine": 36,
     "evidence": [
       {
-        "key": "GET /api/v1/Notification",
+        "key": "GET /api/v1/Notification/paged",
         "service": "guardianService",
-        "operation": "notifications",
+        "operation": "notificationsPage",
         "file": "app/services/guardianService.ts",
-        "line": 61,
+        "line": 65,
         "callers": [
           "app/components/shell/NotificationBell.tsx",
           "app/features/events/useEventResultPopups.ts"
@@ -7728,14 +7769,14 @@
     "authorization": "Authenticated",
     "controller": "NotificationController.cs",
     "action": "GetUnreadCount",
-    "controllerLine": 34,
+    "controllerLine": 48,
     "evidence": [
       {
         "key": "GET /api/v1/Notification/unread-count",
         "service": "guardianService",
         "operation": "unreadNotificationCount",
         "file": "app/services/guardianService.ts",
-        "line": 72,
+        "line": 75,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -7749,14 +7790,14 @@
     "authorization": "Authenticated",
     "controller": "NotificationController.cs",
     "action": "MarkAsRead",
-    "controllerLine": 46,
+    "controllerLine": 60,
     "evidence": [
       {
         "key": "PUT /api/v1/Notification/{}/read",
         "service": "guardianService",
         "operation": "markNotificationRead",
         "file": "app/services/guardianService.ts",
-        "line": 65,
+        "line": 68,
         "callers": [
           "app/components/shell/NotificationBell.tsx",
           "app/features/events/useEventResultPopups.ts"
@@ -7771,14 +7812,14 @@
     "authorization": "Authenticated",
     "controller": "NotificationController.cs",
     "action": "MarkAllAsRead",
-    "controllerLine": 57,
+    "controllerLine": 71,
     "evidence": [
       {
         "key": "PUT /api/v1/Notification/read-all",
         "service": "guardianService",
         "operation": "markAllNotificationsRead",
         "file": "app/services/guardianService.ts",
-        "line": 68,
+        "line": 71,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -7792,14 +7833,14 @@
     "authorization": "Authenticated",
     "controller": "NotificationController.cs",
     "action": "DeleteNotification",
-    "controllerLine": 68,
+    "controllerLine": 82,
     "evidence": [
       {
         "key": "DELETE /api/v1/Notification/{}",
         "service": "guardianService",
         "operation": "deleteNotification",
         "file": "app/services/guardianService.ts",
-        "line": 76,
+        "line": 79,
         "callers": [
           "app/components/shell/NotificationBell.tsx"
         ]
@@ -8308,7 +8349,7 @@
         "service": "storyHistoryService",
         "operation": "list",
         "file": "app/services/storyHistoryService.ts",
-        "line": 12,
+        "line": 14,
         "callers": [
           "app/features/review/StoryHistory.tsx",
           "app/features/staff/FindingChangesDialog.tsx"
@@ -8330,7 +8371,7 @@
         "service": "storyHistoryService",
         "operation": "compare",
         "file": "app/services/storyHistoryService.ts",
-        "line": 16,
+        "line": 18,
         "callers": [
           "app/features/review/StoryHistory.tsx",
           "app/features/staff/FindingChangesDialog.tsx"
@@ -8746,7 +8787,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Create",
-    "controllerLine": 24,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions",
@@ -8767,7 +8808,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Draft",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
@@ -8788,7 +8829,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Get",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
@@ -8809,7 +8850,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Cancel",
-    "controllerLine": 41,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
@@ -8830,7 +8871,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Close",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
@@ -8859,7 +8900,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Badges",
-    "controllerLine": 30,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
@@ -8880,7 +8921,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "List",
-    "controllerLine": 36,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}",
@@ -8901,7 +8942,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Quiz",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/quiz",
@@ -8922,7 +8963,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Overview",
-    "controllerLine": 55,
+    "controllerLine": 54,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/overview",
@@ -8953,7 +8994,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "ReadAloudRecordings",
-    "controllerLine": 63,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud",
@@ -8974,7 +9015,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReadAloudRecording",
-    "controllerLine": 72,
+    "controllerLine": 71,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud/{}",
@@ -8995,7 +9036,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Reflection",
-    "controllerLine": 80,
+    "controllerLine": 79,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection",
@@ -9016,7 +9057,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReflectionNote",
-    "controllerLine": 89,
+    "controllerLine": 88,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection/note",
@@ -10070,7 +10111,7 @@
     "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetReadingSchedule",
-    "controllerLine": 25,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/{}",
@@ -10088,10 +10129,10 @@
   {
     "method": "GET",
     "route": "/api/v1/ReadingSchedule/suggestion",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetSuggestion",
-    "controllerLine": 35,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/suggestion",
@@ -10109,10 +10150,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/ReadingSchedule/{childProfileId}",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "SetReadingSchedule",
-    "controllerLine": 44,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "PUT /api/v1/ReadingSchedule/{}",
@@ -11807,7 +11848,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Get",
-    "controllerLine": 14,
+    "controllerLine": 13,
     "evidence": [
       {
         "key": "GET /api/v1/story-outline-templates",
@@ -11828,7 +11869,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "GetById",
-    "controllerLine": 17,
+    "controllerLine": 16,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -11838,7 +11879,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Render",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "POST /api/v1/story-outline-templates/{}/render",
@@ -11965,7 +12006,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "GetDetail",
-    "controllerLine": 25,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/StoryRatingModeration/{}",
@@ -11986,7 +12027,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Approve",
-    "controllerLine": 34,
+    "controllerLine": 33,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/approve",
@@ -12007,7 +12048,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Hide",
-    "controllerLine": 43,
+    "controllerLine": 42,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/hide",
@@ -12028,7 +12069,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "ListPublished",
-    "controllerLine": 52,
+    "controllerLine": 51,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12038,7 +12079,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Remove",
-    "controllerLine": 61,
+    "controllerLine": 60,
     "evidence": [],
     "disposition": "MISSING"
   },
