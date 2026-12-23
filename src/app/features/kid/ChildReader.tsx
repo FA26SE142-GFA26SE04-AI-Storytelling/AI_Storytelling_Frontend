@@ -42,7 +42,7 @@ function FinishPopup({reader:r,onBack}:{reader:ReturnType<typeof useChildReader>
   return <div className="kid-quiz-backdrop">
     <div className="kid-finish-dialog" role="dialog" aria-modal="true" aria-label="Bé đã đọc xong" ref={ref} tabIndex={-1}>
       {r.completed
-        ?<KidAfterReading token={r.token} completed={r.completed} scenes={scenes} onLibrary={onBack} cover={cover} title={r.content?.title} percent={percent}/>
+        ?<KidAfterReading token={r.token} completed={r.completed} scenes={scenes} onLibrary={onBack} cover={cover} title={r.content?.title} content={r.content} percent={percent}/>
         :<div className="kid-finish-card kid-after-card"><Frog mood="happy" size={64}/><button type="button" className="kid-btn3d is-gold" onClick={onBack}><ArrowLeft aria-hidden="true"/>Trở về</button></div>}
     </div>
   </div>;

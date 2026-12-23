@@ -526,12 +526,6 @@
 .kid-reflection-dots li.past { background: color-mix(in srgb, var(--gold) 50%, var(--line-2)); }
 .kid-reflection-dots li.on { background: var(--gold); box-shadow: 0 0 0 2px var(--gold-deep); transform: scale(1.25); }
 .kid-reflection-step { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
-.kid-emotions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
-.kid-btn3d.kid-emotion { flex-direction: column; gap: 2px; min-width: 88px; min-height: 80px; padding: 6px 8px; font-size: var(--fs-sm); line-height: 1.15; }
-.kid-emotion-face { font-size: var(--fs-2xl); line-height: 1; }
-.kid-btn3d.kid-emotion:disabled:not([aria-pressed="true"]) { opacity: .4; }
-.kid-reflection-text { width: 100%; max-width: 480px; padding: 8px 14px; border: 2px solid var(--line-2); font-size: var(--fs-md); resize: vertical; }
-.kid-reflection audio { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .kid-reflection-dots li { transition: none; } }
 /* Trang luyện đọc to: thẻ tiêu đề vàng thay chỗ tranh, câu trích chữ to trong ngoặc kép ở cột chữ. */
 /* Trang luyện đọc to: một cột, câu cần đọc nằm giữa; ếch + tiêu đề ở trên, nút ở dưới, thanh trang ở đáy. */
@@ -1452,3 +1446,12 @@
   .kid-storytelling-response { transition: none; animation: none; }
 }
 
+/* Nói chuyện với Tale sau khi truyện hết: ếch, sao khen, lời Tale và nút micro xếp dọc. */
+.kid-tale-talk { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.kid-tale-line { margin: 0; max-width: 480px; padding: 12px 18px; border: 3px solid var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--gold) 12%, var(--surface)); color: var(--text); font-size: var(--fs-lg); line-height: 1.5; text-align: center; }
+.kid-tale-replay { position: relative; width: min(100%, 420px); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 24px; background: var(--surface); }
+.kid-tale-replay img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.kid-tale-stars { display: flex; gap: 8px; margin: 0; }
+.kid-tale-stars svg { width: 40px; height: 40px; color: var(--line-2); fill: var(--surface); }
+.kid-tale-stars svg.on { color: var(--gold-deep); fill: var(--gold); animation: kid-sent-pop .35s cubic-bezier(.2, .9, .3, 1.3) both; }
+@media (prefers-reduced-motion: reduce) { .kid-tale-stars svg.on { animation: none; } }
