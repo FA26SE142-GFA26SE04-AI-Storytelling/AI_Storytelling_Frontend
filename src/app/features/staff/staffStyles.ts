@@ -24,7 +24,6 @@ import "@/app/styles/features/staff/roadmap-templates.css";
 import "@/app/styles/features/staff/rubric-workspace.css";
 import "@/app/styles/features/staff/plan-settings/plan-dialogs.css";
 import "@/app/styles/features/staff/CreatorQuotaChip.css";
-import "@/app/styles/features/studio/storytelling-workspace.css";
 import "@/app/styles/features/events/events.css";
 import "@/app/styles/mobile.css";
 import "@/app/styles/components/stats/PeriodPicker.css";
