@@ -42,10 +42,12 @@ export function useNarrator() {
 
   useEffect(() => stop, [stop]);
 
-  const speak = useCallback((text: string, opts: { audioUrl?: string | null; /** Các file phát nối nhau, dùng thay audioUrl. */ clips?: string[] | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
+  const speak = useCallback((text: string, opts: { audioUrl?: string | null; /** Các file phát nối nhau, dùng thay audioUrl. */ clips?: string[] | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt hoặc file audioUrl lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
     stop();
     const turn = turnRef.current;
     const done = () => { if (turn !== turnRef.current) return; setSpeaking(false); setCharIndex(null); opts.onEnd?.(); };
+
+    const fail = () => { if (turn !== turnRef.current) return; if (!opts.onError) { done(); return; } stop(); opts.onError(); };
 
     const speakWithBrowser = () => {
       if (!("speechSynthesis" in window)) { done(); return; }
@@ -55,7 +57,7 @@ export function useNarrator() {
       u.rate = opts.rate ?? 0.9;
       u.onboundary = (e) => { if (turn === turnRef.current && (e.name === "word" || e.charLength)) setCharIndex(e.charIndex); };
       u.onend = done;
-      u.onerror = () => { if (turn !== turnRef.current) return; if (!opts.onError) { done(); return; } setSpeaking(false); setCharIndex(null); opts.onError(); };
+      u.onerror = fail;
       setSpeaking(true);
       window.speechSynthesis.speak(u);
     };
@@ -98,9 +100,9 @@ export function useNarrator() {
         timerRef.current = requestAnimationFrame(tick);
       };
       audio.onended = () => { if (timerRef.current) cancelAnimationFrame(timerRef.current); done(); };
-      audio.onerror = done;
+      audio.onerror = fail;
       setSpeaking(true);
-      void audio.play().then(() => { if (offsets.length) tick(); }).catch(done);
+      void audio.play().then(() => { if (offsets.length) tick(); }).catch(fail);
       return;
     }
 

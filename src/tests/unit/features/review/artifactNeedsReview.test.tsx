@@ -15,6 +15,14 @@ describe('ArtifactItems needs-review label', () => {
     expect(html.indexOf('Cần xem lại')).toBeGreaterThan(html.indexOf('bánh'));
   });
 
+  it('nói rõ câu ví dụ không có trong truyện', () => {
+    const word = { id: 1, term: 'rộn rã', definition: 'Vui vẻ', sourceQuote: 'Sân trường rộn rã tiếng cười đùa.', example: 'Sân trường rộn rã tiếng cười nói.', needsReview: true };
+    const html = (item: object) => renderToStaticMarkup(<ArtifactItems kind="vocabulary" items={[item]} content="Sân trường rộn rã tiếng cười đùa." />);
+    expect(html(word)).toContain('Ví dụ: ');
+    expect(html(word)).toContain('Câu ví dụ này không có trong truyện nên cần bỏ.');
+    expect(html({ ...word, example: word.sourceQuote, needsReview: false })).not.toContain('Ví dụ: ');
+  });
+
   it('marks quiz questions whose story passage was edited', () => {
     const html = renderToStaticMarkup(
       <ArtifactItems kind="quiz" items={[{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', needsReview: true }]} />,

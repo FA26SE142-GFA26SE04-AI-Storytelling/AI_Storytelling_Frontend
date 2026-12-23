@@ -8,6 +8,8 @@ import { SceneImageCompare, sceneImagesOf } from './FindingImageFix';
 import { wordDiff } from '@/app/features/review/versionDiff';
 import { coverFor, splitCover } from '@/app/lib/storyView';
 import '@/app/styles/features/version-history.css';
+import { quizAnswerText, quizTypeLabel } from '@/app/lib/storyRules';
+import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 import { parseChoices } from './changeRequestOptions';
 
@@ -45,6 +47,8 @@ const mediaUrl = (snapshot: Record<string, unknown>, key: string): string | null
 
 const Line = ({ label, value }: { label: string; value: string | null }) =>
   value ? <p><b>{label}:</b> <span className="mod-pre">{value}</span></p> : null;
+
+type SnapshotOption = { text: string; isMatch: boolean; role?: string; correctOrder?: number | null };
 
 /** Phần xem trước nội dung đã bị đánh dấu, dựng từ snapshot server chụp (ảnh, giọng đọc và bìa đã ký link). */
 export function FindingPreview({ finding }: { finding: B.ModerationFindingDto }) {
@@ -99,18 +103,29 @@ export function FindingPreview({ finding }: { finding: B.ModerationFindingDto })
       const choices = parseChoices(text(snapshot, 'choices'));
       return (
         <div className="st-quote st-finding-preview">
+          <Line label="Loại câu hỏi" value={quizTypeLabel(text(snapshot, 'type'))} />
           <Line label="Câu hỏi" value={text(snapshot, 'question')} />
           <Line label="Lựa chọn" value={choices.length ? choices.join(' / ') : null} />
-          <Line label="Đáp án" value={text(snapshot, 'correctAnswer')} />
+          <Line label="Đáp án đúng" value={quizAnswerText(text(snapshot, 'correctAnswer'))} />
         </div>
       );
     }
-    case 'listening':
+    case 'listening': {
+      const type = text(snapshot, 'type') ?? '';
+      const options = (Array.isArray(snapshot.options) ? snapshot.options : []) as SnapshotOption[];
+      const labels = listeningOptionLabels(type, options);
       return (
         <div className="st-quote st-finding-preview">
-          <Line label="Tương tác" value={text(snapshot, 'targetLabel') ?? text(snapshot, 'type')} />
+          <Line label="Tương tác" value={LISTENING_TYPE_LABELS[type] ?? type} />
+          <Line label="Nhân vật" value={text(snapshot, 'characterName')} />
+          <Line label="Trích từ truyện" value={text(snapshot, 'sourceQuote')} />
+          <Line label={listeningPromptLabel(type)} value={text(snapshot, 'prompt')} />
+          <Line label="Vật cần tìm" value={text(snapshot, 'targetLabel')} />
+          <Line label="Từ cần điền" value={text(snapshot, 'hiddenWord')} />
+          {options.map((option, i) => <Line key={i} label={labels[i]} value={option.text} />)}
         </div>
       );
+    }
     default:
       return null;
   }

@@ -5,7 +5,7 @@ import FindingImageFixCard, { SceneImageCompare, type SceneImages } from './Find
 import FindingChangesDialog from './FindingChangesDialog';
 import { confirmDialog } from '@/app/lib/confirm';
 import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, FilePen, ListChecks, RefreshCw } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import Select from '@/app/components/Select';
@@ -20,9 +20,9 @@ import { fmt } from './ui';
 
 type Draft = { response: B.FindingCreatorResponse | null; text: string };
 
-const RESPONSES: ReadonlyArray<{ value: B.FindingCreatorResponse; label: string }> = [
-  { value: 'Fixed', label: 'Đã sửa' },
-  { value: 'Explained', label: 'Giải trình' },
+const RESPONSES: ReadonlyArray<{ value: B.FindingCreatorResponse; label: string; tone: string }> = [
+  { value: 'Fixed', label: 'Đã sửa', tone: 'is-fixed' },
+  { value: 'Explained', label: 'Giải trình', tone: 'is-explained' },
 ];
 
 const draftOf = (finding: B.ModerationFindingDto): Draft => ({ response: finding.creatorResponse, text: finding.creatorResponseText ?? '' });
@@ -96,6 +96,11 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
   const [savingId, setSavingId] = useState<number | null>(null);
   const focusId = focusOpen && !readOnly && findings ? firstOpenFindingId(findings) : null;
   const listRef = useScrollToFinding(focusId);
+  // Áp dụng xong, khung so sánh gợi ý biến mất làm nội dung tụt đi: giữ nút "Lưu phản hồi" của mục đó trước mắt.
+  const [applied, setApplied] = useState<{ id: number } | null>(null);
+  useLayoutEffect(() => {
+    if (applied) listRef.current?.querySelector(`[data-respond="${applied.id}"]`)?.scrollIntoView({ block: 'center' });
+  }, [applied, listRef]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const r = await creatorPublicationService.findings(storyId, signal);
@@ -178,18 +183,21 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
                   <FindingAiFixCard
                     storyId={storyId} hasDraft={hasDraft}
                     finding={finding}
-                    onApplied={() => setDrafts(cur => (cur[finding.id]?.response ? cur : { ...cur, [finding.id]: { ...(cur[finding.id] ?? draft), response: 'Fixed' } }))}
+                    onApplied={() => {
+                      setDrafts(cur => (cur[finding.id]?.response ? cur : { ...cur, [finding.id]: { ...(cur[finding.id] ?? draft), response: 'Fixed' } }));
+                      setApplied({ id: finding.id });
+                    }}
                   />
                 )}
                 {reminder && <p className="notice warn" role="status" data-inline-notice>{reminder}</p>}
-                <div className="seg" role="radiogroup" data-respond={finding.id} aria-label={`Phản hồi cho ${findingLocationLabel(finding)}`}>
+                <div className="seg st-respond" role="radiogroup" data-respond={finding.id} aria-label={`Phản hồi cho ${findingLocationLabel(finding)}`}>
                   {RESPONSES.map(option => (
                     <button
                       key={option.value}
                       type="button"
                       role="radio"
                       aria-checked={draft.response === option.value}
-                      className={draft.response === option.value ? 'on' : ''}
+                      className={draft.response === option.value ? `on ${option.tone}` : ''}
                       disabled={savingId !== null || (option.value === 'Fixed' && !fixable)}
                       onClick={() => setDrafts(cur => ({ ...cur, [finding.id]: { ...draft, response: option.value } }))}
                     >
@@ -342,14 +350,17 @@ export function CreatorRevisionGuide({ storyId, publication, findings, locked, o
       {reason && <p className="sub mod-pre">{reason}</p>}
       {sortSafetyFirst([...findings]).map(finding => {
         const tab = findingTab(finding.partType);
+        const answered = RESPONSES.find(r => r.value === finding.creatorResponse);
+        const tone = !answered ? 'flag' : answered.value === 'Fixed' ? 'ok' : 'wait';
         return (
           <div className="st-finding" key={finding.id}>
-            <span className="pill flag">{findingLocationLabel(finding)}</span>
+            <span className={`pill ${tone}`}>{findingLocationLabel(finding)}</span>
+            {answered && <span className={`pill ${tone}`}><Check className="ic" />{answered.label}</span>}
             <p className="mod-pre">{finding.note}</p>
-            {tab ? <button type="button" className="btn btn-s" onClick={() => onShow(tab, finding)}>Xem chỗ cần sửa</button> : (
+            {tab ? <button type="button" className="btn btn-s" onClick={() => onShow(tab, finding)}>{answered ? 'Xem lại' : 'Xem chỗ cần sửa'}</button> : (
               <>
                 <FindingPreview finding={finding} />
-                <p className="sub">{finding.partType === 'cover' ? 'Ảnh bìa chọn lại khi gửi duyệt.' : 'Sửa ở bước 7 “Tranh & giọng đọc”, sau khi xác nhận nội dung.'}</p>
+                {!answered && <p className="sub">{finding.partType === 'cover' ? 'Ảnh bìa chọn lại khi gửi duyệt.' : 'Sửa ở bước 7 “Tranh & giọng đọc”, sau khi xác nhận nội dung.'}</p>}
               </>
             )}
           </div>

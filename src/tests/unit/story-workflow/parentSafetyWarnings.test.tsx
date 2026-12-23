@@ -257,7 +257,7 @@ describe('nút tự sửa truyện ở bước duyệt', () => {
 });
 
 describe('nghe truyện ở bước duyệt', () => {
-  const buttons = (at: number | null, speaking: boolean) => renderToStaticMarkup(<ListenButtons at={at} speaking={speaking} toggle={() => {}} restart={() => {}} />);
+  const buttons = (at: number | null, speaking: boolean, loading = false) => renderToStaticMarkup(<ListenButtons at={at} speaking={speaking} loading={loading} toggle={() => {}} restart={() => {}} />);
 
   it('đọc tiêu đề, từng đoạn rồi bài học bé sẽ nghe', () => {
     const story = { ...makeStory(), lessonMessage: 'Bé đã đi cùng bố mẹ.' };
@@ -268,6 +268,7 @@ describe('nghe truyện ở bước duyệt', () => {
   it('nút đổi theo lúc chưa nghe, đang nghe và tạm dừng', () => {
     expect(buttons(null, false)).toContain('Nghe truyện');
     expect(buttons(null, false)).not.toContain('Nghe lại từ đầu');
+    expect(buttons(0, false, true)).toContain('Đang tạo giọng…');
     expect(buttons(2, true)).toContain('Tạm dừng');
     expect(buttons(2, false)).toContain('Nghe tiếp');
     expect(buttons(2, false)).toContain('Nghe lại từ đầu');

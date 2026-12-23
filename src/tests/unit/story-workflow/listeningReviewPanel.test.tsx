@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { listeningChanges } from '@/app/features/review/ListeningEditor';
+import ListeningEditor, { listeningChanges } from '@/app/features/review/ListeningEditor';
 import ListeningPanel from '@/app/features/review/ListeningPanel';
 import ListeningItemDetails, { letterUnits } from '@/app/features/review/ListeningItemDetails';
 import ProposalCard from '@/app/features/review/ProposalCard';
@@ -24,9 +24,21 @@ describe('letterUnits (khớp VietnameseLetterUnits.Split)', () => {
   });
 });
 
+describe('ListeningEditor', () => {
+  it('ghi vai trò của từng mục thay cho "Mục 1, Mục 2"', () => {
+    const follow = item(1, 'FollowAction', { targetAge: 7, prompt: 'Bé giúp Vy dán giấy nhé!', options: [
+      opt(1, { isMatch: true, role: 1 }), opt(2, { role: 1 }), opt(3, { role: 2 }), opt(4, { role: 7 })] });
+    const html = renderToStaticMarkup(<ListeningEditor item={follow} versionId={1} locked={false} onClose={() => {}}
+      review={{ busy: false, error: null } as unknown as Parameters<typeof ListeningEditor>[0]['review']} />);
+    for (const label of ['Yêu cầu cho bé', 'Đáp án đúng', 'Lựa chọn sai', 'Nơi cần đặt vào', 'Cảnh sau khi đặt đúng']) expect(html).toContain(label);
+    expect(html).not.toContain('Mục 1');
+  });
+});
+
 describe('listeningOptionRole', () => {
   it('đổi số (GET review) và tên (đề xuất AI) về cùng một dạng', () => {
     expect(listeningOptionRole(3)).toBe('Clue');
+    expect(listeningOptionRole(7)).toBe('Result');
     expect(listeningOptionRole('Node')).toBe('Node');
     expect(listeningOptionRole(undefined)).toBe('None');
   });
@@ -127,6 +139,17 @@ describe('ListeningPanel', () => {
     expect(html).toContain('Tuổi 7: Phân biệt đúng sai');
   });
 
+  it('nói rõ vì sao một loại chưa đạt và sửa bằng cách nào', () => {
+    const follow = item(1, 'FollowAction', { targetAge: 7, prompt: 'Bé hãy nghe nhé!' });
+    const html = renderToStaticMarkup(<ListeningPanel
+      listening={{ ...base, items: [follow], ageSets: [{ targetAge: 7, items: [follow] }], plan: [{ targetAge: 7, type: 'FollowAction', count: 1, zones: [] }],
+        issues: [{ code: 'SCHEMA_INVALID', type: 'FollowAction', itemIndex: 0, field: 'question', message: 'câu yêu cầu cho bé phải bắt đầu bằng "Bé giúp"' }] }}
+      busy={false} canConfirm canRegenerate onConfirm={vi.fn()} onRegenerate={vi.fn()} onEdit={vi.fn()} />);
+    expect(html).toContain('Chưa đạt: câu yêu cầu cho bé phải bắt đầu bằng &quot;Bé giúp&quot;. Bấm “Chỉnh sửa” để sửa tay, hoặc sinh lại.');
+    expect(html).toContain('Cần sửa');
+    expect(html).not.toContain('Cần sinh lại');
+  });
+
   it('backend cũ (không ageSets) vẫn hiện danh sách items, không có tab tuổi', () => {
     const html = renderToStaticMarkup(<ListeningPanel
       listening={{ ...base, plan: [{ type: 'FillBlank', count: 1, zones: [] }], items: [item(1, 'FillBlank', { hiddenWord: 'cháo' })] }}
@@ -161,6 +184,15 @@ describe('ListeningPanel', () => {
 });
 
 describe('VocabularyPanel', () => {
+  it('có nút bỏ câu ví dụ khi chỉ câu ví dụ sai', () => {
+    const word = { id: 1, term: 'thỏ', definition: 'con vật', sourceQuote: 'Bạn thỏ chạy.', example: 'Bạn thỏ ngủ.', needsReview: true };
+    const html = (patch: object) => renderToStaticMarkup(<VocabularyPanel items={[{ ...word, ...patch }]} content="Bạn thỏ chạy." busy={false} disabled={false} error={null}
+      save={vi.fn()} regenerate={vi.fn()} />);
+    expect(html({})).toContain('Bỏ câu ví dụ');
+    expect(html({ example: null, needsReview: false })).not.toContain('Bỏ câu ví dụ');
+    expect(html({ sourceQuote: 'Bạn thỏ bơi.' })).not.toContain('Bỏ câu ví dụ');
+  });
+
   const render = (regeneration?: { used: number; limit: number; remaining: number }) => renderToStaticMarkup(
     <VocabularyPanel items={[{ term: 'thỏ', definition: 'con vật' }]} content="Bạn thỏ." busy={false} disabled={false} error={null}
       save={vi.fn()} regenerate={vi.fn()} regeneration={regeneration} />);

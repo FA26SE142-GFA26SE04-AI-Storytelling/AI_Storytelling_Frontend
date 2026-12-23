@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PencilLine, Plus, Trash2 } from "lucide-react";
+import { Eraser, PencilLine, Plus, Trash2 } from "lucide-react";
 import Dialog from "@/app/components/Dialog";
 import { confirmDialog } from "@/app/lib/confirm";
 import type { RegenerationCounter, VocabularyItemDto } from "@/app/types/aiStory";
@@ -44,6 +44,11 @@ export default function VocabularyPanel({ items, content, busy, disabled, error,
     setDraft({ index, term: items[index]?.term ?? "", definition: items[index]?.definition ?? "", context: null });
   };
   const close = () => setDraft(null);
+  // Chỉ câu ví dụ sai, từ và câu trích vẫn đúng: bỏ câu ví dụ được ngay, không cần mở form.
+  const canDropExample = (item: VocabularyItemDto) => !!item.needsReview && !!item.example && !content.includes(item.example)
+    && !!item.sourceQuote && !contextProblem(content, item.term, item.sourceQuote);
+  const dropExample = (index: number) => void save(items.map((item, i) => i === index
+    ? { id: item.id, term: item.term, definition: item.definition, sourceQuote: item.sourceQuote, reviewed: true } : item), close);
   const remove = async (index: number) => {
     if (await confirmDialog(`Xóa từ “${items[index].term}”? Từ và nghĩa sẽ bị xóa khỏi học liệu của phiên bản này.`))
       await save(items.filter((_, i) => i !== index), close);
@@ -56,8 +61,9 @@ export default function VocabularyPanel({ items, content, busy, disabled, error,
         <button className="btn btn-s" disabled={disabled} onClick={() => open(-1)}><Plus className="ic" />Thêm từ</button>
         {items.length > 0 && <RegenerateButton label="Sinh lại bằng AI" counter={regeneration} disabled={disabled} onClick={regenerate} />}
       </div>
-      <ArtifactItems kind="vocabulary" items={items} vocabularyActions={(item, i) => (
+      <ArtifactItems kind="vocabulary" items={items} content={content} vocabularyActions={(item, i) => (
         <div className="row">
+          {canDropExample(item) && <button className="btn btn-s" disabled={disabled} aria-label={`Bỏ câu ví dụ của từ ${item.term}`} onClick={() => dropExample(i)}><Eraser className="ic" />Bỏ câu ví dụ</button>}
           <button className="btn btn-g" disabled={disabled} aria-label={`Sửa từ ${item.term}`} onClick={() => open(i)}><PencilLine className="ic" />Sửa</button>
           <button className="btn btn-no" disabled={disabled} aria-label={`Xóa từ ${item.term}`} onClick={() => void remove(i)}><Trash2 className="ic" />Xóa</button>
         </div>

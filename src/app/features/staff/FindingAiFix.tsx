@@ -6,6 +6,8 @@ import { confirmDialog } from '@/app/lib/confirm';
 import { showToast } from '@/app/lib/toast';
 import { wordDiff } from '@/app/features/review/versionDiff';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { normalizeQuizType, normalizeTrueFalse, quizAnswerText, quizTypeLabel } from '@/app/lib/storyRules';
+import { listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 
 /** Loại phần AI hỗ trợ gợi ý sửa; khớp backend (`FindingFragments.SupportedParts`). */
@@ -28,26 +30,38 @@ const HIDDEN_KEYS = new Set(['sortOrder']);
 const LABELS: Record<string, string> = {
   text: 'Đoạn văn', title: 'Tiêu đề', lesson: 'Bài học', term: 'Từ cần giải nghĩa', definition: 'Giải nghĩa', example: 'Ví dụ',
   type: 'Loại câu hỏi', question: 'Câu hỏi', choices: 'Lựa chọn', correctAnswer: 'Đáp án đúng', hint: 'Gợi ý', explanation: 'Giải thích',
-  prompt: 'Câu dẫn', targetLabel: 'Nhãn', matchFeedback: 'Phản hồi khi đúng', noMatchFeedback: 'Phản hồi khi chưa đúng',
+  prompt: 'Câu dẫn', targetLabel: 'Vật cần tìm', matchFeedback: 'Phản hồi khi đúng', noMatchFeedback: 'Phản hồi khi chưa đúng',
   waitFeedback: 'Phản hồi khi chờ', feedback: 'Phản hồi', options: 'Lựa chọn', counterpoint: 'Ý kiến khác',
+  evidenceLabel: 'Chi tiết trong tranh',
 };
 
-/** Trải JSON của một phần thành các ô chữ: chỉ chuỗi có nội dung; null (không có ở bản gốc) và số bị bỏ qua. */
-export function fragmentFields(json: Record<string, unknown>): FragmentField[] {
+/** Làm theo lời kể: hai mục này đã có tranh riêng, backend từ chối nếu đổi chữ. */
+const isFixedPlace = (type: string, role: string) => type === 'FollowAction' && (role === 'Target' || role === 'Result');
+
+/**
+ * Trải JSON của một phần thành các ô chữ: chỉ chuỗi có nội dung; null (không có ở bản gốc) và số bị bỏ qua.
+ * `interaction` (chỉ tương tác nghe) để ghi rõ đâu là câu hỏi, đáp án đúng, lựa chọn sai, nơi cần đặt vào.
+ */
+export function fragmentFields(json: Record<string, unknown>, interaction?: B.FindingInteractionDto | null): FragmentField[] {
+  const names = interaction ? listeningOptionLabels(interaction.type, interaction.options) : [];
+  const optionLabels = new Map(interaction?.options.map((o, i) => [o.sortOrder, names[i]]));
+  const sortOrderOf = (option: unknown) => (option as { sortOrder?: number } | null)?.sortOrder ?? -1;
+  const fixed = new Set((interaction?.options ?? []).filter(o => isFixedPlace(interaction!.type, o.role)).map(o => o.sortOrder));
   const fields: FragmentField[] = [];
-  const visit = (value: unknown, path: FragmentPath, label: string, key: string, index?: number) => {
+  const visit = (value: unknown, path: FragmentPath, label: string, key: string, index?: number, locked = false) => {
     if (typeof value === 'string') {
       const suffix = index === undefined ? '' : ` ${index + 1}`;
-      fields.push({ path, label: `${label}${suffix}`, value, readOnly: READ_ONLY_KEYS.has(key), multiline: key === 'text' || key === 'lesson' || key === 'explanation' || key === 'prompt' });
+      fields.push({ path, label: `${label}${suffix}`, value, readOnly: locked || READ_ONLY_KEYS.has(key), multiline: key === 'text' || key === 'lesson' || key === 'explanation' || key === 'prompt' });
     } else if (Array.isArray(value)) {
-      value.forEach((item, i) => visit(item, [...path, i], typeof item === 'object' ? `Lựa chọn ${i + 1}` : LABELS[key] ?? key, key, i));
+      value.forEach((item, i) => visit(item, [...path, i], typeof item === 'object' ? optionLabels.get(sortOrderOf(item)) ?? `Lựa chọn ${i + 1}` : LABELS[key] ?? key, key, i));
     } else if (value && typeof value === 'object') {
       Object.entries(value as Record<string, unknown>).forEach(([k, v]) => {
-        if (!HIDDEN_KEYS.has(k)) visit(v, [...path, k], `${label ? `${label}: ` : ''}${LABELS[k] ?? k}`, k);
+        // Chữ của lựa chọn là chính lựa chọn đó, không phải "Đoạn văn".
+        if (!HIDDEN_KEYS.has(k)) visit(v, [...path, k], k === 'text' && label ? label : `${label ? `${label}: ` : ''}${LABELS[k] ?? k}`, k, undefined, k === 'text' && fixed.has(sortOrderOf(value)));
       });
     }
   };
-  Object.entries(json).forEach(([k, v]) => { if (!HIDDEN_KEYS.has(k)) visit(v, [k], LABELS[k] ?? k, k); });
+  Object.entries(json).forEach(([k, v]) => { if (!HIDDEN_KEYS.has(k)) visit(v, [k], k === 'prompt' && interaction ? listeningPromptLabel(interaction.type) : LABELS[k] ?? k, k); });
   return fields;
 }
 
@@ -77,33 +91,37 @@ function DiffText({ before, after, side }: { before: string; after: string; side
 }
 
 /** So sánh từng trường: bản gốc ở trên, bản gợi ý ở dưới, cùng cỡ chữ để đọc đối chiếu. Đang sửa thì bản gợi ý là ô nhập. */
-export function SuggestionCompare({ suggestion, edited, disabled, onEdit, onToggleEdit }: {
+export function SuggestionCompare({ suggestion, edited, disabled, interaction, onEdit, onToggleEdit }: {
   suggestion: B.FindingSuggestionDto;
   edited: Record<string, unknown>;
   disabled: boolean;
+  interaction?: B.FindingInteractionDto | null;
   onEdit: (next: Record<string, unknown>) => void;
   /** Bật / tắt sửa tay ngay trên khung bản gợi ý; không truyền thì không hiện nút. */
   onToggleEdit?: () => void;
 }) {
-  const fields = fragmentFields(edited);
+  const fields = fragmentFields(edited, interaction);
   const firstEditable = fields.find(field => !field.readOnly);
+  // Câu đố lưu mã ("MultipleChoice", "true"): người đọc cần thấy chữ tiếng Việt.
+  const isTrueFalse = (field: FragmentField) => field.path[0] === 'correctAnswer' && normalizeQuizType(edited.type as string) === 'TrueFalse';
   return (
     <div className="st-ai-fix-compare">
       {suggestion.explanation && <p className="st-ai-fix-why"><b>AI giải thích:</b> {suggestion.explanation}</p>}
       {fields.map(field => {
         const original = valueAt(suggestion.original, field.path);
         const was = typeof original === 'string' ? original : null;
+        const show = (value: string) => (isTrueFalse(field) ? quizAnswerText(value) : value);
         const id = `ai-fix-${suggestion.id}-${field.path.join('-')}`;
         const change = (value: string) => onEdit(setFragmentField(edited, field.path, value));
         return (
           <div className="st-ai-fix-field" key={field.path.join('.')}>
             <label className="lbl" htmlFor={disabled ? undefined : id}>{field.label}</label>
-            {field.readOnly ? <p className="mod-pre" id={id}>{field.value}</p> : (
+            {field.readOnly ? <p className="mod-pre" id={id}>{field.path[0] === 'type' ? quizTypeLabel(field.value) : field.value}</p> : (
               <>
                 {was !== null && (
                   <div className="st-ai-fix-version">
                     <span className="st-diff-tag removed">Bản gốc</span>
-                    <DiffText before={was} after={field.value} side="before" />
+                    <DiffText before={show(was)} after={show(field.value)} side="before" />
                   </div>
                 )}
                 <div className="st-ai-fix-version now">
@@ -115,7 +133,11 @@ export function SuggestionCompare({ suggestion, edited, disabled, onEdit, onTogg
                       </button>
                     )}
                   </div>
-                  {disabled ? <DiffText before={was ?? ''} after={field.value} side="after" /> : field.multiline ? (
+                  {disabled ? <DiffText before={show(was ?? '')} after={show(field.value)} side="after" /> : isTrueFalse(field) ? (
+                    <select id={id} className="inp" value={normalizeTrueFalse(field.value) ?? ''} onChange={event => change(event.target.value)}>
+                      <option value="true">Đúng</option><option value="false">Sai</option>
+                    </select>
+                  ) : field.multiline ? (
                     <textarea id={id} className="inp" rows={Math.min(16, Math.max(3, Math.ceil(field.value.length / 65)))}
                       value={field.value} onChange={event => change(event.target.value)} />
                   ) : (
@@ -216,7 +238,7 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
             <div key={item.id} className="field">
               <b>Lượt {index + 1} · {({ Ready: 'Chờ chọn', Applied: 'Đã áp dụng', Discarded: 'Đã bỏ', SafetyRejected: 'Không đạt kiểm tra an toàn' })[item.status]}</b>
               {item.status !== 'SafetyRejected' && item.status !== 'Ready' && item.suggested &&
-                fragmentFields(item.suggested).map(field => <p key={field.path.join('.')} className="mod-pre sub">{field.label}: {field.value}</p>)}
+                fragmentFields(item.suggested, list.interaction).map(field => <p key={field.path.join('.')} className="mod-pre sub">{field.label}: {field.value}</p>)}
             </div>
           ))}
         </details>
@@ -225,7 +247,7 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
       {ready && current && (
         <>
           <p className="sub">Đây là gợi ý do AI tạo. Bạn hãy kiểm tra kỹ trước khi gửi duyệt lại.</p>
-          <SuggestionCompare suggestion={ready} edited={current} disabled={!editing || busy || !hasDraft} onEdit={next => setEdited(cur => ({ ...cur, [ready.id]: next }))}
+          <SuggestionCompare suggestion={ready} edited={current} disabled={!editing || busy || !hasDraft} interaction={list?.interaction} onEdit={next => setEdited(cur => ({ ...cur, [ready.id]: next }))}
             onToggleEdit={busy || !hasDraft ? undefined : () => setEditing(on => !on)} />
           <div className="row st-wrap">
             <button type="button" className="btn btn-p" disabled={busy || !hasDraft} onClick={() => void apply()}><Check className="ic" />Áp dụng vào bản nháp</button>

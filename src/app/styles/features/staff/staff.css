@@ -577,6 +577,11 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-finding-cover { width: 150px; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; }
 .st-finding-pair figcaption { font-size: var(--fs-xs); }
 .st-finding-quote { font-weight: 800; overflow-wrap: anywhere; }
+/* Phản hồi của Creator: hai lựa chọn mang hai màu để nhìn là biết đang chọn cái nào. */
+.st-respond button { padding: 8px 16px; white-space: nowrap; }
+.st-respond button.on { font-weight: 800; box-shadow: none; }
+.st-respond button.on.is-fixed { background: var(--primary-strong); color: var(--on-primary); }
+.st-respond button.on.is-explained { background: var(--gold); color: var(--on-gold); }
 .st-finding-response { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .st-finding-response p { margin: 0; }
 /* Cột "Người mua" ở trang Thanh toán của Admin: tên trên, email dưới. */
