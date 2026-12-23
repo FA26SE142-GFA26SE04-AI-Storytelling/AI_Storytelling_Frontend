@@ -1,5 +1,6 @@
 'use client';
 
+import Pager from '@/app/components/Pager';
 import KpiCard from '@/app/components/stats/KpiCard';
 import RankedBars from '@/app/components/stats/RankedBars';
 import StatsEmpty from '@/app/components/stats/StatsEmpty';
@@ -7,12 +8,18 @@ import MonthBars from '@/app/components/stats/MonthBars';
 import { useMonthlyStats } from '@/app/components/stats/useMonthlyStats';
 import { money, shortMoney, count, pct } from '@/app/components/stats/statFormat';
 import { ARCHIVE_REASON_OPTIONS } from '@/app/features/staff/ModerationStoryOutcomeFields';
+import { jumpToSection } from '@/app/features/library/LibraryDiscoveryHighlights';
+import { usePageState } from '@/app/hooks/usePageState';
 import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
+import { paginate } from '@/app/lib/paginate';
 import type { ArchivedReasonName } from '@/app/types/backendContracts';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import { earningsPerRead, earningsSubline, topEarningStories } from './creator-statistics/creatorStatsMetrics';
 import { metric } from './creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from './creator-statistics/useCreatorPeriodStats';
+
+const PAGE_SIZE = 20;
+const TABLE_HEADING_ID = 'creator-income-stories';
 
 export function CreatorIncomeTab({
   period,
@@ -22,6 +29,8 @@ export function CreatorIncomeTab({
   months: MonthPeriod[];
 }) {
   const { data, previous, previousLabel, loading, error, retry } = useCreatorPeriodStats(creatorStatisticsService.revenue, period);
+
+  const [page, setPage] = usePageState(JSON.stringify([period.start, period.end]));
 
   const monthly = useMonthlyStats(
     months,
@@ -49,8 +58,9 @@ export function CreatorIncomeTab({
   const earningsSub = earningsSubline(data, period.end);
 
   const sortedStories = [...(data.stories ?? [])].sort(
-    (a, b) => b.estimatedEarningsVnd - a.estimatedEarningsVnd,
+    (a, b) => b.estimatedEarningsVnd - a.estimatedEarningsVnd || b.validReads - a.validReads,
   );
+  const paged = paginate(sortedStories, page, PAGE_SIZE);
 
   const incomePerRead = earningsPerRead(data.estimatedEarningsVnd, data.myValidReads);
   const previousIncomePerRead = previous ? earningsPerRead(previous.estimatedEarningsVnd, previous.myValidReads) : null;
@@ -97,7 +107,7 @@ export function CreatorIncomeTab({
               />
             </div>
             <div className="st-card crs-aside">
-              <RankedBars title="Thu nhập theo truyện" rows={rankedStories} format={money} max={5} />
+              <RankedBars title="Thu nhập theo truyện" rows={rankedStories} format={money} max={5} shareTotal={data.estimatedEarningsVnd} />
             </div>
           </div>
         </>
@@ -107,7 +117,7 @@ export function CreatorIncomeTab({
           Bị trừ do vi phạm: {count(forfeitedValidReads)} lượt hợp lệ (ước tính {money(data.forfeitedEarningsVnd ?? 0)}). Truyện bị gỡ & khóa vì vi phạm không được tính thu nhập trong tháng bị gỡ.
         </div>
       )}
-      <h3 className="sec-h">Theo từng truyện</h3>
+      <h3 id={TABLE_HEADING_ID} tabIndex={-1} className="sec-h">Theo từng truyện</h3>
       {sortedStories.length === 0 ? (
         <p className="empty-line">Chưa có truyện nào phát sinh thu nhập trong kỳ này.</p>
       ) : (
@@ -122,7 +132,7 @@ export function CreatorIncomeTab({
             </tr>
           </thead>
           <tbody>
-            {sortedStories.map((story) => (
+            {paged.items.map((story) => (
               <tr key={story.storyId}>
                 <td data-label="Truyện">
                   {story.title}
@@ -141,6 +151,13 @@ export function CreatorIncomeTab({
         </table>
         </div>
       )}
+      <Pager
+        page={paged.page}
+        totalPages={paged.totalPages}
+        hasPrev={paged.page > 1}
+        hasNext={paged.page < paged.totalPages}
+        onPage={(next) => { setPage(next); jumpToSection(TABLE_HEADING_ID); }}
+      />
       <p className="sub">Số tiền trước thuế. Phần đã chốt đã được cộng vào số dư ở tab Nhận tiền; phần chưa chốt là ước tính.</p>
     </div>
   );

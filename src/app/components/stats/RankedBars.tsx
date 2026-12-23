@@ -9,12 +9,12 @@ const percent = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 1,
 });
 
-export function rankRows(rows: StatBreakdownRow[], max = 8, sort = true) {
+export function rankRows(rows: StatBreakdownRow[], max = 8, sort = true, shareTotal?: number) {
   const limit = Math.trunc(max);
   if (limit < 1) return [];
 
   const ordered = sort ? [...rows].sort((a, b) => b.value - a.value) : rows;
-  const total = ordered.reduce((sum, row) => sum + row.value, 0);
+  const total = shareTotal ?? ordered.reduce((sum, row) => sum + row.value, 0);
   const visible = ordered.length > limit
     ? [
         ...ordered.slice(0, limit - 1),
@@ -30,15 +30,17 @@ export function rankRows(rows: StatBreakdownRow[], max = 8, sort = true) {
   }));
 }
 
-export default function RankedBars({ rows, format, max, title, labelOf, sort = true }: {
+export default function RankedBars({ rows, format, max, title, labelOf, sort = true, shareTotal }: {
   rows: StatBreakdownRow[];
   format: (value: number) => string;
   max?: number;
   sort?: boolean;
+  /** Mẫu số của phần trăm khi `rows` chỉ là một phần của tổng. Bỏ trống thì lấy tổng của `rows`. */
+  shareTotal?: number;
   title?: string;
   labelOf?: (key: string, label: string) => string;
 }) {
-  const ranked = rankRows(rows, max, sort);
+  const ranked = rankRows(rows, max, sort, shareTotal);
   const barSizes = ranked.map(({ sharePct }) => `${Math.max(0, Math.min(sharePct, 100))}%`);
   const barsRef = useGrowBars<HTMLDivElement>('.ranked-bars-fill', [JSON.stringify(ranked.map(({ key }, index) => [key, barSizes[index]]))]);
 
