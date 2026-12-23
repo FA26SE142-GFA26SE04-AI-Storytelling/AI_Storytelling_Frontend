@@ -12,7 +12,7 @@ import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
 import { useCreatorGeneration } from '@/app/features/story-workflow/useCreatorGeneration';
 import { useAiGenerationCapacity } from '@/app/features/story-workflow/useAiGenerationCapacity';
 import AiCapacityBanner from '@/app/features/studio/AiCapacityBanner';
-import { characterList, generationOptions, lengthPresets } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
+import { characterList, generationOptions } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
 import type { GenerationMode } from '@/app/types/aiStory';
 import { useStoryProgressPolling } from '@/app/features/story-workflow/useStoryProgressPolling';
 import { ApproveSlot, type ApproveAction } from '@/app/features/story-workflow/approveSlot';
@@ -31,6 +31,7 @@ import { TabActions } from '@/app/features/story-workflow/tabActions';
 import StudioControls from '@/app/features/studio/StudioControls';
 import StageProgress from '@/app/features/studio/StageProgress';
 import CreatorBrief from './CreatorBrief';
+import { ageBandForAge, type BriefChoice, briefChoiceFor, DEFAULT_CREATOR_AGE, readingLevelForAge } from './creatorBriefAudience';
 import CreatorMedia from './CreatorMedia';
 import CreatorModerationTimeline from './CreatorModerationTimeline';
 import { buildReuseBriefSeed, canReuseStoryIdea, isIdeaReuseDeniedResponse } from './creatorIdeaReuse';
@@ -41,7 +42,8 @@ import { generationFailureMessage, OUTLINE_EDIT_FAILURE_MESSAGE } from '@/app/fe
 const continueMedia = mediaKeepPolling;
 
 /** Ý tưởng đã nhập, giữ lại khi quay về form (sửa ý tưởng); null = form trống. */
-type Seed = { topic: string; lesson: string; genre: string; charactersText: string; setting: string; outputMode: string; generationMode: GenerationMode; quizQuestionCount: number; sourceStoryId?: number | null } | null;
+type Seed = { topic: string; lesson: string; genre: string; charactersText: string; setting: string; outputMode: string; generationMode: GenerationMode; quizQuestionCount: number; sourceStoryId?: number | null;
+  age: number; readingLevel: number; targetLength: number; vocabularyLevel: string } | null;
 
 /**
  * Vỏ ngoài: "bỏ truyện / quay lại sửa ý tưởng" dựng lại toàn bộ luồng bằng key mới, nên mọi trạng thái cũ (dàn ý, tiến trình) sạch hẳn.
@@ -75,9 +77,9 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   useEffect(() => { if (sessionUserId !== null) writeCreatorAiStory(sessionUserId, flow.id); }, [sessionUserId, flow.id]);
   const retryKey = useRef<{ storyId: number; kind: string; key: string } | null>(null);
   const [context, setContext] = useState<B.CreatorAIStoryInputContextDto | null>(null);
-  const [ageBand, setAgeBand] = useState('6-8');
-  const [age, setAge] = useState(6);
-  const [readingLevel, setReadingLevel] = useState(2);
+  const [ageBand, setAgeBand] = useState(ageBandForAge(seed?.age ?? DEFAULT_CREATOR_AGE));
+  const [age, setAge] = useState(seed?.age ?? DEFAULT_CREATOR_AGE);
+  const [readingLevel, setReadingLevel] = useState(seed?.readingLevel ?? readingLevelForAge(DEFAULT_CREATOR_AGE));
   const [topic, setTopic] = useState(seed?.topic ?? '');
   const [genre, setGenre] = useState(seed?.genre ?? '');
   const [charactersText, setCharactersText] = useState(seed?.charactersText ?? '');
@@ -91,6 +93,9 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const [generationMode, setGenerationMode] = useState<GenerationMode>(seed?.generationMode ?? 'standard');
   const [quizQuestionCount, setQuizQuestionCount] = useState(seed?.quizQuestionCount ?? 3);
   const [contextError, setContextError] = useState('');
+  const [contextAttempt, setContextAttempt] = useState(0);
+  // Độ dài và từ vựng đã chọn trước khi quay lại sửa ý tưởng; bỏ khi Creator đổi tuổi hoặc mức đọc.
+  const previousChoice = useRef<BriefChoice | null>(seed ? { targetLength: seed.targetLength, vocabularyLevel: seed.vocabularyLevel } : null);
   const [approve, setApprove] = useState<ApproveAction | null>(null);
   const [locked, setLocked] = useState(true);
   // Phiên bản dàn ý đã duyệt đang được mở lại để sửa (nội dung bị chặn vì phần người dùng sửa).
@@ -137,10 +142,17 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     return () => controller.abort();
   }, [initialId, reuseFrom, seed, sessionUserId]);
   useEffect(() => {
-    const controller = new AbortController(); let alive = true; setContext(null);
-    void creatorInputService.context(ageBand, readingLevel, 'vi', controller.signal).then(r => { if (!alive) return; if (r.success && r.data) { setContext(r.data); setContextError(''); setVocabularyLevel(r.data.availableVocabularyLevels[0] ?? 'basic'); setTargetLength(lengthPresets(r.data.maximumLength, r.data.readingLevel, r.data.recommendedTargetLength).medium); } else setContextError(r.message); });
+    const controller = new AbortController(); let alive = true; setContext(null); setContextError('');
+    void creatorInputService.context(ageBand, readingLevel, 'vi', controller.signal).then(r => {
+      if (!alive) return;
+      if (!r.success || !r.data) { setContextError(r.message || 'Không tải được cấu hình tạo truyện.'); return; }
+      const choice = briefChoiceFor(r.data, previousChoice.current);
+      setContext(r.data);
+      setVocabularyLevel(choice.vocabularyLevel);
+      setTargetLength(choice.targetLength);
+    });
     return () => { alive = false; controller.abort(); };
-  }, [ageBand, readingLevel]);
+  }, [ageBand, readingLevel, contextAttempt]);
   useEffect(() => {
     if (flow.id === null) return;
     let alive = true;
@@ -216,7 +228,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     if (r && r.status !== 0 && (r.status ?? 0) < 500) retryKey.current = null;
   };
   const notices = <>
-    {(flow.message || flow.error || contextError) && <p className="notice" role="status">{flow.error || contextError || flow.message}</p>}
+    {(flow.message || flow.error) && <p className="notice" role="status">{flow.error || flow.message}</p>}
     {flow.timedOut && <p className="notice" role="status">Đã dừng theo dõi tự động. Kiểm tra trạng thái trước khi gửi lệnh khác.</p>}
     {flow.input && flow.input.inputStatus !== 'input_accepted' && <><p>{flow.input.fallbackMessage ?? 'Đang kiểm tra ý tưởng…'}</p>{flow.input.canRetry && submitted && <button className="btn btn-s" disabled={flow.busy} onClick={() => void flow.retry(submitted!)}>Kiểm tra lại</button>}</>}
     {flow.failure && !editingReopened && <div className="notice err" role="alert" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
@@ -259,7 +271,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   // Cụm nút điều khiển giống phụ huynh (quay lại / bỏ / duyệt, chỉ có biểu tượng).
   // "Bỏ truyện" xoá hẳn truyện chưa hoàn chỉnh (không khôi phục được) để trả lại chỗ trong giới hạn 2 truyện cùng lúc;
   // "Quay lại ý tưởng" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
-  const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId };
+  const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId,
+    age, readingLevel, targetLength, vocabularyLevel };
   const controls = <StudioControls storyId={flow.id} stage={stage} valuesKnown={submitted !== null} localOnly failed={failed !== null}
     onEditIdea={() => onReset(currentSeed)}
     onRestart={async (keepIdea) => {
@@ -311,7 +324,9 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
           />
           <CreatorBrief
           values={{ topic, lesson, genre, charactersText, setting, targetLength, vocabularyLevel, outputMode, generationMode, quizQuestionCount }} context={context} contextError={contextError} busy={flow.busy}
-          ageBand={ageBand} age={age} onAge={(a) => { setAge(a); setAgeBand(a >= 9 ? '9-10' : '6-8'); }} readingLevel={readingLevel} onAudience={(a, l) => { setAgeBand(a); setReadingLevel(l); }}
+          onRetryContext={() => setContextAttempt((n) => n + 1)}
+          atLimit={capacityState.capacity !== null && !capacityState.capacity.canStartNewStory}
+          ageBand={ageBand} age={age} onAge={(a) => { previousChoice.current = null; setAge(a); setAgeBand(ageBandForAge(a)); setReadingLevel(readingLevelForAge(a)); }} readingLevel={readingLevel} onAudience={(a, l) => { previousChoice.current = null; setAgeBand(a); setReadingLevel(l); }}
           onChange={(v) => {
             if (v.topic !== undefined) setTopic(v.topic);
             if (v.lesson !== undefined) setLesson(v.lesson);
