@@ -245,7 +245,7 @@ export default function BadgeManagement({ role }: { role: Role }) {
           return (
             <article key={b.id} id={`badge-${b.id}`} className={`badge-card${focusId === b.id ? " focus" : ""}`}>
               <div className="badge-head">
-                <div className="badge-icon">{b.iconUrl ? <SafeImage src={b.iconUrl} alt="" /> : <Award aria-hidden="true" />}</div>
+                <div className="badge-icon">{b.iconUrl ? <SafeImage loading="lazy" src={b.iconUrl} alt="" /> : <Award aria-hidden="true" />}</div>
                 <div className="badge-title">
                   <b>{b.name}</b>
                 </div>

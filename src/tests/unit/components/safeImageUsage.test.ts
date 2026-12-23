@@ -18,4 +18,24 @@ describe("ảnh dùng SafeImage", () => {
     "%s hiện ảnh huy hiệu bằng SafeImage", (file) => {
       expect(read(file)).toMatch(/import SafeImage from ["']@\/app\/components\/SafeImage["']/);
     });
+
+  // loading phải đứng trước src: có trình duyệt bắt đầu tải ngay khi thấy src.
+  it.each([
+    ["features/created/CoverPickerDialog.tsx", "src={p.url}"],
+    ["features/events/EventListView.tsx", "src={event.bannerUrl}"],
+    ["features/kid/KidJourneyPath.tsx", "src={stop.coverImageUrl}"],
+    ["features/learning/OverviewTab.tsx", "src={b.iconUrl}"],
+    ["features/learning/SummaryPart.tsx", "src={f.illustrationUrl}"],
+    ["features/staff/BadgeManagement.tsx", "src={b.iconUrl}"],
+    ["features/staff/ChangePartsEditor.tsx", "src={url}"],
+    ["features/staff/PublicReviewEvidence.tsx", "src={o.imageUrl}"],
+    ["features/studio/MediaAssets.tsx", "src={i.url}"],
+  ])("%s chỉ tải ảnh trong danh sách khi cuộn tới", (file, src) => {
+    const tag = [...read(file).matchAll(/<SafeImage\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes(src)) ?? "";
+    expect(tag).toMatch(/^<SafeImage loading="lazy"/);
+  });
+
+  it("ảnh huy hiệu xem trước vẫn tải ngay", () => {
+    expect(read("features/staff/BadgeManagement.tsx")).toContain("<SafeImage src={iconPreview");
+  });
 });

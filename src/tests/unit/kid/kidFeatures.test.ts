@@ -19,7 +19,8 @@ describe('kid lobby', () => {
     const home = readFileSync(path.resolve(process.cwd(), 'app/features/kid/ConnectedKidHome.tsx'), 'utf8');
     const stories = readFileSync(path.resolve(process.cwd(), 'app/features/kid/KidLobbyStories.tsx'), 'utf8');
     expect(home).toMatch(/<KidFeaturesProvider disabled=\{disabledFeatures\} ready=\{featuresReady\}>/);
-    expect(home).toMatch(/setFeaturesReady\(true\)/);
+    // Lúc nào `ready` bật: xem features/kid/useChildStatus.test.tsx.
+    expect(home).toMatch(/ready: featuresReady,[^}]*\} = useChildStatus\(childId\)/);
     expect(stories).toMatch(/lobbyStorySources\(disabled, ready\)/);
   });
 

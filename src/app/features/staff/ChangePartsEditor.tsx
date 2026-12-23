@@ -124,7 +124,7 @@ export default function ChangePartsEditor({ rows, onChange, configs, targetsFor,
                       onChange={value => patch(row.key, { targetId: value, quote: '' })}
                     />
                     {chosen?.images?.map((url, i) => (
-                      <SafeImage key={url} src={url} className="st-part-img" alt={`${chosen.previewTitle} — tranh ${i + 1}`} />
+                      <SafeImage loading="lazy" key={url} src={url} className="st-part-img" alt={`${chosen.previewTitle} — tranh ${i + 1}`} />
                     ))}
                     {chosen && (
                       <div className="st-quote st-change-preview" role="region" aria-label="Xem trước nội dung đã chọn">

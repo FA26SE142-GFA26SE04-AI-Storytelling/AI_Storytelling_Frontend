@@ -82,7 +82,7 @@ export default function KidJourneyPath({
                   onClick={() => onSelect(stop)}
                 >
                   <span className="kj-stop-no">{i + 1}</span>
-                  <SafeImage src={stop.coverImageUrl} alt="" className="kj-stop-cover" />
+                  <SafeImage loading="lazy" src={stop.coverImageUrl} alt="" className="kj-stop-cover" />
                   {stop.status === 'done' && (
                     <span className="kj-stop-badge">
                       <Check aria-hidden="true" />

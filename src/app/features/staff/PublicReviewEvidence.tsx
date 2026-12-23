@@ -180,7 +180,7 @@ export function ListeningList({ items, itemExtra }: { items: ListeningItemView[]
         {it.hiddenWord && <p><b>Từ cần điền:</b> {it.hiddenWord}{it.hint ? ` (gợi ý: ${it.hint})` : ''}</p>}
         {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).map((o, oi) => <li key={o.id ?? oi} className={o.isMatch ? 'ok' : ''}>
           {o.isMatch && <Check className="ic" aria-hidden />}{o.correctOrder != null && <b>{o.correctOrder}. </b>}{o.text}
-          {o.imageUrl && <SafeImage className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
+          {o.imageUrl && <SafeImage loading="lazy" className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
         </li>)}</ul>}
         {it.explanation && <p className="sub">Giải thích: {it.explanation}</p>}
         {it.id != null && itemExtra?.(it.id, i + 1)}

@@ -1626,7 +1626,6 @@
         "file": "app/services/childAccessService.ts",
         "line": 49,
         "callers": [
-          "app/features/kid/ConnectedKidHome.tsx",
           "app/features/kid/KidEntry.tsx",
           "app/features/kid/useChildStatus.ts"
         ]
@@ -1722,8 +1721,8 @@
         "file": "app/services/childReadingService.ts",
         "line": 101,
         "callers": [
-          "app/features/kid/ChildReadingLibrary.tsx",
-          "app/features/kid/KidLobbySide.tsx"
+          "app/features/kid/KidLobbySide.tsx",
+          "app/features/kid/useNotebookEntries.ts"
         ]
       }
     ],
@@ -11522,7 +11521,7 @@
         "service": "storyService",
         "operation": "getCommunityStories",
         "file": "app/services/storyService.ts",
-        "line": 43,
+        "line": 48,
         "callers": [
           "app/features/events/EventCuratedStoryPicker.tsx",
           "app/features/library/useCommunityStatShelves.ts",
@@ -11536,7 +11535,7 @@
         "service": "storyService",
         "operation": "getCommunityStories",
         "file": "app/services/storyService.ts",
-        "line": 43,
+        "line": 48,
         "callers": [
           "app/features/events/EventCuratedStoryPicker.tsx",
           "app/features/library/useCommunityStatShelves.ts",
@@ -11561,7 +11560,7 @@
         "service": "storyService",
         "operation": "getCommunityShowcase",
         "file": "app/services/storyService.ts",
-        "line": 28,
+        "line": 33,
         "callers": [
           "app/features/landing/LandingReel.tsx"
         ]
@@ -11582,7 +11581,7 @@
         "service": "storyService",
         "operation": "getRecommendedForChild",
         "file": "app/services/storyService.ts",
-        "line": 55,
+        "line": 60,
         "callers": [
           "app/features/library/useChildRecommendedStories.ts"
         ]
@@ -11634,7 +11633,7 @@
         "service": "storyService",
         "operation": "getCommunityStoryMedia",
         "file": "app/services/storyService.ts",
-        "line": 71,
+        "line": 76,
         "callers": [
           "app/features/library/usePreviewPages.ts"
         ]
@@ -11655,7 +11654,7 @@
         "service": "storyService",
         "operation": "getCommunityLearning",
         "file": "app/services/storyService.ts",
-        "line": 75,
+        "line": 80,
         "callers": [
           "app/features/library/usePreviewLearning.ts"
         ]
@@ -11678,12 +11677,12 @@
         "file": "app/services/storyService.ts",
         "line": 23,
         "callers": [
-          "app/context/WorkspaceDataContext.tsx",
           "app/features/created/CreatedStories.tsx",
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/ParentEventSubmission.tsx",
           "app/features/library/useLibraryCatalog.ts",
-          "app/features/library/useLibraryStories.ts"
+          "app/features/library/useLibraryStories.ts",
+          "app/features/report/useRecentStories.ts"
         ]
       },
       {
@@ -11693,12 +11692,33 @@
         "file": "app/services/storyService.ts",
         "line": 23,
         "callers": [
-          "app/context/WorkspaceDataContext.tsx",
           "app/features/created/CreatedStories.tsx",
           "app/features/events/EventActivityParticipantView.tsx",
           "app/features/events/ParentEventSubmission.tsx",
           "app/features/library/useLibraryCatalog.ts",
-          "app/features/library/useLibraryStories.ts"
+          "app/features/library/useLibraryStories.ts",
+          "app/features/report/useRecentStories.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/Story/summary",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "controller": "StoryController.cs",
+    "action": "GetStorySummary",
+    "controllerLine": 37,
+    "evidence": [
+      {
+        "key": "GET /api/v1/Story/summary",
+        "service": "storyService",
+        "operation": "getStorySummary",
+        "file": "app/services/storyService.ts",
+        "line": 28,
+        "callers": [
+          "app/context/WorkspaceDataContext.tsx"
         ]
       }
     ],
@@ -11707,17 +11727,17 @@
   {
     "method": "GET",
     "route": "/api/v1/Story/{id}",
-    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryController.cs",
     "action": "GetStoryById",
-    "controllerLine": 37,
+    "controllerLine": 48,
     "evidence": [
       {
         "key": "GET /api/v1/Story/{}",
         "service": "storyService",
         "operation": "getStoryById",
         "file": "app/services/storyService.ts",
-        "line": 79,
+        "line": 84,
         "callers": [
           "app/features/library/usePreviewPages.ts",
           "app/features/roadmap/roadmapData.ts",
@@ -11731,10 +11751,10 @@
   {
     "method": "POST",
     "route": "/api/v1/Story",
-    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryController.cs",
     "action": "CreateStory",
-    "controllerLine": 50,
+    "controllerLine": 61,
     "evidence": [
       {
         "key": "POST /api/v1/Story",
@@ -11750,10 +11770,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/Story/{id}",
-    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryController.cs",
     "action": "UpdateStory",
-    "controllerLine": 64,
+    "controllerLine": 75,
     "evidence": [
       {
         "key": "PUT /api/v1/Story/{}",
@@ -11768,7 +11788,7 @@
         "service": "storyService",
         "operation": "updateStoryInfo",
         "file": "app/services/storyService.ts",
-        "line": 87,
+        "line": 92,
         "callers": [
           "app/features/created/CreatedStories.tsx"
         ]
@@ -11779,10 +11799,10 @@
   {
     "method": "DELETE",
     "route": "/api/v1/Story/{id}",
-    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryController.cs",
     "action": "DeleteStory",
-    "controllerLine": 79,
+    "controllerLine": 90,
     "evidence": [
       {
         "key": "DELETE /api/v1/Story/{}",
@@ -11797,7 +11817,7 @@
         "service": "storyService",
         "operation": "deleteStory",
         "file": "app/services/storyService.ts",
-        "line": 94,
+        "line": 99,
         "callers": []
       }
     ],
@@ -11806,10 +11826,10 @@
   {
     "method": "PATCH",
     "route": "/api/v1/Story/{id}/publish",
-    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
+    "authorization": "Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor; Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryController.cs",
     "action": "PublishStory",
-    "controllerLine": 93,
+    "controllerLine": 104,
     "evidence": [
       {
         "key": "PATCH /api/v1/Story/{}/publish",
@@ -11835,7 +11855,7 @@
         "service": "storyService",
         "operation": "setCover",
         "file": "app/services/storyService.ts",
-        "line": 63,
+        "line": 68,
         "callers": [
           "app/features/created/CoverPickerDialog.tsx"
         ]

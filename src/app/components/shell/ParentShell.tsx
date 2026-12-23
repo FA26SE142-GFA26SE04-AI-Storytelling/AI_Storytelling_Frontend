@@ -1,26 +1,34 @@
 "use client";
 
+import "./parentStyles";
 import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { childAccessService } from "@/app/services/childAccessService";
 import AppShell from "@/app/components/shell/AppShell";
+import ScreenBoundary from "@/app/components/ScreenBoundary";
+import ScreenLoading from "@/app/components/ScreenLoading";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { visibleWorkspaces, WORKSPACES, type WorkspaceId, type WorkspaceProps } from "@/app/components/shell/nav";
 import { appWorkspaceRoute, DEFAULT_WORKSPACE, takesStoryId } from "@/app/lib/workspaceLocation";
-import StudioWorkspace from "@/app/features/studio/StudioWorkspace";
-import AuthoringWorkspace from "@/app/features/authoring/AuthoringWorkspace";
-import LibraryWorkspace from "@/app/features/library/LibraryWorkspace";
-import CreatedStories from "@/app/features/created/CreatedStories";
-import ReportWorkspace from "@/app/features/report/ReportWorkspace";
-import KidMode from "@/app/features/kid/KidMode";
-import ChildrenWorkspace from "@/app/features/children/ChildrenWorkspace";
-import AccountWorkspace from "@/app/features/account/AccountWorkspace";
-import LearningWorkspace from "@/app/features/learning/LearningWorkspace";
-import EventsWorkspace from "@/app/features/events/EventsWorkspace";
 import { transitionWorkspace } from "@/app/lib/motion";
 import { notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
-import "@/app/styles/mobile.css";
+
+/** Lớp phủ của khu bé khi đang chờ: hiện ngay để không lộ khu phụ huynh phía sau. */
+const KidOpening = () => <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>;
+
+// Mỗi màn là một chunk riêng, chỉ tải khi mở. Khung trang không import tĩnh thứ gì từ file của một màn.
+const StudioWorkspace = dynamic(() => import("@/app/features/studio/StudioWorkspace"), { loading: ScreenLoading });
+const AuthoringWorkspace = dynamic(() => import("@/app/features/authoring/AuthoringWorkspace"), { loading: ScreenLoading });
+const LibraryWorkspace = dynamic(() => import("@/app/features/library/LibraryWorkspace"), { loading: ScreenLoading });
+const CreatedStories = dynamic(() => import("@/app/features/created/CreatedStories"), { loading: ScreenLoading });
+const ReportWorkspace = dynamic<WorkspaceProps>(() => import("@/app/features/report/ReportWorkspace"), { loading: ScreenLoading });
+const ChildrenWorkspace = dynamic(() => import("@/app/features/children/ChildrenWorkspace"), { loading: ScreenLoading });
+const AccountWorkspace = dynamic(() => import("@/app/features/account/AccountWorkspace"), { loading: ScreenLoading });
+const LearningWorkspace = dynamic(() => import("@/app/features/learning/LearningWorkspace"), { loading: ScreenLoading });
+const EventsWorkspace = dynamic(() => import("@/app/features/events/EventsWorkspace"), { loading: ScreenLoading });
+const KidMode = dynamic(() => import("@/app/features/kid/KidMode"), { loading: KidOpening });
 
 const VIEWS: Record<WorkspaceId, ComponentType<WorkspaceProps>> = {
   children: ChildrenWorkspace,
@@ -114,12 +122,12 @@ export default function ParentShell({
                   <span>Quản trị viên đã tắt quyền cần cho trang này. Hãy chọn mục khác trên menu.</span>
                 </div></div>
               </section>
-            ) : <View key={takesStoryId(workspace) && workspace !== "created" ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} />
+            ) : <ScreenBoundary key={workspace}><View key={takesStoryId(workspace) && workspace !== "created" ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} /></ScreenBoundary>
             /* "created" tự theo resumeStoryId và tự ghi ?storyId= khi chọn truyện: dựng lại sẽ mất ô tìm kiếm và bộ lọc. */}
         </AppShell>
       </div>
-      {kidPending && <div className="kid" role="dialog" aria-modal="true" aria-label="Chế độ của bé"><div className="splash">Đang mở…</div></div>}
-      {kidChild && <KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} onExit={closeKid} />}
+      {kidPending && <KidOpening />}
+      {kidChild && <ScreenBoundary onExit={closeKid}><KidMode child={kidChild} storyId={kid?.storyId} familyStoryId={kid?.familyStoryId} onExit={closeKid} /></ScreenBoundary>}
     </>
   );
 }
