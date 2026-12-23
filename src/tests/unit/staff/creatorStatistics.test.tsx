@@ -116,6 +116,7 @@ vi.mock('@/app/lib/toast', () => ({
 import { previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { CreatorReadingTab } from '@/app/features/staff/CreatorReadingTab';
 import { CreatorIncomeTab } from '@/app/features/staff/CreatorIncomeTab';
+import Pager from '@/app/components/Pager';
 import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import CreatorContentTab from '@/app/features/staff/CreatorContentTab';
 
@@ -650,6 +651,48 @@ describe('Creator Statistics Tabs', () => {
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
+    });
+
+    it('ranks story shares against the whole income, not only the top five', async () => {
+      const amounts = [29500, 23600, 5900, 5900, 5900, 5900, 5900, 5900, 982];
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          estimatedEarningsVnd: 89482,
+          stories: amounts.map((estimatedEarningsVnd, index) => ({ storyId: index + 1, title: `Truyện ${index + 1}`, validReads: 1, estimatedEarningsVnd })),
+        },
+      });
+
+      const tree = await loadIncome();
+      const shares = nodes(tree, (node) => node.props.className === 'ranked-bars-share').map((node) => allText(node).replace(/\s+/g, ' ').trim());
+      expect(shares).toEqual(['33,0 %', '26,4 %', '6,6 %', '6,6 %', '6,6 %']);
+    });
+
+    it('pages the story table by 20 and puts stories with reads before idle ones', async () => {
+      const stories = Array.from({ length: 21 }, (_, index) => ({
+        storyId: index + 1, title: `Truyện ${index + 1}`, validReads: 0, estimatedEarningsVnd: 0,
+      }));
+      stories[20] = { ...stories[20], validReads: 3 };
+      stories[10] = { ...stories[10], validReads: 1, estimatedEarningsVnd: 982 };
+      host.revenue.mockResolvedValue({ success: true, data: { ...revenueFixture, estimatedEarningsVnd: 982, stories } });
+      const titles = (tree: ReactNode) => nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Truyện').map((node) => allText(node).trim());
+      const pager = (tree: ReactNode) => nodes(tree, (node) => node.type === Pager)[0].props as { page: number; totalPages: number; onPage: (page: number) => void };
+      vi.stubGlobal('document', { getElementById: () => null });
+
+      const first = await loadIncome();
+      expect(titles(first)).toHaveLength(20);
+      expect(titles(first).slice(0, 3)).toEqual(['Truyện 11', 'Truyện 21', 'Truyện 1']);
+      expect(pager(first)).toMatchObject({ page: 1, totalPages: 2 });
+
+      pager(first).onPage(2);
+      const second = renderIncome();
+      expect(titles(second)).toEqual(['Truyện 20']);
+
+      const otherPeriod = { ...testPeriod, start: '2026-10-01', end: '2026-10-31' };
+      renderIncome(otherPeriod);
+      await tick();
+      expect(pager(renderIncome(otherPeriod)).page).toBe(1);
     });
 
     it('shows forfeited reads and estimated earnings in the notice and story table', async () => {
