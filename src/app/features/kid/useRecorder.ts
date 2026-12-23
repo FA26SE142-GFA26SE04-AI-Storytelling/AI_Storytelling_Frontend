@@ -65,7 +65,10 @@ export function useRecorder(maxBytes: number, maxSecondsWanted = 120) {
     const currentAttempt = attempt.current;
     let acceptedStream: MediaStream;
     try {
-      acceptedStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Giống luồng rảnh tay: khử tiếng vọng từ loa, giảm tiếng nền và tự cân âm lượng.
+      acceptedStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
     } catch {
       if (attempt.current === currentAttempt) setState('denied');
       return;

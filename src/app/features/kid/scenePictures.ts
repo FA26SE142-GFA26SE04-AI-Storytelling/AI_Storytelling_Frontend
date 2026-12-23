@@ -10,6 +10,17 @@ export function scenePictures(scene: ReadingScene): ScenePicture[] {
   return list.length ? list : [{ url: scene.illustrationUrl, start: 0, end: scene.text.length }];
 }
 
+/** Trang thứ `page` (đếm từ 1, mỗi tranh một trang) là tranh nào của cảnh nào; null khi truyện không có trang đó. */
+export function pageAt(scenes: ReadingScene[], page: number): { scene: ReadingScene; picture: number } | null {
+  let before = 0;
+  for (const scene of page > 0 ? scenes : []) {
+    const count = scenePictures(scene).length;
+    if (page <= before + count) return { scene, picture: page - before - 1 };
+    before += count;
+  }
+  return null;
+}
+
 /**
  * Đoạn chữ hiện cùng từng tranh: tranh bắt đầu ở câu nó minh hoạ (beat.startOffset) và kéo tới ngay trước câu của tranh
  * sau; tranh đầu tính từ đầu cảnh, tranh cuối tới hết cảnh, nên ghép lại đủ cả cảnh. Bỏ khoảng trắng ở hai đầu.

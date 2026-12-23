@@ -11,11 +11,10 @@ export const LISTENING_CLIP = { url: '/audio/tale-listening.wav', text: 'Tale ng
 /** Bé gọi tên kèm luôn câu hỏi: báo đã nghe trong lúc tìm câu trả lời. */
 export const HEARD_CLIP = { url: '/audio/tale-heard.wav', text: 'Tale nghe rồi, em chờ chút nhé!' };
 
-/** Nghe giống tiếng gọi mà không chắc: hỏi lại, rồi nghe bé trong chốc lát. */
-export const MAYBE_CLIP = { url: '/audio/tale-maybe.wav', text: 'Em gọi Tale phải không? Em nói lại nhé!' };
+/** Nghe giống tiếng gọi mà không chắc: Tale cứ đáp là đang nghe rồi chờ trong chốc lát, không bắt gọi lại. */
 export const MAYBE_WINDOW_MS = 8000;
-/** Đã hỏi lại thì trong bấy lâu không hỏi nữa, để Tale không chen vào khi cả nhà đang nói chuyện. */
-export const ASK_BACK_PAUSE_MS = 30_000;
+/** Đã đáp một lần không chắc thì trong bấy lâu không đáp nữa, để Tale không chen vào khi cả nhà đang nói chuyện. */
+export const MAYBE_PAUSE_MS = 30_000;
 /** Câu hỏi của bé không tới được máy chủ. */
 export const OFFLINE_CLIP = { url: '/audio/tale-offline.wav', text: 'Tale chưa nối được mạng, mình nghe truyện tiếp nhé!' };
 const OFFLINE_HINT = 'Tale chưa nối được mạng, em gọi lại sau một chút nhé';
@@ -34,6 +33,8 @@ export function createAskedPlaces<T>() {
   return {
     speechStarted(place: T | undefined) { started = place; },
     recorded(audio: Blob) { if (started !== undefined) places.set(audio, started); started = undefined; },
+    /** `audio` ghép từ nhiều đoạn ghi, bắt đầu bằng đoạn `first`. */
+    joined(audio: Blob, first: Blob) { const place = places.get(first); if (place !== undefined) places.set(audio, place); },
     of: (audio: Blob) => places.get(audio),
   };
 }
@@ -49,11 +50,21 @@ const MISSED_HINT_MS = 6000;
 type Check = (audio: Blob, signal: AbortSignal) => Promise<StorytellingWakeCheck | null>;
 /** Đoạn nói chờ được xem tối đa: tiếng truyện vọng lại ngay sau tiếng gọi không đè mất tiếng gọi, phòng ồn cũng không dồn ứ. */
 const MAX_WAITING = 3;
-type OnCalled = (audio: Blob, result: StorytellingWakeCheck) => void;
+/**
+ * Lời bé nói tiếp trong lúc chờ xác nhận tên: `followed` là các đoạn đã nói xong, `speaking` là bé đang nói dở. Bé hay ngừng một
+ * nhịp sau "Tale ơi" nên yêu cầu thật thường nằm ở đây.
+ */
+type AfterCall = { followed: Blob[]; speaking: boolean };
+type OnCalled = (audio: Blob, result: StorytellingWakeCheck, after: AfterCall) => void;
+
+/** Các đoạn ghi mang yêu cầu của bé: đoạn đầu chỉ có tên gọi thì bỏ, có cả đầu câu hỏi thì giữ. */
+export const clipsOfCall = (audio: Blob, result: StorytellingWakeCheck, followed: Blob[]) =>
+  result.hasQuestion ? [audio, ...followed] : followed;
 
 /**
  * Hỏi máy chủ xem đoạn vừa nghe có gọi "Tale ơi" không, trong lúc truyện vẫn kể. Mỗi lần hỏi một đoạn; đang chờ mà có
- * tiếng nói khác thì xếp hàng, giữ vài đoạn mới nhất. Không gọi tên, lỗi hoặc đã huỷ thì bỏ đoạn ghi, truyện kể tiếp.
+ * tiếng nói khác thì xếp hàng, giữ vài đoạn mới nhất; đúng là gọi Tale thì các đoạn đó là lời bé nói tiếp và được giao kèm.
+ * Không gọi tên, lỗi hoặc đã huỷ thì bỏ đoạn ghi, truyện kể tiếp.
  * `check` trả null khi máy chủ từ chối, ném lỗi khi không tới được máy chủ.
  */
 export function createWakeCalls(check: Check, onCalled: OnCalled, { onMissed, onUnsure, onFailed }: {
@@ -61,6 +72,7 @@ export function createWakeCalls(check: Check, onCalled: OnCalled, { onMissed, on
 } = {}) {
   let abort: AbortController | null = null;
   let waiting: Blob[] = [];
+  let speaking = false;
 
   const run = async (audio: Blob) => {
     const mine = new AbortController();
@@ -69,9 +81,14 @@ export function createWakeCalls(check: Check, onCalled: OnCalled, { onMissed, on
     const result = await check(audio, mine.signal).catch(() => { problem = 'offline'; return null; });
     if (abort !== mine) return;
     abort = null;
+    if (result?.addressed) {
+      const followed = waiting;
+      waiting = [];
+      onCalled(audio, result, { followed, speaking });
+      return;
+    }
     const next = waiting.shift();
-    if (result?.addressed) { waiting = []; onCalled(audio, result); }
-    else if (next) void run(next);
+    if (next) void run(next);
     else if (result?.unsure) onUnsure?.();
     else if (result) onMissed?.();
     else onFailed?.(problem);
@@ -79,7 +96,9 @@ export function createWakeCalls(check: Check, onCalled: OnCalled, { onMissed, on
 
   return {
     submit(audio: Blob) { if (abort) waiting = [...waiting, audio].slice(-MAX_WAITING); else void run(audio); },
-    cancel() { abort?.abort(); abort = null; waiting = []; },
+    /** Micro vừa bắt đầu (true) hoặc vừa ghi xong (false) một câu nói. */
+    speaking(value: boolean) { speaking = value; },
+    cancel() { abort?.abort(); abort = null; waiting = []; speaking = false; },
   };
 }
 
@@ -123,7 +142,7 @@ export function useWakeCalls({ active, check, onCalled, onUnsure }: {
 }) {
   const latest = useRef({ check, onCalled, onUnsure });
   useEffect(() => { latest.current = { check, onCalled, onUnsure }; });
-  const askedBackAt = useRef(-Infinity);
+  const maybeAt = useRef(-Infinity);
   const [checking, setChecking] = useState(false);
   const [missed, setMissed] = useState(false);
   const [problem, setProblem] = useState<WakeProblem | null>(null);
@@ -142,12 +161,12 @@ export function useWakeCalls({ active, check, onCalled, onUnsure }: {
         setProblem(null);
         try { return await latest.current.check(audio, signal); } finally { if (!signal.aborted) setChecking(false); }
       },
-      (audio, result) => latest.current.onCalled(audio, result),
+      (audio, result, after) => latest.current.onCalled(audio, result, after),
       {
         onMissed: () => setMissed(true),
         onUnsure: () => {
-          if (performance.now() - askedBackAt.current < ASK_BACK_PAUSE_MS) { setMissed(true); return; }
-          askedBackAt.current = performance.now();
+          if (performance.now() - maybeAt.current < MAYBE_PAUSE_MS) { setMissed(true); return; }
+          maybeAt.current = performance.now();
           latest.current.onUnsure();
         },
         onFailed: setProblem,
@@ -157,5 +176,6 @@ export function useWakeCalls({ active, check, onCalled, onUnsure }: {
     return () => { current.cancel(); calls.current = null; setChecking(false); setMissed(false); setProblem(null); };
   }, [active]);
   const submit = useCallback((audio: Blob) => calls.current?.submit(audio), []);
-  return { submit, checking, missed, problem };
+  const speaking = useCallback((value: boolean) => calls.current?.speaking(value), []);
+  return { submit, speaking, checking, missed, problem };
 }

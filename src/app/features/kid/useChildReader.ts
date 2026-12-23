@@ -285,7 +285,9 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     const run=scope.current; const loaded=await api.content(token,session.sessionId);
     const fresh=loaded.data;
     if (run!==scope.current || !loaded.success || !fresh || fresh.sessionId!==session.sessionId) return null;
-    setContent(c=>c?{...c,storytellingPackageRevision:fresh.storytellingPackageRevision,
+    setContent(c=>c?{...c,storytellingConversationEnabled:fresh.storytellingConversationEnabled,
+      storytellingVoiceInputMode:fresh.storytellingVoiceInputMode,storytellingBedtimeMode:fresh.storytellingBedtimeMode,
+      storytellingWakePhrase:fresh.storytellingWakePhrase,storytellingPackageRevision:fresh.storytellingPackageRevision,
       scenes:c.scenes.map(s=>({...s,storytellingCue:fresh.scenes.find(f=>f.sceneId===s.sceneId)?.storytellingCue}))}:c);
     return fresh.storytellingPackageRevision;
   };

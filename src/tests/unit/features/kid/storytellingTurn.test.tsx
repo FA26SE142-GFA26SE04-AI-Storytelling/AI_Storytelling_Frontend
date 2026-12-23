@@ -102,6 +102,36 @@ describe("useStorytellingTurn orchestration", () => {
     expect(hold).toHaveBeenCalledOnce();
   });
 
+  it("lets a long question finish instead of closing the turn halfway", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD", timeoutMs: 8000 }); });
+    await act(async () => { vi.advanceTimersByTime(7000); });
+    await act(async () => { turn.keepListening(); });
+    await act(async () => { vi.advanceTimersByTime(15_000); });
+    expect(turn.phase).toBe("listening");
+    await act(async () => { vi.advanceTimersByTime(3000); });
+    expect(turn.phase).toBe("narrating");
+  });
+
+  it("keeps a push-to-talk recording open for the full fifteen seconds", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { turn.startVoiceCapture(); });
+    await act(async () => { vi.advanceTimersByTime(15_500); });
+    expect(hold).not.toHaveBeenCalled();
+  });
+
+  it("plays the answer before replaying the requested pages, and shows what was heard", async () => {
+    await render({ blocked: false, voiceAllowed: true });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    const clip = { url: "data:audio/wav;base64,AA", text: "Vì Thỏ mất cà rốt." };
+    await act(async () => { await turn.respond(async () => ({ action: "pause", clip, text: clip.text, replayPages: [1], heardText: "vì sao thỏ khóc" })); });
+    expect(player.play).toHaveBeenLastCalledWith([clip]);
+    expect(player.play.mock.invocationCallOrder.at(-1)!).toBeLessThan(hold.mock.invocationCallOrder.at(-1)!);
+    expect(hold).toHaveBeenLastCalledWith("pause");
+    expect(turn.heardText).toBe("vì sao thỏ khóc");
+  });
+
   it("never opens the mic when voice is off or the child chose listen-only (ST-TC-30)", async () => {
     await render({ blocked: false, voiceAllowed: false });
     await act(async () => { await turn.begin(invitation); });

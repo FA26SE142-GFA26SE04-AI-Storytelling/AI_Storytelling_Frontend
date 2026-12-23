@@ -1444,6 +1444,7 @@
   color: var(--ink-warm);
 }
 .kid-storytelling-response > span { flex: 1; }
+.kid-storytelling-heard { display: block; margin-bottom: 2px; font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 .kid-storytelling-rate { flex: 0 0 auto; font-size: var(--fs-sm); font-weight: 800; color: var(--muted); }
 .kid-storytelling-close { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {

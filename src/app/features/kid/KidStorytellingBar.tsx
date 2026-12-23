@@ -11,7 +11,7 @@ export function toStorytellingTurnResponse(
   onPlaybackRate?: (rate: number) => void,
 ): StorytellingResponse {
   const response = turnResponseOf(data, onPlaybackRate);
-  return data?.listenAgain ? { ...response, listenAgain: true } : response;
+  return { ...response, ...(data?.listenAgain && { listenAgain: true }), ...(data?.heardText && { heardText: data.heardText }) };
 }
 
 /** Lượt hỏi không gửi được: lỗi mạng thì Tale nói rõ, bị từ chối thì kể tiếp. */
@@ -29,22 +29,19 @@ function turnResponseOf(
     const text = data.responseText ?? undefined;
     return { action: data.action === 'PAUSE' ? 'pause' : 'resume', text, clip: { url: data.replyKey === 'listening' ? LISTENING_CLIP.url : `/audio/tale/${data.replyKey}.wav`, text } };
   }
-  if (data.action === 'REPLAY_SEGMENT' && data.replayPages?.length) {
-    return { action: 'pause', text: data.responseText ?? undefined, replayPages: data.replayPages };
-  }
-  if (data.action === 'REPLAY_SEGMENT') return { action: 'replay', text: data.responseText ?? undefined };
+  const text = data.responseText ?? undefined;
+  // Vừa hỏi vừa ra lệnh ("kể chậm lại và cho em biết…"): nghe câu trả lời trước rồi mới làm lệnh.
+  const spoken = { text, ...(data.responseAudioUrl && { clip: { url: data.responseAudioUrl, text } }) };
+  if (data.action === 'REPLAY_SEGMENT' && data.replayPages?.length) return { action: 'pause', ...spoken, replayPages: data.replayPages };
+  if (data.action === 'REPLAY_SEGMENT') return { action: 'replay', ...spoken };
   if (data.action === 'SET_PLAYBACK_RATE') {
     if (typeof data.playbackRate === 'number') onPlaybackRate?.(data.playbackRate);
-    return { action: 'resume', text: data.responseText ?? undefined };
+    return { action: 'resume', ...spoken };
   }
-  if (data.action === 'PAUSE') return { action: 'pause', text: data.responseText ?? undefined };
-  if (data.action === 'STOP') return { action: 'stop', text: data.responseText ?? undefined };
+  if (data.action === 'PAUSE') return { action: 'pause', ...spoken };
+  if (data.action === 'STOP') return { action: 'stop', text };
   if (data.action === 'PLAY_APPROVED_RESPONSE' || data.action === 'FALLBACK') {
-    return {
-      action: 'resume',
-      text: data.responseText ?? undefined,
-      clip: data.responseAudioUrl ? { url: data.responseAudioUrl, text: data.responseText ?? undefined } : undefined,
-    };
+    return { action: 'resume', ...spoken };
   }
   return { action: 'resume' };
 }
@@ -54,6 +51,8 @@ export interface KidStorytellingBarProps {
   initiator: StorytellingTurnInitiator | null;
   promptText: string;
   responseText: string;
+  /** Câu hỏi Tale nghe được, để người nghe thấy Tale đã hiểu gì. */
+  heardText?: string;
   responseAudioFailed?: boolean;
   voiceOn: boolean;
   /** Câu trả lời mà lời mời của người kể chấp nhận (từ máy chủ); thiếu thì hiện đủ bộ mặc định. */
@@ -89,11 +88,16 @@ const PHASE_LABELS: Record<Exclude<StorytellingPhase, 'narrating'>, string> = {
   responding: 'Người kể đang trả lời em…',
 };
 
+function HeardLine({ text }: { text: string }) {
+  return <span className="kid-storytelling-heard">Tale nghe em hỏi: “{text}”</span>;
+}
+
 export default function KidStorytellingBar({
   phase,
   initiator,
   promptText,
   responseText,
+  heardText,
   responseAudioFailed,
   voiceOn,
   acceptedIntents,
@@ -115,6 +119,7 @@ export default function KidStorytellingBar({
       <aside className="kid-storytelling-response" role="status" aria-live="polite">
         <Sparkles aria-hidden="true" />
         <span>
+          {heardText && <HeardLine text={heardText} />}
           {responseAudioFailed && <span>Chưa phát được tiếng trả lời. </span>}
           {responseText}
         </span>
@@ -165,6 +170,8 @@ export default function KidStorytellingBar({
           </span>
         )}
       </div>
+
+      {phase === 'responding' && heardText && <HeardLine text={heardText} />}
 
       {micUnavailable && (
         <p className="kid-storytelling-note" role="status">

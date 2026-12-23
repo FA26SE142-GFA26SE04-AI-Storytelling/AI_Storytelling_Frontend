@@ -363,4 +363,6 @@ export interface StorytellingInteractResponse {
   replyKey?:string|null;
   /** Nói xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
   listenAgain?:boolean;
+  /** Câu hỏi Tale nghe được trong lượt này, chỉ để hiện trên màn. */
+  heardText?:string|null;
 }

@@ -13,16 +13,17 @@ import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from 
 import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,MAYBE_CLIP,MAYBE_WINDOW_MS,createAskedPlaces,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_WINDOW_MS,clipsOfCall,createAskedPlaces,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
 import KidVocabWord from './KidVocabWord';
-import {pictureParts,scenePictures,segmentStarts,type ScenePicture} from './scenePictures';
+import {pageAt,pictureParts,scenePictures,segmentStarts,type ScenePicture} from './scenePictures';
 import {useRecorder} from './useRecorder';
 import KidReadAloudPractice from './KidReadAloudPractice';
 import {showToast} from '@/app/lib/toast';
 import {fadePage} from '@/app/lib/motion';
+import {joinMonoWavs} from '@/app/lib/wav';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
 import { KidRestOverlay, KidTimeBanner } from './KidTimeLayer';
 
@@ -121,6 +122,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   /** Lúc Tale kể lại một đoạn theo lời bé gần nhất. */
   const replayedAt=useRef<number|null>(null);
   const submittedTurnBlobRef=useRef<Blob|null>(null);
+  /** Tale đã được gọi khi bé còn đang nói: các đoạn đã ghi, chờ ghép với đoạn đang nói dở. */
+  const calledClips=useRef<Blob[]|null>(null);
   const c=r.content;
   const scenes=c?c.scenes.slice().sort((a,b)=>a.sceneIndex-b.sceneIndex):[];
   const found=scenes.findIndex(s=>s.sceneIndex+1===r.page);
@@ -176,10 +179,15 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   const wakeCalls=useWakeCalls({
     active:handsFree,
     check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,justReplayed(replayedAt.current,performance.now()),signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);return res.success?res.data:null;},
-    onUnsure:()=>{void storytelling.begin(MAYBE_CLIP,{initiator:'CHILD',promptText:MAYBE_CLIP.text,timeoutMs:MAYBE_WINDOW_MS});},
-    onCalled:(audio,result)=>{
-      if(result.hasQuestion){
-        void storytelling.begin(undefined,{initiator:'CHILD',promptText:HEARD_CLIP.text}).then(opened=>{if(opened)sendVoiceTurnRef.current(audio,true,HEARD_CLIP);});
+    onUnsure:()=>{void storytelling.begin(LISTENING_CLIP,{initiator:'CHILD',promptText:LISTENING_CLIP.text,timeoutMs:MAYBE_WINDOW_MS});},
+    onCalled:(audio,result,{followed,speaking})=>{
+      const clips=clipsOfCall(audio,result,followed);
+      if(speaking){
+        // Bé đang nói dở yêu cầu: dừng truyện, không chen lời, đợi bé nói xong rồi gửi một lần.
+        calledClips.current=clips;
+        void storytelling.begin(undefined,{initiator:'CHILD'}).then(opened=>{if(!opened)calledClips.current=null;});
+      }else if(clips.length){
+        void storytelling.begin(undefined,{initiator:'CHILD',promptText:HEARD_CLIP.text}).then(opened=>{if(opened)sendVoiceTurnRef.current(joinClips(clips),true,HEARD_CLIP);});
       }else{
         const prompt=result.promptAudioUrl?{url:result.promptAudioUrl,text:result.promptText??LISTENING_CLIP.text}:LISTENING_CLIP;
         void storytelling.begin(prompt,{initiator:'CHILD',promptText:prompt.text});
@@ -193,16 +201,29 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     heardTextRatio:storytelling.controlsRef.current?.getHeardTextRatio?.(currentSegment.segmentId)??null,
   }:undefined;
   const [askedPlaces]=useState(()=>createAskedPlaces<NonNullable<ReturnType<typeof placeNow>>>());
+  /** Gọi Tale xong bé ngừng một nhịp rồi mới nói yêu cầu: ghép thành một câu, vị trí tính từ lúc bé bắt đầu nói. */
+  const joinClips=(clips:Blob[])=>{
+    if(clips.length===1)return clips[0];
+    const joined=joinMonoWavs(clips);
+    askedPlaces.joined(joined,clips[0]);
+    return joined;
+  };
+  // Lượt nghe đã khép (bé im, hoặc đã gửi) thì phần đang giữ không được dính sang lượt sau.
+  useEffect(()=>{if(storytelling.phase!=='listening')calledClips.current=null;},[storytelling.phase]);
   const bargeIn=useBargeIn({
     // Micro mở suốt phiên, kể cả khi truyện chưa phát; không nghe lúc người kể đang mời hoặc đáp (không bắt nhầm lời người kể).
     enabled:handsFree,
     armed:waitingForChild||(storytelling.phase==='narrating'&&!!currentSegment?.audioUrl),
     narrating:narrPlaying,
     waitingForChild,
-    onSpeech:()=>askedPlaces.speechStarted(placeNow()),
+    onSpeech:()=>{wakeCalls.speaking(true);if(waitingForChild)storytelling.keepListening();askedPlaces.speechStarted(placeNow());},
     onUtterance:audio=>{
+      wakeCalls.speaking(false);
       askedPlaces.recorded(audio);
-      if(waitingForChild)sendVoiceTurnRef.current(audio,true);
+      const held=calledClips.current;
+      calledClips.current=null;
+      if(held)sendVoiceTurnRef.current(joinClips([...held,audio]),true,HEARD_CLIP);
+      else if(waitingForChild)sendVoiceTurnRef.current(audio,true);
       else if(storytelling.phase==='narrating')wakeCalls.submit(audio);
     },
   });
@@ -490,13 +511,12 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   /** "Nghe lại đoạn 1 đoạn 2": mở trang đầu tiên bé xin và kể; kể xong thì sang trang kế trong danh sách. */
   const replayPages=(pages:number[])=>{
     const [page,...rest]=pages;
-    let before=0;
-    const at=scenePicsList.findIndex(list=>{if(page<=before+list.length)return true;before+=list.length;return false;});
-    if(narrDisabled||page<1||at<0)return;
+    const target=pageAt(scenes,page);
+    if(narrDisabled||!target)return;
     replayQueue.current=rest;
     setNarrPlaying(false);
     setReplayRun(run=>run+1);
-    goScene(scenes[at],page-before-1,true);
+    goScene(target.scene,target.picture,true);
   };
   useEffect(()=>{replayPagesRef.current=replayPages;});
 
@@ -566,7 +586,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     });
   };
 
-  const storytellingBar=<KidStorytellingBar phase={storytelling.phase} initiator={storytelling.initiator} promptText={storytelling.promptText} responseText={storytelling.responseText} responseAudioFailed={storytelling.responseAudioFailed} voiceOn={turnVoiceAllowed} acceptedIntents={activeCue?.acceptedIntents} skippable={activeCue?.skippable} recorderState={storytelling.recorder.state} recorderSeconds={storytelling.recorder.seconds} handsFreeListening={bargeIn.listening&&waitingForChild} hasVocabulary={vocab.length>0} playbackRate={narrationRate} onSelectIntent={handleStorytellingIntent} onStartVoice={storytelling.startVoiceCapture} onStopVoice={storytelling.recorder.stop} onResume={()=>storytelling.finish('resume')} onDismissResponse={storytelling.clearResponseText}/>;
+  const storytellingBar=<KidStorytellingBar phase={storytelling.phase} initiator={storytelling.initiator} promptText={storytelling.promptText} responseText={storytelling.responseText} heardText={storytelling.heardText} responseAudioFailed={storytelling.responseAudioFailed} voiceOn={turnVoiceAllowed} acceptedIntents={activeCue?.acceptedIntents} skippable={activeCue?.skippable} recorderState={storytelling.recorder.state} recorderSeconds={storytelling.recorder.seconds} handsFreeListening={bargeIn.listening&&waitingForChild} hasVocabulary={vocab.length>0} playbackRate={narrationRate} onSelectIntent={handleStorytellingIntent} onStartVoice={storytelling.startVoiceCapture} onStopVoice={storytelling.recorder.stop} onResume={()=>storytelling.finish('resume')} onDismissResponse={storytelling.clearResponseText}/>;
   if(!c)return null;
   return <article className={`kid-theater${captionMode?' is-caption':''}${captionMode&&chromeIdle?' kid-caption-idle':''}`} aria-label="Sân khấu kể chuyện">
     <KidTimeBanner status={r.timeStatus}/>
