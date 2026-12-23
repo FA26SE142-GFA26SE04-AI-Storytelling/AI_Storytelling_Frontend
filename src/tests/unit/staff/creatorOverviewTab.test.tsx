@@ -293,6 +293,20 @@ it('hiện bốn KPI theo thứ tự và lấy lượt hợp lệ từ reading',
   expect(incomeCard?.props.sub).not.toBe('Ước tính, chốt khi hết tháng');
 });
 
+it('tính phần trăm truyện nổi bật trên tổng lượt hợp lệ, không chỉ 5 truyện đầu', async () => {
+  const validReads = [6, 4, 3, 2, 2, 1, 1, 1];
+  host.reading.mockResolvedValue({ success: true, data: {
+    ...readingFixture,
+    validReads: 20,
+    stories: validReads.map((value, index) => ({
+      ...readingFixture.stories[0], storyId: index + 1, title: `Truyện ${index + 1}`, validReads: value,
+    })),
+  } });
+  const shares = nodes(await loadOverview(), (node) => node.props.className === 'ranked-bars-share')
+    .map((node) => allText(node).replace(/\s+/g, ' ').trim());
+  expect(shares).toEqual(['30,0 %', '20,0 %', '15,0 %', '10,0 %', '10,0 %']);
+});
+
 it('tải kỳ hiện tại và kỳ trước cho lượt đọc và thu nhập', async () => {
   await loadOverview();
   for (const api of [host.reading, host.revenue]) {
