@@ -14,7 +14,7 @@ import { useAuth } from '@/app/context/AuthContext';
 
 /**
  * Chuông thông báo (Luồng 1 Phụ lục A, Luồng 4), 20 mục mỗi trang. Hỏi số chưa đọc mỗi phút; số tăng thì tải lại trang đang xem,
- * mở chuông thì về trang 1.
+ * mở chuông thì về trang 1. Tab ẩn thì ngừng hỏi, hiện lại thì hỏi ngay.
  * `onOpen` (khu phụ huynh): bấm thông báo thì đánh dấu đã đọc và mở màn liên quan.
  */
 export default function NotificationBell({
@@ -57,8 +57,13 @@ export default function NotificationBell({
 
   useEffect(() => {
     void loadCount();
-    const t = setInterval(() => void poll(), 60_000);
-    return () => clearInterval(t);
+    const pollIfShown = () => { if (document.visibilityState !== "hidden") void poll(); };
+    const t = setInterval(pollIfShown, 60_000);
+    document.addEventListener("visibilitychange", pollIfShown);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", pollIfShown);
+    };
   }, [loadCount, poll]);
 
   useEffect(() => {
