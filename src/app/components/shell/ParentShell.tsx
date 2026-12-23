@@ -1,7 +1,7 @@
 "use client";
 
 import "./parentStyles";
-import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { childAccessService } from "@/app/services/childAccessService";
@@ -13,6 +13,7 @@ import { visibleWorkspaces, WORKSPACES, type WorkspaceId, type WorkspaceProps } 
 import { appWorkspaceRoute, DEFAULT_WORKSPACE, takesStoryId } from "@/app/lib/workspaceLocation";
 import { transitionWorkspace } from "@/app/lib/motion";
 import { notificationQuery, notificationStoryId, notificationTarget } from "@/app/lib/notifications";
+import { LeaveGuardProvider, type LeaveGuard } from "@/app/lib/leaveGuard";
 import { useAccessLookup, useAccessReady } from "@/app/features/staff/staffAccess";
 
 /** Lớp phủ của khu bé khi đang chờ: hiện ngay để không lộ khu phụ huynh phía sau. */
@@ -76,9 +77,20 @@ export default function ParentShell({
   const accessReady = useAccessReady();
   const allowed = visibleWorkspaces((code) => access(code).state !== "Hidden").some((w) => w.id === workspace);
 
-  const go = useCallback<WorkspaceProps["go"]>((id, target) => transitionWorkspace(() => {
-    router.push(appWorkspaceRoute(id, takesStoryId(id) ? target?.storyId ?? null : null));
-  }), [router]);
+  // Màn đang có chữ chưa lưu đăng ký câu hỏi ở đây; chọn ở lại thì không chuyển trang.
+  const leaveGuard = useRef<LeaveGuard | null>(null);
+  const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
+  const leave = useCallback((run: () => void) => {
+    const guard = leaveGuard.current;
+    if (!guard) { run(); return; }
+    void Promise.resolve(guard()).then((ok) => { if (ok) run(); });
+  }, []);
+  const go = useCallback<WorkspaceProps["go"]>((id, target) => {
+    const nextStory = takesStoryId(id) ? target?.storyId ?? null : null;
+    const open = () => transitionWorkspace(() => router.push(appWorkspaceRoute(id, nextStory)));
+    // Bấm lại đúng trang đang mở thì trang không dựng lại, không mất chữ nên không hỏi.
+    if (id === workspace && nextStory === storyId) open(); else leave(open);
+  }, [router, leave, workspace, storyId]);
 
   const kidChild = kids.find((k) => k.id === kid?.id) ?? null;
   const kidPending = !!kid && !kidChild && childrenLoading;
@@ -106,12 +118,12 @@ export default function ParentShell({
             if (wsTarget === "events") return false;
             // Thông báo của một bé mở đúng bé (và đúng tab) ở Hồ sơ bé / Học tập.
             const query = notificationQuery(n);
-            if (query) { transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`)); return true; }
+            if (query) { leave(() => transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`))); return true; }
             const targetStoryId = wsTarget === "created" ? notificationStoryId(n) : null;
             go(wsTarget, targetStoryId ? { storyId: targetStoryId } : undefined);
             return true;
           }}
-          onKid={(id) => openKid(id)}
+          onKid={(id) => leave(() => openKid(id))}
         >
           {childrenLoading || !accessReady
             ? <div className="splash">Đang tải hồ sơ bé…</div>
@@ -122,7 +134,7 @@ export default function ParentShell({
                   <span>Quản trị viên đã tắt quyền cần cho trang này. Hãy chọn mục khác trên menu.</span>
                 </div></div>
               </section>
-            ) : <ScreenBoundary key={workspace}><View key={takesStoryId(workspace) && workspace !== "created" ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} /></ScreenBoundary>
+            ) : <LeaveGuardProvider value={registerGuard}><ScreenBoundary key={workspace}><View key={takesStoryId(workspace) && workspace !== "created" ? `${workspace}:${storyId ?? "new"}` : workspace} go={go} resumeStoryId={storyId} onKid={openKid} /></ScreenBoundary></LeaveGuardProvider>
             /* "created" tự theo resumeStoryId và tự ghi ?storyId= khi chọn truyện: dựng lại sẽ mất ô tìm kiếm và bộ lọc. */}
         </AppShell>
       </div>

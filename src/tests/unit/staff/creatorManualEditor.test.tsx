@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHost } from '@/tests/unit/helpers/hookHost';
 import type { SaveVersionInput } from '@/app/types/creator';
-import type { LeaveGuard } from '@/app/features/staff/leaveGuard';
+import type { LeaveGuard } from '@/app/lib/leaveGuard';
 
 const env = vi.hoisted(() => ({
   guard: null as null | (() => Promise<boolean> | boolean),
@@ -41,7 +41,7 @@ vi.mock('@/app/features/staff/CreatorPublication', () => ({ default: () => null 
 import CreatorEditor from '@/app/features/staff/CreatorEditor';
 import CreatorManualLearningPanel from '@/app/features/staff/CreatorManualLearningPanel';
 import { CreatorCreateManual } from '@/app/features/staff/CreatorStories';
-import { remountsView } from '@/app/features/staff/leaveGuard';
+import { remountsView } from '@/app/lib/leaveGuard';
 
 const ok = <T,>(data: T) => ({ ok: true, status: 200, message: '', data });
 const offline = { ok: false, status: 0, message: 'Không kết nối được máy chủ. Nội dung đang sửa vẫn còn; bấm thử lại.', data: null };

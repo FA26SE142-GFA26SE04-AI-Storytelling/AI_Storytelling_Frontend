@@ -9,7 +9,7 @@ import { creatorService, newOperationId } from "@/app/services/creatorService";
 import type { ContentSaved, CreatorDraft, CreatorResult, CreatorVersion, SaveVersionInput } from "@/app/types/creator";
 import { detectPii } from "@/app/lib/storyRules";
 import { fmt, loadErrorText } from "./ui";
-import { useUnsavedGuard } from "./leaveGuard";
+import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import CreatorImport from "./CreatorImport";
 import "@/app/styles/features/authoring/authoring.css";
 

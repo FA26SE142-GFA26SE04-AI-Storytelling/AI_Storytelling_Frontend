@@ -16,7 +16,7 @@ import { READING_LEVELS, levelAboveAge } from "@/app/lib/guardian";
 import { readCreatorIdeaReuse, writeCreatorIdeaReuse } from "@/app/features/story-workflow/storyStudioSession";
 import { isIdeaReuseDeniedResponse, startIdeaReuseFlow } from "./creatorIdeaReuse";
 import { Notice, Page } from "./ui";
-import { useUnsavedGuard } from "./leaveGuard";
+import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import CreatorGeneration from "./CreatorGeneration";
 import { useAuth } from "@/app/context/AuthContext";
 import CreatorEditor from "./CreatorEditor";

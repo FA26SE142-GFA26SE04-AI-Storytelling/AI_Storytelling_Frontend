@@ -30,7 +30,7 @@ import AdminSidebar, { type SideGroup } from "./AdminSidebar";
 import { adminNavBadges, useAdminTodo } from "./adminTodo";
 import { canOpenPage, visibleNav } from "./staffPageAccess";
 import { AccessReadyProvider, accessOf, StaffAccessProvider, useMyAccess } from "./staffAccess";
-import { LeaveGuardProvider, remountsView, type LeaveGuard } from "./leaveGuard";
+import { LeaveGuardProvider, remountsView, type LeaveGuard } from "@/app/lib/leaveGuard";
 import { Page } from "./ui";
 
 // Mỗi màn là một chunk riêng, chỉ tải khi mở. Khung trang không import tĩnh thứ gì từ file của một màn (trừ kiểu dữ liệu).
