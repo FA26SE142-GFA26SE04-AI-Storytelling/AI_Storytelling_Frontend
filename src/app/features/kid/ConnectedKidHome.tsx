@@ -23,7 +23,7 @@ import KidLeaves from './KidLeaves';
 import { coverFor } from '@/app/lib/storyView';
 import { BookOpen, Home, Lock } from 'lucide-react';
 import { usePointerPlay, usePop } from '@/app/lib/motion';
-import { disabledSet, KID_FEATURE, KidFeaturesProvider, tabEnabled } from './kidFeatures';
+import { KID_FEATURE, KidFeaturesProvider, tabEnabled } from './kidFeatures';
 import { kidPaneHref, kidReadHref, type KidRoute } from '@/app/kid/kidRoute';
 import { showToast } from '@/app/lib/toast';
 
@@ -70,8 +70,8 @@ export default function ConnectedKidHome({ childId, onExit, route }: { childId: 
   const router = useRouter();
   const playRef = usePointerPlay<HTMLDivElement>();
   const ended = useKidSession();
-  // Giờ đọc / nghỉ mắt / giới hạn màn hình và thói quen đọc của bé, hỏi lại backend mỗi phút.
-  const { readingTime, habit, refresh: refreshStatus } = useChildStatus(childId);
+  // Tên bé, chức năng bố mẹ tắt, giờ đọc / nghỉ mắt / giới hạn màn hình và thói quen đọc của bé, hỏi lại backend mỗi phút.
+  const { readingTime, habit, nickname, disabledFeatures, ready: featuresReady, error: statusError, refresh: refreshStatus } = useChildStatus(childId);
   const reminder = useReadingReminders(habit);
   const endedRef = usePop<HTMLElement>(ended, 0.9);
   const [roadmap, setRoadmap] = useState<B.MyRoadmapDto | null>(null);
@@ -80,7 +80,6 @@ export default function ConnectedKidHome({ childId, onExit, route }: { childId: 
   const [libraryReady, setLibraryReady] = useState(false);
   const [startStory, setStartStory] = useState<{ href: string; target: ReadingStart } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [nickname, setNickname] = useState('');
   const [revision] = useState(0);
   const readHref = route.read ? kidReadHref(route.read.storyId, route.read.family) : null;
   const [reading, setReading] = useState(false);
@@ -99,19 +98,16 @@ export default function ConnectedKidHome({ childId, onExit, route }: { childId: 
   const [readsDone, setReadsDone] = useState(0);
   const wasReading = useRef(false);
   useEffect(() => { if (wasReading.current && !reading) { setReadsDone(n => n + 1); refreshStatus(); } wasReading.current = reading; }, [reading, refreshStatus]);
-  const [disabledFeatures, setDisabledFeatures] = useState<ReadonlySet<string>>(() => disabledSet(null));
-  const [featuresReady, setFeaturesReady] = useState(false);
   const bumpRewards = useCallback(() => setReadsDone(n => n + 1), []);
   const rewards = useKidRewards(childId, revision + readsDone, !disabledFeatures.has(KID_FEATURE.rewards));
 
   useEffect(() => {
     const controller = new AbortController(); const run = Symbol(); scope.current = run;
-    setRoadmap(null); setLibrary([]); setLibraryReady(false); setErrors([]); setFeaturesReady(false);
+    setRoadmap(null); setLibrary([]); setLibraryReady(false); setErrors([]);
     const session = childAccessService.readSession();
     if (!session || session.childProfileId !== childId) { setErrors(['Phiên của bé không khớp hồ sơ. Hãy vào lại.']); setLibraryReady(true); return; }
     const token = session.accessToken;
     const fail = (message: string) => { if (scope.current === run) setErrors(v => [...v, message]); };
-    void childAccessService.getSessionProfile(token).then(r => { if (scope.current === run) { setFeaturesReady(true); if (r.success && r.data?.childProfileId === childId) { setNickname(r.data.nickname); setDisabledFeatures(disabledSet(r.data.disabledFeatures)); } else fail(r.message || 'Phiên của bé đã thay đổi.'); } });
     void roadmapService.mine(token, controller.signal).then(r => { if (scope.current === run) { if (r.success) setRoadmap(r.data); else fail(r.message); } });
     void childManualService.library(token, controller.signal).then(r => { if (scope.current === run) { setLibraryReady(true); if (r.success) setLibrary(r.data ?? []); else fail(r.message); } });
     return () => { scope.current = Symbol(); controller.abort(); };
@@ -249,7 +245,7 @@ export default function ConnectedKidHome({ childId, onExit, route }: { childId: 
               />
               {!reading && (
                 <>
-                  {errors.map((e, i) => <p className="notice err" role="alert" key={i}>{e}</p>)}
+                  {[...(statusError ? [statusError] : []), ...errors].map((e, i) => <p className="notice err" role="alert" key={i}>{e}</p>)}
                 </>
               )}
             </>

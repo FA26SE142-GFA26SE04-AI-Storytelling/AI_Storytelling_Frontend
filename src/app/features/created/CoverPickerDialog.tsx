@@ -122,7 +122,7 @@ export function CoverPickerPanel({ storyId, cover, onClose, onSaved, inline = fa
               <button key={p.assetId} type="button" role="option" aria-selected={picked?.assetId === p.assetId} aria-label={p.label}
                 className={`cover-pick${picked?.assetId === p.assetId ? " on" : ""}`}
                 onClick={() => { setPicked(p); setCrop(null); }}>
-                <SafeImage src={p.url} alt={p.label} />
+                <SafeImage loading="lazy" src={p.url} alt={p.label} />
               </button>
             ))}
           </div>

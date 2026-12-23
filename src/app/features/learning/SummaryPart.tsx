@@ -14,7 +14,7 @@ export function QuestionRow({ f, answeredAt, nickname, busy, onToggle }: { f: Pa
   const [open, setOpen] = useState(false);
   return (
     <li className={answeredAt ? undefined : "is-open"}>
-      <SafeImage src={f.illustrationUrl} alt={`Tranh cảnh ${f.sceneIndex + 1}`} />
+      <SafeImage loading="lazy" src={f.illustrationUrl} alt={`Tranh cảnh ${f.sceneIndex + 1}`} />
       <div className="lr-flag-body">
         <span className={`pill ${answeredAt ? "ok" : "wait"}`}>Cảnh {f.sceneIndex + 1}</span>
         {f.questionText && <b className="lr-flag-q">“{f.questionText}”</b>}
