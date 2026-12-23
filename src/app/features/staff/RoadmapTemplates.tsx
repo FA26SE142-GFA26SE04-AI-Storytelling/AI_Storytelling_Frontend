@@ -6,10 +6,9 @@ import RoadmapAuthoringWorkspace from './RoadmapAuthoringWorkspace';
 import RoadmapPublishedView from './RoadmapPublishedView';
 import RoadmapReviewWorkspace from './RoadmapReviewWorkspace';
 import '@/app/styles/features/staff/roadmap-templates.css';
+import { ROADMAP_REVIEW_NOTIFICATION_EVENT, ROADMAP_REVIEW_NOTIFICATION_FLAG } from "./roadmapReviewNotification";
 
 type RoadmapMode = 'author' | 'review' | 'published' | 'archived';
-export const ROADMAP_REVIEW_NOTIFICATION_FLAG = 'staff-roadmap-review-notification';
-export const ROADMAP_REVIEW_NOTIFICATION_EVENT = 'staff-roadmap-review-notification-open';
 
 const MODES: { id: RoadmapMode; label: string }[] = [
   { id: 'author', label: 'Soạn lộ trình' },

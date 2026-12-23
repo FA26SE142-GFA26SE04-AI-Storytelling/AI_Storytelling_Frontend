@@ -51,6 +51,18 @@ export interface StoryFilterRequest {
   pageSize?: number;
 }
 
+/** Số truyện của người gọi theo trạng thái (`GET /Story/summary`). */
+export interface StoryStatusGroup {
+  status: string;
+  isPublished: boolean;
+  source: string;
+  count: number;
+}
+
+export interface StorySummary {
+  groups: StoryStatusGroup[];
+}
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;

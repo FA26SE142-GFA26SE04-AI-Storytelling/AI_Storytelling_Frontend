@@ -2,7 +2,7 @@
 import { useTabActions } from "@/app/features/story-workflow/tabActions";
 
 import "@/app/styles/features/review/review.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BookOpenText, Check, CircleAlert, ClipboardCheck, PencilLine, PenLine, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
@@ -21,13 +21,15 @@ import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
-import { StoryEditor, StoryView } from "./StoryTab";
+import { LessonCard, ListenButtons, listeningParts, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
-import ValidationChecks, { viIssues } from './ValidationChecks';
+import ValidationChecks, { tabProblems, viIssues } from './ValidationChecks';
+import { CreatorRevisionGuide, findingHighlightRanges, findingMarkTitle, openFindingTabs, useRevisionFindings, type FindingTab } from '@/app/features/staff/CreatorFindingsPanel';
+import type { CreatorPublicationStatus, ModerationFindingDto } from '@/app/types/backendContracts';
 
 type Tab = "story" | "listening" | ArtifactKind;
 const ARTIFACTS: ArtifactKind[] = ["vocabulary", "quiz"];
@@ -41,13 +43,15 @@ type Props = {
   onApproved: () => void;
   /** Báo phiên bản bản thảo hiện tại mỗi khi sửa tay/áp đề xuất tạo phiên bản mới. */
   onVersionChange?: (versionId: number) => void;
+  /** Lần yêu cầu sửa đang xử lý (Content Creator), để chỉ rõ phần nào cần sửa. */
+  revision?: CreatorPublicationStatus | null;
 };
 
 /**
  * Cổng duyệt (Luồng 2 mục 6.6): đọc bản thảo và học liệu, chỉnh sửa theo chủ đích hoặc sửa tay,
  * sinh lại học liệu có xem trước, rồi Duyệt. Trả về 2 cột: vùng đọc và cột quyết định.
  */
-export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChange, actor = 'parent', locked = false }: Props) {
+export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChange, actor = 'parent', locked = false, revision = null }: Props) {
   const r = useStoryReview(storyId, actor);
   const { bundle, busy, aiTask, learningFeedback, error, validation, validating, proposal } = r;
   const currentVersionId = bundle?.summary.storyVersionId;
@@ -60,11 +64,31 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const [selection, setSelection] = useState<StorySelection | null>(null);
   const [listeningEdit, setListeningEdit] = useState<{ item: ListeningInteractionDto; versionId: number } | null>(null);
   const [editing, setEditing] = useState(false);
-  const [dialog, setDialog] = useState<"learning" | null>(null);
+  const [dialog, setDialog] = useState<ArtifactKind | null>(null);
   const docRef = useSwap<HTMLDivElement>(tab);
   const sideRef = useRiseIn<HTMLDivElement>(".sec", [bundle ? 1 : 0], { delay: 35, distance: 10 });
 
   const content = bundle?.story.content ?? "";
+  const story = bundle?.story;
+  const parts = useMemo(() => (story ? listeningParts(story) : []), [story]);
+  const listen = useStoryListening(storyId, parts, currentVersionId, tab === "story" && !editing);
+  const readingPart = listen.speaking || listen.loading ? listen.at : null;
+  useEffect(() => {
+    if (readingPart !== null) docRef.current?.querySelector(".reading")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [readingPart, docRef]);
+  const findings = useRevisionFindings(storyId, !!revision && (revision.findingCount ?? 0) > 0);
+  const findingNotes = useMemo(() => findingHighlightRanges(content, findings), [content, findings]);
+  const flagged = openFindingTabs(findings);
+  // Mở đúng tab rồi cuộn tới đoạn đã tô (đợi tab vẽ xong).
+  const showFinding = (target: FindingTab, finding: ModerationFindingDto) => {
+    setTab(target);
+    requestAnimationFrame(() => {
+      const mark = [...(docRef.current?.querySelectorAll<HTMLElement>('mark[title]') ?? [])]
+        .find(m => m.title.includes(findingMarkTitle(finding)));
+      if (mark) mark.scrollIntoView({ block: 'center' });
+      else docRef.current?.scrollTo({ top: 0 });
+    });
+  };
   // Lý do chưa duyệt được; tính trước khi return sớm vì hook đăng ký duyệt phải chạy ở mọi lần render.
   const approveBlock = !bundle ? "Đang tải bản thảo…"
     : locked ? "Truyện đang bị khóa, không thể chỉnh sửa hoặc xác nhận."
@@ -86,7 +110,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   // Nội dung đổi (áp dụng đề xuất, sửa tay) thì vị trí cũ không còn đúng.
   useEffect(() => { setSelection(null); }, [content]);
 
-  if (!bundle) {
+  if (!bundle || !story) {
     return (
       <>
         <div className="review-doc"><div className="empty">{error
@@ -97,7 +121,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
     );
   }
 
-  const { summary, story } = bundle;
+  const { summary } = bundle;
   const items: Record<ArtifactKind, unknown[]> = { vocabulary: bundle.vocabulary.items, quiz: bundle.quiz.items };
   const listening = bundle.listening;
   const missing = hasMissingLearning(bundle);
@@ -105,13 +129,20 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const learning = !isReadingOnly(summary.outputMode);
   const artifacts = learning ? ARTIFACTS : [];
   const canEdit = !locked && summary.canEdit && !proposal && !editing;
+  const outdated = (list: { needsReview?: boolean }[]) => learning ? list.filter((item) => item.needsReview).length : 0;
+  const problems = tabProblems(validation, { vocabulary: outdated(bundle.vocabulary.items), quiz: outdated(bundle.quiz.items) });
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
 
-  const tabButton = (t: Tab, label: string, n?: number) => (
-    <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-      {label}{n !== undefined && <span className={`pill ${n > 0 ? "draft" : "wait"}`}>{n}</span>}
-    </button>
-  );
+  const tabButton = (t: Tab, label: string, n?: number) => {
+    const problem = problems[t];
+    return (
+      <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+        {label}{n !== undefined && <span className={`pill ${n > 0 ? "draft" : "wait"}`}>{n}</span>}
+        {flagged.has(t) && <span className="pill flag">Cần sửa</span>}
+        {problem && <span className={`pill ${problem.tone}`} title={problem.why}>{problem.label}</span>}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -145,8 +176,15 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                   onSave={(draft) => { void r.saveStory(draft, () => setEditing(false)); }} />
               ) : (
                 <>
-                  <h2 className="display">{story.title}</h2>
-                  <p style={{ margin: 0 }}><b>Bài học:</b> {story.lesson || "—"}</p>
+                  <div className={`row sheet-h${listen.at !== null ? " stick" : ""}`}>
+                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}>{story.title}</h2>
+                    <ListenButtons {...listen} />
+                    {!locked && summary.canEdit && (
+                      <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
+                        <PenLine className="ic" />Tự sửa truyện
+                      </button>
+                    )}
+                  </div>
                   {actor === "parent" && (story.safetyWarnings?.length ?? 0) > 0 && (
                     <aside className="safety-advisory" aria-label="Lưu ý an toàn (tham khảo)">
                       <div className="safety-advisory-h">
@@ -172,7 +210,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                       </ul>
                     </aside>
                   )}
-                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} onSelect={setSelection} />
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} onSelect={setSelection} />
+                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} />
                 </>
               )}
             </article>
@@ -187,18 +226,22 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <article className="sheet">
               <div className="row">
                 <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
+                {!locked && summary.canEdit && learning && (
+                  <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => setDialog(tab)}><PencilLine className="ic" />Tự sửa</button>
+                )}
                 {!locked && summary.canEdit && items[tab].length > 0 && (
                   <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
                     onClick={() => { void r.regenerateArtifact(tab); }} />
                 )}
               </div>
-              <ArtifactItems kind={tab} items={items[tab]} />
+              <ArtifactItems kind={tab} items={items[tab]} content={content} />
             </article>
           )}
         </div>
       </div>
 
       <AsidePane title="Duyệt truyện" icon={ClipboardCheck} bodyRef={sideRef}>
+          {revision && <CreatorRevisionGuide storyId={storyId} publication={revision} findings={findings} onShow={showFinding} onChanged={onApproved} />}
           <div className="sec">
             <div className="sec-h">Gói duyệt</div>
             <button className="ck ck-link" onClick={() => setTab("story")}>
@@ -220,15 +263,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           </div>
 
           {!locked && summary.canEdit && tab === "story" && (
-            <>
-              <RevisionPanel selection={selection} disabled={busy || !canEdit}
-                onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
-              <div className="sec">
-                <button className="btn btn-s btn-c" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
-                  <PenLine className="ic" />Tự sửa bản thảo
-                </button>
-              </div>
-            </>
+            <RevisionPanel selection={selection} disabled={busy || !canEdit}
+              onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
           )}
 
           {error && !dialog && <div className="notice err" role="status">{viIssues(error)}</div>}
@@ -238,7 +274,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <div className="sec-h">Quyết định</div>
             <NarrationModePicker value={narrationMode} disabled={busy || locked} onChange={setNarrationMode} />
             {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||locked||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
-            {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
+            {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog(tab === "quiz" ? "quiz" : "vocabulary")}><PencilLine className="ic" />Sửa học liệu</button>}
             {!locked && missing && (
               <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal}
                 aria-busy={generatingLearning} onClick={() => void r.generateMissingLearning()}>
@@ -266,7 +302,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <ListeningEditor item={listeningEdit.item} versionId={listeningEdit.versionId} review={r}
               locked={!canEdit || listening.versionId !== listeningEdit.versionId} onClose={() => setListeningEdit(null)} />
           )}
-          {dialog === "learning" && <LearningEditor r={r} ageBand={ageBand} onClose={() => setDialog(null)} />}
+          {dialog && <LearningEditor r={r} ageBand={ageBand} initialTab={dialog} onClose={() => setDialog(null)} />}
       </AsidePane>
     </>
   );

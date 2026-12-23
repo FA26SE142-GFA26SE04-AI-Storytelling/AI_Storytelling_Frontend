@@ -12,8 +12,11 @@ const host = vi.hoisted(() => {
 
   return {
     payouts: vi.fn(),
+    subscribe: vi.fn(),
     begin() { cursor = 0; },
     reset() { state.length = 0; mounted = false; },
+    /** Chạy lại effect tải dữ liệu mà vẫn giữ state. */
+    remount() { mounted = false; },
     useState<T>(initial: T) {
       const index = cursor++;
       if (index === state.length) state.push(initial);
@@ -38,6 +41,8 @@ vi.mock("@/app/services/creatorAdminService", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/app/services/creatorAdminService")>(),
   creatorSelfService: { payouts: host.payouts },
 }));
+
+vi.mock("@/app/services/notificationRealtime", () => ({ subscribeActivity: host.subscribe }));
 
 type Props = {
   children?: ReactNode;
@@ -125,5 +130,50 @@ describe("creator payout holds", () => {
     const warning = find(dialog?.children, (type, props) =>
       type === "p" && props.className === "sub" && Children.toArray(props.children).join("") === warn);
     expect(Boolean(warning)).toBe(shouldWarn);
+  });
+});
+
+describe("creator payout load errors", () => {
+  const message = "Không tải được số dư và lịch sử nhận tiền.";
+  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+  const retryButton = (tree: ReactNode) => find(tree, (type, props) => type === "button" && props.children === "Thử lại");
+  const alert = (tree: ReactNode) => find(tree, (type, props) => type === "p" && (props as { role?: string }).role === "alert");
+
+  beforeEach(() => {
+    host.reset();
+    host.payouts.mockReset();
+  });
+
+  it("offers a retry when the first load fails, then shows the balance", async () => {
+    host.payouts.mockResolvedValue({ success: false, message, data: null });
+    render();
+    await flush();
+    const failed = render();
+    expect(Children.toArray(alert(failed)?.children).join("")).toContain(message);
+    expect(find(failed, (type) => type === CreatorPayoutTables)).toBeUndefined();
+
+    host.payouts.mockResolvedValue({ success: true, data: overview(account) });
+    retryButton(failed)?.onClick?.();
+    await flush();
+    const recovered = render();
+    expect(alert(recovered)).toBeUndefined();
+    expect(find(recovered, (type) => type === CreatorPayoutTables)).toBeDefined();
+  });
+
+  it("keeps the balance and the open form when a background reload fails", async () => {
+    const tree = await load(overview(account));
+    find(tree, (type, props) => type === "button" && Children.toArray(props.children).includes("Sửa"))?.onClick?.();
+
+    // Tải lại cùng một component đang có dữ liệu, như khi có tin chốt kỳ.
+    host.payouts.mockResolvedValue({ success: false, message, data: null });
+    host.remount();
+    render();
+    await flush();
+    const failed = render();
+
+    expect(Children.toArray(alert(failed)?.children).join("")).toContain(message);
+    expect(retryButton(failed)).toBeDefined();
+    expect(find(failed, (type) => type === CreatorPayoutTables)).toBeDefined();
+    expect(find(failed, (type) => type === Dialog)).toBeDefined();
   });
 });

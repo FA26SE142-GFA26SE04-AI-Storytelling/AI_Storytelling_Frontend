@@ -90,6 +90,8 @@ export function createHost(root: () => ReactNode) {
     text: () => nodes.map((n) => [n.props.children].flat(9).filter((c) => typeof c === 'string' || typeof c === 'number').join('')).join(' '),
     button: (name: string) => nodes.find((n) => n.type === 'button' && (n.props['aria-label'] === name || textOf(n.props.children) === name))
       ?.props as { disabled?: boolean; onClick: () => void } | undefined,
+    input: (label: string) => nodes.find((n) => n.type === 'input' && n.props['aria-label'] === label)
+      ?.props as { onChange: (e: { target: { value: string } }) => void } | undefined,
     unmount: () => cleanup(new Set()),
   };
 }

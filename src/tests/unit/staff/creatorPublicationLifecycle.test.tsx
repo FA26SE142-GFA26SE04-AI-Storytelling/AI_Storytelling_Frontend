@@ -8,7 +8,7 @@ const host = vi.hoisted(() => {
   let cursor = 0;
   let effects: (() => void)[] = [];
   return {
-    status: vi.fn(), revision: vi.fn(), findings: vi.fn(), respondFinding: vi.fn(), versions: vi.fn(), toast: vi.fn(), decision: vi.fn(),
+    status: vi.fn(), revision: vi.fn(), findings: vi.fn(), respondFinding: vi.fn(), versions: vi.fn(), toast: vi.fn(), decision: vi.fn(), cover: null as string | null,
     reviewItem: { item: null as unknown, message: '', claimBlocked: false, busy: false, act: async (fn: () => unknown) => { await fn(); return true; }, patch: () => {}, refresh: () => {} },
     begin() { cursor = 0; effects = []; },
     commit() { effects.forEach(effect => effect()); },
@@ -37,7 +37,7 @@ const host = vi.hoisted(() => {
   };
 });
 vi.mock('react', async importActual => ({ ...await importActual<typeof import('react')>(),
-  useState: host.useState, useEffect: host.useEffect, useRef: host.useRef, useCallback: host.useCallback, useContext: () => null }));
+  useState: host.useState, useEffect: host.useEffect, useLayoutEffect: host.useEffect, useRef: host.useRef, useCallback: host.useCallback, useContext: () => null }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('@/app/lib/motion', () => ({ usePop: () => null, useRiseIn: () => null }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.toast }));
@@ -45,7 +45,7 @@ vi.mock('@/app/services/moderationService', () => ({ moderationService: { report
 vi.mock('@/app/features/staff/useReviewItem', () => ({ useReviewItem: () => host.reviewItem }));
 vi.mock('@/app/lib/confirm', () => ({ confirmDialog: async () => true }));
 vi.mock('@/app/services/creatorPublicationService', () => ({ creatorPublicationService: { status: host.status, revision: host.revision, findings: host.findings, respondFinding: host.respondFinding } }));
-vi.mock('@/app/services/creatorService', () => ({ creatorService: { get: async () => ({ ok: true, data: { coverImageUrl: null } }), versions: host.versions } }));
+vi.mock('@/app/services/creatorService', () => ({ creatorService: { get: async () => ({ ok: true, data: { coverImageUrl: host.cover } }), versions: host.versions } }));
 vi.mock('@/app/services/staffService', () => ({ staffService: { categories: async () => ({ success: true, data: [] }) } }));
 vi.mock('@/app/features/created/CoverPickerDialog', () => ({ default: () => null, CoverPickerPanel: () => null, prefetchCoverPictures: () => {} }));
 vi.mock('@/app/features/staff/CreatorSafetyPanel', () => ({ default: () => null }));
@@ -80,7 +80,7 @@ const flush = async () => { await Promise.resolve(); await Promise.resolve(); aw
 const data = (over: Partial<CreatorPublicationStatus> = {}) => ({ storyId: 44, versionId: 101, reviewStatus: 'Approved',
   isPublished: false, openItemId: null, openItemType: null, openItemStatus: null, ...over } as CreatorPublicationStatus);
 const ok = (value: CreatorPublicationStatus) => ({ success: true, data: value, message: '' } as ApiResponse<CreatorPublicationStatus>);
-afterEach(() => { host.reset(); vi.clearAllMocks(); });
+afterEach(() => { host.reset(); host.cover = null; vi.clearAllMocks(); });
 
 describe('Creator publication requests and revisions', () => {
   it('lets a ready revision choose a cover before the backend allows submitting', async () => {
@@ -95,6 +95,46 @@ describe('Creator publication requests and revisions', () => {
     expect(text(tree)).toContain('Chọn ảnh bìa');
     expect(text(tree)).toContain('Cần chọn ảnh bìa từ tranh trong truyện trước khi gửi duyệt');
     expect(nodes(tree).some(el => el.type === 'button' && text(el).includes('Gửi bản hiện tại cho kiểm duyệt viên'))).toBe(false);
+  });
+  it.each([
+    { name: 'closed review', cover: '/cover.png', withdrawn: false, canSubmit: false, hint: true },
+    { name: 'closed review without a cover', cover: null, withdrawn: false, canSubmit: false, hint: false },
+    { name: 'withdrawn review', cover: '/cover.png', withdrawn: true, canSubmit: true, hint: false },
+    { name: 'never submitted', cover: '/cover.png', withdrawn: false, canSubmit: true, hint: false },
+  ])('explains that a new revision is needed only after a closed review ($name)', async ({ cover, withdrawn, canSubmit, hint }) => {
+    host.cover = cover;
+    host.status.mockResolvedValue(ok(data({
+      reviewStatus: 'None', canResubmitWithdrawn: withdrawn,
+      allowedActions: { canEditCover: true, canSubmitReview: canSubmit, canCreateRevision: true },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    const tree = render();
+    const buttons = nodes(tree).filter(el => el.type === 'button').map(text);
+    expect(text(tree).includes('Yêu cầu duyệt trước của bản này đã đóng')).toBe(hint);
+    expect(text(tree).includes('Cần tạo bản chỉnh sửa')).toBe(hint);
+    expect(buttons.some(label => /Gửi (bản|lại phiên bản) hiện tại/.test(label))).toBe(canSubmit);
+    expect(buttons.some(label => label.includes('Tạo bản chỉnh sửa'))).toBe(true);
+  });
+  it('does not call the review closed while a newly picked cover is still being applied', async () => {
+    const status = (canSubmitReview: boolean) => ok(data({ reviewStatus: 'None', allowedActions: { canEditCover: true, canSubmitReview, canCreateRevision: true } }));
+    host.status.mockResolvedValueOnce(status(false));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    nodes(render()).find(el => el.type === 'button' && text(el).includes('Chọn ảnh bìa'))!.props.onClick!();
+    const picker = nodes(render()).find(el => 'onSaved' in el.props)!.props as unknown as { onSaved: (url: string) => void };
+    const refreshed = deferred<ApiResponse<CreatorPublicationStatus>>();
+    host.status.mockReturnValueOnce(refreshed.promise);
+    host.cover = '/cover.png';
+    picker.onSaved('/cover.png');
+    render(); await flush();
+    expect(text(render())).not.toContain('Yêu cầu duyệt trước của bản này đã đóng');
+    refreshed.resolve(status(true)); await flush();
+    const tree = render();
+    expect(text(tree)).not.toContain('Yêu cầu duyệt trước của bản này đã đóng');
+    expect(nodes(tree).some(el => el.type === 'button' && text(el).includes('Gửi bản hiện tại'))).toBe(true);
   });
   it.each([false, true])('shows idea reuse in publication only when removed and locked (%s)', async locked => {
     host.status.mockResolvedValue(ok(data({
@@ -277,7 +317,7 @@ const finding = (over: Partial<ModerationFindingDto> = {}): ModerationFindingDto
 });
 
 describe('Creator findings panel', () => {
-  const mount = (props: { locked?: boolean } = {}) => {
+  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean } = {}) => {
     const render = () => { host.begin(); const tree = CreatorFindingsPanel({ storyId: 44, ...props }); host.commit(); return tree; };
     return render;
   };
@@ -300,6 +340,24 @@ describe('Creator findings panel', () => {
     expect(text(render())).toContain('Đã phản hồi 1/1 mục.');
   });
 
+  it('áp dụng gợi ý xong thì chọn "Đã sửa" và kéo tới nút lưu của đúng mục đó', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [finding({ partType: 'quiz' })] });
+    const render = mount({ hasDraft: true, contentStep: true });
+    render(); await flush();
+    const nodes = deepNodes(render());
+    const scrollIntoView = vi.fn();
+    const querySelector = vi.fn(() => ({ scrollIntoView }));
+    const list = nodes.find(el => el.props.className === 'st-findings')!;
+    (list.props.ref as { current: unknown }).current = { querySelector };
+    (nodes.find(el => typeof el.props.onApplied === 'function')!.props.onApplied as () => void)();
+    const tree = render();
+    expect(querySelector).toHaveBeenLastCalledWith('[data-respond="1"]');
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(buttonLabeled(tree, 'Lưu phản hồi')!.props.disabled).toBe(false);
+    render();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
   it('blocks saving an explanation without text', async () => {
     host.findings.mockResolvedValue({ success: true, data: [finding()] });
     const render = mount();
@@ -318,7 +376,7 @@ describe('Creator findings panel', () => {
     const tree = render();
     expect(host.toast).toHaveBeenCalledWith('Mục lỗi không còn sửa được.', 'err');
     expect(text(tree)).toContain('Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.');
-    expect(text(tree)).not.toContain('Cần phản hồi đủ mọi mục');
+    expect(text(tree)).not.toContain('Đủ mọi mục mới gửi duyệt lại');
     expect(buttonLabeled(tree, 'Lưu phản hồi')).toBeUndefined();
     expect(deepNodes(tree).some(el => el.props.role === 'radiogroup')).toBe(false);
   });
@@ -330,7 +388,7 @@ describe('Creator findings panel', () => {
     const tree = render();
     expect(text(tree)).toContain('Đã phản hồi 1/1 mục.');
     expect(text(tree)).toContain('Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.');
-    expect(text(tree)).not.toContain('Cần phản hồi đủ mọi mục');
+    expect(text(tree)).not.toContain('Đủ mọi mục mới gửi duyệt lại');
     expect(deepNodes(tree).some(el => el.props.role === 'radiogroup')).toBe(false);
   });
 });

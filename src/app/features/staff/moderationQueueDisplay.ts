@@ -75,6 +75,10 @@ export function queueSourceLabel(item: Pick<QueueItem, 'itemType'>): string | nu
   return null;
 }
 
+/** Thẻ hồ sơ có truyện thì hiện bìa. Vùng xám chưa cho xem ảnh trước khi nhận xử lý nên giữ biểu tượng trạng thái. */
+export const queueShowsCover = (item: Pick<QueueItem, 'itemType' | 'storyId'>): boolean =>
+  item.storyId != null && item.itemType !== 'GrayZoneStory';
+
 export function formatSubmittedAt(value?: string | null): string {
   const raw = value?.trim();
   if (!raw) return 'Chưa rõ';

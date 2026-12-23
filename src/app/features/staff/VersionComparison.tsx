@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { sentenceRows, wordDiff } from '@/app/features/review/versionDiff';
 import '@/app/styles/features/version-history.css';
+import { LISTENING_TYPE_LABEL } from '@/app/features/learning/listeningLabels';
 import type * as B from '@/app/types/backendContracts';
 import FindingMarksSection, { MarkTags, marksForArtifact, marksForQuote, marksForScene } from './FindingMarksSection';
 import type { MarkViewer } from './FindingMarkChip';
@@ -9,8 +10,12 @@ const AGAINST: Record<string, string> = { saved: 'bản đã lưu', previous: 'b
 const CHANGE: Record<string, string> = { added: 'Thêm mới', removed: 'Đã bỏ', modified: 'Đã sửa' };
 const KIND: Record<string, string> = { listening: 'Tương tác nghe', quiz: 'Câu đố', vocabulary: 'Từ vựng' };
 const FIELD: Record<string, string> = {
-  lesson: 'Bài học', title: 'Tiêu đề', content: 'Nội dung', outlineOpening: 'Dàn ý: mở đầu', outlineDevelopment: 'Dàn ý: diễn biến', outlineEnding: 'Dàn ý: kết thúc',
+  lesson: 'Bài học', lessonMessage: 'Bài học cho bé', title: 'Tiêu đề', content: 'Nội dung', outlineOpening: 'Dàn ý: mở đầu', outlineDevelopment: 'Dàn ý: diễn biến', outlineEnding: 'Dàn ý: kết thúc',
 };
+
+/** Tên học liệu cho người đọc. Khóa tương tác nghe của backend là mã nội bộ `Loại@vị trí`: chỉ hiện tên tiếng Việt của loại. */
+const artifactName = (kind: string, key: string) =>
+  kind === 'listening' ? LISTENING_TYPE_LABEL[key.split('@')[0]] ?? '' : key;
 
 /** Một chỉ số của hai phiên bản: giá trị cũ → mới, tô màu khi có đổi. */
 function Metric({ label, base, current }: { label: string; base: number | null; current: number | null }) {
@@ -45,7 +50,9 @@ export default function VersionComparison({ data, viewer = 'moderator' }: { data
     rows[next].scrollIntoView({block:'center'});
   };
   return <div className="vh-compare" ref={root}>
-    <h3>Bản {data.currentVersionNo} so với {AGAINST[data.against] ?? 'bản trước'} (bản {data.baseVersionNo})</h3>
+    <h3>{data.currentVersionNo === data.baseVersionNo
+      ? `Bản ${data.currentVersionNo}: sau khi sửa so với trước khi sửa`
+      : `Bản ${data.currentVersionNo} so với ${AGAINST[data.against] ?? 'bản trước'} (bản ${data.baseVersionNo})`}</h3>
     <FindingMarksSection marks={marks} viewer={viewer} />
     {data.isIdentical ? <p>Hai phiên bản giống hệt nhau.</p> : <>
       <div className="vh-metrics">
@@ -83,7 +90,7 @@ export default function VersionComparison({ data, viewer = 'moderator' }: { data
       {!!data.sceneChanges.length && <><h4>Thay đổi theo cảnh</h4>{data.sceneChanges.map(s=><p key={s.sceneIndex}>
         Cảnh {s.sceneIndex+1} · {CHANGE[s.change]??s.change} {[s.textChanged&&'chữ',s.imageChanged&&'tranh',s.audioChanged&&'âm thanh'].filter(Boolean).join(', ')} <MarkTags marks={marks} found={marksForScene(marks, s.sceneIndex)} /></p>)}</>}
       {!!data.artifactChanges.length && <><h4>Thay đổi học liệu</h4>{data.artifactChanges.map((a,i)=>
-        <div className="vh-block" key={i}><b>{KIND[a.kind]??a.kind} · {CHANGE[a.change]??a.change}</b> {a.key} <MarkTags marks={marks} found={marksForArtifact(marks, a.kind, a.key)} />
+        <div className="vh-block" key={i}><b>{KIND[a.kind]??a.kind} · {CHANGE[a.change]??a.change}</b> {artifactName(a.kind, a.key)} <MarkTags marks={marks} found={marksForArtifact(marks, a.kind, a.key)} />
           {a.before!==a.after && <Passage before={a.before??''} after={a.after??''} split={split}/>}
         </div>)}</>}
     </>}

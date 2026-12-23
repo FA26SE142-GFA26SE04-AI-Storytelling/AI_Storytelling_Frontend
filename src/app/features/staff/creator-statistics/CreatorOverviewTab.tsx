@@ -86,7 +86,7 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
               <MonthBars title="Lượt đọc hợp lệ 6 tháng gần nhất" months={months} values={monthly} format={count} />
             </div>
             <section className="st-card crs-aside">
-              <RankedBars title="Truyện nổi bật kỳ này" rows={topStories(reads.stories)} format={count} max={5} />
+              <RankedBars title="Truyện nổi bật kỳ này" rows={topStories(reads.stories)} format={count} max={5} shareTotal={reads.validReads} />
               <button type="button" className="btn btn-g" onClick={() => onOpenTab('reading')}>Xem tất cả</button>
             </section>
           </div>

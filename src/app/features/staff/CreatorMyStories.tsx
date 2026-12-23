@@ -5,14 +5,14 @@ import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
+import { usePageState } from "@/app/hooks/usePageState";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { useUrlQuery } from "@/app/lib/urlQuery";
 import { purgeAllStories, purgeStory } from "@/app/features/trash/trashActions";
-import { Shelf, ShelfRow } from "@/app/features/library/Shelf";
 import { StarRating } from "@/app/components/StarRating";
 import { storyRatingService } from "@/app/services/storyRatingService";
 import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
@@ -31,7 +31,9 @@ import type { CreatorPublicationStatus, CreatorTrashedStoryDto } from "@/app/typ
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import StoryDetailDock from "@/app/features/created/StoryDetailDock";
+import StoryShelves from "@/app/features/created/StoryShelves";
 import Frog from "@/app/components/brand/Frog";
+import LoadError from "@/app/components/LoadError";
 import { storyAiBudgetService } from "@/app/services/storyAiBudgetService";
 import { notifyCreatorQuotaChanged } from "@/app/services/paymentService";
 import { creditNote } from "@/app/features/story-workflow/useStoryAiBudget";
@@ -42,7 +44,8 @@ import { archivedReasonLabel } from "@/app/lib/notifications";
 import { genreGroupsFor, OUTPUT_MODE } from "@/app/lib/storyRules";
 import { childProfileService } from "@/app/services/childProfileService";
 import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
-import { fmt } from "./ui";
+import { foldSearchText } from "@/app/lib/searchText";
+import { fmt, loadErrorText } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
 import type { CreatorPageProps } from "./CreatorStories";
 import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
@@ -321,10 +324,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [trashError, setTrashError] = useState("");
   const [trashing, setTrashing] = useState(false);
   const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [purging, setPurging] = useState(false);
   const trashLoadSequence = useRef(0);
   /** Trạng thái phát hành của truyện đang chọn (đã công khai / đang chờ duyệt) để biết có khóa đổi ảnh bìa không. */
   const [publicationSnapshot, setPublicationSnapshot] = useState<CreatorPublicationSnapshot | null>(null);
   const [pubTick, setPubTick] = useState(0);
+  const [pubError, setPubError] = useState("");
   const pub = currentCreatorPublication(publicationSnapshot, list, selected, pubTick);
   const [collapsed, setCollapsed] = useState(target == null);
   useEffect(() => {
@@ -356,13 +361,14 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       setError("");
     }
 
+    let failed = "";
     const loadDrafts = async () => {
       const all: CreatorDraft[] = [];
       for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
         if (signal?.aborted || !aliveRef.current) return null;
         const r = await creatorService.list(pageIndex, 100);
         if (signal?.aborted || !aliveRef.current) return null;
-        if (!r.ok) { setError(r.message); break; }
+        if (!r.ok) { failed = loadErrorText(r, "Không tải được truyện."); return null; }
         all.push(...(r.data?.items ?? []));
         if (!r.data?.hasNextPage) break;
       }
@@ -394,7 +400,9 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
     const [all, stats] = await Promise.all([loadDrafts(), loadStats()]);
     if (signal?.aborted || !aliveRef.current) return;
+    // Tải lỗi thì giữ danh sách đang có, không thay bằng danh sách rỗng hoặc thiếu.
     if (all !== null) setList(all);
+    setError(failed);
     if (stats !== null) setStatsMap(stats);
     setLoading(false);
   }, []);
@@ -412,7 +420,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       const r = await creatorService.listTrash(pageIndex, 50);
       if (stale()) return;
       if (!r.ok) {
-        if (!silent) setTrashError(r.message);
+        setTrashError(loadErrorText(r, "Không tải được thùng rác."));
         setTrashLoading(false);
         return;
       }
@@ -421,6 +429,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     }
     if (stale()) return;
     setTrashItems(collected);
+    setTrashError("");
     setTrashLoading(false);
   }, []);
 
@@ -440,16 +449,16 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   useRealtimeActivity(["creator_stories", "community_library"], silentReload);
 
   const all = useMemo(() => filterActiveStories([...(list ?? [])]).sort((a, b) => new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime()), [list]);
-  const needle = q.trim().toLowerCase();
+  const needle = foldSearchText(q.trim());
   const genreValues = genres.length ? genres : [""];
   const genreOptions = useMemo(() => genreFilterOptions(catalog, all.map((s) => s.genre)), [catalog, all]);
   const shown = all
     .filter((s) => (source === "all" || (source === "ai") === isAi(s))
       && matchesGenreFilter(s.genre, genres) && matchesAgeFilter({ targetAge: s.age, ageBand: s.ageBand }, age)
-      && (!needle || (s.title || "").toLowerCase().includes(needle)))
+      && (!needle || foldSearchText(s.title || "").includes(needle)))
     .map((s) => resolveStoryDisplayState(s, pub));
   const shelves = groupCreatorStories(shown);
-  const openShelf = shelves.find((g) => g.id === expanded) ?? null;
+  const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
   const ratingEligible = sel?.isPublished === true;
@@ -469,11 +478,14 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const pick = (s: CreatorDraft) => { setSelected(s.storyId); setRemovalReasonOpen(false); if (collapsed) setCollapsed(false); };
   useEffect(() => {
     setPublicationSnapshot(null);
+    setPubError("");
     if (selected === null) return;
     const c = new AbortController();
     void creatorPublicationService.status(selected, c.signal).then((r) => {
-      if (!c.signal.aborted && r.success && r.data) setPublicationSnapshot({ list, revision: pubTick, data: r.data });
-    }).catch(() => undefined);
+      if (c.signal.aborted) return;
+      if (r.success && r.data) setPublicationSnapshot({ list, revision: pubTick, data: r.data });
+      else setPubError(loadErrorText(r, "Không tải được trạng thái kiểm duyệt."));
+    }).catch(() => { if (!c.signal.aborted) setPubError("Không tải được trạng thái kiểm duyệt."); });
     return () => c.abort();
   }, [selected, pubTick, list]);
   const lockedByModeration = isStoryLockedByModeration(sel);
@@ -593,8 +605,10 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const purgeFromTrash = async (item: CreatorTrashedStoryDto) => {
     if (restoringId !== null) return;
     setRestoringId(item.storyId);
+    setPurging(true);
     const done = await purgeStory("creator", item.storyId, item.title);
     setRestoringId(null);
+    setPurging(false);
     if (done) {
       setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
       void loadTrash(undefined, true);
@@ -652,6 +666,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               loading={trashLoading}
               error={trashError}
               busyId={restoringId}
+              purging={purging}
               onReload={() => void loadTrash()}
               onRestore={(item) => void restoreFromTrash(item)}
               onPurge={(item) => void purgeFromTrash(item)}
@@ -659,21 +674,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
             />
           ) : (
             <>
-              {error && <p className="notice err" role="alert">{error}</p>}
+              {error && <LoadError title="Chưa tải được truyện của bạn" message={error} stale={all.length > 0} busy={loading} onRetry={() => void load()} />}
               {loading && !all.length && <p className="sub" role="status">Đang tải truyện…</p>}
 
-              {openShelf ? (
-                <Shelf title={openShelf.title} sub={`${openShelf.items.length} truyện`} items={openShelf.items.map((x) => ({ id: x.storyId }))}>
-                  <button className="shelf-back" onClick={() => setExpanded(null)}><ChevronLeft className="ic" />Quay lại</button>
-                  <div className="created-grid">{openShelf.items.map(card)}</div>
-                </Shelf>
-              ) : shelves.length > 0 ? (
-                shelves.map((g) => (
-                  <Shelf key={g.id} title={g.title} sub={`${g.items.length} truyện`} items={g.items.map((x) => ({ id: x.storyId }))} onAll={g.items.length > 5 ? () => setExpanded(g.id) : undefined}>
-                    <ShelfRow>{g.items.map(card)}</ShelfRow>
-                  </Shelf>
-                ))
-              ) : !loading && (
+              {shelves.length > 0 ? (
+                <StoryShelves shelves={shelves} openId={expanded} onOpen={setExpanded} page={page} onPage={setPage} idOf={(s) => s.storyId} card={card} />
+              ) : !loading && (all.length > 0 || !error) && (
                 <div className="empty">
                   <Frog size={110} mood="think" />
                   <b className="display">{all.length ? "Không có truyện phù hợp" : "Bạn chưa tạo truyện nào"}</b>
@@ -705,6 +711,12 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
                 </button>
               )}
               {sel.description && <p className="sub">{sel.description}</p>}
+              {pubError && (
+                <div className="notice err" role="alert" data-inline-notice>
+                  <span>{pubError} Một số nút có thể chưa hiện vì chưa rõ trạng thái kiểm duyệt.</span>
+                  <button type="button" className="btn btn-s" onClick={() => setPubTick((n) => n + 1)}><RefreshCw className="ic" />Thử lại</button>
+                </div>
+              )}
               <CreatorModerationNotice story={sel} pub={pub} />
               <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} onChanged={() => setPubTick((n) => n + 1)} />
               {pub?.hasOpenContentReport && (

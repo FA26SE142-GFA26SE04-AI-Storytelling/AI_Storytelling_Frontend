@@ -77,6 +77,17 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
     { label: 'Sẵn sàng', value: data.ready },
     { label: 'Nháp', value: data.draft },
   ];
+  const isPartner = isPartnerTier(data.tier);
+  const { windowDays } = data.partnerProgress;
+  const windowText = windowDays !== undefined
+    ? `Tính trong ${windowDays} ngày gần nhất.`
+    : 'Tính trong những ngày gần nhất theo cấu hình.';
+  const partnerInfo = isPartner
+    ? 'Không đạt đủ 4 tiêu chí hai tháng liền, hoặc số truyện bị gỡ vì vi phạm vượt giới hạn, thì mất hạng đối tác.'
+    : 'Đạt cả 4 tiêu chí để lên hạng đối tác.';
+  // Giới hạn 0 mà chưa có truyện nào bị gỡ là trạng thái bình thường, không cần cảnh báo.
+  const atRemovalLimit = isPartner && (data.partnerProgress.criteria ?? []).some(({ key, current, target }) =>
+    key === 'no_violation_removals' && current > 0 && current === target);
   const empty = total === 0 && statuses.every(({ value }) => value === 0);
 
   return (
@@ -128,13 +139,11 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
       <div className="st-card cct-partner">
         <div className="cct-partner-head">
           <h3 className="sec-h">
-            Tiến độ lên nhà sáng tạo đối tác{' '}
-            <InfoTip text={data.partnerProgress.windowDays !== undefined
-              ? `Tính trong ${data.partnerProgress.windowDays} ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.`
-              : 'Tính trong những ngày gần nhất theo cấu hình. Đạt cả 4 tiêu chí để lên hạng đối tác.'} />
+            {isPartner ? 'Tiêu chí giữ hạng đối tác' : 'Tiến độ lên nhà sáng tạo đối tác'}{' '}
+            <InfoTip text={`${windowText} ${partnerInfo}`} />
           </h3>
           <span className="pill cct-tier">
-            <Star aria-hidden /> {isPartnerTier(data.tier) ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}
+            <Star aria-hidden /> {isPartner ? 'Nhà sáng tạo đối tác' : 'Nhà sáng tạo thường'}
           </span>
           {data.partnerProgress.isEligible && (
             <span className="pill cct-eligible">Đủ điều kiện</span>
@@ -159,6 +168,11 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
             );
           })}
         </div>
+        {atRemovalLimit && (
+          <p className="cct-limit-warning" role="status">
+            Đã chạm giới hạn. Thêm một truyện bị gỡ vì vi phạm sẽ mất hạng đối tác.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import { READING_LEVELS, levelAboveAge } from "@/app/lib/guardian";
 import { readCreatorIdeaReuse, writeCreatorIdeaReuse } from "@/app/features/story-workflow/storyStudioSession";
 import { isIdeaReuseDeniedResponse, startIdeaReuseFlow } from "./creatorIdeaReuse";
 import { Notice, Page } from "./ui";
+import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import CreatorGeneration from "./CreatorGeneration";
 import { useAuth } from "@/app/context/AuthContext";
 import CreatorEditor from "./CreatorEditor";
@@ -74,6 +75,9 @@ export function CreatorCreateManual({ go, target, reuseFrom = null }: CreatorPag
   const [reuseRevoked, setReuseRevoked] = useState(false);
   // Tạo truyện mất mạng thì thử lại đúng thao tác cũ (cùng operationId) để không tạo trùng.
   const createOp = useRef<{ op: string; input: CreateDraftInput } | null>(null);
+  // Mô tả lấy từ ý tưởng dùng lại thì không tính là chữ người dùng vừa gõ.
+  const typed = !!form.title.trim() || (form.sourceStoryId == null && !!form.description.trim());
+  useUnsavedGuard(openId === null && typed, "Bỏ bản nháp chưa tạo? Thông tin bạn vừa nhập sẽ mất.");
   // Creator không bị giới hạn theo hồ sơ bé: tải toàn bộ danh mục đang hoạt động, chia nhóm, có lọc và tìm kiếm.
   const [cats, setCats] = useState<ContentCategory[]>([]);
   useEffect(() => {

@@ -145,6 +145,7 @@ export function SceneCardShell({
   proseExtra,
   hasMedia,
   mediaSlot,
+  mediaExtra,
   actionSlot,
 }: {
   sceneNumber: number;
@@ -154,6 +155,8 @@ export function SceneCardShell({
   proseExtra?: ReactNode;
   hasMedia: boolean;
   mediaSlot?: ReactNode;
+  /** Phần dưới tranh và âm thanh, trải hết bề ngang thẻ (đặt trong mediaSlot sẽ làm tranh bị chia cột nhỏ lại). */
+  mediaExtra?: ReactNode;
   actionSlot?: ReactNode;
 }) {
   return (
@@ -181,6 +184,7 @@ export function SceneCardShell({
         </div>
         {hasMedia && <div className="mod-scene-media-col">{mediaSlot}</div>}
       </div>
+      {mediaExtra}
 
       {actionSlot && <footer className="mod-scene-foot">{actionSlot}</footer>}
     </section>

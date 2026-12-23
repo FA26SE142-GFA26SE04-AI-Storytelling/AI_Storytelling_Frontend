@@ -45,6 +45,8 @@ import ParentImportPreview, {
   type ParentImportPending,
 } from "./ParentImportPreview";
 import { showToast } from "@/app/lib/toast";
+import { loadErrorText } from "@/app/lib/loadErrorText";
+import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import ParentManualMedia from "./ParentManualMedia";
 import FamilyPackages, {
   packageProgress,
@@ -129,7 +131,6 @@ export default function ParentAuthoringWorkspace({
   // Truyện dở dang: đã qua bước 1 (có nội dung đã lưu) mà chưa giao cho bé. Bản nháp trống không tính và không hiện trong danh sách.
   const openDrafts = (h.list?.items ?? []).filter((s) => !s.isPublished && !s.isTrashed && !s.isArchived);
   const unfinished = openDrafts.filter((s) => s.selectedVersionId != null && !(s.deliveredChildCount && s.deliveredChildCount > 0));
-  const emptyDraft = openDrafts.find((s) => s.selectedVersionId == null);
   // Mở thẳng bản nháp được chọn từ Thư viện. Đợi danh sách tải xong, vì lần tải danh sách đầu tiên huỷ mọi lần mở bản nháp trước đó.
   const opened = useRef(false);
   useEffect(() => {
@@ -140,6 +141,44 @@ export default function ParentAuthoringWorkspace({
 
   // Khi chưa có storyId truyền vào (tạo mới), tự tạo bản nháp gia đình mà không cần popup đặt tên hay chọn bé.
   const createdInitial = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  /** Bản trống dùng lại được cho bé `kid` (null = truyện gia đình). Danh sách không ghi bé nên phải hỏi từng bản, 5 bản một lượt. */
+  const findEmptyDraft = async (kid: number | null) => {
+    const ids = openDrafts.filter((s) => s.selectedVersionId == null).map((s) => s.storyId);
+    let failed: ApiResponse<unknown> | null = null;
+    for (let i = 0; i < ids.length; i += 5) {
+      const results = await Promise.all(ids.slice(i, i + 5).map((id) => service.get(id)));
+      const match = results.find((r) => r.success && r.data && r.data.childProfileId === kid &&
+        r.data.story.selectedVersionId == null && !r.data.story.isTrashed);
+      if (match?.data) return { id: match.data.story.storyId, failed: null };
+      failed ??= results.find((r) => !r.success && r.status !== 404) ?? null;
+    }
+    return { id: null, failed };
+  };
+  const starting = useRef(false);
+  /** Mở bản nháp để viết truyện mới: dùng lại bản trống của đúng bé, không có mới tạo. Không kiểm tra được thì báo lỗi, không tạo thêm. */
+  const startDraft = async () => {
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      const empty = await findEmptyDraft(childId);
+      if (!alive.current) return;
+      if (empty.id !== null) { await h.load(empty.id, true); return; }
+      if (empty.failed) { h.setNote(loadErrorText(empty.failed, "Không kiểm tra được các bản nháp đang có.")); return; }
+      if (unfinished.length >= MAX_UNFINISHED) {
+        showToast("Bạn đang có 2 truyện dở dang. Hãy hoàn tất hoặc bỏ một truyện trước khi tạo truyện mới.", "info");
+        await h.load(unfinished[0].storyId, true, true);
+        return;
+      }
+      await h.retryCreate();
+    } finally {
+      starting.current = false;
+    }
+  };
   useEffect(() => {
     if (
       initialStoryId !== null ||
@@ -149,23 +188,8 @@ export default function ParentAuthoringWorkspace({
     )
       return;
     createdInitial.current = true;
-    // Không tạo thêm bản nháp trống: dùng lại bản trống của đúng bé này, hoặc mở truyện dở dang gần nhất khi đã đủ 2 truyện.
-    void (async () => {
-      if (emptyDraft) {
-        const r = await service.get(emptyDraft.storyId);
-        if (r.success && r.data && (childId == null || r.data.childProfileId == null || r.data.childProfileId === childId)) {
-          await h.load(emptyDraft.storyId, true);
-          return;
-        }
-      }
-      if (unfinished.length >= MAX_UNFINISHED) {
-        showToast("Bạn đang có 2 truyện dở dang. Hãy hoàn tất hoặc bỏ một truyện trước khi tạo truyện mới.", "info");
-        await h.load(unfinished[0].storyId, true, true);
-        return;
-      }
-      await h.create("Truyện của gia đình");
-    })();
-  }, [initialStoryId, h.list, h, emptyDraft, unfinished, childId]);
+    void startDraft();
+  });
 
   const { children: kids } = useWorkspaceData();
   const resolvedChildId = h.draft?.childProfileId ?? childId;
@@ -254,16 +278,16 @@ export default function ParentAuthoringWorkspace({
   // Truyện đang mở cũng tính khi vừa lưu nội dung mà danh sách chưa kịp tải lại.
   const unfinishedCount = switchable.length;
   const atLimit = unfinishedCount >= MAX_UNFINISHED;
+  const [abandoned, setAbandoned] = useState(false);
   const abandonStory = async () => {
     if (!story) return;
     if (!(await confirmDialog("Bỏ truyện này? Truyện sẽ chuyển vào thùng rác, bạn có 15 ngày để khôi phục."))) return;
     const r = await service.moveToTrash(story.storyId);
     if (!r.success) { showToast(r.message, "err"); return; }
     showToast("Đã bỏ truyện.");
-    h.refreshList();
     const next = unfinished.find((s) => s.storyId !== story.storyId);
-    if (next) void h.load(next.storyId, true, true);
-    else onDone?.();
+    if (next) h.refreshList(next.storyId);
+    else setAbandoned(true);
   };
   // Giao cho nhiều bé (gói riêng từng bé). Truyện đã có gói thì luôn ở cách này, không trộn với cách giao một bé.
   const [multi, setMulti] = useState(false);
@@ -389,10 +413,19 @@ export default function ParentAuthoringWorkspace({
   };
   const dirty =
     !!story &&
-    (form.title !== (h.version?.title ?? "") ||
+    // Bản nháp mới có sẵn tên mặc định: chưa sửa tên thì không tính là thay đổi.
+    ((form.title !== (h.version?.title ?? "") && (!!h.version || form.title !== story.title)) ||
       form.content !== (h.version?.content ?? "") ||
       form.sourceDeclaration !== (h.version?.sourceDeclaration ?? "") ||
       form.rightsDeclaration !== (h.version?.rightsDeclaration ?? ""));
+  useUnsavedGuard(dirty && !abandoned, "Bỏ các thay đổi chưa lưu? Phần bạn vừa viết trong truyện sẽ mất.");
+  // Bỏ truyện xong mới rời trang, sau khi câu hỏi về chữ chưa lưu đã được gỡ (hook ở trên chạy trước).
+  const left = useRef(false);
+  useEffect(() => {
+    if (!abandoned || left.current) return;
+    left.current = true;
+    onDone?.();
+  }, [abandoned, onDone]);
   const check = resultOf<B.ParentCheckDto>(
     h.workflow,
     "Check",
@@ -745,7 +778,7 @@ export default function ParentAuthoringWorkspace({
     <section className="ws dock pa-ws">
       <div className="pane st-page">
         <div className="st-body pa-body">
-          {h.note && (
+          {h.note && story && (
             <p className="notice" role="status">
               {h.note}
             </p>
@@ -773,7 +806,9 @@ export default function ParentAuthoringWorkspace({
                   {onChangeKid && !story?.selectedVersionId && (
                     <button
                       className="btn btn-g pa-kid-change"
-                      onClick={onChangeKid}
+                      onClick={async () => {
+                        if (!dirty || (await confirmDialog("Bỏ thay đổi chưa lưu để đổi bé?"))) onChangeKid();
+                      }}
                       title="Đổi bé"
                       aria-label={`Đổi bé, đang soạn cho ${kidName}`}
                     >
@@ -821,7 +856,7 @@ export default function ParentAuthoringWorkspace({
                       "Bỏ thay đổi chưa lưu để tạo bản nháp mới?",
                     ))
                   ) {
-                    void h.create("Truyện của gia đình");
+                    void startDraft();
                   }
                 }}
               >
@@ -851,18 +886,17 @@ export default function ParentAuthoringWorkspace({
               </b>
               <span>
                 {h.note && !h.busy
-                  ? "Bạn có thể thử lại để mở trình soạn nội dung."
+                  ? h.note
                   : "Sắp mở trình soạn nội dung."}
               </span>
               {h.note && !h.uncertain && (
                 <button
                   className="btn btn-s"
                   disabled={h.busy}
-                  onClick={() => {
+                  onClick={async () => {
+                    h.setNote("");
                     if (!h.list) h.refreshList();
-                    else if (initialStoryId !== null)
-                      void h.load(initialStoryId, true);
-                    else void h.retryCreate();
+                    else if (!(await h.retryOpen())) void startDraft();
                   }}
                 >
                   <RefreshCw className="ic" />

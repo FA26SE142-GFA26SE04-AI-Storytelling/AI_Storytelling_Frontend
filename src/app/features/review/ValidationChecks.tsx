@@ -1,6 +1,7 @@
 "use client";
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import type { ValidationResultDto } from "@/app/types/aiStory";
+import type { FindingTab } from "@/app/features/staff/CreatorFindingsPanel";
 
 /** Lý do chưa duyệt được do backend trả về bằng tiếng Anh, nối bằng " • ": dịch các câu đã biết, câu lạ giữ nguyên. */
 const ISSUE_VI: [RegExp, (m: RegExpMatchArray) => string][] = [
@@ -19,7 +20,7 @@ const CHECK_VI: Record<string, string> = {
   story_exists: 'Truyện tồn tại', story_complete: 'Đủ tiêu đề, nội dung, bài học', creator_audience_policy: 'Phù hợp độc giả',
   readability_context_current: 'Tiêu chí độ dễ đọc', readability_valid: 'Độ dễ đọc', safety_passed: 'An toàn',
   profile_decision_resolved: 'Phù hợp hồ sơ bé', vocabulary_valid: 'Từ vựng', quiz_valid: 'Câu hỏi đọc hiểu',
-  artifact_bindings_valid: 'Học liệu khớp bản truyện', listening_valid: 'Tương tác khi nghe', listening_reviewed: 'Xác nhận tương tác khi nghe',
+  artifact_bindings_valid: 'Học liệu khớp bản truyện', learning_sources_current: 'Từ vựng và câu hỏi khớp truyện', listening_valid: 'Tương tác khi nghe', listening_reviewed: 'Xác nhận tương tác khi nghe',
   review_complete: 'Hoàn tất duyệt',
 };
 /** Lý do chi tiết nằm ở danh sách `issues` của backend; ghép theo đầu câu. */
@@ -42,6 +43,35 @@ export function checkRows(v: ValidationResultDto) {
     const reason = c.passed ? "" : found.length ? viIssues(found.join(" • ")) : RAW_MESSAGE.has(c.name) ? "" : viIssues(c.message ?? "");
     return { name: c.name, label: CHECK_VI[c.name] ?? "Mục kiểm tra khác", passed: c.passed, warn: !c.passed && PENDING.has(c.name), reason };
   });
+}
+
+/** Mỗi bước kiểm tra sửa được ở tab nào. Mục "cần xem lại" không có ở đây vì đếm thẳng từ học liệu nên biết đúng tab. */
+const CHECK_TAB: Record<string, FindingTab> = {
+  story_complete: "story", creator_audience_policy: "story", readability_context_current: "story", readability_valid: "story",
+  safety_passed: "story", profile_decision_resolved: "story",
+  vocabulary_valid: "vocabulary", quiz_valid: "quiz", listening_valid: "listening", listening_reviewed: "listening",
+};
+export type TabProblem = { label: string; tone: "flag" | "wait"; why: string };
+
+/** Nhãn báo phần còn phải xử lý trên từng tab của bước Duyệt; `outdated` là số mục có nhãn "Cần xem lại". */
+export function tabProblems(validation: ValidationResultDto | null, outdated: { vocabulary: number; quiz: number }) {
+  const failed = (validation ? checkRows(validation) : []).filter((row) => !row.passed);
+  const tabs: Partial<Record<FindingTab, TabProblem>> = {};
+  for (const tab of ["story", "vocabulary", "quiz", "listening"] as const) {
+    const rows = failed.filter((row) => CHECK_TAB[row.name] === tab);
+    const count = tab === "vocabulary" || tab === "quiz" ? outdated[tab] : 0;
+    if (rows.length === 0 && count === 0) continue;
+    const pending = count === 0 && rows.every((row) => row.warn);
+    tabs[tab] = {
+      label: count > 0 ? `${count} cần xem lại` : pending ? "Chờ xác nhận" : "Chưa đạt",
+      tone: pending ? "wait" : "flag",
+      why: [
+        ...(count > 0 ? ["Có mục không còn khớp với truyện, hãy kiểm lại các mục có nhãn Cần xem lại."] : []),
+        ...rows.map((row) => row.reason ? `${row.label}: ${row.reason}` : row.label),
+      ].join(" • "),
+    };
+  }
+  return tabs;
 }
 
 /** Khung "Kiểm tra nội dung": mỗi mục một dòng có biểu tượng đạt / chưa đạt / cảnh báo, kèm lý do khi chưa đạt. */

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { safetyHighlightRanges, splitParagraphHighlights } from '@/app/features/story-workflow/safetyWarnings';
 import { paragraphsWithOffsets } from '@/app/features/story-workflow/storySelection';
-import { StoryView } from '@/app/features/review/StoryTab';
+import { LessonCard, ListenButtons, listeningParts, StoryEditor, StoryView } from '@/app/features/review/StoryTab';
 import type { StoryReviewDto, StorySafetyWarningDto } from '@/app/types/aiStory';
 
 const { mockUseStoryReview } = vi.hoisted(() => ({
@@ -101,6 +101,30 @@ function makeReviewState(warnings?: StorySafetyWarningDto[]) {
     refresh: vi.fn(),
   };
 }
+
+describe('nhãn lỗi trên các tab của bước Duyệt', () => {
+  const tabsHtml = (needsReview: boolean) => {
+    const state = makeReviewState();
+    const summary = { ...state.bundle.summary, outputMode: 'interactive' };
+    mockUseStoryReview.mockReturnValue({
+      ...state,
+      bundle: {
+        ...state.bundle, summary,
+        vocabulary: { storyId: 10, versionId: 20, items: [{ id: 1, term: 'rừng', definition: 'Nơi nhiều cây', needsReview }] },
+        quiz: { storyId: 10, versionId: 20, items: [{ id: 2, type: 'TrueFalse', question: 'Bé về nhà?', correctAnswer: 'true', choices: null }] },
+      },
+      validation: { canApprove: false, issues: [], checks: [{ name: 'learning_sources_current', passed: !needsReview, message: '' }] },
+    });
+    const html = renderToStaticMarkup(<ReviewGate storyId={10} ageBand="6-7" onApproved={() => undefined} />);
+    return html.slice(html.indexOf('gate-tabs'), html.indexOf('gate-body'));
+  };
+
+  it('chỉ tab có mục cần xem lại mới có nhãn', () => {
+    expect(tabsHtml(true).match(/cần xem lại/g)).toHaveLength(1);
+    expect(tabsHtml(true)).toMatch(/Từ vựng(?:(?!<\/button>).)*1 cần xem lại/);
+    expect(tabsHtml(false)).not.toContain('cần xem lại');
+  });
+});
 
 describe('parent safety warnings in Studio review', () => {
   it('filters valid content offset ranges and ignores null or out-of-bounds offsets', () => {
@@ -210,5 +234,80 @@ describe('parent safety warnings in Studio review', () => {
     expect(html).toContain('Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé.');
     expect(html).not.toContain('kiểm duyệt viên');
     expect(html).toContain('title="Cần rà soát mức độ phù hợp với nhóm tuổi mục tiêu. • Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé."');
+  });
+});
+
+describe('nút tự sửa truyện ở bước duyệt', () => {
+  const gate = (canEdit: boolean, locked = false) => {
+    const state = makeReviewState();
+    mockUseStoryReview.mockReturnValue({ ...state, bundle: { ...state.bundle, summary: { ...state.bundle.summary, canEdit } } });
+    return renderToStaticMarkup(<ReviewGate storyId={10} ageBand="6-8" locked={locked} onApproved={() => {}} />);
+  };
+
+  it('nằm cạnh tên truyện, trước nội dung và chỉ có một nút', () => {
+    const html = gate(true);
+    expect(html).toMatch(/Đêm trong rừng<\/h2>.*Tự sửa truyện.*class="story-text/s);
+    expect(html.match(/Tự sửa truyện/g)).toHaveLength(1);
+  });
+
+  it('không hiện khi truyện bị khoá hoặc không còn được sửa', () => {
+    expect(gate(false)).not.toContain('Tự sửa truyện');
+    expect(gate(true, true)).not.toContain('Tự sửa truyện');
+  });
+});
+
+describe('nghe truyện ở bước duyệt', () => {
+  const buttons = (at: number | null, speaking: boolean, loading = false) => renderToStaticMarkup(<ListenButtons at={at} speaking={speaking} loading={loading} toggle={() => {}} restart={() => {}} />);
+
+  it('đọc tiêu đề, từng đoạn rồi bài học bé sẽ nghe', () => {
+    const story = { ...makeStory(), lessonMessage: 'Bé đã đi cùng bố mẹ.' };
+    expect(listeningParts(story)).toEqual(['Đêm trong rừng', 'Mở đầu nhẹ nhàng.', 'Bé lạc vào khu rừng tối.', 'Cuối cùng bé về nhà.', 'Bé đã đi cùng bố mẹ.']);
+    expect(listeningParts({ ...story, lessonMessage: null }).at(-1)).toBe('Luôn đi cùng người lớn.');
+  });
+
+  it('nút đổi theo lúc chưa nghe, đang nghe và tạm dừng', () => {
+    expect(buttons(null, false)).toContain('Nghe truyện');
+    expect(buttons(null, false)).not.toContain('Nghe lại từ đầu');
+    expect(buttons(0, false, true)).toContain('Đang tạo giọng…');
+    expect(buttons(2, true)).toContain('Tạm dừng');
+    expect(buttons(2, false)).toContain('Nghe tiếp');
+    expect(buttons(2, false)).toContain('Nghe lại từ đầu');
+  });
+
+  it('chỉ tô phần đang đọc, và vẫn nghe được khi không còn quyền sửa', () => {
+    const html = renderToStaticMarkup(<StoryView story={makeStory()} selection={null} selectable={false} readingIndex={1} onSelect={() => {}} />);
+    expect(html.match(/class="reading"/g)).toHaveLength(1);
+    expect(html).toMatch(/data-i="1"[^>]*class="reading"/);
+    mockUseStoryReview.mockReturnValue(makeReviewState());
+    expect(renderToStaticMarkup(<ReviewGate storyId={10} ageBand="6-8" locked onApproved={() => {}} />)).toContain('Nghe truyện');
+  });
+});
+
+describe('Bài học cho bé ở bước duyệt', () => {
+  const story: StoryReviewDto = {
+    storyId: 1, versionId: 1, title: 'Cáo nhỏ', content: 'Cáo nhỏ chia bánh.', lesson: 'Biết chia sẻ',
+    readabilityAlgorithm: '', readabilityFkgl: null, readabilityFre: null,
+  };
+  const editor = (lessonMessage?: string | null) => renderToStaticMarkup(
+    <StoryEditor story={{ ...story, lessonMessage }} actor="parent" busy={false} onSave={() => {}} onCancel={() => {}} />);
+
+  it('chỉ hiện một bài học: đoạn bé sẽ nghe, hoặc câu ngắn với truyện cũ; nhắc khi còn thiếu', () => {
+    const card = (message?: string | null) => renderToStaticMarkup(<LessonCard message={message} lesson="Biết chia sẻ" />);
+    expect(card('Cáo nhỏ đã chia bánh cho Thỏ.')).toContain('Cáo nhỏ đã chia bánh cho Thỏ.');
+    expect(card('Cáo nhỏ đã chia bánh cho Thỏ.')).not.toContain('Biết chia sẻ');
+    expect(card('')).toContain('Truyện chưa có bài học cho bé');
+    for (const old of [null, undefined]) expect(card(old)).toContain('<b>Bài học:</b> Biết chia sẻ');
+  });
+
+  it('tiêu đề sửa được, tối đa 200 ký tự', () => {
+    expect(editor(null)).toMatch(/<input class="inp display" maxLength="200" value="Cáo nhỏ"/);
+  });
+
+  it('sửa một bài học; câu tóm tắt nằm trong mục thu gọn', () => {
+    expect(editor('Cáo nhỏ đã chia bánh.')).toContain('Cáo nhỏ đã chia bánh.</textarea>');
+    expect(editor('')).toContain('Bài học cho bé');
+    expect(editor('')).toMatch(/<details[^>]*><summary>Câu tóm tắt bài học hiện ở thư viện.*Biết chia sẻ/s);
+    expect(editor(null)).not.toContain('Bài học cho bé');
+    expect(editor(null)).not.toContain('<details');
   });
 });

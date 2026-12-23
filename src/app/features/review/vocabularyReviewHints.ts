@@ -89,7 +89,7 @@ export function splitQuoteByTerm(quote: string, term: string): { before: string;
   return null;
 }
 
-export function findContextExcerpt(content: string, term: string): string | null {
+export function findContextExcerpt(content: string, term: string, maxLength = 160): string | null {
   const cleanTerm = term.trim();
   if (!content || !cleanTerm) return null;
   const split = splitQuoteByTerm(content, cleanTerm);
@@ -108,7 +108,7 @@ export function findContextExcerpt(content: string, term: string): string | null
   if (end < content.length && content[end] !== '\n') end++;
 
   let excerpt = content.slice(start, end).trim();
-  if (excerpt.length <= 160) return excerpt;
+  if (excerpt.length <= maxLength) return excerpt;
 
   const localStart = matchStart - start;
   const localEnd = matchEnd - start;
@@ -118,4 +118,27 @@ export function findContextExcerpt(content: string, term: string): string | null
   if (windowStart > 0) excerpt = `…${excerpt}`;
   if (windowEnd < end - start) excerpt = `${excerpt}…`;
   return excerpt;
+}
+
+/** Bỏ khác biệt về khoảng trắng, dấu ngoặc và cách mã hoá dấu tiếng Việt, giống cách máy chủ dò câu trong truyện. */
+const foldText = (text: string) => text.normalize('NFC').replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛`]/g, "'").replace(/\s+/g, ' ').trim();
+const inStory = (content: string, quote: string) => foldText(content).includes(foldText(quote));
+const hasWholeTerm = (quote: string, term: string) => {
+  const parts = splitQuoteByTerm(quote.normalize('NFC'), term);
+  return !!parts && !isWordChar(parts.before.at(-1)) && !isWordChar(parts.after[0]);
+};
+
+/** Câu điền sẵn khi sửa từ: câu đang lưu nếu vẫn đúng, không thì câu đầu tiên trong truyện hiện tại có từ đó ('' khi không tìm thấy). */
+export function defaultContext(content: string, term: string, saved?: string | null): string {
+  if (saved?.trim() && inStory(content, saved) && hasWholeTerm(saved, term)) return saved;
+  const sentence = findContextExcerpt(content, term, Infinity);
+  return sentence && hasWholeTerm(sentence, term) ? sentence : '';
+}
+
+/** Lý do câu ngữ cảnh chưa lưu được; null khi hợp lệ. */
+export function contextProblem(content: string, term: string, context: string): string | null {
+  // Từ chỉ nằm trong một từ khác thì không có câu nào để trích, cho để trống.
+  if (!context.trim()) return defaultContext(content, term) ? 'Nhập câu trong truyện có từ này.' : null;
+  if (!inStory(content, context)) return 'Câu ngữ cảnh không có trong truyện. Hãy chép đúng một câu trong truyện.';
+  return hasWholeTerm(context, term) ? null : `Câu ngữ cảnh chưa có từ “${term.trim()}”.`;
 }

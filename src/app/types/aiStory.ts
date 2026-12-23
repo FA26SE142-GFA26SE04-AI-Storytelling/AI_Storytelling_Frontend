@@ -129,6 +129,8 @@ export interface OutlineVersionDto {
   opening: string;
   development: string;
   ending: string;
+  /** Bài học định hướng, duyệt cùng dàn ý; null với dàn ý viết trước khi có phần này, backend cũ không trả. */
+  lesson?: string | null;
   isCurrent: boolean;
   editorUserId: number | null;
   outlineApprovedByUserId: number | null;
@@ -181,7 +183,8 @@ export interface StoryElementsDto {
 export interface UpdateStoryElementsRequestDto { versionNo: number; characters: string[]; setting: string | null }
 /** Số lần sinh lại miễn phí trong một truyện: đã dùng, giới hạn, còn lại. */
 export interface RegenerationCounter { used: number; limit: number; remaining: number }
-export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string }
+/** lesson: bỏ trống trường thì giữ bài học đang có. */
+export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string; lesson?: string }
 export interface RegenerateOutlineRequestDto { operationKey: string }
 export interface RetryOutlineRequestDto { operationKey: string }
 export interface ApproveOutlineRequestDto { approvalKey: string }
@@ -223,6 +226,8 @@ export interface StoryReviewDto {
   title: string;
   content: string;
   lesson: string;
+  /** Lời nhắn bé nghe sau khi đọc xong; null khi truyện không có phần này, chuỗi rỗng khi còn thiếu. */
+  lessonMessage?: string | null;
   readabilityAlgorithm: string;
   readabilityFkgl: number | null;
   readabilityFre: number | null;
@@ -233,7 +238,8 @@ export interface StoryReviewDto {
  * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
  */
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
-export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
+/** hint: gợi ý bé thấy sau khi trả lời chưa khớp; bé chỉ thấy khi người lớn đã duyệt truyện. */
+export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
 /** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
@@ -285,7 +291,7 @@ export interface PartialEditRequestDto {
   selection: { start: number; endExclusive: number; text: string };
   instruction: string;
 }
-export interface UpdateStoryReviewRequestDto { versionId: number; title: string; content: string; lesson: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
+export interface UpdateStoryReviewRequestDto { versionId: number; title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
 export interface UpdateVocabularyRequestDto { versionId: number; items: VocabularyItemDto[] }
 export interface UpdateQuizRequestDto { versionId: number; items: QuizQuestionDto[] }
 export interface GenerateArtifactsRequestDto {
@@ -432,6 +438,9 @@ export interface UpsertStorytellingFactRequest {
   evidenceSegmentIds: number[];
 }
 
+/** Giọng đọc thử một phần của bản thảo (POST /media/draft-narration). Link hết hạn sau 1 giờ. */
+export interface DraftNarrationDto { storyVersionId: number; partIndex: number; audioUrl: string }
+
 export interface StorytellingPackageDto {
   storyVersionId: number;
   packageRevision: number;
@@ -486,11 +495,55 @@ export const LISTENING_TYPE_LABELS: Record<string, string> = {
   LogicPuzzle: 'Câu đố logic', CompareTable: 'Bảng so sánh giống và khác', ProblemPlan: 'Lập kế hoạch giải quyết vấn đề',
   ConsequenceChain: 'Khám phá chuỗi hệ quả', ParallelTracks: 'Ghép các tuyến truyện',
 };
-/** Backend trả role của lựa chọn là số (0–6) ở GET review, là tên ở đề xuất AI. */
-export type ListeningOptionRole = 'None' | 'Item' | 'Target' | 'Clue' | 'Node' | 'Card' | 'Fact';
-const OPTION_ROLES: ListeningOptionRole[] = ['None', 'Item', 'Target', 'Clue', 'Node', 'Card', 'Fact'];
+/** Backend trả role của lựa chọn là số (0–7) ở GET review, là tên ở đề xuất AI. */
+export type ListeningOptionRole = 'None' | 'Item' | 'Target' | 'Clue' | 'Node' | 'Card' | 'Fact' | 'Result';
+const OPTION_ROLES: ListeningOptionRole[] = ['None', 'Item', 'Target', 'Clue', 'Node', 'Card', 'Fact', 'Result'];
 export const listeningOptionRole = (role: ListeningOptionRole | number | null | undefined): ListeningOptionRole =>
   typeof role === 'number' ? OPTION_ROLES[role] ?? 'None' : role ?? 'None';
+
+/** Tên của câu dẫn (`prompt`) theo loại tương tác; loại không có ở đây là câu hỏi. */
+const LISTENING_PROMPT_LABELS: Record<string, string> = {
+  FollowAction: 'Yêu cầu cho bé', PictureSearch: 'Yêu cầu cho bé', CharacterTrial: 'Tình huống', ThoughtBubble: 'Tình huống', ProblemPlan: 'Vấn đề',
+  FindWrongDetail: 'Đoạn kể lại (có một chi tiết sai)',
+};
+export const listeningPromptLabel = (type: string): string => LISTENING_PROMPT_LABELS[type] ?? 'Câu hỏi';
+/** Loại mà `isMatch` không có nghĩa "đáp án đúng": [khi true, khi false]. */
+const MATCH_LABELS: Record<string, [string, string]> = {
+  TrueFalse: ['Câu đúng', 'Câu sai'], StoryEditor: ['Ý chính', 'Chi tiết phụ'], ProblemPlan: ['Việc khả thi', 'Việc không khả thi'],
+  ConsequenceChain: ['Thẻ thuộc chuỗi', 'Thẻ gây nhiễu'],
+};
+const ROLE_LABELS: Partial<Record<ListeningOptionRole, string>> = {
+  Target: 'Nơi cần đặt vào', Result: 'Cảnh sau khi đặt đúng', Clue: 'Manh mối', Node: 'Nhân vật', Card: 'Thẻ', Fact: 'Dữ kiện',
+};
+/** Loại không có đáp án đúng / sai trong từng lựa chọn. */
+const PLAIN_LABELS: Record<string, string> = {
+  EventOrdering: 'Sự kiện', SentenceBuilder: 'Thẻ từ', AlternateReading: 'Lượt đọc', FillBlank: 'Đáp án chấp nhận',
+  CharacterTrial: 'Lý do', WhatIf: 'Kết quả có thể xảy ra',
+};
+/**
+ * Vai trò của từng lựa chọn (cùng thứ tự với `options`), dùng chung cho form sửa tay, mục cần sửa, gợi ý AI và màn kiểm duyệt.
+ * Vai trò lặp lại thì đánh số: theo thứ tự đúng nếu có, không thì theo thứ tự hiện. Thiếu `role` thì không đoán vai trò.
+ */
+export function listeningOptionLabels(type: string, options: readonly {
+  isMatch: boolean; role?: ListeningOptionRole | string | number | null; correctOrder?: number | null;
+}[]): string[] {
+  const graded = options.some(o => o.isMatch);
+  const names = options.map(o => {
+    if (MATCH_LABELS[type]) return MATCH_LABELS[type][o.isMatch ? 0 : 1];
+    if (PLAIN_LABELS[type]) return PLAIN_LABELS[type];
+    if (o.role == null) return o.isMatch ? 'Đáp án đúng' : 'Lựa chọn';
+    const role = listeningOptionRole(o.role as ListeningOptionRole | number);
+    if (type === 'CauseEffect') return role === 'Target' ? 'Nguyên nhân' : 'Kết quả';
+    return ROLE_LABELS[role] ?? (!graded ? 'Lựa chọn' : o.isMatch ? 'Đáp án đúng' : 'Lựa chọn sai');
+  });
+  return names.map((name, i) => {
+    const same = options.filter((_, k) => names[k] === name);
+    if (same.length < 2) return name;
+    const orders = new Set(same.map(o => o.correctOrder ?? null));
+    const ordered = !orders.has(null) && orders.size === same.length;
+    return `${name} ${ordered ? options[i].correctOrder : names.slice(0, i + 1).filter(n => n === name).length}`;
+  });
+}
 export interface ListeningOptionDto {
   id: number; sortOrder: number; text: string; feedback: string | null; isMatch: boolean;
   correctOrder: number | null; blockId: string | null; sourceQuote: string | null; imageDescription: string | null;
@@ -512,7 +565,7 @@ export interface ListeningInteractionDto {
   /** Ghép từ thành câu: mỗi thứ tự là danh sách correctOrder (từ 1) của các thẻ. */
   acceptedOrders?: number[][] | null; relations?: ListeningRelationDto[] | null;
 }
-export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null }
+export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null; /** Lý do bằng tiếng Việt. */ message?: string | null }
 /** Số lần sinh lại của một loại tương tác nghe ở một tuổi. */
 export interface ListeningRegeneration extends RegenerationCounter { type: string; targetAge: number }
 export interface ListeningReviewDto {

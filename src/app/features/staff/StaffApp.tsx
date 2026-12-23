@@ -1,18 +1,20 @@
 "use client";
 
-import "@/app/styles/features/staff/staff.css";
-import "@/app/styles/features/children/children.css";
+import "./staffStyles";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   Activity, Archive, Award, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
   Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTheme } from "@/app/context/ThemeContext";
 import { useAuth } from "@/app/context/AuthContext";
 import { readCreatorAiStory, readStaffWorkspace, writeStaffWorkspace } from "@/app/features/story-workflow/storyStudioSession";
 import type { StaffRole } from "@/app/types/auth";
 import Frog from "@/app/components/brand/Frog";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
+import ScreenBoundary from "@/app/components/ScreenBoundary";
+import ScreenLoading from "@/app/components/ScreenLoading";
 import NotificationBell from "@/app/components/shell/NotificationBell";
 import NavMenuButton from "@/app/components/shell/NavMenuButton";
 import AccountMenu from "@/app/components/shell/AccountMenu";
@@ -21,46 +23,50 @@ import { staffNotificationAction } from "@/app/lib/notifications";
 import { defaultPeriod } from "@/app/lib/monthPeriods";
 import { moderationStatisticsService } from "@/app/services/moderationStatisticsService";
 import { subscribeActivity } from "@/app/services/notificationRealtime";
-import AccountWorkspace from "@/app/features/account/AccountWorkspace";
-import ContentReportsWorkspace from "./ContentReportsWorkspace";
-import StoryRatingsWorkspace from "./StoryRatingsWorkspace";
-import CreatorStoryReviewWorkspace from "./CreatorStoryReviewWorkspace";
-import GrayZoneReviewWorkspace from "./GrayZoneReviewWorkspace";
-import RoadmapTemplates, { ROADMAP_REVIEW_NOTIFICATION_EVENT, ROADMAP_REVIEW_NOTIFICATION_FLAG } from "./RoadmapTemplates";
-import PublishedReviewWorkspace from "./PublishedReviewWorkspace";
-import RemovalRecordsWorkspace from "./RemovalRecordsWorkspace";
-import RemovalRequestsWorkspace from "./RemovalRequestsWorkspace";
-import RubricWorkspace from "./RubricWorkspace";
-import AuthoringGuideManagement from "./AuthoringGuideManagement";
-import { CreatorCreateAi, CreatorCreateManual, type CreatorPageProps } from "./CreatorStories";
-import CreatorCommunityLibrary from "./CreatorCommunityLibrary";
-import { CreatorMyStories } from "./CreatorMyStories";
-import { CreatorContentReports } from "./CreatorContentReports";
-import { CreatorStatistics } from "./CreatorStatistics";
-import ModeratorStatistics from "./ModeratorStatistics";
-import { AdminStaff } from "./AdminPeople";
-import { AdminCreators } from "./AdminCreators";
-import { AdminParents } from "./AdminParents";
-import { AdminAuditLog } from "./AdminAuditLog";
-import AdminPermissions from "./AdminPermissions";
-import AdminCatalog from "./AdminCatalog";
-import BadgeManagement from "./BadgeManagement";
-import { AdminPayments, AdminPlans } from "./AdminSystem";
-import { AdminStatistics } from "./admin-statistics/AdminStatistics";
-import { AdminSavedReports } from "./AdminSavedReportsTab";
-import EventsWorkspace from "@/app/features/events/EventsWorkspace";
+import { ROADMAP_REVIEW_NOTIFICATION_EVENT, ROADMAP_REVIEW_NOTIFICATION_FLAG } from "./roadmapReviewNotification";
+import type { CreatorPageProps } from "./CreatorStories";
 import type { EventResultDestination } from "@/app/features/events/eventNavigation";
-import AdminOverview from "./AdminOverview";
-import ModeratorOverview from "./ModeratorOverview";
 import AdminSidebar, { type SideGroup } from "./AdminSidebar";
 import { adminNavBadges, useAdminTodo } from "./adminTodo";
 import { canOpenPage, visibleNav } from "./staffPageAccess";
 import { AccessReadyProvider, accessOf, StaffAccessProvider, useMyAccess } from "./staffAccess";
-import { LeaveGuardProvider, type LeaveGuard } from "./leaveGuard";
+import { LeaveGuardProvider, remountsView, type LeaveGuard } from "@/app/lib/leaveGuard";
 import { Page } from "./ui";
-import { ModerationQueue } from "./Moderation";
-// Trước đây chỉ ParentShell nạp file này nên ở điện thoại header nhân viên vẫn hiện thanh ngang (bị cắt) và không có thanh tab đáy.
-import "@/app/styles/mobile.css";
+
+// Mỗi màn là một chunk riêng, chỉ tải khi mở. Khung trang không import tĩnh thứ gì từ file của một màn (trừ kiểu dữ liệu).
+const AccountWorkspace = dynamic(() => import("@/app/features/account/AccountWorkspace"), { loading: ScreenLoading });
+const ContentReportsWorkspace = dynamic<CreatorPageProps>(() => import("./ContentReportsWorkspace"), { loading: ScreenLoading });
+const StoryRatingsWorkspace = dynamic<CreatorPageProps>(() => import("./StoryRatingsWorkspace"), { loading: ScreenLoading });
+const CreatorStoryReviewWorkspace = dynamic<CreatorPageProps>(() => import("./CreatorStoryReviewWorkspace"), { loading: ScreenLoading });
+const GrayZoneReviewWorkspace = dynamic<CreatorPageProps>(() => import("./GrayZoneReviewWorkspace"), { loading: ScreenLoading });
+const RoadmapTemplates = dynamic<CreatorPageProps>(() => import("./RoadmapTemplates"), { loading: ScreenLoading });
+const PublishedReviewWorkspace = dynamic<CreatorPageProps>(() => import("./PublishedReviewWorkspace"), { loading: ScreenLoading });
+const RemovalRecordsWorkspace = dynamic<CreatorPageProps>(() => import("./RemovalRecordsWorkspace"), { loading: ScreenLoading });
+const RemovalRequestsWorkspace = dynamic<CreatorPageProps>(() => import("./RemovalRequestsWorkspace"), { loading: ScreenLoading });
+const RubricWorkspace = dynamic<CreatorPageProps>(() => import("./RubricWorkspace"), { loading: ScreenLoading });
+const AuthoringGuideManagement = dynamic<CreatorPageProps>(() => import("./AuthoringGuideManagement"), { loading: ScreenLoading });
+const CreatorCreateAi = dynamic(() => import("./CreatorStories").then((m) => m.CreatorCreateAi), { loading: ScreenLoading });
+const CreatorCreateManual = dynamic(() => import("./CreatorStories").then((m) => m.CreatorCreateManual), { loading: ScreenLoading });
+const CreatorCommunityLibrary = dynamic(() => import("./CreatorCommunityLibrary"), { loading: ScreenLoading });
+const CreatorMyStories = dynamic(() => import("./CreatorMyStories").then((m) => m.CreatorMyStories), { loading: ScreenLoading });
+const CreatorContentReports = dynamic<CreatorPageProps>(() => import("./CreatorContentReports").then((m) => m.CreatorContentReports), { loading: ScreenLoading });
+const CreatorStatistics = dynamic(() => import("./CreatorStatistics").then((m) => m.CreatorStatistics), { loading: ScreenLoading });
+const ModeratorStatistics = dynamic(() => import("./ModeratorStatistics"), { loading: ScreenLoading });
+const AdminStaff = dynamic<CreatorPageProps>(() => import("./AdminPeople").then((m) => m.AdminStaff), { loading: ScreenLoading });
+const AdminCreators = dynamic<CreatorPageProps>(() => import("./AdminCreators").then((m) => m.AdminCreators), { loading: ScreenLoading });
+const AdminParents = dynamic<CreatorPageProps>(() => import("./AdminParents").then((m) => m.AdminParents), { loading: ScreenLoading });
+const AdminAuditLog = dynamic<CreatorPageProps>(() => import("./AdminAuditLog").then((m) => m.AdminAuditLog), { loading: ScreenLoading });
+const AdminPermissions = dynamic<CreatorPageProps>(() => import("./AdminPermissions"), { loading: ScreenLoading });
+const AdminCatalog = dynamic<CreatorPageProps>(() => import("./AdminCatalog"), { loading: ScreenLoading });
+const BadgeManagement = dynamic(() => import("./BadgeManagement"), { loading: ScreenLoading });
+const AdminPayments = dynamic<CreatorPageProps>(() => import("./AdminSystem").then((m) => m.AdminPayments), { loading: ScreenLoading });
+const AdminPlans = dynamic<CreatorPageProps>(() => import("./AdminSystem").then((m) => m.AdminPlans), { loading: ScreenLoading });
+const AdminStatistics = dynamic<CreatorPageProps>(() => import("./admin-statistics/AdminStatistics").then((m) => m.AdminStatistics), { loading: ScreenLoading });
+const AdminSavedReports = dynamic<CreatorPageProps>(() => import("./AdminSavedReportsTab").then((m) => m.AdminSavedReports), { loading: ScreenLoading });
+const EventsWorkspace = dynamic(() => import("@/app/features/events/EventsWorkspace"), { loading: ScreenLoading });
+const AdminOverview = dynamic(() => import("./AdminOverview"), { loading: ScreenLoading });
+const ModeratorOverview = dynamic(() => import("./ModeratorOverview"), { loading: ScreenLoading });
+const ModerationQueue = dynamic<CreatorPageProps>(() => import("./Moderation").then((m) => m.ModerationQueue), { loading: ScreenLoading });
 
 /** Mọi trang nhân viên nhận go (chuyển trang, kèm id truyện cần mở) và target; trang không cần thì bỏ qua. */
 type PageDef = { id: string; label: string; icon: LucideIcon; view: ComponentType<CreatorPageProps>; hint?: string; menuLabel?: string; short?: string };
@@ -278,7 +284,7 @@ function StaffAppInner({
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
   const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
-    if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
+    if (remountsView({ pageId, target, reuseFrom }, id, storyId) && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
     setReuseFrom(null);
@@ -417,7 +423,9 @@ function StaffAppInner({
         {allowed ? (
           <StaffAccessProvider value={granted}>
             <AccessReadyProvider value={accessReady}><LeaveGuardProvider value={registerGuard}>
-            <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId, query) => void go(id, storyId, undefined, query)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
+            <ScreenBoundary key={page.id}>
+              <View key={`${userId ?? "anon"}:${page.id}:${target ?? "new"}:${reuseFrom ?? "none"}`} go={(id, storyId, query) => void go(id, storyId, undefined, query)} target={target} focusTick={focusTick} resumeId={resumeId} reuseFrom={reuseFrom} />
+            </ScreenBoundary>
             </LeaveGuardProvider></AccessReadyProvider>
           </StaffAccessProvider>
         ) : (

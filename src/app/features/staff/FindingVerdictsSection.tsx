@@ -1,8 +1,15 @@
 'use client';
 
 import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
+import { CircleCheck, CircleX } from 'lucide-react';
 import SafeImage from '@/app/components/SafeImage';
 import FindingMarkChip from './FindingMarkChip';
+import { SceneImageCompare, sceneImagesOf } from './FindingImageFix';
+import { wordDiff } from '@/app/features/review/versionDiff';
+import { coverFor, splitCover } from '@/app/lib/storyView';
+import '@/app/styles/features/version-history.css';
+import { quizAnswerText, quizTypeLabel } from '@/app/lib/storyRules';
+import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 import { parseChoices } from './changeRequestOptions';
 
@@ -40,6 +47,8 @@ const mediaUrl = (snapshot: Record<string, unknown>, key: string): string | null
 
 const Line = ({ label, value }: { label: string; value: string | null }) =>
   value ? <p><b>{label}:</b> <span className="mod-pre">{value}</span></p> : null;
+
+type SnapshotOption = { text: string; isMatch: boolean; role?: string; correctOrder?: number | null };
 
 /** Phần xem trước nội dung đã bị đánh dấu, dựng từ snapshot server chụp (ảnh, giọng đọc và bìa đã ký link). */
 export function FindingPreview({ finding }: { finding: B.ModerationFindingDto }) {
@@ -79,6 +88,7 @@ export function FindingPreview({ finding }: { finding: B.ModerationFindingDto })
           <Line label="Tiêu đề" value={text(snapshot, 'title')} />
           <Line label="Mô tả" value={text(snapshot, 'description')} />
           <Line label="Bài học" value={text(snapshot, 'lesson')} />
+          <Line label="Bài học cho bé" value={text(snapshot, 'lessonMessage')} />
         </div>
       );
     case 'vocabulary':
@@ -93,20 +103,93 @@ export function FindingPreview({ finding }: { finding: B.ModerationFindingDto })
       const choices = parseChoices(text(snapshot, 'choices'));
       return (
         <div className="st-quote st-finding-preview">
+          <Line label="Loại câu hỏi" value={quizTypeLabel(text(snapshot, 'type'))} />
           <Line label="Câu hỏi" value={text(snapshot, 'question')} />
           <Line label="Lựa chọn" value={choices.length ? choices.join(' / ') : null} />
-          <Line label="Đáp án" value={text(snapshot, 'correctAnswer')} />
+          <Line label="Đáp án đúng" value={quizAnswerText(text(snapshot, 'correctAnswer'))} />
         </div>
       );
     }
-    case 'listening':
+    case 'listening': {
+      const type = text(snapshot, 'type') ?? '';
+      const options = (Array.isArray(snapshot.options) ? snapshot.options : []) as SnapshotOption[];
+      const labels = listeningOptionLabels(type, options);
       return (
         <div className="st-quote st-finding-preview">
-          <Line label="Tương tác" value={text(snapshot, 'targetLabel') ?? text(snapshot, 'type')} />
+          <Line label="Tương tác" value={LISTENING_TYPE_LABELS[type] ?? type} />
+          <Line label="Nhân vật" value={text(snapshot, 'characterName')} />
+          <Line label="Trích từ truyện" value={text(snapshot, 'sourceQuote')} />
+          <Line label={listeningPromptLabel(type)} value={text(snapshot, 'prompt')} />
+          <Line label="Vật cần tìm" value={text(snapshot, 'targetLabel')} />
+          <Line label="Từ cần điền" value={text(snapshot, 'hiddenWord')} />
+          {options.map((option, i) => <Line key={i} label={labels[i]} value={option.text} />)}
         </div>
       );
+    }
     default:
       return null;
+  }
+}
+
+/** Bản đang duyệt, để đặt cạnh nội dung bị đánh dấu ở vòng trước. */
+export type FindingCurrent = Pick<B.PublicReviewPackageDto, 'scenes' | 'story'>;
+
+/** Một đoạn chữ với phần Creator bỏ (gạch ngang) và phần thêm (tô nền). */
+function TextChange({ before, after }: { before: string; after: string }) {
+  return (
+    <div className="st-quote st-finding-preview vh-compare">
+      <p className="sub">Creator đã sửa: <del>chữ bỏ đi</del> · <ins>chữ thêm vào</ins></p>
+      <p className="mod-pre">
+        {wordDiff(before, after).map(({ kind, text: part }, i) =>
+          kind === 'remove' ? <del key={i}>{part}</del> : kind === 'add' ? <ins key={i}>{part}</ins> : part)}
+      </p>
+    </div>
+  );
+}
+
+/** Đổi link đã ký (phần sau dấu "?") không phải là đổi bìa; chỉ so tệp ảnh và vùng cắt. */
+const coverKey = (url: string) => {
+  const { src, crop } = splitCover(url);
+  return `${src.split('?')[0]}|${JSON.stringify(crop)}`;
+};
+
+/** Chỗ bị đánh dấu trước và sau khi Creator sửa; chỗ chưa đổi hoặc không so được thì chỉ hiện nội dung đã đánh dấu. */
+export function FindingBeforeAfter({ finding, mark, current }: {
+  finding: B.ModerationFindingDto;
+  mark?: B.FindingChangeMarkDto;
+  current?: FindingCurrent;
+}) {
+  const snapshot = finding.snapshot ?? {};
+  const scene = finding.sceneIndex == null ? undefined : current?.scenes.find(s => s.sceneIndex === finding.sceneIndex);
+  const marked = <FindingPreview finding={finding} />;
+  switch (finding.partType) {
+    case 'scene_text': {
+      const before = text(snapshot, 'sceneText');
+      const after = scene?.sceneText.trim();
+      if (!before || !after || before === after) return marked;
+      const quote = finding.quote ?? text(snapshot, 'quote');
+      return <>{quote && <p className="st-finding-quote">Câu bị đánh dấu: &ldquo;{quote}&rdquo;</p>}<TextChange before={before} after={after} /></>;
+    }
+    case 'scene_image': {
+      const images = (scene?.illustrations ?? []).flatMap(i => (i.url ? [{ assetId: i.assetId, url: i.url, alt: i.visualFocus }] : []));
+      const compared = sceneImagesOf(finding, images);
+      return compared?.changed ? <SceneImageCompare finding={finding} current={compared} /> : marked;
+    }
+    case 'cover': {
+      const before = mediaUrl(snapshot, 'coverImageUrl');
+      const after = current?.story.coverImageUrl;
+      if (!before || !after || coverKey(before) === coverKey(after)) return marked;
+      return (
+        <div className="st-quote st-finding-preview st-finding-pair">
+          {[['Bìa bị đánh dấu', before], ['Bìa mới', after]].map(([label, url]) => (
+            <figure key={label}><span className="st-finding-cover" role="img" aria-label={label} style={{ background: coverFor(url) }} /><figcaption>{label}</figcaption></figure>
+          ))}
+        </div>
+      );
+    }
+    default:
+      return mark?.status === 'Changed' && mark.before && mark.after
+        ? <>{marked}<TextChange before={mark.before} after={mark.after} /></> : marked;
   }
 }
 
@@ -185,8 +268,10 @@ export function buildFindingVerdicts(
  * Khi duyệt lại một bản gửi lại: Moderator xem từng mục lỗi vòng trước kèm phản hồi của Creator và chọn Đạt / Chưa đạt.
  * Duyệt chỉ được khi mọi mục Đạt; mục Chưa đạt tự chuyển sang vòng sau nếu yêu cầu sửa tiếp.
  */
-export default function FindingVerdictsSection({ findings, marks, value, onChange, disabled = false }: {
+export default function FindingVerdictsSection({ findings, marks, current, value, onChange, disabled = false }: {
   marks?: B.FindingChangeMarkDto[];
+  /** Bản đang duyệt; thiếu thì chỉ hiện nội dung bị đánh dấu ở vòng trước. */
+  current?: FindingCurrent;
   findings: B.ModerationFindingDto[];
   value: FindingVerdictState;
   onChange: (next: FindingVerdictState) => void;
@@ -204,26 +289,27 @@ export default function FindingVerdictsSection({ findings, marks, value, onChang
       </p>
       {sortSafetyFirst(findings).map(finding => {
         const choice = choiceOf(value, finding.id);
+        const mark = marks?.find(m => m.findingId === finding.id);
         return (
           <div className="st-finding" key={finding.id}>
             <span className="pill flag">{findingLocationLabel(finding)}</span>
-            <FindingPreview finding={finding} />
+            <FindingBeforeAfter finding={finding} mark={mark} current={current} />
             <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
             <p className="mod-pre"><b>Ghi chú vòng trước:</b> {finding.note}</p>
             <FindingResponseSummary finding={finding} />
-            <FindingMarkChip mark={marks?.find(m => m.findingId === finding.id)} viewer="moderator" />
-            <div className="seg" role="radiogroup" aria-label={`Kết luận cho ${findingLocationLabel(finding)}`}>
-              {([['Passed', 'Đạt'], ['NotPassed', 'Chưa đạt']] as const).map(([verdict, label]) => (
+            <FindingMarkChip mark={mark} viewer="moderator" />
+            <div className="st-verdict" role="radiogroup" aria-label={`Kết luận cho ${findingLocationLabel(finding)}`}>
+              {([['Passed', 'Đạt', CircleCheck], ['NotPassed', 'Chưa đạt', CircleX]] as const).map(([verdict, label, Icon]) => (
                 <button
                   key={verdict}
                   type="button"
                   role="radio"
                   aria-checked={choice.verdict === verdict}
-                  className={choice.verdict === verdict ? 'on' : ''}
+                  className={verdict === 'Passed' ? 'pass' : 'fail'}
                   disabled={disabled}
                   onClick={() => set(finding.id, { verdict })}
                 >
-                  {label}
+                  <Icon className="ic" aria-hidden="true" />{label}
                 </button>
               ))}
             </div>

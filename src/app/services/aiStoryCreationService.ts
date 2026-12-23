@@ -173,6 +173,9 @@ export const aiStoryCreationService = {
   getProposal: (id: number, proposalId: string, signal?: AbortSignal) => request<D.AIProposalDto>(`${review(id)}/proposals/${encodeURIComponent(proposalId)}`, 'GET', undefined, signal),
   applyProposal: (id: number, proposalId: string, signal?: AbortSignal) => request<D.ApplyDiscardResponseDto>(`${review(id)}/proposals/${encodeURIComponent(proposalId)}/apply`, 'POST', undefined, signal),
   discardProposal: (id: number, proposalId: string, signal?: AbortSignal) => request<D.ApplyDiscardResponseDto>(`${review(id)}/proposals/${encodeURIComponent(proposalId)}/discard`, 'POST', undefined, signal),
+  /** Nghe thử một phần của bản thảo bằng giọng kể cho bé: 0 là tiêu đề, rồi từng đoạn, cuối cùng là bài học. */
+  getDraftNarration: (id: number, storyVersionId: number, partIndex: number, signal?: AbortSignal) =>
+    request<D.DraftNarrationDto>(`${story(id)}/media/draft-narration`, 'POST', { storyVersionId, partIndex }, signal),
   getMediaProgress: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/progress`, 'GET', undefined, signal),
   getStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling`, 'GET'),
   generateStorytellingPackage: (id: number) => request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/generate`, 'POST'),

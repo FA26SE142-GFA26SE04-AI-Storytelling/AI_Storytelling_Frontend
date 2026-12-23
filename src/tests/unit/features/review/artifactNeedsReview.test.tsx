@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ArtifactItems } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, QuizHintField } from '@/app/features/review/ArtifactList';
 import { LearningEditor } from '@/app/features/review/ReviewTools';
 
 describe('ArtifactItems needs-review label', () => {
@@ -15,11 +15,28 @@ describe('ArtifactItems needs-review label', () => {
     expect(html.indexOf('Cần xem lại')).toBeGreaterThan(html.indexOf('bánh'));
   });
 
+  it('nói rõ câu ví dụ không có trong truyện', () => {
+    const word = { id: 1, term: 'rộn rã', definition: 'Vui vẻ', sourceQuote: 'Sân trường rộn rã tiếng cười đùa.', example: 'Sân trường rộn rã tiếng cười nói.', needsReview: true };
+    const html = (item: object) => renderToStaticMarkup(<ArtifactItems kind="vocabulary" items={[item]} content="Sân trường rộn rã tiếng cười đùa." />);
+    expect(html(word)).toContain('Ví dụ: ');
+    expect(html(word)).toContain('Câu ví dụ này không có trong truyện nên cần bỏ.');
+    expect(html({ ...word, example: word.sourceQuote, needsReview: false })).not.toContain('Ví dụ: ');
+  });
+
   it('marks quiz questions whose story passage was edited', () => {
     const html = renderToStaticMarkup(
       <ArtifactItems kind="quiz" items={[{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', needsReview: true }]} />,
     );
     expect(html).toContain('Cần xem lại');
+  });
+});
+
+describe('Gợi ý câu đố ở bước duyệt', () => {
+  it('shows the hint the child will see so the adult can approve or edit it', () => {
+    const items = [{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', hint: 'Bé nhớ lúc Na ra vườn.' }];
+    expect(renderToStaticMarkup(<ArtifactItems kind="quiz" items={items} />)).toContain('Gợi ý cho bé: Bé nhớ lúc Na ra vườn.');
+    expect(renderToStaticMarkup(<ArtifactItems kind="quiz" items={[{ ...items[0], hint: null }]} />)).not.toContain('Gợi ý cho bé');
+    expect(renderToStaticMarkup(<QuizHintField value="Bé nhớ lúc Na ra vườn." onChange={() => {}} />)).toContain('value="Bé nhớ lúc Na ra vườn."');
   });
 });
 
@@ -37,6 +54,14 @@ describe('LearningEditor AI regeneration', () => {
   it('shows the waiting message inside the dialog', () => {
     const r = { busy: true, aiTask: 'AI đang soạn lại học liệu…', bundle: { summary: { storyId: 1, storyVersionId: 1 }, vocabulary: { items: [] }, quiz: { items: [] } } };
     expect(renderToStaticMarkup(<LearningEditor r={r as never} ageBand="Age_6_8" onClose={() => {}} />)).toContain('AI đang soạn lại học liệu…');
+  });
+});
+
+describe('LearningEditor initial tab', () => {
+  it('opens on the quiz when the adult edits from the quiz tab', () => {
+    const quiz = [{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', hint: 'Bé nhớ lúc Na ra vườn.' }];
+    const r = { bundle: { summary: { storyId: 1, storyVersionId: 2 }, vocabulary: { items: [] }, quiz: { items: quiz } }, busy: false, error: null, aiTask: null };
+    expect(renderToStaticMarkup(<LearningEditor r={r as never} ageBand="Age_6_8" initialTab="quiz" onClose={() => {}} />)).toContain('value="Bé nhớ lúc Na ra vườn."');
   });
 });
 

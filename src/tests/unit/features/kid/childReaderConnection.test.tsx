@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({ start: vi.fn(), content: vi.fn(), signal: vi.fn(
 vi.mock("@/app/services/childReadingService", () => ({ childReadingService: api, childNotebookService: {} }));
 vi.mock("@/app/services/notificationRealtime", () => ({ subscribeChildActivity: () => () => {} }));
 vi.mock("@/app/lib/useAuthedMediaUrl", () => ({ prefetchMedia: () => null }));
+const narrating = vi.hoisted(() => ({ value: false }));
+vi.mock("@/app/lib/kidActivity", async (original) => ({ ...await original<object>(), isNarrating: () => narrating.value }));
 
 import { useChildReader } from "@/app/features/kid/useChildReader";
 
@@ -54,6 +56,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => { root.unmount(); });
+  testDocument.visibilityState = "visible";
+  narrating.value = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -81,5 +85,56 @@ describe("màn đọc khi mất máy chủ", () => {
     await act(async () => { await reader.save(2); });
     await nextSignal();
     expect(reader).toMatchObject({ blocked: true, offline: false });
+  });
+});
+
+describe("tín hiệu khi tab bị ẩn", () => {
+  const show = (state: "visible" | "hidden") => act(async () => {
+    testDocument.visibilityState = state;
+    testDocument.dispatchEvent(new Event("visibilitychange"));
+  });
+
+  it("ẩn và im lặng: không hỏi", async () => {
+    await show("hidden");
+    const before = api.signal.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(24_000); });
+    expect(api.signal).toHaveBeenCalledTimes(before);
+  });
+
+  it("ẩn nhưng đang phát giọng đọc: vẫn hỏi", async () => {
+    narrating.value = true;
+    await show("hidden");
+    const before = api.signal.mock.calls.length;
+    await nextSignal();
+    expect(api.signal).toHaveBeenCalledTimes(before + 1);
+  });
+
+  it("hiện lại: hỏi ngay, rồi hỏi tiếp mỗi 8 giây", async () => {
+    await show("hidden");
+    const before = api.signal.mock.calls.length;
+    await show("visible");
+    expect(api.signal).toHaveBeenCalledTimes(before + 1);
+    await nextSignal();
+    expect(api.signal).toHaveBeenCalledTimes(before + 2);
+  });
+
+  it("hiện lại nhiều lần khi request đang chạy: chỉ một request", async () => {
+    await show("hidden");
+    const before = api.signal.mock.calls.length;
+    let answer: (value: unknown) => void = () => {};
+    api.signal.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    for (let i = 0; i < 3; i++) { await show("visible"); await show("hidden"); }
+    await show("visible");
+    expect(api.signal).toHaveBeenCalledTimes(before + 1);
+    await act(async () => { answer(ok({ shouldExit: false, readingTime: null })); });
+  });
+
+  it("hiện lại và nhận 403: đóng truyện", async () => {
+    await show("hidden");
+    onLibrary.mockClear();
+    api.signal.mockResolvedValue(failed(403));
+    await show("visible");
+    expect(reader.content).toBeNull();
+    expect(onLibrary).toHaveBeenCalled();
   });
 });

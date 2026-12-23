@@ -95,6 +95,7 @@ export default function ListeningItemDetails({ item }: { item: ListeningInteract
         {item.prompt && <Field name="Yêu cầu">{item.prompt}</Field>}
         <Field name="Kéo đúng">{role("Item").filter((o) => o.isMatch).map(label).join(", ") || "—"} <ArrowRight className="ic li-arrow" /> {label(target)}</Field>
         <Choices options={role("Item")} />
+        {role("Result")[0] && <Field name="Cảnh sau khi đặt đúng">{label(role("Result")[0])}</Field>}
       </>;
       break;
     }

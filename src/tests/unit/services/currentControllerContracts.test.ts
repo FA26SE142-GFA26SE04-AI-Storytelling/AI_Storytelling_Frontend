@@ -3,7 +3,7 @@ import { authoringGuideManagementService as guides } from '@/app/services/author
 import { aiStoryCreationService as media } from '@/app/services/aiStoryCreationService';
 import { parentAuthoringService as parent } from '@/app/services/parentAuthoringService';
 import { authService } from '@/app/services/authService';
-import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating, mediaKeepPolling, mediaMutationSnapshot, mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
+import { mediaAudioStopped, mediaCanRetry, mediaImagesStopped, mediaIsGenerating, mediaKeepPolling, mediaMutationSnapshot, mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
 import { snapshotStage } from '@/app/features/story-workflow/generationSnapshot';
 import { isMediaStage, contentDestination } from '@/app/features/story-workflow/storyGenerationFlow';
 import type { ContentGenerationProgressDto, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
@@ -81,6 +81,14 @@ describe('Current controller contracts', () => {
     expect(mediaCanRetry({ ...imagesFailed, isReady: true, errorCode: null })).toBe(false);
     expect(mediaCanRetry({ ...imagesFailed, isAwaitingConfirmation: true, errorCode: null })).toBe(false);
     expect(mediaCanRetry({ ...imagesFailed, mediaMode: 'choose' })).toBe(false);
+    // Giọng đọc đã dừng thì thử lại được ngay, không phải chờ tranh vẽ xong.
+    const audioFailed = { ...retrying, jobStatus: 'Processing', images: { ...imagesFailed.images!, status: 'Processing', runningCount: 1, failedCount: 0 },
+      audio: { status: 'Failed', requiredCount: 7, readyCount: 6, errorCode: 'TTS_PROVIDER_REJECTED', nextRetryAt: null, queuedCount: 0, runningCount: 0, failedCount: 0 } } as MediaProgressDto;
+    expect(mediaImagesStopped(audioFailed)).toBe(false);
+    expect(mediaAudioStopped(audioFailed)).toBe(true);
+    expect(mediaCanRetry(audioFailed)).toBe(true);
+    expect(mediaCanRetry({ ...audioFailed, audio: { ...audioFailed.audio!, status: 'Pending', nextRetryAt: '2026-12-22T10:00:00Z' } })).toBe(false);
+    expect(mediaCanRetry({ ...audioFailed, mediaMode: 'choose' })).toBe(false);
     const failed = {isReady:false,isAwaitingConfirmation:false,jobStatus:'Failed',errorCode:'MEDIA_FAILED'} as MediaProgressDto;
     expect(mediaIsGenerating(failed)).toBe(false); expect(mediaCanRetry(failed)).toBe(true); expect(mediaKeepPolling(failed)).toBe(false);
     const ready = {isReady:true,isAwaitingConfirmation:false,jobStatus:'Completed',errorCode:null} as MediaProgressDto;

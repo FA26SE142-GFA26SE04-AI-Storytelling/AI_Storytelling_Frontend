@@ -1,4 +1,4 @@
-import type { StoryDto } from "@/app/types/story";
+import type { StoryDto, StoryStatusGroup } from "@/app/types/story";
 import { normalizeStoryStatus } from "@/app/features/story-workflow/storyGenerationFlow";
 import { splitGenres } from "@/app/lib/storyRules";
 
@@ -106,6 +106,8 @@ export function statusBadge(status: string): [StoryTone, string] {
   return STATUS[normalizeStoryStatus(status || "draft")] ?? ["draft", status || "Bản nháp"];
 }
 
+const isAiSource = (source?: string | null) => /ai/i.test(source ?? "");
+
 export function toCard(s: StoryDto): StoryCard {
   const [tone, statusLabel] = STATUS[statusKey(s)] ?? ["draft", s.status || "Bản nháp"];
   const text = s.content ?? "";
@@ -114,7 +116,7 @@ export function toCard(s: StoryDto): StoryCard {
     title: s.title,
     ageBand: s.ageBand,
     topic: s.genre || "Khác",
-    fromAi: /ai/i.test(s.source ?? ""),
+    fromAi: isAiSource(s.source),
     words: text.trim() ? text.trim().split(/\s+/).length : 0,
     tone,
     statusLabel,
@@ -123,6 +125,23 @@ export function toCard(s: StoryDto): StoryCard {
     createdAt: s.createdAt,
     raw: s,
   };
+}
+
+/** Số truyện theo tông màu của thẻ truyện; `review` là số truyện chờ bạn duyệt. Truyện bị chặn chỉ tính vào `total` và `ai`. */
+export type StoryCounts = { total: number; ai: number; ok: number; wait: number; draft: number; review: number };
+export const EMPTY_STORY_COUNTS: StoryCounts = { total: 0, ai: 0, ok: 0, wait: 0, draft: 0, review: 0 };
+
+export function countStories(groups: readonly StoryStatusGroup[]): StoryCounts {
+  const counts = { ...EMPTY_STORY_COUNTS };
+  for (const group of groups) {
+    const key = statusKey(group);
+    const tone = STATUS[key]?.[0] ?? "draft";
+    counts.total += group.count;
+    if (isAiSource(group.source)) counts.ai += group.count;
+    if (tone !== "flag") counts[tone] += group.count;
+    if (key === "content_review") counts.review += group.count;
+  }
+  return counts;
 }
 
 /** Bản nháp tự soạn (GET /parent/stories) đổi sang thẻ truyện để hiện chung trong Thư viện. */

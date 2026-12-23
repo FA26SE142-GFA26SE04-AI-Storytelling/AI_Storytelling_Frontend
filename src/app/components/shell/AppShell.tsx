@@ -46,7 +46,7 @@ function NavButtons({ pages, ws, onWs, reviewCount, upward }: { pages: Workspace
 export default function AppShell({ ws, onWs, onSelectNotification, onKid, children }: Props) {
   const navRef = useRiseIn<HTMLElement>("button", [], { delay: 40, distance: 10 });
   const { theme, toggleTheme } = useTheme();
-  const { reviewQueue, error } = useWorkspaceData();
+  const { storyCounts, error } = useWorkspaceData();
   const access = useAccessLookup();
   const pages = visibleWorkspaces((code) => access(code).state !== "Hidden");
   // Nhóm trang trong menu avatar (khai báo trong nav.ts với inMenu): tài khoản rồi tới hồ sơ bé.
@@ -65,7 +65,7 @@ export default function AppShell({ ws, onWs, onSelectNotification, onKid, childr
         </div>
 
         <nav ref={navRef} className="topnav" aria-label="Không gian làm việc">
-          <NavButtons pages={pages} ws={ws} onWs={onWs} reviewCount={reviewQueue.length} />
+          <NavButtons pages={pages} ws={ws} onWs={onWs} reviewCount={storyCounts.review} />
         </nav>
         <div className="top-gap" />
 
@@ -81,7 +81,7 @@ export default function AppShell({ ws, onWs, onSelectNotification, onKid, childr
 
       {/* Điện thoại: header không đủ chỗ nên điều hướng nằm ở thanh tab dưới đáy. */}
       <nav className="rail rail-mobile" aria-label="Không gian làm việc">
-        <NavButtons pages={pages} ws={ws} onWs={onWs} reviewCount={reviewQueue.length} upward />
+        <NavButtons pages={pages} ws={ws} onWs={onWs} reviewCount={storyCounts.review} upward />
       </nav>
 
       <main className="stage">{children}</main>

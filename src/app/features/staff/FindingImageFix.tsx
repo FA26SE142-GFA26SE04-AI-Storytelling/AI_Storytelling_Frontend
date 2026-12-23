@@ -7,11 +7,12 @@ import SafeImage from '@/app/components/SafeImage';
 import { showToast } from '@/app/lib/toast';
 import { aiStoryCreationService } from '@/app/services/aiStoryCreationService';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import type { StoryMediaPackage } from '@/app/types/aiStory';
 import type { FindingImageOptionsDto, ModerationFindingDto } from '@/app/types/backendContracts';
 
 export const imageFixBlockedMessage = (code: string | null): string => ({
   AI_FIX_REVISION_REQUIRED: 'Hãy bấm "Tạo bản chỉnh sửa" trước khi tạo lại ảnh.',
-  AI_FIX_MEDIA_NOT_READY: 'Hãy chuẩn bị và duyệt media cho bản sửa trước khi tạo lại ảnh.',
+  AI_FIX_MEDIA_NOT_READY: 'Dùng được ở bước 7 “Tranh & giọng đọc”, sau khi xác nhận nội dung và tạo tranh cho bản sửa.',
   AI_FIX_TARGET_CHANGED: 'Cảnh này đã thay đổi so với bản được yêu cầu sửa. Hãy tạo lại ảnh thủ công.',
   AI_FIX_ATTEMPTS_EXHAUSTED: 'Đã dùng hết lượt tạo lại ảnh cho mục này. Hãy thay ảnh thủ công.',
 } as Record<string, string>)[code ?? ''] ?? 'Chưa thể tạo lại ảnh lúc này.';
@@ -19,6 +20,44 @@ export const imageFixBlockedMessage = (code: string | null): string => ({
 export const imageAttemptsLabel = (used: number, max: number): string => `Còn ${Math.max(max - used, 0)}/${max} lần`;
 
 type Urls = Record<number, string>;
+
+/** Tranh đang dùng của cảnh bị đánh dấu ở bản sửa. `changed`: cảnh không còn dùng tranh bị đánh dấu nữa. */
+export type SceneImages = { images: { assetId: number | null; url: string; alt: string }[]; changed: boolean };
+
+/** Link đã ký đổi phần sau dấu "?" ở mỗi lần tải, nên chỉ so đường dẫn tệp. */
+const filePath = (url: string) => url.split('?')[0];
+
+/** Ghép tranh hiện tại của cảnh với tranh bị đánh dấu; null khi cảnh không còn tranh nào xem được. */
+export function sceneImagesOf(finding: ModerationFindingDto, images: SceneImages['images']): SceneImages | null {
+  if (images.length === 0) return null;
+  const marked = finding.snapshot?.url;
+  return { images, changed: typeof marked === 'string' && images.every(i => filePath(i.url) !== filePath(marked)) };
+}
+
+export function currentSceneImages(finding: ModerationFindingDto, pack: StoryMediaPackage | null | undefined): SceneImages | null {
+  if (!pack || finding.sceneIndex == null || pack.storyVersionId === finding.storyVersionId) return null;
+  const images = (pack.scenes.find(scene => scene.sceneIndex === finding.sceneIndex)?.illustrations ?? [])
+    .flatMap(i => (i.url && i.status === 'Ready' ? [{ assetId: i.assetId, url: i.url, alt: i.visualFocus }] : []));
+  return sceneImagesOf(finding, images);
+}
+
+/** Tranh bị đánh dấu đặt cạnh tranh đang dùng, để người viết thấy ngay bản mới. */
+export function SceneImageCompare({ finding, current }: { finding: ModerationFindingDto; current: SceneImages }) {
+  const marked = finding.snapshot?.url;
+  return (
+    <div className="st-quote st-finding-preview st-finding-pair">
+      {typeof marked === 'string' && <figure><SafeImage className="st-finding-img" src={marked} alt="Tranh bị đánh dấu" /><figcaption>Tranh bị đánh dấu</figcaption></figure>}
+      {current.images.map(i => (
+        <figure key={i.url}><SafeImage className="st-finding-img" src={i.url} alt={i.alt} /><figcaption><b>Tranh mới</b></figcaption></figure>
+      ))}
+    </div>
+  );
+}
+
+/** Hai lý do này nghĩa là bản hiện tại không có cảnh tương ứng để so tranh. */
+const NO_SAME_SCENE = ['AI_FIX_REVISION_REQUIRED', 'AI_FIX_TARGET_CHANGED'];
+const POLL_MS = 5000;
+const MAX_POLLS = 60;
 
 export async function requestImageFix(storyId: number, findingId: number, options: FindingImageOptionsDto, beatId: number) {
   const { storyVersionId, packageRevision, confirmed } = options;
@@ -64,20 +103,71 @@ export function ImageChoices({ options, urls, selected, onSelect, onSubmit, busy
   );
 }
 
-export default function FindingImageFixCard({ storyId, finding, onStarted }: {
+/** Nút mở hộp tạo lại ảnh: mờ khi đang kiểm tra hoặc chưa dùng được, kèm lý do ngay bên dưới. */
+export function ImageFixButton({ checked, blockedReason, onClick }: { checked: boolean; blockedReason: string | null; onClick: () => void }) {
+  return (
+    <>
+      <button type="button" className="btn btn-s" disabled={!checked || !!blockedReason} onClick={onClick}>
+        <ImagePlus className="ic" />Tạo lại ảnh theo ghi chú
+      </button>
+      {blockedReason && <p className="sub">{imageFixBlockedMessage(blockedReason)}</p>}
+    </>
+  );
+}
+
+export default function FindingImageFixCard({ storyId, finding, onStarted, onBlocked, onImages }: {
   storyId: number;
   finding: ModerationFindingDto;
   onStarted?: () => void;
+  /** Báo cho danh sách biết vì sao chưa tạo lại được ảnh (null = dùng được). */
+  onBlocked?: (reason: string | null) => void;
+  /** Báo tranh đang dùng của cảnh, lúc mở và ngay khi có tranh mới. */
+  onImages?: (images: SceneImages) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [started, setStarted] = useState(false);
+  /** Tranh đang được thay (đã gửi yêu cầu tạo lại); null = không chờ gì. */
+  const [replacing, setReplacing] = useState<number | null>(null);
+  /** Đang tải tranh hiện tại lần đầu: tranh hiện phía trên vẫn là tranh bị đánh dấu. */
+  const [comparing, setComparing] = useState(false);
+  const [outcome, setOutcome] = useState<'waiting' | 'done' | 'stopped'>('waiting');
   const [options, setOptions] = useState<FindingImageOptionsDto | null>(null);
   const [urls, setUrls] = useState<Urls>({});
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  // Hỏi trước khi mở để làm mờ nút; hỏi lỗi thì vẫn cho bấm, hộp thoại sẽ báo lỗi và cho tải lại.
+  const [gate, setGate] = useState<{ checked: boolean; blockedReason: string | null }>({ checked: false, blockedReason: null });
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let polls = 0;
+    const check = async () => {
+      const r = await creatorPublicationService.findingImageOptions(storyId, finding.id, signal);
+      if (signal.aborted) return;
+      const blockedReason = r.success && r.data && !r.data.eligible ? r.data.blockedReason ?? 'UNKNOWN' : null;
+      setGate({ checked: true, blockedReason });
+      onBlocked?.(blockedReason);
+      if (blockedReason && NO_SAME_SCENE.includes(blockedReason)) return;
+      if (replacing === null) setComparing(true);
+      const pack = (await aiStoryCreationService.getMediaPackage(storyId, signal)).data;
+      if (signal.aborted) return;
+      setComparing(false);
+      const current = currentSceneImages(finding, pack);
+      if (current) onImages?.(current);
+      if (replacing === null) return;
+      if (current && current.images.every(i => i.assetId !== replacing)) return setOutcome('done');
+      const failed = pack?.replacements?.some(x => x.previousAssetId === replacing && ['Failed', 'ManualReview'].includes(x.status));
+      if (failed || ++polls >= MAX_POLLS) return setOutcome('stopped');
+      timer = setTimeout(() => void check(), POLL_MS);
+    };
+    void check();
+    return () => { controller.abort(); clearTimeout(timer); };
+    // onBlocked, onImages là hàm mới ở mỗi lần vẽ; chỉ hỏi lại khi đổi truyện, đổi mục lỗi hoặc vừa gửi tạo lại ảnh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storyId, finding.id, replacing]);
 
   const load = async () => {
     pending.current?.abort();
@@ -125,18 +215,22 @@ export default function FindingImageFixCard({ storyId, finding, onStarted }: {
         return;
       }
       setOpen(false);
-      setStarted(true);
-      showToast('Đã gửi yêu cầu. Mở bước duyệt media để xem và chọn ảnh mới.', 'ok');
+      setOutcome('waiting');
+      setReplacing(options.items.find(item => item.beatId === selected)?.assetId ?? null);
+      showToast('Đã gửi yêu cầu tạo lại ảnh.', 'ok');
       onStarted?.();
     } finally { setBusy(false); }
   };
 
   return (
     <div className="st-ai-fix">
-      <button type="button" className="btn btn-s" onClick={() => void load()}>
-        <ImagePlus className="ic" />Tạo lại ảnh theo ghi chú
-      </button>
-      {started && <p className="sub" role="status">Đã gửi yêu cầu. Hãy mở bước duyệt media để xem và xác nhận ảnh mới trước khi phản hồi.</p>}
+      <ImageFixButton checked={gate.checked} blockedReason={gate.blockedReason} onClick={() => void load()} />
+      {comparing && <p className="sub" role="status">Tranh ở trên là tranh bị đánh dấu. Đang tải tranh hiện tại…</p>}
+      {replacing !== null && outcome !== 'done' && (
+        <p className="sub" role="status">
+          {outcome === 'waiting' ? 'Đang tạo ảnh mới. Vẽ xong, ảnh sẽ tự hiện ở đây.' : 'Chưa có ảnh mới. Hãy đóng hộp này và xem cảnh ở bước 7 “Tranh & giọng đọc”.'}
+        </p>
+      )}
       {open && (
         <Dialog title="Tạo lại ảnh theo ghi chú" className="st-dlg" onClose={() => {
           if (!busy) { pending.current?.abort(); setOpen(false); }

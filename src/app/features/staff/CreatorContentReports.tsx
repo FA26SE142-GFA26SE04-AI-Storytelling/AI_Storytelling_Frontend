@@ -136,6 +136,7 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
   const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const curPage = Math.min(page, totalPages);
   const paged = shown.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  const firstLoading = loading && items.length === 0;
   const filterOptions = FILTERS.map((f) => {
     const n = f.id === 'all' ? items.length : counts[f.id] ?? 0;
     return { value: f.id, label: `${f.label}${n > 0 ? ` (${n})` : ''}` };
@@ -191,11 +192,16 @@ export function CreatorContentReports({ go }: Pick<CreatorPageProps, 'go'>) {
           </button>
         </div>
 
-        {error && <p className="notice err" role="alert">{error}</p>}
+        {error && !firstLoading && (
+          <div className="notice err" role="alert" data-inline-notice>
+            {error}{items.length > 0 ? ' Danh sách bên dưới có thể chưa phải mới nhất.' : ''}{' '}
+            <button type="button" className="btn btn-g" disabled={loading} onClick={() => void load()}>Thử lại</button>
+          </div>
+        )}
 
-        {loading && items.length === 0 ? (
+        {firstLoading ? (
           <p className="sub" role="status">Đang tải báo cáo…</p>
-        ) : shown.length === 0 ? (
+        ) : error && items.length === 0 ? null : shown.length === 0 ? (
           <div className="empty">
             <Frog size={110} mood="idle" />
             <b className="display">{items.length === 0 ? 'Chưa có báo cáo nào' : 'Không có báo cáo ở mục này'}</b>

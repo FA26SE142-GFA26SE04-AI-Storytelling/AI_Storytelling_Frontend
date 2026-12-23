@@ -97,7 +97,7 @@ export default function EventListView({ events, loading, participations = [], on
                   return (
                     <tr key={event.id}>
                       <th scope="row"><div className="ev-event-table-title">
-                        {event.bannerUrl ? <SafeImage className="ev-event-thumbnail" src={event.bannerUrl} alt="" /> : <Lotus className="ev-event-thumbnail" size={56} />}
+                        {event.bannerUrl ? <SafeImage loading="lazy" className="ev-event-thumbnail" src={event.bannerUrl} alt="" /> : <Lotus className="ev-event-thumbnail" size={56} />}
                         <div>
                           <div className="ev-event-title-row">
                             <strong className="display">{event.title}</strong>

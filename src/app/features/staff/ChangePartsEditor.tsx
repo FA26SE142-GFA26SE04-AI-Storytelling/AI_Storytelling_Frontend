@@ -2,6 +2,7 @@
 
 import { FINDING_SAFETY_OPTIONS } from './findingSeverity';
 import { Plus, Trash2 } from 'lucide-react';
+import SafeImage from '@/app/components/SafeImage';
 import Select from '@/app/components/Select';
 import {
   MAX_CHANGE_PARTS,
@@ -122,6 +123,9 @@ export default function ChangePartsEditor({ rows, onChange, configs, targetsFor,
                       options={options.map(o => ({ value: o.value, label: o.label }))}
                       onChange={value => patch(row.key, { targetId: value, quote: '' })}
                     />
+                    {chosen?.images?.map((url, i) => (
+                      <SafeImage loading="lazy" key={url} src={url} className="st-part-img" alt={`${chosen.previewTitle} — tranh ${i + 1}`} />
+                    ))}
                     {chosen && (
                       <div className="st-quote st-change-preview" role="region" aria-label="Xem trước nội dung đã chọn">
                         <small>{chosen.previewTitle}</small>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { listeningOptionLabels } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 import {
   SuggestionCompare, hasAiFixDraft,
@@ -52,6 +53,34 @@ describe('fragmentFields', () => {
     expect(paths).not.toContain('options.0.sortOrder');
     expect(paths).not.toContain('options.0.counterpoint');
   });
+  const option = (sortOrder: number, isMatch: boolean, role = 'None') => ({ sortOrder, isMatch, role });
+  it('câu đúng/sai ghi rõ câu nào đúng; chưa biết loại thì chỉ ghi số lựa chọn', () => {
+    const options = [
+      { sortOrder: 1, text: 'Hình tròn.', feedback: null, evidenceLabel: 'hình tròn' },
+      { sortOrder: 2, text: 'Hình tam giác.', feedback: null, evidenceLabel: null },
+    ];
+    expect(fragmentFields({ options }, { type: 'TrueFalse', options: [option(1, true), option(2, false)] }).map(f => f.label))
+      .toEqual(['Câu đúng', 'Câu đúng: Chi tiết trong tranh', 'Câu sai']);
+    expect(fragmentFields(listening).map(f => f.label)).toContain('Lựa chọn 1');
+  });
+  it('làm theo lời kể: ghi rõ yêu cầu, đáp án, nơi cần đặt vào và không cho sửa nơi đặt', () => {
+    const options = ['Tờ giấy xanh', 'Tờ giấy vàng', 'Chiếc lá', 'Bảng gỗ', 'Bảng gỗ có tờ giấy xanh'].map((text, i) => ({ sortOrder: i + 1, text }));
+    const fields = fragmentFields({ prompt: 'Bé giúp Vy dán giấy nhé!', options }, {
+      type: 'FollowAction',
+      options: [option(1, true, 'Item'), option(2, false, 'Item'), option(3, false, 'Item'), option(4, false, 'Target'), option(5, false, 'Result')],
+    });
+    expect(fields.map(f => f.label)).toEqual(
+      ['Yêu cầu cho bé', 'Đáp án đúng', 'Lựa chọn sai 1', 'Lựa chọn sai 2', 'Nơi cần đặt vào', 'Cảnh sau khi đặt đúng']);
+    expect(fields.map(f => f.readOnly)).toEqual([false, false, false, false, true, true]);
+  });
+  it('loại không chấm đúng sai thì không gọi là đáp án', () => {
+    const labels = (type: string, options: ReturnType<typeof option>[]) => listeningOptionLabels(type, options);
+    expect(labels('Checkpoint', [option(1, false), option(2, false)])).toEqual(['Lựa chọn 1', 'Lựa chọn 2']);
+    expect(labels('CauseEffect', [option(1, false, 'Item'), option(2, false, 'Target')])).toEqual(['Kết quả', 'Nguyên nhân']);
+    expect(listeningOptionLabels('CauseEffect', [2, 1].map(correctOrder => ({ isMatch: false, role: 'Target', correctOrder })))).toEqual(['Nguyên nhân 2', 'Nguyên nhân 1']);
+    expect(listeningOptionLabels('FollowAction', [{ isMatch: true }, { isMatch: false }])).toEqual(['Đáp án đúng', 'Lựa chọn']);
+    expect(labels('LogicPuzzle', [option(1, false, 'Fact'), option(2, true), option(3, false)])).toEqual(['Dữ kiện', 'Đáp án đúng', 'Lựa chọn sai']);
+  });
 });
 
 describe('setFragmentField', () => {
@@ -75,10 +104,22 @@ describe('SuggestionCompare', () => {
   };
   it('hiện bản gốc, ô chỉnh sửa chứa bản gợi ý và lời giải thích', () => {
     const html = renderToStaticMarkup(<SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled={false} onEdit={() => {}} />);
-    expect(html).toContain('Minh chạy một mình dưới mưa');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Minh chạy một mình dưới mưa');
     expect(html).toContain('Minh đi cùng bà dưới chiếc ô');
     expect(html).toContain('Cho bé đi cùng người lớn.');
     expect(html).toContain('<textarea');
+  });
+  it('khi chưa sửa thì hiện chữ đọc được, đánh dấu từ bị bỏ và từ mới', () => {
+    const html = renderToStaticMarkup(<SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled onEdit={() => {}} />);
+    expect(html).not.toContain('<textarea');
+    expect(html).toMatch(/<del>[^<]*chạy[^<]*<\/del>/);
+    expect(html).toMatch(/<ins>[^<]*đi[^<]*<\/ins>/);
+  });
+  it('có nút sửa tay ngay trên khung bản gợi ý, đang sửa thì đổi thành xem lại chỗ đã đổi', () => {
+    const render = (disabled: boolean) => renderToStaticMarkup(
+      <SuggestionCompare suggestion={suggestion} edited={suggestion.suggested!} disabled={disabled} onEdit={() => {}} onToggleEdit={() => {}} />);
+    expect(render(true)).toContain('Sửa tay');
+    expect(render(false)).toContain('Xem chỗ đã đổi');
   });
   it('ô khóa (từ cần giải nghĩa) không phải textarea', () => {
     const vocab: B.FindingSuggestionDto = {

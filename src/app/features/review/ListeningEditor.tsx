@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Dialog from "@/app/components/Dialog";
 import type { useStoryReview } from "@/app/features/story-workflow/useStoryReview";
-import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type UpdateListeningInteractionRequestDto } from "@/app/types/aiStory";
+import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel, type ListeningInteractionDto, type UpdateListeningInteractionRequestDto } from "@/app/types/aiStory";
 import { viIssues } from "./ValidationChecks";
 
 const fields = {
@@ -41,6 +41,7 @@ export default function ListeningEditor({ item, versionId, review, locked, onClo
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const changes = listeningChanges(item, versionId, values);
+  const optionLabels = listeningOptionLabels(item.type, item.options);
   const blank = Object.values(values).some(value => !value.trim());
   const field = (key: string, label: string, original: string | null | undefined) => original?.trim() ? (
     <label key={key} className="field">
@@ -59,12 +60,12 @@ export default function ListeningEditor({ item, versionId, review, locked, onClo
         void review.saveListening(item.id, changes, onClose);
       }}>
         <fieldset className="li-edit-fields" disabled={review.busy || locked}>
-          {(Object.keys(fields) as (keyof typeof fields)[]).map(key => field(key, fields[key], item[key]))}
+          {(Object.keys(fields) as (keyof typeof fields)[]).map(key => field(key, key === "prompt" ? listeningPromptLabel(item.type) : fields[key], item[key]))}
           {item.options.map((option, index) => (
             <div key={option.id}>
-              <strong>Mục {index + 1}</strong>
+              <strong>{optionLabels[index]}</strong>
               {(Object.keys(optionFields) as (keyof typeof optionFields)[]).map(key =>
-                field(`${option.id}.${key}`, optionFields[key], option[key]))}
+                field(`${option.id}.${key}`, key === "imageDescription" && item.type === "TrueFalse" ? "Chi tiết trong tranh" : optionFields[key], option[key]))}
             </div>
           ))}
         </fieldset>

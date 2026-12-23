@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@/app/types/auth';
-import type { QueueItemDetail } from '@/app/types/staff';
+import type { QueueItem, QueueItemDetail } from '@/app/types/staff';
 
 // Node-only hook host: run the actual hook's state/effect lifecycle without a DOM dependency.
 const host = vi.hoisted(() => {
@@ -215,6 +215,113 @@ describe('moderation queue lifecycle', () => {
       5,
     );
     expect(merged.map(i => i.id)).toEqual([2, 3, 1]);
+  });
+
+  it('keeps only the Claimed copy when an item moves between the two requests', () => {
+    const item = (id: number, status: 'Claimed' | 'Pending') => ({ id, status, claimedByUserId: status === 'Claimed' ? 9 : null }) as QueueItem;
+    const merged = mergeOpenQueueItems([item(1, 'Claimed')], [item(1, 'Pending'), item(2, 'Pending')], 5);
+    expect(merged.map(i => [i.id, i.status])).toEqual([[2, 'Pending'], [1, 'Claimed']]);
+  });
+
+  describe('Open mode loads every page', () => {
+    type Query = { status: string; pageIndex: number; pageSize: number; priority?: string };
+    const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+    const render = () => { renderHook(); return renderHook(); };
+    const calls = (status: string) => host.queue.mock.calls.map(call => call[0] as Query).filter(q => q.status === status);
+    /** Backend giả: trả đúng trang theo pageIndex/pageSize. */
+    const serve = (counts: { Claimed: number; Pending: number }, failPage?: number) => {
+      host.queue.mockImplementation(async (q: Query) => {
+        const total = counts[q.status as 'Claimed' | 'Pending'] ?? 0;
+        if (failPage && q.status === 'Pending' && q.pageIndex === failPage) return { success: false, message: 'Lỗi trang' };
+        const from = (q.pageIndex - 1) * q.pageSize;
+        const size = Math.max(0, Math.min(q.pageSize, total - from));
+        return {
+          success: true,
+          data: {
+            items: Array.from({ length: size }, (_, i) => ({ id: (q.status === 'Claimed' ? 10_000 : 0) + from + i + 1, status: q.status, claimedByUserId: q.status === 'Claimed' ? 9 : null })),
+            totalCount: total, totalPages: Math.ceil(total / q.pageSize), hasNextPage: from + size < total,
+          },
+        };
+      });
+    };
+    const open = async () => {
+      const q = render();
+      q.setStatus('Open');
+      host.queue.mockClear();
+      render();
+      await flush();
+      return render();
+    };
+
+    it('makes every counted item reachable', async () => {
+      serve({ Claimed: 5, Pending: 80 });
+      let q = await open();
+      expect(q).toMatchObject({ totalCount: 85, totalPages: 9, hasNextPage: true });
+      expect(q.items).toHaveLength(10);
+      q.setPageIndex(9);
+      render();
+      await flush();
+      q = render();
+      expect(q.items.map(i => i.id)).toEqual([10_001, 10_002, 10_003, 10_004, 10_005]);
+      expect(q.hasNextPage).toBe(false);
+    });
+
+    it('requests 100 items per page and keeps the filters on every page', async () => {
+      serve({ Claimed: 0, Pending: 230 });
+      const q = await open();
+      expect(q.totalCount).toBe(230);
+      expect(calls('Pending').map(c => [c.pageIndex, c.pageSize])).toEqual([[1, 100], [2, 100], [3, 100]]);
+      host.queue.mockClear();
+      q.setPriority('High');
+      render();
+      await flush();
+      expect(calls('Pending')).toHaveLength(3);
+      expect(calls('Pending').every(c => c.priority === 'High')).toBe(true);
+    });
+
+    it('reports an error instead of a partial list when a later page fails', async () => {
+      serve({ Claimed: 0, Pending: 230 }, 2);
+      const q = await open();
+      expect(q.error).toBe('Lỗi trang');
+      expect(q.items).toEqual([]);
+      expect(q.loading).toBe(false);
+    });
+
+    it('stops loading more pages of an outdated run', async () => {
+      serve({ Claimed: 0, Pending: 0 });
+      const q = render();
+      const first = deferred<unknown>();
+      q.setStatus('Open');
+      host.queue.mockClear();
+      host.queue.mockImplementation((query: Query) => query.status === 'Pending' && !query.priority
+        ? first.promise
+        : Promise.resolve({ success: true, data: { items: [], totalCount: 0, totalPages: 0, hasNextPage: false } }));
+      const opened = render();
+      opened.setPriority('High');
+      render();
+      first.resolve({ success: true, data: { items: [{ id: 1, status: 'Pending' }], totalCount: 200, totalPages: 2, hasNextPage: true } });
+      await flush();
+      expect(render().items).toEqual([]);
+      expect(calls('Pending').filter(c => !c.priority).map(c => c.pageIndex)).toEqual([1]);
+    });
+
+    it('falls back to the last existing page after the list shrinks', async () => {
+      serve({ Claimed: 0, Pending: 11 });
+      let q = await open();
+      q.setPageIndex(2);
+      render();
+      await flush();
+      q = render();
+      expect(q.items).toHaveLength(1);
+      serve({ Claimed: 0, Pending: 10 });
+      q.reload();
+      render();
+      await flush();
+      q = render();
+      expect(q.pageIndex).toBe(1);
+      expect(q.items).toHaveLength(10);
+      expect(q.loading).toBe(false);
+    });
   });
 
   it('includes onlyMyEventSubmissions in queue queries for PublicStoryReview in both Open and single-status modes', () => {

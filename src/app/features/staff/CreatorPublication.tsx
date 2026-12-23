@@ -38,7 +38,7 @@ export const REVIEW: Record<string, string> = {
 };
 const OPEN_ITEM: Record<string, string> = { Pending: 'đang chờ kiểm duyệt viên nhận', Claimed: 'Kiểm duyệt viên đang xem xét', Approved: 'đã duyệt', Rejected: 'bị từ chối' };
 
-export default function CreatorPublication({ storyId, versionId, storyStatus, storySource, onRevision, onLockChange, onPublicationChange, onBuyCredits, onReuseIdea, hidden = false, showCheck = true, stepNo = 3 }: { storyId: number; versionId: number | null; storyStatus?: string; storySource?: string; onRevision: () => void; onLockChange?: (locked: boolean) => void; onPublicationChange?: (status: B.CreatorPublicationStatus | null) => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void; hidden?: boolean; showCheck?: boolean; stepNo?: number }) {
+export default function CreatorPublication({ storyId, versionId, storyStatus, storySource, onRevision, onLockChange, onPublicationChange, onBuyCredits, onReuseIdea, hidden = false, showCheck = true, stepNo = 3, refreshToken = 0 }: { /** Đổi giá trị để đọc lại trạng thái mà không xóa phần đang hiện. */ refreshToken?: number; storyId: number; versionId: number | null; storyStatus?: string; storySource?: string; onRevision: () => void; onLockChange?: (locked: boolean) => void; onPublicationChange?: (status: B.CreatorPublicationStatus | null) => void; onBuyCredits?: () => void; onReuseIdea?: (storyId: number) => void; hidden?: boolean; showCheck?: boolean; stepNo?: number }) {
   const { user } = useAuth();
   const [status, setStatus] = useState<B.CreatorPublicationStatus | null>(null);
   const [reason, setReason] = useState('');
@@ -64,6 +64,8 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const [cover, setCover] = useState<string | null | undefined>(undefined);
   const [pickingCover, setPickingCover] = useState(false);
   const [coverTick, setCoverTick] = useState(0);
+  /** Vừa lưu ảnh bìa: quyền gửi duyệt đang hiện vẫn là của lúc chưa có bìa, chờ trạng thái mới. */
+  const [coverPending, setCoverPending] = useState(false);
   useEffect(() => {
     let alive = true;
     void creatorService.get(storyId).then(r => { if (alive && r.ok) { setCover(r.data?.coverImageUrl ?? null); setGenre(r.data?.genre ?? ''); } });
@@ -75,6 +77,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const onCoverSaved = (next?: string | null) => {
     if (next !== undefined) setCover(next);
     setCoverTick(n => n + 1);
+    setCoverPending(true);
     silentRefreshRef.current = true;
     setRefresh(n => n + 1);
   };
@@ -91,6 +94,14 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     setRefresh(n => n + 1);
   });
 
+  const seenToken = useRef(refreshToken);
+  useEffect(() => {
+    if (seenToken.current === refreshToken) return;
+    seenToken.current = refreshToken;
+    silentRefreshRef.current = true;
+    setRefresh(n => n + 1);
+  }, [refreshToken]);
+
   // Ignore publication/check results from earlier stories, versions or accounts.
   useEffect(() => {
     const controller = new AbortController(); const run = Symbol(); scope.current = run;
@@ -106,6 +117,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
       const s = r.data;
       if (s.storyId !== storyId || s.versionId !== versionId) { setNote('Trạng thái không khớp phiên bản hiện tại. Hãy tải lại trạng thái.'); return; }
       setStatus(s);
+      setCoverPending(false);
       onPublicationChange?.(s);
       if (s.reviewStatus !== 'None' || s.openItemId) { knownSubmitted.current = s.versionId; setSubmittedVersion(s.versionId); }
       // Khóa soạn nội dung. Màn media đọc quyền canEditMedia riêng theo phiên bản.
@@ -157,6 +169,8 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const pendingReview = !isTrashed && !lockedByModeration && !!status && status.openItemType === 'PublicStoryReview' && status.openItemStatus === 'Pending' && !!status.openItemId;
   const grayWaiting = !isTrashed && !lockedByModeration && !!status && status.openItemType === 'GrayZoneStory' && ['Pending', 'Claimed'].includes(status.openItemStatus ?? '');
   const canRevise = !isTrashed && canCreateRevisionFromPub(status, storyStatus, submittedVersion === status?.versionId);
+  // Đã có ảnh bìa mà backend vẫn không cho gửi: yêu cầu trước đã bị đóng sau khi có người nhận, bản này không gửi lại được.
+  const closedReview = canPrepareReview && !!cover && !coverPending && !withdrawn && canRevise && status.reviewStatus === 'None' && status.allowedActions?.canSubmitReview === false;
   const showEditGuidance = shouldShowCreatorEditGuidance(status, versionId);
   // Nhãn lấy từ thể loại; chỉ cho chọn tay khi bị trả về vì nhãn, hoặc khi thể loại không khớp nhãn nào (truyện cũ).
   const showLabelPicker = labelsOnlyReturn || (!!categories && suggestedLabelIds.length === 0);
@@ -174,6 +188,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const headline = !status ? 'Đang tải trạng thái…'
     : publicationState ? publicationState.label
     : withdrawn ? 'Đã rút yêu cầu duyệt'
+    : closedReview ? 'Cần tạo bản chỉnh sửa'
     : grayWaiting ? 'Đang chờ kiểm duyệt viên xem xét vùng xám'
     : status.openItemId ? `${REVIEW[status.reviewStatus] ?? status.reviewStatus}${status.openItemStatus ? ` (${OPEN_ITEM[status.openItemStatus] ?? status.openItemStatus})` : ''}`
     : REVIEW[status.reviewStatus] ?? status.reviewStatus;
@@ -183,6 +198,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     : grayWaiting ? 'Truyện đang chờ kiểm duyệt viên xem xét vùng xám nên chưa gửi duyệt được.'
     : !ready ? 'Truyện chưa sẵn sàng. Hãy hoàn tất bước Tranh và giọng đọc rồi mới gửi duyệt được.'
     : withdrawn ? 'Có thể gửi lại phiên bản này, không cần tạo lại nội dung, tranh hoặc giọng đọc. Nếu muốn sửa nội dung, hãy tạo phiên bản chỉnh sửa mới.'
+    : closedReview ? 'Yêu cầu duyệt trước của bản này đã đóng. Muốn gửi duyệt lại, hãy tạo bản chỉnh sửa mới.'
     : labelsOnlyReturn ? 'Kiểm duyệt viên trả về chỉ vì nhãn nội dung. Chọn lại nhãn bên dưới rồi gửi lại, không cần sửa truyện hay tạo lại tranh và âm thanh.'
     : status.reviewStatus !== 'None' ? 'Bản này đã từng được gửi duyệt. Muốn gửi lại, hãy tạo phiên bản chỉnh sửa mới.'
     : null;

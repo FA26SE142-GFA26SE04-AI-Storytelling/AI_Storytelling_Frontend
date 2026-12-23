@@ -195,7 +195,7 @@ export interface ReadingScene {
   attemptedInSession:boolean;
 }
 /** readAloudPractice: trang luyện đọc to sau cảnh cuối; null khi truyện không có. */
-export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string; audioUrl?:string|null; sourceQuote?:string|null}[]; readAloudPractice?:ReadAloudPractice|null }
+export interface ReadingContent { sessionId:number; storyId:number; title:string; lesson:string|null; /** Lời nhắn bé nghe ngay sau khi đọc xong; thiếu hoặc null thì bỏ qua trang này. */ lessonMessage?:string|null; /** null: chưa có giọng đọc, dùng giọng máy. */ lessonAudioUrl?:string|null; lessonWordTimingsJson?:string|null; listenOnly:boolean; /** Máy chủ bật hội thoại cùng người kể; thiếu hoặc false thì ẩn nút hỏi và không tự mời. */ storytellingConversationEnabled?:boolean; storytellingPackageRevision?:number|null; /** EP-07: phụ huynh chọn cách bé dùng micro; thiếu = cả hai. */ storytellingVoiceInputMode?:StorytellingVoiceInputMode; /** Tiếng gọi người kể khi rảnh tay; thiếu = "Tale ơi". */ storytellingWakePhrase?:string; /** Trước giờ ngủ: coi như Chỉ nghe, không lời mời. */ storytellingBedtimeMode?:boolean; /** Tốc độ khởi đầu đã tính Bedtime. */ storytellingPlaybackRate?:number; storytellingConversationMuted?:boolean; scenes:ReadingScene[]; vocabulary:{id:number; term:string; audioUrl?:string|null; sourceQuote?:string|null}[]; readAloudPractice?:ReadAloudPractice|null }
 export type ReadingMode = 'ReadFirst'|'ListenFirst';
 export interface ReadingProgress { sessionId:number; page:number; readingMode:string|null; timeSpentSeconds:number }
 /** expGained = 0 khi đọc lại hoặc gọi lần hai; newBadges là mã huy hiệu vừa mở. */
@@ -206,9 +206,9 @@ export interface ReadingFeelingResult { sessionId:number; feeling:ReadingFeeling
 // ---------- Quiz sau khi đọc (/child/quiz) ----------
 export type QuizQuestionType = 'MultipleChoice'|'TrueFalse'|'ShortAnswer';
 /** choices rỗng với câu tự luận ngắn; không bao giờ kèm đáp án. */
-export interface QuizQuestion { quizItemId:number; type:QuizQuestionType|string; question:string; choices:string[] }
+export interface QuizQuestion { quizItemId:number; type:QuizQuestionType|string; question:string; choices:string[]; /** Giọng kể truyện; thiếu khi chưa tạo xong. */ questionAudioUrl?:string|null; /** index là vị trí trong choices. */ choiceAudios?:{ index:number; audioUrl:string }[] }
 export interface ChildQuiz { sessionId:number; totalQuestions:number; bestPercent:number|null; questions:QuizQuestion[] }
-export interface QuizAnswerResult { quizItemId:number; isCorrect:boolean; feedback:string; expGained:number; newBadges:string[]; runCompleted:boolean; currentPercent:number; bestPercent:number|null }
+export interface QuizAnswerResult { quizItemId:number; isCorrect:boolean; feedback:string; /** Gợi ý đã được người lớn duyệt, chỉ có khi bé trả lời chưa khớp. */ hint?:string|null; hintAudioUrl?:string|null; feedbackAudioUrl?:string|null; expGained:number; newBadges:string[]; runCompleted:boolean; currentPercent:number; bestPercent:number|null }
 export interface ChildQuizResult { sessionId:number; totalQuestions:number; answered:number; correct:number; currentPercent:number; bestPercent:number|null; runCompleted:boolean }
 
 // ---------- Phần thưởng (/child/rewards) ----------

@@ -8,7 +8,7 @@ import type { useStoryReview } from "@/app/features/story-workflow/useStoryRevie
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { NeedsReviewPill, QuizHintField, RegenerateButton, VocabDefHint, VocabExample, VocabQuote } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -29,8 +29,8 @@ function Dialog({ title, onClose, children, wide }: { title: string; onClose: ()
 type Item = VocabularyItemDto | QuizQuestionDto;
 
 /** Sửa học liệu: thêm / sửa / xoá, hoặc nhờ AI tạo lại (Luồng 2 mục 6.2–6.4). */
-export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: string; onClose: () => void }) {
-  const [tab, setTab] = useState<Artifact>("vocabulary");
+export function LearningEditor({ r, ageBand, initialTab = "vocabulary", onClose }: { r: Review; ageBand: string; initialTab?: Artifact; onClose: () => void }) {
+  const [tab, setTab] = useState<Artifact>(initialTab);
   const b = r.bundle!;
   const [draft, setDraft] = useState<Record<Artifact, Item[]>>({ vocabulary: b.vocabulary.items, quiz: b.quiz.items });
   const [saved, setSaved] = useState<string | null>(null);
@@ -86,6 +86,7 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
                   {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
                 </div>
                 <VocabQuote quote={v.sourceQuote} term={v.term} />
+                <VocabExample item={v} content={b.story?.content ?? undefined} />
                 <VocabDefHint definition={v.definition} />
               </div>
             ); })()}
@@ -121,6 +122,7 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
                 {normalizeQuizType(q.type) === "ShortAnswer" && (
                   <input className="inp" value={q.correctAnswer ?? ""} onChange={(e) => patch(i, { correctAnswer: e.target.value })} placeholder="Đáp án chấp nhận" aria-label="Đáp án" />
                 )}
+                <QuizHintField value={q.hint} onChange={(hint) => patch(i, { hint })} />
               </div>
             ); })()}
             <button className="btn btn-g" aria-label="Xoá" onClick={() => set(items.filter((_, k) => k !== i))}><Trash2 className="ic" /></button>

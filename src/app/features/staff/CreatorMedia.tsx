@@ -5,15 +5,19 @@ import { Check, CircleAlert, Image as ImageIcon, Images, Volume2, RefreshCw } fr
 import AsidePane from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
 import { useRiseIn } from "@/app/lib/motion";
+import { showToast } from "@/app/lib/toast";
 import { useStudioMediaPreview } from "@/app/features/story-workflow/useStudioMediaPreview";
 import { useStudioCompletion } from "@/app/features/story-workflow/useStudioCompletion";
 import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
 import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
-import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
+import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
 import { useSkipInteraction } from "@/app/features/story-workflow/useSkipInteraction";
 import { audioBranchDisplay, listeningProgressRows, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
+import { CreatorFindingsDialog, firstOpenFindingId } from "./CreatorFindingsPanel";
+import { creatorPublicationService } from "@/app/services/creatorPublicationService";
+import type { CreatorPublicationStatus } from "@/app/types/backendContracts";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 
 type Props = {
@@ -25,6 +29,9 @@ type Props = {
   busy: boolean;
   onRetry: () => void;
   onChanged: () => void;
+  publication?: CreatorPublicationStatus | null;
+  /** Đóng hộp phản hồi mở từ nút Xác nhận: phần Phát hành cần đọc lại số mục đã phản hồi. */
+  onFindingsClosed?: () => void;
   /** Phần phát hành (kiểm tra vùng xám, gửi duyệt) đặt cuối cột phải để không phải cuộn dọc cả trang. */
   children?: ReactNode;
 };
@@ -33,7 +40,7 @@ type Props = {
  * Bước "Tranh & giọng đọc" của Content Creator, cùng bố cục với phụ huynh (StudioMedia):
  * khung giữa là cảnh đang xem (hình trái; chữ, nút nghe và nút tạo lại phải); cột phải chia nhóm Tiến độ, Cảnh trong truyện, rồi phần phát hành.
  */
-export default function CreatorMedia({ storyId, versionId, media, locked, busy, onRetry, onChanged, children }: Props) {
+export default function CreatorMedia({ storyId, versionId, media, locked, busy, onRetry, onChanged, publication, onFindingsClosed, children }: Props) {
   const m = media.data?.storyId === storyId ? media.data : null;
   const preview = useStudioMediaPreview(storyId, versionId ?? m?.approvedStoryVersionId ?? null, m);
   const scenes = useMemo(() => preview.pack?.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex) ?? [], [preview.pack]);
@@ -47,6 +54,22 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   const reload = () => { preview.refresh(); media.refresh(); };
   const skip = useSkipInteraction(storyId, () => { reload(); onChanged(); });
   const c = useStudioCompletion(preview.pack, m, onChanged);
+  // Kiểm duyệt viên yêu cầu sửa mà còn mục chưa phản hồi thì mở thẳng mục đó, chưa xác nhận gói media.
+  const [findingsOpen, setFindingsOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const confirmPackage = async () => {
+    if (checking) return;
+    setChecking(true);
+    const r = await creatorPublicationService.findings(storyId);
+    setChecking(false);
+    // Không đọc được danh sách thì vẫn cho xác nhận: backend chặn gửi duyệt lại khi còn mục chưa phản hồi.
+    if (r.success && r.data && firstOpenFindingId(r.data) !== null) {
+      setFindingsOpen(true);
+      showToast("Chưa xác nhận gói media: còn mục chưa phản hồi cho Kiểm duyệt viên.", "err");
+      return;
+    }
+    await c.confirm();
+  };
   // Tạo lại tranh / giọng đọc và giữ bản cũ dùng luôn gói media đang xem (không cần bấm tải gói riêng).
   const mp = useMediaPackage({ storyId, versionId: m?.approvedStoryVersionId ?? versionId, disabled: locked, onChanged: () => { reload(); onChanged(); }, source: preview.pack });
   // Gói media đã xác nhận / truyện sẵn sàng thì ẩn nút tạo lại: gói đã chốt.
@@ -88,7 +111,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             <div className="artwrap">
               {preview.error && <p className="notice err" role="alert">{preview.error}</p>}
               <StudioScenePreview key={`${storyId}:${preview.pack?.packageRevision}:${scene?.sceneId}`}
-                scene={scene} text={scene?.text ?? ""} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} />
+                scene={scene} text={scene?.text ?? ""} loading={preview.loading} onReload={reload} actions={sceneActions} generating={!!m && mediaIsGenerating(m)} imagesStopped={!!m && mediaImagesStopped(m)} />
             </div>
           ) : (
             // Chưa có cảnh: khối chờ ở giữa (không dùng khung cảnh vì nó co hẹp và nhãn bị chồng lên chữ).
@@ -119,7 +142,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             {c.note && <p className="notice" role="status">{c.note}</p>}
             {c.canConfirm && <>
               <label className="row"><input type="checkbox" checked={c.reviewed} disabled={c.busy || c.blocked || locked} onChange={(e) => c.setReviewed(e.target.checked)} />Tôi đã xem tranh và nghe giọng đọc của gói media này</label>
-              <button className="btn btn-p" disabled={!c.reviewed || c.busy || c.blocked || locked} onClick={() => void c.confirm()}>{c.busy ? "Đang xác nhận…" : "Xác nhận gói media"}</button>
+              <button className="btn btn-p" disabled={!c.reviewed || c.busy || checking || c.blocked || locked} onClick={() => void confirmPackage()}>{c.busy || checking ? "Đang xác nhận…" : "Xác nhận gói media"}</button>
             </>}
             {c.blocked && <button className="btn btn-s" onClick={reload}>Tải lại</button>}
           </div>
@@ -157,6 +180,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             </div>
           )}
         </section>
+        {findingsOpen && <CreatorFindingsDialog publication={publication} storyId={storyId} beforeConfirm onClose={() => { setFindingsOpen(false); onFindingsClosed?.(); }} />}
         <PublicationDock.Provider value={dock}>{children}</PublicationDock.Provider>
       </AsidePane>
     </>

@@ -145,7 +145,7 @@ export function creatorShelfOf(
 
 /**
  * Nhóm danh sách truyện theo thứ tự CREATOR_SHELVES (loại bỏ truyện đang trong thùng rác), ẩn các nhóm không có truyện.
- * Truyện đã gỡ & khóa không hiện ở "Truyện của tôi": xem đầy đủ lý do và lịch sử ở trang Báo cáo.
+ * Truyện đã gỡ & khóa vẫn có kệ riêng: trang Báo cáo chỉ có truyện từng bị báo cáo.
  */
 export function groupCreatorStories(stories: CreatorDraft[]): Array<CreatorShelfMeta & { items: CreatorDraft[] }> {
   const buckets = new Map<CreatorShelfId, CreatorDraft[]>();
@@ -155,5 +155,5 @@ export function groupCreatorStories(stories: CreatorDraft[]): Array<CreatorShelf
   }
   return CREATOR_SHELVES
     .map((shelf) => ({ ...shelf, items: buckets.get(shelf.id)! }))
-    .filter((group) => group.id !== 'removed_locked' && group.items.length > 0);
+    .filter((group) => group.items.length > 0);
 }

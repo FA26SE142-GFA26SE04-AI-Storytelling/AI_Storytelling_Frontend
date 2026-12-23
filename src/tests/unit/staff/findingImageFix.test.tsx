@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { FindingImageOptionsDto } from '@/app/types/backendContracts';
+import type { StoryMediaPackage } from '@/app/types/aiStory';
+import type { FindingImageOptionsDto, ModerationFindingDto } from '@/app/types/backendContracts';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
-import { ImageChoices, imageAttemptsLabel, imageFixBlockedMessage, requestImageFix } from '@/app/features/staff/FindingImageFix';
+import { ImageChoices, ImageFixButton, SceneImageCompare, currentSceneImages, imageAttemptsLabel, imageFixBlockedMessage, requestImageFix } from '@/app/features/staff/FindingImageFix';
 
 vi.mock('@/app/services/creatorPublicationService', () => ({
   creatorPublicationService: { regenerateFindingImage: vi.fn() },
@@ -17,10 +18,34 @@ const options: FindingImageOptionsDto = {
   ],
 };
 
+describe('Tranh mới của cảnh bị đánh dấu', () => {
+  const finding = { id: 5, storyVersionId: 40, partType: 'scene_image', sceneIndex: 0, snapshot: { url: 'https://cdn/old.png?sig=1' } } as unknown as ModerationFindingDto;
+  const pack = (url: string | null, storyVersionId = 42, status = 'Ready') => ({ storyVersionId, scenes: [
+    { sceneId: 1, sceneIndex: 0, illustrations: [{ beatId: 8, assetId: 21, status, url, visualFocus: 'Đám mây' }] },
+    { sceneId: 2, sceneIndex: 1, illustrations: [{ beatId: 9, assetId: 22, status: 'Ready', url: 'https://cdn/other.png', visualFocus: 'Cánh đồng' }] },
+  ] }) as unknown as StoryMediaPackage;
+
+  it('nhận ra tranh mới, bỏ qua chữ ký trong link', () => {
+    expect(currentSceneImages(finding, pack('https://cdn/new.png?sig=2'))).toEqual({ changed: true, images: [{ assetId: 21, url: 'https://cdn/new.png?sig=2', alt: 'Đám mây' }] });
+    expect(currentSceneImages(finding, pack('https://cdn/old.png?sig=9'))?.changed).toBe(false);
+  });
+  it('chưa có bản sửa hoặc tranh chưa vẽ xong thì không có gì để so', () => {
+    expect(currentSceneImages(finding, pack('https://cdn/new.png', 40))).toBeNull();
+    expect(currentSceneImages(finding, pack(null, 42, 'Queued'))).toBeNull();
+    expect(currentSceneImages(finding, null)).toBeNull();
+  });
+  it('hiện tranh cũ cạnh tranh mới', () => {
+    const html = renderToStaticMarkup(<SceneImageCompare finding={finding} current={currentSceneImages(finding, pack('https://cdn/new.png'))!} />);
+    expect(html).toContain('old.png');
+    expect(html).toContain('new.png');
+    expect(html).toContain('Tranh mới');
+  });
+});
+
 describe('Tạo lại ảnh theo ghi chú', () => {
   it.each([
     ['AI_FIX_REVISION_REQUIRED', 'Tạo bản chỉnh sửa'],
-    ['AI_FIX_MEDIA_NOT_READY', 'chuẩn bị và duyệt media'],
+    ['AI_FIX_MEDIA_NOT_READY', 'Dùng được ở bước 7'],
     ['AI_FIX_TARGET_CHANGED', 'Cảnh này đã thay đổi'],
     ['AI_FIX_ATTEMPTS_EXHAUSTED', 'Đã dùng hết lượt'],
   ])('khóa nút và giải thích %s', (code, text) => {
@@ -43,6 +68,15 @@ describe('Tạo lại ảnh theo ghi chú', () => {
     expect(creatorPublicationService.regenerateFindingImage).toHaveBeenCalledWith(1, 2, {
       beatId: 9, storyVersionId: 42, packageRevision: 0, expectedConfirmed: false, operationId: expect.stringMatching(/.+/),
     });
+  });
+
+  it('chưa dùng được thì nút mờ kèm lý do, dùng được thì bấm được', () => {
+    const render = (checked: boolean, blockedReason: string | null) =>
+      renderToStaticMarkup(<ImageFixButton checked={checked} blockedReason={blockedReason} onClick={vi.fn()} />);
+    expect(render(true, 'AI_FIX_MEDIA_NOT_READY')).toMatch(/<button[^>]*disabled/);
+    expect(render(true, 'AI_FIX_MEDIA_NOT_READY')).toContain('Dùng được ở bước 7');
+    expect(render(false, null)).toMatch(/<button[^>]*disabled/);
+    expect(render(true, null)).not.toContain('disabled');
   });
 
   it('dịch lỗi 409 khi hết lượt lúc đang chọn ảnh', async () => {

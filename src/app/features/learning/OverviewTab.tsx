@@ -96,7 +96,7 @@ export default function OverviewTab({ child, items, counts, onTab }: {
             <ul className="lr-medals">
               {shelf.earned.map((b) => (
                 <li key={b.code} className="lr-medal" title={b.description}>
-                  <span className="lr-medal-icon" aria-hidden>{b.iconUrl ? <SafeImage src={b.iconUrl} alt="" /> : <Award />}</span>
+                  <span className="lr-medal-icon" aria-hidden>{b.iconUrl ? <SafeImage loading="lazy" src={b.iconUrl} alt="" /> : <Award />}</span>
                   <span className="lr-medal-text">
                     <b>{b.name}</b>
                     <small>Nhận ngày {fmtDate(b.earnedAt)}</small>

@@ -50,6 +50,8 @@ export interface ParentPackage {
   /** Khoá: check, vocabulary, quiz, listening, media. Giá trị: NotRequested, NotStarted, Pending, Processing, Completed, Failed, Cancelled. */
   componentStatus: Record<string, string>;
   vocabularyCount: number; quizCount: number; listeningCount: number;
+  /** Dấu mờ, đổi khi tranh hoặc âm thanh của gói đổi: chỉ so sánh bằng nhau. Lệnh POST trả chuỗi rỗng. */
+  mediaRevision?: string;
 }
 export interface PackagePreviewMedia {
   assetId: number; type: string; status: string; sceneIndex: number | null;
@@ -60,7 +62,7 @@ export interface PackagePreviewMedia {
 export interface PackagePreviewScene { sceneIndex: number; text: string }
 export interface PackagePreviewWord { id: number; term: string; definition: string | null; example: string | null }
 /** Bản xem trước của phụ huynh có đáp án; không đưa sang màn của bé. `choices` có thể là mảng hoặc chuỗi JSON. */
-export interface PackagePreviewQuiz { id: number; type: string; question: string; correctAnswer: string | null; choices: unknown; explanation: string | null }
+export interface PackagePreviewQuiz { id: number; type: string; question: string; correctAnswer: string | null; choices: unknown; explanation: string | null; hint?: string | null }
 export interface PackagePreviewListening { id: number; type: string; prompt: string | null; options: { id: number; text: string | null; isMatch: boolean }[] }
 export interface ParentPackagePreview {
   package: ParentPackage; title: string; content: string;

@@ -171,7 +171,7 @@ export default function StudioMedia({ storyId, media }: Props) {
                   <div className="prep-stat"><small>Tương tác lúc nghe</small><b>{count(bundle?.listening?.items.length)}</b></div>
                 </>
               )}
-              <div className="prep-stat wide"><small>Bài học</small><p>{bundle ? bundle.story.lesson || "—" : "…"}</p></div>
+              <div className="prep-stat wide"><small>Bài học</small><p>{bundle ? bundle.story.lessonMessage || bundle.story.lesson || "—" : "…"}</p></div>
             </div>
           </section>
           <section className="prep-group" aria-label="Cảnh trong truyện">

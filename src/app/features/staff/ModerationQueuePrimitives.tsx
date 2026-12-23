@@ -8,6 +8,7 @@ import {
 import Frog from '@/app/components/brand/Frog';
 import Select from '@/app/components/Select';
 import { useRiseIn } from '@/app/lib/motion';
+import { coverFor } from '@/app/lib/storyView';
 import type { QueueItem } from '@/app/types/staff';
 import {
   claimOwnershipBadge,
@@ -23,6 +24,7 @@ import {
   queueDueInfo,
   queueEventSubmissions,
   queueHandlerName,
+  queueShowsCover,
   queueSourceLabel,
   queueSubmitterLabel,
   queueWorkTitle,
@@ -185,15 +187,7 @@ export function QueueSummaryCard({
         </span>
       </div>
 
-      {item.itemType === 'RoadmapTemplateReview' ? (
-        item.isResubmission && <p className="st-review-meta mod-meta-line">Hồ sơ gửi lại</p>
-      ) : (
-        <p className="st-review-meta mod-meta-line">
-          Hồ sơ #{item.id}
-          {item.storyId != null ? ` · Truyện #${item.storyId}` : ''}
-          {item.isResubmission ? ' · Hồ sơ gửi lại' : ''}
-        </p>
-      )}
+      {item.isResubmission && <p className="st-review-meta mod-meta-line">Hồ sơ gửi lại</p>}
 
       <div className="st-facts">
         <div>
@@ -289,11 +283,15 @@ function ModerationCard({ item, onOpen, children }: { item: QueueItem; onOpen?: 
   return (
     <article className={`mod-compact-card mod-compact-card--${due?.late ? 'late' : mark.tone}${expanded ? ' expanded' : ''}`}>
       <div className="mod-compact-card-main">
-        <span className={`mod-compact-card-icon st-prio ${mark.tone}`} aria-hidden="true">
-          <mark.Icon className="ic" aria-hidden="true" />
-        </span>
+        {queueShowsCover(item) ? (
+          <span className="mod-compact-card-cover" style={{ background: coverFor(item.storyCoverUrl) }} aria-hidden="true" />
+        ) : (
+          <span className={`mod-compact-card-icon st-prio ${mark.tone}`} aria-hidden="true">
+            <mark.Icon className="ic" aria-hidden="true" />
+          </span>
+        )}
         <div className="mod-compact-card-copy">
-          <span className="mod-compact-card-kicker">{item.itemType === 'RoadmapTemplateReview' ? typeLabel : <>Hồ sơ #{item.id} <span aria-hidden="true">·</span> {typeLabel}</>}</span>
+          <span className="mod-compact-card-kicker">{typeLabel}</span>
           <b className="display mod-compact-card-title">{title}</b>
           {author && <span className="mod-compact-card-author">{author}</span>}
           <span className="mod-compact-card-meta">
@@ -570,10 +568,6 @@ export function ModerationWorkspaceShell({
   showPriorityFilter = true,
   onlyOverdue,
   onOnlyOverdueChange,
-  showEventSubmissionsFilter = false,
-  onlyMyEventSubmissions = false,
-  onOnlyMyEventSubmissionsChange,
-  eventSubmissionsFilterLabel = 'Bài dự thi của sự kiện tôi phụ trách',
   items,
   selectedId,
   onSelect,
@@ -602,10 +596,6 @@ export function ModerationWorkspaceShell({
   showPriorityFilter?: boolean;
   onlyOverdue: boolean;
   onOnlyOverdueChange: (v: boolean) => void;
-  showEventSubmissionsFilter?: boolean;
-  onlyMyEventSubmissions?: boolean;
-  onOnlyMyEventSubmissionsChange?: (v: boolean) => void;
-  eventSubmissionsFilterLabel?: string;
   items: QueueItem[];
   selectedId: number | null;
   onSelect: (id: number | null) => void;
@@ -720,7 +710,6 @@ export function ModerationWorkspaceShell({
         onChange={onPriorityChange}
       />}
       {showDueFilter && <Select<string> ariaLabel="Lọc theo hạn xử lý" value={onlyOverdue ? 'overdue' : 'all'} options={[{ value: 'all', label: 'Mọi hạn xử lý' }, { value: 'overdue', label: 'Chỉ quá hạn' }]} onChange={value => onOnlyOverdueChange(value === 'overdue')} />}
-      {showEventSubmissionsFilter && onOnlyMyEventSubmissionsChange && <Select<string> ariaLabel="Lọc bài dự thi sự kiện" value={onlyMyEventSubmissions ? 'mine' : 'all'} options={[{ value: 'all', label: 'Mọi hồ sơ' }, { value: 'mine', label: eventSubmissionsFilterLabel }]} onChange={value => onOnlyMyEventSubmissionsChange(value === 'mine')} />}
     </div>
   );
 

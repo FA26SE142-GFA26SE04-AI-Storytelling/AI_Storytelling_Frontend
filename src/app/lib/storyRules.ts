@@ -140,6 +140,7 @@ export function normalizeQuizType(type?: string | null): QuizTypeId | null {
   const key = (type ?? "").toLowerCase().replace(/[^a-z]/g, "");
   return key === "multiplechoice" ? "MultipleChoice" : key === "truefalse" ? "TrueFalse" : key === "shortanswer" ? "ShortAnswer" : null;
 }
+export const quizTypeLabel = (type?: string | null): string => QUIZ_TYPES.find((t) => t.id === normalizeQuizType(type))?.label ?? type ?? "";
 /** Đáp án Đúng/Sai backend lưu là "true"/"false" (kiểm tra bằng bool.TryParse); AI hoặc dữ liệu cũ có thể là "Đúng"/"Sai". */
 export function normalizeTrueFalse(answer?: string | null): "true" | "false" | null {
   const a = (answer ?? "").trim().toLowerCase();

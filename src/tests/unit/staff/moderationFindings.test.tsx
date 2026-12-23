@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ListeningList } from '@/app/features/staff/PublicReviewEvidence';
 import type * as B from '@/app/types/backendContracts';
 import type { ReviewPackage } from '@/app/services/moderationService';
 import {
@@ -17,6 +18,7 @@ import {
 } from '@/app/features/staff/changeRequestOptions';
 import ChangePartsEditor from '@/app/features/staff/ChangePartsEditor';
 import FindingVerdictsSection, {
+  FindingBeforeAfter,
   FindingPreview,
   allVerdictsChosen,
   allVerdictsPassed,
@@ -24,8 +26,8 @@ import FindingVerdictsSection, {
   findingLocationLabel,
   notPassedCount,
 } from '@/app/features/staff/FindingVerdictsSection';
-import { CreatorFindingsEntry, canSaveFindingResponse } from '@/app/features/staff/CreatorFindingsPanel';
-import PublicStoryReviewPanel from '@/app/features/staff/PublicStoryReviewPanel';
+import { CreatorFindingsEntry, CreatorRevisionGuide, canSaveFindingResponse, canMarkFixed, confirmReminder, firstOpenFindingId, findingHighlightRanges, openFindingTabs } from '@/app/features/staff/CreatorFindingsPanel';
+import PublicStoryReviewPanel, { PartMarker } from '@/app/features/staff/PublicStoryReviewPanel';
 
 const mockReviewItem = {
   item: null as ReviewPackage | null,
@@ -125,7 +127,7 @@ describe('validateChangeParts / buildPublicChangeRequest', () => {
 
   it('keeps reading-only stories away from learning parts', () => {
     const readingOnly = data({ readingMediaOnly: true });
-    expect(changePartConfigs('PublicStoryReview', true).map(c => c.value)).toEqual(['metadata', 'cover', 'scene_text', 'scene_image', 'scene_audio']);
+    expect(changePartConfigs('PublicStoryReview', true).map(c => c.value)).toEqual(['metadata', 'cover', 'scene_text', 'scene_image']);
     expect(buildPublicChangeRequest(readingOnly, { generalNote: 'Sửa', parts: [row('quiz', '401', 'Sửa')], readingMediaOnlyVerified: true }).ok).toBe(false);
     expect(buildPublicChangeRequest(readingOnly, { generalNote: 'Sửa', parts: [row('cover', '', 'Bìa mờ')], readingMediaOnlyVerified: true }))
       .toMatchObject({ ok: true, body: { readingMediaOnlyVerified: true } });
@@ -149,7 +151,7 @@ describe('Content report targets', () => {
       scenes: [{ sceneId: 31, sceneIndex: 0, text: 'Cảnh một', imageUrls: [], audioUrls: [] }],
       quizzes: [{ id: 5, type: 'MultipleChoice', question: 'Ai?', correctAnswer: 'A', choices: null }],
     } as B.ContentReportDetailDto;
-    expect(reportedPartConfigs(withIds).map(c => c.value)).toEqual(['metadata', 'cover', 'scene_text', 'scene_image', 'scene_audio', 'quiz']);
+    expect(reportedPartConfigs(withIds).map(c => c.value)).toEqual(['metadata', 'cover', 'scene_text', 'scene_image', 'quiz']);
     expect(reportedTargetOptions(withIds, 'scene_text')).toMatchObject([{ id: 31, sceneText: 'Cảnh một' }]);
     const checked = validateChangeParts([row('scene_text', '31', 'Sửa', 'Cảnh một')], reportedPartConfigs(withIds), p => reportedTargetOptions(withIds, p));
     expect(checked).toEqual({ ok: true, parts: [{ partType: 'scene_text', partId: 31, quote: 'Cảnh một', note: 'Sửa' }] });
@@ -200,6 +202,46 @@ describe('Findings UI', () => {
     expect(html(finding({ partType: 'vocabulary', snapshot: { term: 'ấm áp', definition: 'Dễ chịu' } }))).toContain('Dễ chịu');
     expect(findingLocationLabel(finding())).toBe('Cảnh 1 · Chữ của cảnh');
     expect(findingLocationLabel(finding({ partType: 'cover', sceneIndex: null }))).toBe('Ảnh bìa');
+  });
+
+  it('ghi rõ vai trò trong tương tác nghe và đổi mã câu đố sang tiếng Việt', () => {
+    const html = (f: B.ModerationFindingDto) => renderToStaticMarkup(<FindingPreview finding={f} />);
+    const follow = html(finding({ partType: 'listening', snapshot: { type: 'FollowAction', prompt: 'Bé giúp Vy dán giấy nhé!', options: [
+      { text: 'Giấy xanh', isMatch: true, role: 'Item' }, { text: 'Chiếc lá', isMatch: false, role: 'Item' }, { text: 'Bảng gỗ', isMatch: false, role: 'Target' }] } }));
+    for (const label of ['Làm theo lời kể', 'Yêu cầu cho bé:', 'Đáp án đúng:', 'Lựa chọn sai:', 'Nơi cần đặt vào:']) expect(follow).toContain(label);
+    expect(html(finding({ partType: 'listening', snapshot: { type: 'TrueFalse' } }))).toContain('Phân biệt đúng sai');
+    const quiz = html(finding({ partType: 'quiz', snapshot: { type: 'TrueFalse', question: 'Na tưới cây.', correctAnswer: 'false' } }));
+    expect(quiz).toContain('Đúng / Sai');
+    expect(quiz).toContain('Đáp án đúng:</b> <span class="mod-pre">Sai');
+    const list = renderToStaticMarkup(<ListeningList items={[{ type: 'FollowAction', prompt: 'Bé giúp Vy nhé!', characterName: null, sourceQuote: null, hiddenWord: null, hint: null, explanation: null,
+      options: [{ text: 'Giấy xanh', isMatch: true, role: 'Item', correctOrder: null, imageUrl: null, imageDescription: null }, { text: 'Bảng gỗ', isMatch: false, role: 'Target', correctOrder: null, imageUrl: null, imageDescription: null }] }]} />);
+    expect(list).toContain('Yêu cầu cho bé:');
+    expect(list).toContain('Nơi cần đặt vào:</b> Bảng gỗ');
+  });
+
+  it('shows what the creator changed next to the marked text and picture', () => {
+    const scene = { sceneIndex: 0, sceneText: 'Bông rất hiền.', illustrations: [{ assetId: 2, url: 'https://cdn/new.png?sig=2', visualFocus: 'Bông' }] };
+    const current = { scenes: [scene], story: { coverImageUrl: 'https://cdn/bia-moi.png' } } as unknown as B.PublicReviewPackageDto;
+    const show = (f: B.ModerationFindingDto, mark?: B.FindingChangeMarkDto) =>
+      renderToStaticMarkup(<FindingBeforeAfter finding={f} mark={mark} current={current} />);
+
+    const changedText = show(finding({ sceneIndex: 0, quote: null, snapshot: { sceneText: 'Bông rất thân thiện.' } }));
+    expect(changedText).toContain('<ins>hiền</ins>');
+    expect(changedText).toContain('Bông rất ');
+    expect(show(finding({ sceneIndex: 0, quote: null, snapshot: { sceneText: 'Bông rất hiền.' } }))).not.toContain('<ins>');
+
+    const image = (url: string) => show(finding({ partType: 'scene_image', sceneIndex: 0, snapshot: { url } }));
+    expect(image('https://cdn/old.png?sig=1')).toContain('Tranh mới');
+    expect(image('https://cdn/old.png?sig=1')).toContain('old.png');
+    expect(image('https://cdn/new.png?sig=1')).not.toContain('Tranh mới');
+
+    expect(show(finding({ partType: 'cover', sceneIndex: null, snapshot: { coverImageUrl: 'https://cdn/bia-cu.png' } }))).toContain('Bìa mới');
+    expect(show(finding({ partType: 'cover', sceneIndex: null, snapshot: { coverImageUrl: 'https://cdn/bia-moi.png?sig=3' } }))).not.toContain('Bìa mới');
+
+    const word = finding({ partType: 'vocabulary', sceneIndex: null, snapshot: { term: 'ấm áp' } });
+    const mark = { status: 'Changed', before: 'Nghĩa · Dễ chịu', after: 'Nghĩa · Êm ái' } as B.FindingChangeMarkDto;
+    expect(show(word, mark)).toContain('<ins>Êm</ins>');
+    expect(show(word, { ...mark, status: 'Unchanged' })).not.toContain('<ins>');
   });
 
   it('renders the verdict section with creator responses and the optional note only for Chưa đạt', () => {
@@ -258,6 +300,61 @@ describe('Findings UI', () => {
     expect(html).toContain('Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.');
     expect(html).not.toContain('Cần phản hồi đủ mọi mục');
     expect(html).toContain('Xem phản hồi');
+  });
+});
+
+describe('Đánh dấu lỗi câu đố, từ vựng, tương tác khi nghe', () => {
+  const listening = { id: 501, type: 'Checkpoint', prompt: 'Bạn nhỏ thấy thế nào?', sourceQuote: 'Bà nấu cháo.', options: [] } as unknown as B.PublicReviewListeningDto;
+  const render = (over: Partial<B.PublicReviewPackageDto> = {}) => {
+    mockReviewItem.item = { kind: 'PublicStoryReview', data: data({ listeningInteractions: [listening], ...over }) };
+    return renderToStaticMarkup(<PublicStoryReviewPanel id={19} onDecision={() => undefined} />);
+  };
+
+  it('mỗi mục học liệu có nút đánh dấu riêng', () => {
+    const html = render();
+    expect(html).toContain('Đánh dấu lỗi câu đố 1');
+    expect(html).toContain('Đánh dấu lỗi từ “ấm áp”');
+    expect(html).toContain('Đánh dấu lỗi tương tác 1');
+  });
+
+  it('truyện Chỉ đọc/nghe không có học liệu nên không có các nút này', () => {
+    expect(render({ readingMediaOnly: true })).not.toMatch(/Đánh dấu lỗi (câu đố|từ|tương tác)/);
+  });
+
+  it.each([['quiz', 401], ['vocabulary', 301], ['listening', 501]] as const)('đánh dấu %s kèm ghi chú mẫu gửi được đúng mục', (partType, targetId) => {
+    let marks: ChangePartDraft[] = [];
+    const press = (match: (label: string) => boolean) => {
+      const buttons: ReactElement<{ onClick: () => void; children?: unknown }>[] = [];
+      const walk = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(walk);
+        if (!node || typeof node !== 'object' || !('props' in node)) return;
+        const el = node as ReactElement<{ onClick: () => void; children?: unknown }>;
+        if (el.type === 'button') buttons.push(el);
+        walk(el.props.children);
+      };
+      walk(PartMarker({ partType, targetId, label: 'mục', marks, onChange: next => { marks = next; }, disabled: false }));
+      buttons.find(b => match(renderToStaticMarkup(b)))!.props.onClick();
+    };
+
+    press(html => html.includes('Đánh dấu lỗi mục'));
+    press(html => !html.includes('đánh dấu')); // ghi chú mẫu đầu tiên
+    const built = buildPublicChangeRequest(data({ listeningInteractions: [listening] }), { generalNote: 'Sửa giúp', parts: marks });
+    expect(built).toMatchObject({ ok: true, body: { parts: [{ partType, partId: targetId, note: marks[0].note }] } });
+    expect(marks[0].note).not.toBe('');
+    press(html => html.includes('Bỏ đánh dấu mục'));
+    expect(marks).toEqual([]);
+  });
+});
+
+describe('openFindingTabs', () => {
+  it('chỉ giữ tab còn mục Kiểm duyệt viên yêu cầu mà chưa trả lời', () => {
+    const tabs = openFindingTabs([
+      finding({ id: 1, partType: 'scene_text', creatorResponse: 'Fixed' }),
+      finding({ id: 2, partType: 'quiz', creatorResponse: null }),
+      finding({ id: 3, partType: 'quiz', creatorResponse: 'Explained' }),
+      finding({ id: 4, partType: 'cover', creatorResponse: null }),
+    ]);
+    expect([...tabs]).toEqual(['quiz']);
   });
 });
 
@@ -419,5 +516,81 @@ describe('ChangePartsEditor severity controls', () => {
     expect(validate(back)).toEqual({ ok: true, parts: [{ partType: 'cover', partId: null, note: 'Bìa mờ' }] });
     expect(renderToStaticMarkup(<ChangePartsEditor rows={back} onChange={() => undefined} configs={configs} targetsFor={() => []} />))
       .not.toContain('Chọn ít nhất một lý do an toàn');
+  });
+});
+
+describe('Bước Duyệt của bản chỉnh sửa chỉ rõ phần cần sửa', () => {
+  const publication = {
+    moderationOutcome: 'RequestEditAndResubmit', latestDecisionReason: 'Cần làm rõ hơn', violatedParts: [],
+    findingCount: 3, answeredFindingCount: 0,
+  } as unknown as B.CreatorPublicationStatus;
+
+  it('liệt kê vị trí, ghi chú và chỗ sửa của từng mục', () => {
+    const html = renderToStaticMarkup(<CreatorRevisionGuide storyId={1} publication={publication} onShow={() => {}}
+      findings={[finding(), finding({ id: 2, partType: 'vocabulary', sceneIndex: null, note: 'Nghĩa khó hiểu' }),
+        finding({ id: 3, partType: 'scene_image', sceneIndex: 1, note: 'Tranh sai nhân vật' })]} />);
+    expect(html).toContain('Cảnh 1 · Chữ của cảnh');
+    expect(html).toContain('Tránh cảnh trẻ chạy dưới mưa một mình');
+    expect(html).toContain('Nghĩa khó hiểu');
+    expect(html.split('Xem chỗ cần sửa')).toHaveLength(3);
+    expect(html).toContain('bước 7');
+    expect(html).toContain('Cần làm rõ hơn');
+  });
+
+  it('mục đã trả lời đổi sang xanh hoặc vàng, chỉ mục chưa trả lời còn đỏ', () => {
+    const html = renderToStaticMarkup(<CreatorRevisionGuide storyId={1} publication={publication} onShow={() => {}}
+      findings={[finding({ creatorResponse: null }), finding({ id: 2, creatorResponse: 'Fixed' }), finding({ id: 3, creatorResponse: 'Explained' })]} />);
+    expect(html.match(/pill flag/g)).toHaveLength(1);
+    expect(html.match(/pill ok/g)).toHaveLength(2);
+    expect(html.match(/pill wait/g)).toHaveLength(2);
+    expect(html).toContain('Đã sửa</span>');
+    expect(html).toContain('Giải trình</span>');
+    expect(html.match(/Xem chỗ cần sửa/g)).toHaveLength(1);
+    expect(html.match(/Xem lại/g)).toHaveLength(2);
+  });
+
+  it('tô đúng đoạn chữ bị đánh dấu, bỏ qua mục không còn khớp', () => {
+    const content = 'Mở đầu. Trời đổ cơn mưa rào. Kết thúc.';
+    const ranges = findingHighlightRanges(content, [finding(), finding({ id: 2, quote: 'Câu đã xoá' })]);
+    expect(ranges.map(r => content.slice(r.start, r.endExclusive))).toEqual(['Trời đổ cơn mưa rào.']);
+    expect(ranges[0].reasons[0]).toContain('Tránh cảnh trẻ chạy dưới mưa một mình');
+  });
+});
+
+describe('Nhắc người viết xác nhận từng mục', () => {
+  const image = finding({ partType: 'scene_image', quote: null, creatorResponse: null, creatorResponseText: null });
+  const none = { response: null, text: '' };
+  it('chưa phản hồi thì nhắc bấm Đã sửa, có tranh mới thì nói rõ', () => {
+    expect(confirmReminder(image, none, true)).toContain('“Đã sửa”');
+    expect(confirmReminder(image, none, true, true)).toContain('đã có tranh mới');
+    expect(confirmReminder(image, none, false)).toBeNull();
+  });
+  it('đã chọn mà chưa lưu thì nhắc lưu, lưu rồi thì thôi', () => {
+    const fixed = { response: 'Fixed' as const, text: '' };
+    expect(confirmReminder(image, fixed, true)).toContain('Chưa lưu');
+    expect(confirmReminder({ ...image, creatorResponse: 'Fixed' }, fixed, true)).toBeNull();
+  });
+});
+
+describe('Mục mở ra khi bấm Xác nhận gói media', () => {
+  it('chọn mục đầu tiên chưa lưu phản hồi theo thứ tự hiện trong hộp', () => {
+    const done = finding({ id: 1, creatorResponse: 'Fixed' });
+    const open = finding({ id: 2, creatorResponse: null });
+    const safety = finding({ id: 3, creatorResponse: null, severity: 'Safety' });
+    expect(firstOpenFindingId([done, open])).toBe(2);
+    expect(firstOpenFindingId([done, open, safety])).toBe(3);
+    expect(firstOpenFindingId([done, finding({ id: 4, creatorResponse: 'Explained' })])).toBeNull();
+    expect(firstOpenFindingId([])).toBeNull();
+  });
+});
+
+describe('canMarkFixed', () => {
+  it('tranh và giọng đọc chưa tới bước 7 thì chưa khai "Đã sửa" được; phần chữ thì được', () => {
+    expect(canMarkFixed('scene_image', true)).toBe(false);
+    expect(canMarkFixed('scene_audio', true)).toBe(false);
+    expect(canMarkFixed('scene_image', false, 'AI_FIX_MEDIA_NOT_READY')).toBe(false);
+    expect(canMarkFixed('scene_image', false, 'AI_FIX_ATTEMPTS_EXHAUSTED')).toBe(true);
+    expect(canMarkFixed('scene_image', false)).toBe(true);
+    expect(canMarkFixed('scene_text', true)).toBe(true);
   });
 });

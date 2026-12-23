@@ -71,7 +71,7 @@ export function AdminCreatorPayouts() {
           {summary && <span className="sub">{summary}</span>}
         </div>
         <button className="btn btn-g" disabled={actionBusy} onClick={async () => {
-          if (!(await confirmDialog("Chốt thu nhập của nhà sáng tạo đến hết hôm nay và cộng vào số dư ngay, không chờ ngày chốt hằng tháng? Lượt đọc còn lại của hôm nay sẽ không được tính; lần chốt sau bắt đầu từ ngày mai."))) return;
+          if (!(await confirmDialog("Chốt thu nhập của nhà sáng tạo đến hết hôm qua và cộng vào số dư ngay, không chờ ngày chốt hằng tháng? Lượt đọc của hôm nay sẽ tính vào lần chốt sau, từ ngày mai."))) return;
           let text = "";
           void run(async () => {
             const r = await creatorAdminService.closePeriodNow();

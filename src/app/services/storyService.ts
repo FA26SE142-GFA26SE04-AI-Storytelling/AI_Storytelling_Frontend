@@ -1,5 +1,5 @@
 import type { ApiResponse } from '@/app/types/auth';
-import type { PagedResult, StoryDto, StoryFilterRequest } from '@/app/types/story';
+import type { PagedResult, StoryDto, StoryFilterRequest, StorySummary } from '@/app/types/story';
 import type { ChildRecommendedStoriesDto, CommunityLibraryStoryDto, CommunityShowcaseStoryDto, CommunityStoryOrderBy } from '@/app/types/backendContracts';
 import type { CommunityLearningPreviewDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { apiRequest } from './apiClient';
@@ -21,6 +21,11 @@ export const storyService = {
     }
     const query = params.toString();
     return apiRequest(`/Story${query ? `?${query}` : ''}`, 'Không tải được danh sách truyện.');
+  },
+
+  /** `GET /Story/summary`: số truyện của tôi theo trạng thái, cùng tập truyện với `GET /Story`. */
+  getStorySummary(): Promise<ApiResponse<StorySummary>> {
+    return apiRequest('/Story/summary', 'Không tải được số lượng truyện.');
   },
 
   /** `GET /Story/community/showcase`: truyện cộng đồng xem nhiều nhất cho trang giới thiệu, không cần đăng nhập. */
