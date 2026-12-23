@@ -67,10 +67,11 @@ export default function ReportedContentSection({
           {d.story.labels.map(l => <span key={l.code} className="pill ok">{l.displayName}</span>)}
         </div>
       )}
-      {(d.story.description || d.version?.lesson) && (
+      {(d.story.description || d.version?.lesson || d.version?.lessonMessage) && (
         <div className="mod-brief-pair">
           {d.story.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={d.story.description} />}
           {d.version?.lesson && <ManuscriptCard variant="brief" label="Bài học" text={d.version.lesson} />}
+          {d.version?.lessonMessage && <ManuscriptCard variant="brief" label="Lời nhắn cho bé" text={d.version.lessonMessage} />}
         </div>
       )}
 

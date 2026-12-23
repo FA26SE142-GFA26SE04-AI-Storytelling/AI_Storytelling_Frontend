@@ -39,6 +39,17 @@ describe('OutlinePanel & outline regeneration state', () => {
     expect(fresh).not.toContain('Hãy bấm Viết lại hoặc sửa dàn ý');
   });
 
+  it('shows the lesson next to the outline and hides it when the backend does not send one', () => {
+    const render = (lesson?: string | null) => renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={{ ...BASE_VERSION, lesson }} editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    expect(render('Biết chia sẻ với bạn.')).toContain('Bài học của truyện');
+    // Dàn ý cũ (null): hiện ô trống, không chặn duyệt.
+    expect(render(null)).toContain('Bài học của truyện');
+    expect(render(null)).not.toContain('Bài học không được để trống');
+    expect(render(undefined)).not.toContain('Bài học của truyện');
+  });
+
   it('locks saving and rewriting the outline while character edits are unsaved', () => {
     // Tên còn khoảng trắng thừa nên ô nhập khác bản trên máy chủ, tương đương người dùng đang sửa dở.
     const render = (characters: string[]) => renderToStaticMarkup(

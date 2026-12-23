@@ -85,21 +85,39 @@ export function StoryView({ story, selection, selectable, showSafetyWarnings = t
   );
 }
 
+/** Khớp StoryVersion.LessonMessageMaxLength ở Backend. */
+const LESSON_MESSAGE_MAX = 600;
+
+/** Đúng đoạn bé sẽ nghe sau khi đọc xong, để người lớn đọc và duyệt cùng truyện. Truyện không có phần này thì không hiện. */
+export function LessonMessageCard({ message }: { message?: string | null }) {
+  if (message === null || message === undefined) return null;
+  return (
+    <section className="lesson-message" aria-label="Lời nhắn cho bé">
+      <b>Lời nhắn cho bé</b>
+      <p className="sub">Bé nghe đoạn này ngay sau khi đọc xong, trước phần cảm xúc và câu đố.</p>
+      {message.trim()
+        ? <p className="lesson-message-text">{message}</p>
+        : <div className="notice warn" role="status">Truyện chưa có lời nhắn. Hãy bấm sửa truyện và viết vài câu trước khi duyệt.</div>}
+    </section>
+  );
+}
+
 type EditorProps = {
   story: StoryReviewDto;
   actor: 'parent' | 'creator';
   assistanceRevisionToken?: string | null;
   busy: boolean;
-  onSave: (draft: { title: string; content: string; lesson: string; assistanceReferences?: AssistanceReference[] }) => void;
+  onSave: (draft: { title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: AssistanceReference[] }) => void;
   onCancel: () => void;
 };
 
 /** Chỉnh bản nháp; gợi ý AI chỉ được lưu khi người dùng áp dụng và xác nhận. */
 export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSave, onCancel }: EditorProps) {
-  const [draft, setDraft] = useState({ title: story.title, content: story.content, lesson: story.lesson });
+  const [draft, setDraft] = useState({ title: story.title, content: story.content, lesson: story.lesson, lessonMessage: story.lessonMessage ?? undefined });
   const [selection, setSelection] = useState<AssistanceSelection | null>(null);
   const [references, setReferences] = useState<AssistanceReference[]>([]);
-  const dirty = draft.title !== story.title || draft.content !== story.content || draft.lesson !== story.lesson;
+  const dirty = draft.title !== story.title || draft.content !== story.content || draft.lesson !== story.lesson || draft.lessonMessage !== (story.lessonMessage ?? undefined);
+  const messageMissing = draft.lessonMessage !== undefined && !draft.lessonMessage.trim();
 
   return (
     <div className="story-editor">
@@ -109,13 +127,18 @@ export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSav
         <textarea className="inp" rows={18} value={draft.content} disabled={busy} onChange={(e) => setDraft({ ...draft, content: e.target.value })}
           onSelect={e => { const t=e.currentTarget; setSelection({snapshot:{title:draft.title,content:t.value},start:t.selectionStart,length:t.selectionEnd-t.selectionStart}); }} /></label>
       <label className="field"><span className="lbl">Bài học</span>
-        <input className="inp" value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
+        <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
+      {draft.lessonMessage !== undefined && (
+        <label className="field"><span className="lbl">Lời nhắn cho bé</span>
+          <textarea className="inp" rows={5} maxLength={LESSON_MESSAGE_MAX} value={draft.lessonMessage} disabled={busy} onChange={(e) => setDraft({ ...draft, lessonMessage: e.target.value })} />
+          <span className="hint">Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–4 câu ngắn, nhắc lại việc nhân vật đã làm.</span></label>
+      )}
       {assistanceRevisionToken && <AssistancePanel actor={actor} story={{storyId:story.storyId,selectedVersionId:story.versionId,revisionToken:assistanceRevisionToken}}
         snapshot={{title:draft.title,content:draft.content}} selection={selection} disabled={busy}
         onApply={(next,reference) => {setDraft({...draft,...next});setSelection(null);setReferences(previous=>[...previous.filter(r=>r.taskId!==reference.taskId||r.stepId!==reference.stepId),reference]);}} />}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn btn-g" disabled={busy} onClick={onCancel}><X className="ic" />Huỷ</button>
-        <button className="btn btn-p" disabled={busy || !dirty || !draft.content.trim() || !draft.title.trim()} onClick={() => onSave({...draft,assistanceReferences:references})}><Save className="ic" />Lưu bản sửa</button>
+        <button className="btn btn-p" disabled={busy || !dirty || messageMissing || !draft.content.trim() || !draft.title.trim()} onClick={() => onSave({...draft,assistanceReferences:references})}><Save className="ic" />Lưu bản sửa</button>
       </div>
     </div>
   );

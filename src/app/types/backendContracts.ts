@@ -999,6 +999,7 @@ export interface EditOutlineRequestDto {
   'opening': string;
   'development': string;
   'ending': string;
+  'lesson'?: string | null;
 }
 
 export interface EditorSnapshot {
@@ -1367,6 +1368,7 @@ export interface OutlineVersionDto {
   'opening': string;
   'development': string;
   'ending': string;
+  'lesson'?: string | null;
   'isCurrent': boolean;
   'editorUserId': number | null;
   'outlineApprovedByUserId': number | null;
@@ -1869,6 +1871,8 @@ export interface PublicReviewVersionDto {
   'outlineEnding': string | null;
   'content': string | null;
   'lesson': string | null;
+  /** Lời nhắn bé nghe sau khi đọc xong; null khi truyện không có phần này. */
+  'lessonMessage'?: string | null;
 }
 
 export interface PublicReviewVocabularyDto {
@@ -2064,6 +2068,7 @@ export interface ReportedVersionDto {
   'title': string;
   'content': string | null;
   'lesson': string | null;
+  'lessonMessage'?: string | null;
 }
 
 export interface ReportedVocabularyDto {

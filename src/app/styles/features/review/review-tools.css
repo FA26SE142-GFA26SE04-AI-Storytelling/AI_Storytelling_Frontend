@@ -42,6 +42,9 @@
 @media (prefers-reduced-motion: reduce) { .dlg-backdrop, .dlg { animation: none; } }
 
 /* Khung "Tự sửa bản thảo": nhãn các ô nhập là tiêu đề quan trọng, chữ to và đậm; khoảng cách rộng hơn. */
+.lesson-message { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.lesson-message p { margin: 0; }
+.lesson-message-text { white-space: pre-line; line-height: 1.6; }
 .story-editor { gap: 20px; }
 .story-editor > .field { gap: 8px; }
 .story-editor > .field > .lbl { font-size: var(--fs-lg); font-weight: 800; color: var(--text); }

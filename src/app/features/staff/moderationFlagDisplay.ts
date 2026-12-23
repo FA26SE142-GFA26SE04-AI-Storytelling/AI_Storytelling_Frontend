@@ -15,6 +15,7 @@ const NAME_LABELS: Record<string, string> = {
   development: 'Diễn biến',
   ending: 'Kết thúc',
   lesson: 'Bài học',
+  lessonMessage: 'Lời nhắn cho bé',
   content: 'Nội dung truyện',
   description: 'Mô tả truyện',
   starting_point: 'Điểm xuất phát',

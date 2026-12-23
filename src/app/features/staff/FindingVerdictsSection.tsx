@@ -84,6 +84,7 @@ export function FindingPreview({ finding }: { finding: B.ModerationFindingDto })
           <Line label="Tiêu đề" value={text(snapshot, 'title')} />
           <Line label="Mô tả" value={text(snapshot, 'description')} />
           <Line label="Bài học" value={text(snapshot, 'lesson')} />
+          <Line label="Lời nhắn cho bé" value={text(snapshot, 'lessonMessage')} />
         </div>
       );
     case 'vocabulary':
