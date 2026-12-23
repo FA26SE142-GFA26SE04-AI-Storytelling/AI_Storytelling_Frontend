@@ -29,9 +29,16 @@ export default function ConfirmHost() {
   useEffect(() => {
     if (!current) return;
     okRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); current.resolve(false); setQueue((q) => q.slice(1)); } };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Nghe ở pha capture: phím Escape vừa mở câu hỏi này không đóng luôn nó, và phím sau không lọt xuống hộp thoại bên dưới.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      current.resolve(false);
+      setQueue((q) => q.slice(1));
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [current]);
 
   if (!current) return null;
