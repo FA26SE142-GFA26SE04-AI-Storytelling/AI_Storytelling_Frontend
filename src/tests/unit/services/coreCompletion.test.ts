@@ -71,7 +71,8 @@ it('keeps the endpoint coverage manifest current, including unresolved connectio
  const manifest=JSON.parse(readFileSync('docs/core-api-coverage.json','utf8')) as AuditRow[];
  expect(manifest.length).toBeGreaterThan(0);
  expect(new Set(manifest.map(r=>r.method+' '+r.route)).size).toBe(manifest.length);
- expect(manifest.every(r=>['CONNECTED_SOURCE','SERVICE_ONLY','MISSING','SERVER_TO_SERVER','COMPATIBILITY_ALIAS'].includes(r.disposition))).toBe(true);
+ const exclusions=['SERVER_TO_SERVER','COMPATIBILITY_ALIAS','RETIRED_FRONTEND'];
+ expect(manifest.every(r=>['CONNECTED_SOURCE','SERVICE_ONLY','MISSING',...exclusions].includes(r.disposition))).toBe(true);
  expect(manifest.filter(r=>r.disposition==='SERVER_TO_SERVER').map(r=>r.route)).toEqual(['/api/v1/Payment/webhook/sepay']);
  if(existsSync('../../AI_Storytelling_Backend/src/Core/StoryPlatform.Api/Controllers')){
   // --check remains the strict completion gate and fails while connection gaps remain.
@@ -81,7 +82,7 @@ it('keeps the endpoint coverage manifest current, including unresolved connectio
   expect(auditSummary(audit)).toEqual(auditSummary(manifest));
   expect(result.total).toBe(manifest.length);
   expect(result.connected).toBe(manifest.filter(r=>r.disposition==='CONNECTED_SOURCE').length);
-  expect(result.excluded).toBe(manifest.filter(r=>['SERVER_TO_SERVER','COMPATIBILITY_ALIAS'].includes(r.disposition)).length);
+  expect(result.excluded).toBe(manifest.filter(r=>exclusions.includes(r.disposition)).length);
   const gaps=manifest.filter(r=>['MISSING','SERVICE_ONLY'].includes(r.disposition)).map(r=>r.method+' '+r.route).sort();
   expect([...result.missing].sort()).toEqual(gaps);
  }

@@ -109,10 +109,25 @@ for(const r of report)for(const e of r.evidence){
   ts.forEachChild(n,visit);
  };visit(ast);
 }
+// Core still exposes these contracts after their authoring and reflection screens were removed.
+const retiredFrontendRoutes = new Set([
+ 'PUT /api/v1/child/reading/sessions/{sessionId}/reflection/emotions',
+ 'POST /api/v1/child/reading/sessions/{sessionId}/reflection/note',
+ ...[
+  ['GET', ''], ['POST', '/generate'], ['PUT', '/items/{itemId}'],
+  ['DELETE', '/items/{itemId}'], ['POST', '/items/{itemId}/regenerate'],
+  ['POST', '/confirm'], ['POST', '/reopen'], ['POST', '/questions'],
+  ['POST', '/questions/suggest'], ['GET', '/unanswered'], ['POST', '/facts/suggest'],
+  ['POST', '/facts'], ['PUT', '/facts/{factId}'], ['POST', '/facts/{factId}/approve'],
+  ['DELETE', '/facts/{factId}'],
+ ].map(([method, suffix]) => `${method} /api/v1/stories/{storyId}/media/storytelling${suffix}`),
+]);
 for(const r of report){
  if(r.route.endsWith('/webhook/sepay'))r.disposition='SERVER_TO_SERVER';
  else if(r.route==='/api/v1/stories/{storyId}/artifacts/generate'){r.disposition='COMPATIBILITY_ALIAS';r.canonical='/api/v1/stories/{storyId}/review/artifacts/generate';}
- else r.disposition=r.evidence.length?(r.evidence.some(e=>e.callers.some(c=>!c.startsWith('app/services/')))?'CONNECTED_SOURCE':'SERVICE_ONLY'):'MISSING';
+ else if(r.evidence.some(e=>e.callers.some(c=>!c.startsWith('app/services/'))))r.disposition='CONNECTED_SOURCE';
+ else if(retiredFrontendRoutes.has(r.method+' '+r.route))r.disposition='RETIRED_FRONTEND';
+ else r.disposition=r.evidence.length?'SERVICE_ONLY':'MISSING';
 }
 const beKeys = new Set(report.map(r => r.method + ' ' + normalize(r.route)));
 const frontendOnly = [...new Map(evidence.filter(e => !beKeys.has(e.key)).map(e => [e.key, e])).values()].map(e => ({ method: e.key.slice(0, e.key.indexOf(' ')), route: e.key.slice(e.key.indexOf(' ') + 1), service: e.service, operation: e.operation, file: e.file, line: e.line }));
@@ -120,5 +135,5 @@ fs.mkdirSync('out',{recursive:true});fs.writeFileSync('out/core-api-audit.json',
 fs.writeFileSync('out/core-api-frontend-only.json', JSON.stringify(frontendOnly, null, 2));
 if(process.argv.includes('--write'))fs.writeFileSync('docs/core-api-coverage.json',JSON.stringify(report,null,2)+'\n');
 const missing=report.filter(r=>['MISSING','SERVICE_ONLY'].includes(r.disposition));
-console.log(JSON.stringify({total:report.length,connected:report.filter(r=>r.disposition==='CONNECTED_SOURCE').length,excluded:report.filter(r=>['SERVER_TO_SERVER','COMPATIBILITY_ALIAS'].includes(r.disposition)).length,missing:missing.map(r=>r.method+' '+r.route),frontendOnly:frontendOnly.map(r=>r.method+' '+r.route)},null,2));
+console.log(JSON.stringify({total:report.length,connected:report.filter(r=>r.disposition==='CONNECTED_SOURCE').length,excluded:report.filter(r=>['SERVER_TO_SERVER','COMPATIBILITY_ALIAS','RETIRED_FRONTEND'].includes(r.disposition)).length,missing:missing.map(r=>r.method+' '+r.route),frontendOnly:frontendOnly.map(r=>r.method+' '+r.route)},null,2));
 if(process.argv.includes('--check')&&(missing.length||frontendOnly.length))process.exitCode=1;
