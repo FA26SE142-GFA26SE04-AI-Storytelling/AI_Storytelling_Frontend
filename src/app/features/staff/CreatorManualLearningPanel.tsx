@@ -12,6 +12,7 @@ import { normalizeQuizType, normalizeTrueFalse, quizTypesFor, regenerationMessag
 import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type QuizQuestionDto, type VocabularyItemDto } from '@/app/types/aiStory';
 import type { CreatorDraft, CreatorResult, ManualLearningPackage, ManualListeningState } from '@/app/types/creator';
 import { CreatorManualConfirmSection } from './CreatorContentCheck';
+import { loadErrorText } from './ui';
 
 type LearningTab = 'vocabulary' | 'quiz' | 'listening';
 
@@ -123,6 +124,8 @@ export default function CreatorManualLearningPanel({
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -144,6 +147,7 @@ export default function CreatorManualLearningPanel({
     setPkg(null);
     setEditing(null);
     setNote(null);
+    setLoadError('');
     onReadyChange(false);
     void creatorService.learningPackage(draft.storyId).then((res) => {
       if (!active) return;
@@ -151,11 +155,11 @@ export default function CreatorManualLearningPanel({
         setPkg(res.data);
         onReadyChange(res.data.readyToConfirm);
       } else {
-        setNote({ ok: false, text: errorText(res.message || 'Không tải được gói học liệu.') });
+        setLoadError(errorText(loadErrorText(res, 'Không tải được gói học liệu.')));
       }
     });
     return () => { active = false; };
-  }, [draft.storyId, versionId, onReadyChange]);
+  }, [draft.storyId, versionId, loadAttempt, onReadyChange]);
 
   const applyPackage = (next: ManualLearningPackage) => {
     setPkg(next);
@@ -288,7 +292,12 @@ export default function CreatorManualLearningPanel({
 
       {note && <p className={`notice ${note.ok ? 'ok' : 'err'}`} role="status">{note.text}</p>}
 
-      {!pkg && !note && <p className="sub">Đang tải gói học liệu…</p>}
+      {loadError && (
+        <div className="notice err" role="alert" data-inline-notice>{loadError}{' '}
+          <button type="button" className="btn btn-g" onClick={() => setLoadAttempt((n) => n + 1)}>Thử lại</button></div>
+      )}
+
+      {!pkg && !note && !loadError && <p className="sub">Đang tải gói học liệu…</p>}
 
       {pkg && (
         <>

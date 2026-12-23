@@ -8,7 +8,8 @@ import { StepRail, StepReview, stepRail } from "@/app/features/story-workflow/St
 import { creatorService, newOperationId } from "@/app/services/creatorService";
 import type { ContentSaved, CreatorDraft, CreatorResult, CreatorVersion, SaveVersionInput } from "@/app/types/creator";
 import { detectPii } from "@/app/lib/storyRules";
-import { fmt } from "./ui";
+import { fmt, loadErrorText } from "./ui";
+import { useUnsavedGuard } from "./leaveGuard";
 import CreatorImport from "./CreatorImport";
 import "@/app/styles/features/authoring/authoring.css";
 
@@ -77,6 +78,9 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
   const [form, setForm] = useState<SaveVersionInput>(EMPTY);
   const [saved, setSaved] = useState<SaveVersionInput>(EMPTY);
   const [versions, setVersions] = useState<CreatorVersion[] | null>(null);
+  const [versionsError, setVersionsError] = useState("");
+  // Chưa tải được truyện hoặc nội dung: không mở trình soạn trống, tránh lưu đè nhầm.
+  const [loadError, setLoadError] = useState("");
   const [viewing, setViewing] = useState<CreatorVersion | null>(null);
   // Popup nhập nội dung, mở thẳng ở chế độ dán văn bản hoặc tải tệp.
   const [importing, setImporting] = useState<"paste" | "file" | null>(null);
@@ -90,22 +94,26 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
   const [pending, setPending] = useState<Write | null>(null);
   const hasPending = pending !== null;
   const dirty = !same(form, saved);
+  useUnsavedGuard(dirty, "Bỏ các thay đổi chưa lưu? Phần bạn vừa sửa trong truyện sẽ mất.");
   const pii = detectPii(`${form.title}\n${form.content}`);
   // Đổi bước thì các khung của bước mới hiện lần lượt.
   const stageRef = useRiseIn<HTMLDivElement>(".pa-stage:not([hidden]) > .pa-card, .pa-stage:not([hidden]) > section", [stepId, !!draft], { delay: 50, distance: 10 });
 
   const loadVersions = useCallback(async () => {
     const r = await creatorService.versions(storyId);
-    setVersions(r.ok ? r.data ?? [] : []);
+    setVersionsError(r.ok ? "" : loadErrorText(r, "Không tải được lịch sử phiên bản."));
+    if (r.ok) setVersions(r.data ?? []);
   }, [storyId]);
 
   const open = useCallback(async () => {
+    setLoadError("");
     const d = await creatorService.get(storyId);
-    if (!d.ok || !d.data) { setNote({ ok: false, text: d.message }); return; }
-    setDraft(d.data);
+    if (!d.ok || !d.data) { setLoadError(loadErrorText(d, "Không mở được truyện.")); return; }
     // Nội dung không nằm trong Draft: tải phiên bản hiện tại.
     const v = d.data.selectedVersionId ? await creatorService.version(storyId, d.data.selectedVersionId) : null;
-    const next = v?.ok && v.data ? fromVersion(v.data) : { ...EMPTY, title: d.data.title };
+    if (v && (!v.ok || !v.data)) { setLoadError(loadErrorText(v, "Không tải được nội dung truyện.")); return; }
+    const next = v?.data ? fromVersion(v.data) : { ...EMPTY, title: d.data.title };
+    setDraft(d.data);
     setForm(next);
     setSaved(next);
     void loadVersions();
@@ -167,7 +175,11 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
 
   const retry = () => { if (pending) void runWrite(pending); };
 
-  if (!draft) return <div className="st-card"><p className="sub">{note?.text ?? "Đang mở truyện…"}</p><button className="btn btn-g" style={{ width: "fit-content" }} onClick={onBack}><ArrowLeft className="ic" />Danh sách</button></div>;
+  if (!draft || loadError) return <div className="st-card">
+    {loadError
+      ? <div className="notice err" role="alert" data-inline-notice>{loadError}{" "}<button type="button" className="btn btn-g" onClick={() => void open()}>Thử lại</button></div>
+      : <p className="sub">Đang mở truyện…</p>}
+    <button className="btn btn-g" style={{ width: "fit-content" }} onClick={onBack}><ArrowLeft className="ic" />Danh sách</button></div>;
 
   const set = (p: Partial<SaveVersionInput>) => setForm((f) => ({ ...f, ...p }));
   const isSaved = !dirty && !!draft.selectedVersionId;
@@ -218,7 +230,7 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
     <>
       <div className="st-card ce-head">
         <div className="row ce-head-row">
-          <button className="btn btn-g" onClick={async () => { if (!dirty || await confirmDialog("Bỏ các thay đổi chưa lưu?")) onBack(); }}><ArrowLeft className="ic" />Danh sách</button>
+          <button className="btn btn-g" onClick={onBack}><ArrowLeft className="ic" />Danh sách</button>
           <h3 className="grow ce-title">{form.title || "Truyện chưa đặt tên"}</h3>
           <span className={`pill ${STATUS_PILL[draft.status ?? ""]?.[0] ?? "draft"}`}>{STATUS_PILL[draft.status ?? ""]?.[1] ?? "Nháp"} · {draft.lastVersionNo ? `V${draft.lastVersionNo}` : "chưa lưu"}</span>
           {dirty && <span className="pill wait">Chưa lưu</span>}
@@ -299,8 +311,9 @@ export default function CreatorEditor({ storyId, onBack, onBuyCredits, onReuseId
                   <AssistancePanel key={`${storyId}:${draft.selectedVersionId}`} actor="creator" story={draft} selection={selection} snapshot={{title:form.title,content:form.content}} disabled={busy || editorLocked || hasPending || conflict} onApply={(next,ref) => { setForm(f => ({...f,...next}));setSelection(null);setReferences(v => v.some(r=>r.taskId===ref.taskId&&r.stepId===ref.stepId)?v:[...v,ref]); }} />
                 </details>
                 <section className="pa-card pa-rail-card" aria-label="Lịch sử phiên bản">
-                  <details open={(versions?.length ?? 0) > 0}><summary>Lịch sử phiên bản <span className="pill draft">{versions?.length ?? 0}</span></summary>
-                    {versions === null && <p className="sub">Đang tải…</p>}
+                  <details open={(versions?.length ?? 0) > 0 || !!versionsError}><summary>Lịch sử phiên bản <span className="pill draft">{versions?.length ?? "…"}</span></summary>
+                    {versionsError && <div className="notice err" role="alert" data-inline-notice>{versionsError}{" "}<button type="button" className="btn btn-g" onClick={() => void loadVersions()}>Thử lại</button></div>}
+                    {versions === null && !versionsError && <p className="sub">Đang tải…</p>}
                     {versions?.length === 0 && <p className="sub">Chưa có phiên bản nào. Bấm "Lưu và tiếp tục" để tạo V1.</p>}
                     <div className="st-list">
                       {versions?.map((v) => (
