@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import { Save, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Pause, Play, RotateCcw, Save, Volume2, X } from "lucide-react";
+import { showToast } from "@/app/lib/toast";
+import { useNarrator } from "@/app/features/kid/useNarrator";
 import type { StoryReviewDto } from "@/app/types/aiStory";
 import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
@@ -19,8 +21,51 @@ type ViewProps = {
   showSafetyWarnings?: boolean;
   /** Đoạn Kiểm duyệt viên đánh dấu, tô cùng kiểu với lưu ý an toàn. */
   notes?: SafetyHighlightRange[];
+  /** Đoạn đang được đọc to (tính từ 0). */
+  readingIndex?: number | null;
   onSelect: (s: StorySelection | null) => void;
 };
+
+/** Các phần đọc to khi duyệt: tiêu đề, từng đoạn văn, rồi bài học bé sẽ nghe. */
+export function listeningParts(story: Pick<StoryReviewDto, "title" | "content" | "lesson" | "lessonMessage">): string[] {
+  return [story.title, ...paragraphsWithOffsets(story.content).map((p) => p.text), story.lessonMessage?.trim() || story.lesson || ""];
+}
+
+/** Nghe bản thảo bằng giọng của trình duyệt, từng phần một để tạm dừng rồi nghe tiếp đúng đoạn. `active` tắt thì tự dừng. */
+export function useStoryListening(parts: string[], versionId: number | undefined, active: boolean) {
+  const { speak, stop, speaking } = useNarrator();
+  const [at, setAt] = useState<number | null>(null);
+  function play(i: number) {
+    if (i >= parts.length) { setAt(null); return; }
+    setAt(i);
+    if (!parts[i].trim()) { play(i + 1); return; }
+    speak(parts[i], { rate: 1, onEnd: () => play(i + 1), onError: () => showToast("Trình duyệt không đọc được đoạn này. Hãy kiểm tra mạng rồi bấm Nghe tiếp.", "warn") });
+  }
+  const start = (i: number) => {
+    const voices = "speechSynthesis" in window ? window.speechSynthesis.getVoices() : null;
+    // Danh sách rỗng là trình duyệt chưa tải xong giọng: cứ đọc, có lỗi thì báo sau.
+    if (!voices || (voices.length > 0 && !voices.some((v) => v.lang.toLowerCase().startsWith("vi")))) {
+      showToast("Trình duyệt này chưa có giọng đọc tiếng Việt. Bạn hãy mở trang bằng Microsoft Edge để nghe.", "warn");
+      return;
+    }
+    play(i);
+  };
+  useEffect(() => { if (!active) stop(); }, [active, stop]);
+  // Bản thảo đổi thì vị trí đang nghe không còn đúng.
+  useEffect(() => { stop(); setAt(null); }, [versionId, stop]);
+  return { at, speaking, toggle: () => (speaking ? stop() : start(at ?? 0)), restart: () => start(0) };
+}
+
+export function ListenButtons({ at, speaking, toggle, restart }: { at: number | null; speaking: boolean; toggle: () => void; restart: () => void }) {
+  return (
+    <>
+      {at !== null && <button type="button" className="btn btn-g" aria-label="Nghe lại từ đầu" title="Nghe lại từ đầu" onClick={restart}><RotateCcw className="ic" /></button>}
+      <button type="button" className="btn btn-s" title="Đọc thử bằng giọng của trình duyệt. Giọng kể cho bé được tạo sau khi duyệt." onClick={toggle}>
+        {speaking ? <><Pause className="ic" />Tạm dừng</> : at !== null ? <><Play className="ic" />Nghe tiếp</> : <><Volume2 className="ic" />Nghe truyện</>}
+      </button>
+    </>
+  );
+}
 
 /** Vị trí ký tự trong nội dung gốc của một điểm DOM nằm trong đoạn văn p[data-start]. */
 function offsetOf(node: Node | null, offset: number): number | null {
@@ -34,7 +79,7 @@ function offsetOf(node: Node | null, offset: number): number | null {
 }
 
 /** Bản thảo để đọc và chọn đoạn: bôi đen để chọn một phần, chạm vào đoạn để chọn cả đoạn. */
-export function StoryView({ story, selection, selectable, showSafetyWarnings = true, notes, onSelect }: ViewProps) {
+export function StoryView({ story, selection, selectable, showSafetyWarnings = true, notes, readingIndex, onSelect }: ViewProps) {
   const paragraphs = useMemo(() => paragraphsWithOffsets(story.content), [story.content]);
   const safetyRanges = useMemo(
     () => [...(showSafetyWarnings ? safetyHighlightRanges(story.content, story.safetyWarnings) : []), ...(notes ?? [])],
@@ -65,7 +110,7 @@ export function StoryView({ story, selection, selectable, showSafetyWarnings = t
         const hit = overlapInParagraph(p, selection);
         const segments = splitParagraphHighlights(p, selection, safetyRanges);
         return (
-          <p key={`${p.start}-${i}`} data-i={i} data-start={p.start} className={hit ? "picked" : ""}>
+          <p key={`${p.start}-${i}`} data-i={i} data-start={p.start} className={`${hit ? "picked" : ""}${readingIndex === i ? " reading" : ""}`.trim()}>
             {segments.map((seg, j) => {
               if (seg.picked && seg.warningReasons.length > 0) {
                 return <mark key={j} className="safety-hl picked" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{seg.text}</mark>;
@@ -85,19 +130,20 @@ export function StoryView({ story, selection, selectable, showSafetyWarnings = t
   );
 }
 
-/** Khớp StoryVersion.LessonMessageMaxLength ở Backend. */
+/** Khớp StoryVersion.TitleMaxLength và LessonMessageMaxLength ở Backend. */
+const TITLE_MAX = 200;
 const LESSON_MESSAGE_MAX = 600;
 
-/** Đúng đoạn bé sẽ nghe sau khi đọc xong, để người lớn đọc và duyệt cùng truyện. Truyện không có phần này thì không hiện. */
-export function LessonMessageCard({ message }: { message?: string | null }) {
-  if (message === null || message === undefined) return null;
+/** Bài học của truyện, đúng đoạn bé sẽ nghe sau khi đọc xong. Truyện cũ không có đoạn này thì chỉ hiện câu bài học ngắn. */
+export function LessonCard({ message, lesson, reading = false }: { message?: string | null; lesson?: string | null; reading?: boolean }) {
+  if (message === null || message === undefined) return <p className={reading ? "reading" : undefined} style={{ margin: 0 }}><b>Bài học:</b> {lesson || "—"}</p>;
   return (
-    <section className="lesson-message" aria-label="Lời nhắn cho bé">
-      <b>Lời nhắn cho bé</b>
+    <section className="lesson-message" aria-label="Bài học cho bé">
+      <b>Bài học cho bé</b>
       <p className="sub">Bé nghe đoạn này ngay sau khi đọc xong, trước phần cảm xúc và câu đố.</p>
       {message.trim()
-        ? <p className="lesson-message-text">{message}</p>
-        : <div className="notice warn" role="status">Truyện chưa có lời nhắn. Hãy bấm sửa truyện và viết vài câu trước khi duyệt.</div>}
+        ? <p className={`lesson-message-text${reading ? " reading" : ""}`}>{message}</p>
+        : <div className="notice warn" role="status">Truyện chưa có bài học cho bé. Hãy bấm “Tự sửa truyện” và viết vài câu trước khi duyệt.</div>}
     </section>
   );
 }
@@ -117,22 +163,28 @@ export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSav
   const [selection, setSelection] = useState<AssistanceSelection | null>(null);
   const [references, setReferences] = useState<AssistanceReference[]>([]);
   const dirty = draft.title !== story.title || draft.content !== story.content || draft.lesson !== story.lesson || draft.lessonMessage !== (story.lessonMessage ?? undefined);
+  const shortLesson = (label: string) => (
+    <label className="field"><span className="lbl">{label}</span>
+      <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
+  );
   const messageMissing = draft.lessonMessage !== undefined && !draft.lessonMessage.trim();
 
   return (
     <div className="story-editor">
       <label className="field"><span className="lbl">Tiêu đề</span>
-        <input className="inp display" value={draft.title} disabled={busy} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+        <input className="inp display" maxLength={TITLE_MAX} value={draft.title} disabled={busy} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
       <label className="field"><span className="lbl">Nội dung (mỗi đoạn một dòng)</span>
         <textarea className="inp" rows={18} value={draft.content} disabled={busy} onChange={(e) => setDraft({ ...draft, content: e.target.value })}
           onSelect={e => { const t=e.currentTarget; setSelection({snapshot:{title:draft.title,content:t.value},start:t.selectionStart,length:t.selectionEnd-t.selectionStart}); }} /></label>
-      <label className="field"><span className="lbl">Bài học</span>
-        <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
-      {draft.lessonMessage !== undefined && (
-        <label className="field"><span className="lbl">Lời nhắn cho bé</span>
+      {draft.lessonMessage === undefined ? shortLesson("Bài học") : (<>
+        <label className="field"><span className="lbl">Bài học cho bé</span>
           <textarea className="inp" rows={5} maxLength={LESSON_MESSAGE_MAX} value={draft.lessonMessage} disabled={busy} onChange={(e) => setDraft({ ...draft, lessonMessage: e.target.value })} />
-          <span className="hint">Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–4 câu ngắn, nhắc lại việc nhân vật đã làm.</span></label>
-      )}
+          <span className="hint">Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–5 câu ngắn: nhân vật đã làm gì, kết quả ra sao và bé học được gì.</span></label>
+        <details className="lesson-short">
+          <summary>Câu tóm tắt bài học hiện ở thư viện</summary>
+          {shortLesson("Tóm tắt bài học")}
+        </details>
+      </>)}
       {assistanceRevisionToken && <AssistancePanel actor={actor} story={{storyId:story.storyId,selectedVersionId:story.versionId,revisionToken:assistanceRevisionToken}}
         snapshot={{title:draft.title,content:draft.content}} selection={selection} disabled={busy}
         onApply={(next,reference) => {setDraft({...draft,...next});setSelection(null);setReferences(previous=>[...previous.filter(r=>r.taskId!==reference.taskId||r.stepId!==reference.stepId),reference]);}} />}

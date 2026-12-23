@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { shuffle } from '@/app/lib/shuffle';
 import { ArrowLeft, Check, ChevronRight, Flag, Lightbulb, Mic, RotateCcw, SkipForward, Volume2 } from 'lucide-react';
 import IconButton from '@/app/components/IconButton';
 import { childQuizService } from '@/app/services/childReadingService';
-import type { ChildQuiz, ChildQuizResult, QuizAnswerResult } from '@/app/types/childReading';
+import type { ChildQuiz, ChildQuizResult, QuizAnswerResult, QuizQuestion } from '@/app/types/childReading';
 import Frog from '@/app/components/brand/Frog';
 import { showToast } from '@/app/lib/toast';
 import { useRecorder } from './useRecorder';
@@ -18,6 +18,21 @@ export const feedbackOf = (a: QuizAnswerResult) => {
   const hint = a.isCorrect ? '' : a.hint?.trim();
   return hint ? `Chưa khớp rồi. Gợi ý: ${hint}` : a.feedback || (a.isCorrect ? 'Đúng rồi!' : 'Mình thử nghĩ lại nhé.');
 };
+
+/** Câu khen thu sẵn khi làm xong câu đố ("Bé làm xong câu đố rồi, giỏi quá!"), cùng giọng kể truyện. */
+const DONE_CLIP = '/audio/after-reading/quiz-done.wav';
+
+/** Giọng kể truyện của câu hỏi rồi từng đáp án theo thứ tự đang hiện. Thiếu một file thì trả null để cả câu dùng một giọng. */
+export function questionClips(q: QuizQuestion, shown: string[]): string[] | null {
+  const urls = [q.questionAudioUrl, ...shown.map(c => q.choiceAudios?.find(a => a.index === q.choices.indexOf(c))?.audioUrl)];
+  return urls.every((url): url is string => !!url) ? urls : null;
+}
+
+/** Giọng kể truyện của lời sau khi trả lời: gợi ý nếu có, không thì lời khen hoặc động viên. */
+export function feedbackClips(a: QuizAnswerResult): string[] | null {
+  const url = !a.isCorrect && a.hint?.trim() ? a.hintAudioUrl : a.feedbackAudioUrl;
+  return url ? [url] : null;
+}
 
 export function QuizFeedback({ answer, sayButton }: { answer: QuizAnswerResult; sayButton?: React.ReactNode }) {
   return <div className={`kid-quiz-feedback ${answer.isCorrect ? 'ok' : 'try'}`} role="status">
@@ -38,7 +53,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
   const [picked, setPicked] = useState('');
   const [answer, setAnswer] = useState<QuizAnswerResult | null>(null);
   // Đang thử lại câu vừa trả lời chưa đúng; `hint` rỗng khi câu chưa có gợi ý được duyệt.
-  const [retry, setRetry] = useState<{ hint: string } | null>(null);
+  const [retry, setRetry] = useState<{ hint: string; audioUrl?: string | null } | null>(null);
   const [result, setResult] = useState<ChildQuizResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -86,12 +101,14 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     : answer
       ? feedbackOf(answer)
       : current ? [current.question, ...choices.map((c, i) => `${String.fromCharCode(65 + i)}, ${c}.`)].join(' ') : '';
-  const say = () => { if (sayText) speak(sayText, { rate: 0.85 }); };
+  const clips = result ? [DONE_CLIP] : answer ? feedbackClips(answer) : current ? questionClips(current, choices) : null;
+  // Chuỗi thay cho mảng để effect chỉ chạy lại khi nội dung đổi.
+  const clipKey = clips?.join('\n') ?? '';
+  const say = useCallback(() => { if (sayText) speak(sayText, { clips: clipKey ? clipKey.split('\n') : null, rate: 0.85 }); }, [sayText, clipKey, speak]);
   useEffect(() => {
-    if (!sayText) return;
-    const id = window.setTimeout(() => speak(sayText, { rate: 0.85 }), 400);
+    const id = window.setTimeout(say, 400);
     return () => { window.clearTimeout(id); stop(); };
-  }, [sayText, speak, stop]);
+  }, [say, stop]);
   const sayButton = <button type="button" className={`kid-btn3d is-sky kid-btn-icon${speaking ? ' is-on' : ''}`} aria-label="Nghe lại" title="Nghe lại" onClick={say}><Volume2 aria-hidden="true" /></button>;
 
   const transcribing = listening && (rec.state === 'converting' || rec.state === 'ready');
@@ -117,7 +134,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     gained.current = { exp: gained.current.exp + r.data.expGained, badges: [...gained.current.badges, ...r.data.newBadges] };
     setAnswer(r.data);
   };
-  const tryAgain = () => { setRetry({ hint: answer?.hint?.trim() || retry?.hint || '' }); setAnswer(null); setText(''); setPicked(''); };
+  const tryAgain = () => { const hint = answer?.hint?.trim(); setRetry(hint ? { hint, audioUrl: answer?.hintAudioUrl } : retry ?? { hint: '' }); setAnswer(null); setText(''); setPicked(''); };
   const restart = () => { if (quiz) reshuffle(quiz); setResult(null); setIndex(0); setAnswer(null); setRetry(null); setText(''); setPicked(''); gained.current = { exp: 0, badges: [] }; };
 
   // Lỗi chi tiết đã báo bằng toast; ở đây chỉ còn ếch và một câu ngắn.
@@ -141,7 +158,7 @@ export default function KidQuiz({ token, sessionId, onDone, onLibrary }: { token
     <div className="kid-after-ask"><h3 className="display">{q.question}</h3>{!answer && sayButton}</div>
     {!answer && retry?.hint && <div className="kid-quiz-hint">
       <Lightbulb aria-hidden="true" /><p><b>Gợi ý:</b> {retry.hint}</p>
-      <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Nghe gợi ý" title="Nghe gợi ý" onClick={() => speak(`Gợi ý: ${retry.hint}`, { rate: 0.85 })}><Volume2 aria-hidden="true" /></button>
+      <button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-label="Nghe gợi ý" title="Nghe gợi ý" onClick={() => speak(`Gợi ý: ${retry.hint}`, { clips: retry.audioUrl ? [retry.audioUrl] : null, rate: 0.85 })}><Volume2 aria-hidden="true" /></button>
     </div>}
     {choices.length > 0 && <div className="kid-quiz-choices">{choices.map((c, i) => {
       // Backend không lộ đáp án: chỉ tô màu lựa chọn bé đã chọn, xanh nếu đúng, đỏ nếu sai.

@@ -7,6 +7,7 @@ import type { WordTiming } from "@/app/types/reading";
  * Đọc to một đoạn văn (Luồng 3 Bước 3.2.2).
  * - Có file âm thanh + mốc thời gian từng chữ → phát file và tô sáng theo mốc thời gian.
  * - Có file âm thanh, không có mốc → chỉ phát, không tô sáng.
+ * - Có `clips` (nhiều file ngắn, vd câu hỏi rồi từng đáp án) → phát lần lượt; file nào lỗi thì đọc lại cả câu bằng giọng trình duyệt.
  * - Chưa có file âm thanh (backend chưa trả media) → dùng giọng tiếng Việt của trình duyệt;
  *   tô sáng theo sự kiện ranh giới chữ do trình duyệt báo, không tự giả lập.
  */
@@ -41,10 +42,42 @@ export function useNarrator() {
 
   useEffect(() => stop, [stop]);
 
-  const speak = useCallback((text: string, opts: { audioUrl?: string | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void } = {}) => {
+  const speak = useCallback((text: string, opts: { audioUrl?: string | null; /** Các file phát nối nhau, dùng thay audioUrl. */ clips?: string[] | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
     stop();
     const turn = turnRef.current;
     const done = () => { if (turn !== turnRef.current) return; setSpeaking(false); setCharIndex(null); opts.onEnd?.(); };
+
+    const speakWithBrowser = () => {
+      if (!("speechSynthesis" in window)) { done(); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "vi-VN";
+      if (voiceRef.current) u.voice = voiceRef.current;
+      u.rate = opts.rate ?? 0.9;
+      u.onboundary = (e) => { if (turn === turnRef.current && (e.name === "word" || e.charLength)) setCharIndex(e.charIndex); };
+      u.onend = done;
+      u.onerror = () => { if (turn !== turnRef.current) return; if (!opts.onError) { done(); return; } setSpeaking(false); setCharIndex(null); opts.onError(); };
+      setSpeaking(true);
+      window.speechSynthesis.speak(u);
+    };
+
+    if (opts.clips?.length) {
+      // Tạo sẵn mọi file để trình duyệt tải trước, các câu nối nhau không bị hụt.
+      const queue = opts.clips.map((url) => { const a = new Audio(url); a.preload = "auto"; return a; });
+      const play = (i: number) => {
+        if (turn !== turnRef.current) return;
+        if (i === queue.length) { done(); return; }
+        const audio = queue[i];
+        audioRef.current = audio;
+        let failed = false;
+        const fail = () => { if (failed || turn !== turnRef.current) return; failed = true; audio.pause(); audioRef.current = null; speakWithBrowser(); };
+        audio.onended = () => play(i + 1);
+        audio.onerror = fail;
+        void audio.play().catch(fail);
+      };
+      setSpeaking(true);
+      play(0);
+      return;
+    }
 
     if (opts.audioUrl) {
       const audio = new Audio(opts.audioUrl);
@@ -71,16 +104,7 @@ export function useNarrator() {
       return;
     }
 
-    if (!("speechSynthesis" in window)) { opts.onEnd?.(); return; }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "vi-VN";
-    if (voiceRef.current) u.voice = voiceRef.current;
-    u.rate = opts.rate ?? 0.9;
-    u.onboundary = (e) => { if (turn === turnRef.current && (e.name === "word" || e.charLength)) setCharIndex(e.charIndex); };
-    u.onend = done;
-    u.onerror = done;
-    setSpeaking(true);
-    window.speechSynthesis.speak(u);
+    speakWithBrowser();
   }, [stop]);
 
   return { speak, stop, speaking, charIndex, supported };

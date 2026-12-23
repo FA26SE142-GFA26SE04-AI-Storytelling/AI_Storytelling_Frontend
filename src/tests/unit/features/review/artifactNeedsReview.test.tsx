@@ -49,6 +49,14 @@ describe('LearningEditor AI regeneration', () => {
   });
 });
 
+describe('LearningEditor initial tab', () => {
+  it('opens on the quiz when the adult edits from the quiz tab', () => {
+    const quiz = [{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', hint: 'Bé nhớ lúc Na ra vườn.' }];
+    const r = { bundle: { summary: { storyId: 1, storyVersionId: 2 }, vocabulary: { items: [] }, quiz: { items: quiz } }, busy: false, error: null, aiTask: null };
+    expect(renderToStaticMarkup(<LearningEditor r={r as never} ageBand="Age_6_8" initialTab="quiz" onClose={() => {}} />)).toContain('value="Bé nhớ lúc Na ra vườn."');
+  });
+});
+
 describe('LearningEditor needs-review confirmation', () => {
   it('offers "Vẫn đúng" only on flagged items', () => {
     const items = [

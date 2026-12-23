@@ -535,9 +535,12 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-part-row { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .st-part-head { align-items: center; }
 .st-part-warn { color: var(--warn-ink); font-size: var(--fs-xs); font-weight: 700; }
-.st-mark { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.st-mark textarea { width: 100%; }
-.st-mark-note { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+/* Nút đánh dấu lỗi và các ghi chú mẫu nằm chung một hàng, cao bằng nhau; hơi chật thì chữ trong nút xuống hai dòng, quá hẹp mới xuống hàng. Ô ghi chú trải hết bề ngang bên dưới. */
+.st-mark { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.st-mark .st-mark-btn { flex: none; align-self: stretch; }
+.st-review .st-mark .st-mark-note .row .btn { flex: 1 1 150px; max-width: max-content; justify-content: center; padding-inline: 12px; }
+.st-mark-note, .st-mark-note > .st-wrap { display: contents; }
+.st-mark textarea { flex: 1 0 100%; width: 100%; }
 .st-mark-note .btn[aria-pressed="true"] { color: var(--warn-ink); }
 .st-mark-btn[aria-pressed="true"] { color: var(--warn-ink); }
 /* Mục lỗi theo vị trí: danh sách cho Moderator (kết luận Đạt / Chưa đạt) và cho Creator (phản hồi). */

@@ -440,7 +440,6 @@ export default function PublicStoryReviewPanel({
                               </div>
                             ))}
                           </div>
-                          <PartMarker partType="scene_image" targetId={scene.sceneId} label="tranh" {...markProps} />
                         </div>
                       )}
                       {scene.segments.length > 0 && (
@@ -464,6 +463,7 @@ export default function PublicStoryReviewPanel({
                       )}
                     </>
                   }
+                  mediaExtra={scene.illustrations.length > 0 && <PartMarker partType="scene_image" targetId={scene.sceneId} label="tranh" {...markProps} />}
                   actionSlot={
                     <button type="button" className="btn btn-s" disabled={locked || scene.viewed} onClick={() => void viewScene(scene.sceneId)}>
                       <Check className="ic" aria-hidden="true" />

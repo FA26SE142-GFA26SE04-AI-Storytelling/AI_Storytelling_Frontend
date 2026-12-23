@@ -91,7 +91,7 @@ export function StoryFacts({ d }: { d: B.PublicReviewPackageDto }) {
     <div className="mod-brief-pair">
       {d.story.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={d.story.description} />}
       <ManuscriptCard variant="brief" label="Bài học" text={lesson} emptyText="Nhà sáng tạo chưa ghi bài học." />
-      {d.version.lessonMessage && <ManuscriptCard variant="brief" label="Lời nhắn cho bé" text={d.version.lessonMessage} />}
+      {d.version.lessonMessage && <ManuscriptCard variant="brief" label="Bài học cho bé" text={d.version.lessonMessage} />}
     </div>
   </div>;
 }

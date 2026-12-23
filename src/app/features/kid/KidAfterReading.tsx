@@ -25,7 +25,7 @@ function QuizPopup({ onClose, children }: { onClose: () => void; children: React
   </div>;
 }
 
-/** Tiêu đề câu hỏi kèm nút loa: bé 6–7 tuổi chưa đọc thạo nên bấm loa để nghe câu hỏi (giọng tiếng Việt của trình duyệt). */
+/** Tiêu đề câu hỏi kèm nút loa: bé 6–7 tuổi chưa đọc thạo nên bấm loa để nghe câu hỏi (file thu sẵn cùng giọng kể truyện). */
 function AskTitle({ text, onSay, speaking }: { text: string; onSay: (text: string) => void; speaking: boolean }) {
   return <div className="kid-after-ask">
     <h3 className="display">{text}</h3>
@@ -37,8 +37,8 @@ function AskTitle({ text, onSay, speaking }: { text: string; onSay: (text: strin
 const LESSON = -1;
 const LESSON_TITLE = 'Bài học từ truyện';
 
-/** Bài học nói với bé, tự đọc to một lần (tô chữ đang đọc). Chưa nghe xong thì nút "Tiếp theo" còn khoá. */
-export function KidLesson({ text, at, speaking, heard, onReplay, onNext }: { text: string; at: number | null; speaking: boolean; heard: boolean; onReplay: () => void; onNext: () => void }) {
+/** Bài học nói với bé, tự đọc to một lần (tô chữ đang đọc). Bé bấm "Tiếp theo" lúc nào cũng được, không phải nghe hết. */
+export function KidLesson({ text, at, speaking, onReplay, onNext }: { text: string; at: number | null; speaking: boolean; onReplay: () => void; onNext: () => void }) {
   const end = at === null ? 0 : at + (/^\S+/.exec(text.slice(at))?.[0].length ?? 0);
   return <section className="kid-lesson" aria-label={LESSON_TITLE}>
     <div className="kid-after-ask">
@@ -46,7 +46,7 @@ export function KidLesson({ text, at, speaking, heard, onReplay, onNext }: { tex
       <button type="button" className={`kid-btn3d is-sky kid-btn-icon${speaking ? ' is-on' : ''}`} aria-label="Nghe lại bài học" title="Nghe lại" onClick={onReplay}><Volume2 aria-hidden="true" /></button>
     </div>
     <p className="kid-lesson-text">{at === null ? text : <>{text.slice(0, at)}<mark>{text.slice(at, end)}</mark>{text.slice(end)}</>}</p>
-    <button type="button" className="kid-btn3d is-gold" disabled={!heard} onClick={onNext}>Tiếp theo<ChevronRight aria-hidden="true" /></button>
+    <button type="button" className="kid-btn3d is-gold" onClick={onNext}>Tiếp theo<ChevronRight aria-hidden="true" /></button>
   </section>;
 }
 
@@ -60,6 +60,8 @@ const TITLES = [
   'Chỗ nào bé còn thắc mắc?',
   'Câu đố về truyện',
 ];
+/** File thu sẵn của TITLES, cùng thứ tự, cùng giọng kể truyện. Sửa chữ ở TITLES thì phải thu lại file. */
+export const TITLE_CLIPS = ['think', 'feel', 'favorite', 'why', 'retell', 'questions', 'quiz'].map(name => `/audio/after-reading/${name}.wav`);
 
 /**
  * Sau khi bé đọc xong (trong popup): một thẻ gọn vừa một màn, nội dung dài thì cuộn trong thẻ.
@@ -122,7 +124,10 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
 
   // Mỗi lần sang trang có tiêu đề câu hỏi thì tự đọc to câu hỏi một lần; rời trang thì dừng đọc.
   const { speak, stop, speaking, charIndex } = useNarrator();
-  const say = useCallback((text: string) => speak(text, { rate: 0.85 }), [speak]);
+  const say = useCallback((text: string) => {
+    const clip = TITLE_CLIPS[TITLES.indexOf(text)];
+    speak(text, { clips: clip ? [clip] : null, rate: 0.85 });
+  }, [speak]);
   // Trang thắc mắc chỉ có tiêu đề khi truyện có cảnh (KidSummary ẩn cả phần hỏi nếu không có tranh).
   const askText = cur === LESSON ? null : cur === 5 ? (scenes.length > 0 ? QUESTIONS_TITLE : null) : TITLES[cur];
   useEffect(() => {
@@ -130,19 +135,15 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     const id = window.setTimeout(() => say(askText), 400);
     return () => { window.clearTimeout(id); stop(); };
   }, [askText, say, stop]);
-  // Nghe xong, hoặc không phát được tiếng, thì mở nút sang trang; nghe lại không khoá nữa.
-  const [heard, setHeard] = useState(false);
   const timings = useMemo(() => parseWordTimings(lessonWordTimingsJson ?? null)
     .map(t => ({ word: t.word, startMs: t.start * 1000, endMs: (t.end ?? t.start + 0.4) * 1000 })), [lessonWordTimingsJson]);
   const sayLesson = useCallback(() => {
-    if (lesson) speak(lesson, { audioUrl: lessonAudioUrl, timings, rate: 0.85, onEnd: () => setHeard(true) });
+    if (lesson) speak(lesson, { audioUrl: lessonAudioUrl, timings, rate: 0.85 });
   }, [lesson, lessonAudioUrl, timings, speak]);
   useEffect(() => {
     if (cur !== LESSON || !lesson) return;
     const id = window.setTimeout(sayLesson, 400);
-    // Có máy không báo đã đọc xong (thiếu giọng tiếng Việt): mở khoá theo thời gian đọc ước tính để bé không bị kẹt.
-    const unlock = window.setTimeout(() => setHeard(true), 5000 + lesson.split(/\s+/).length * 700);
-    return () => { window.clearTimeout(id); window.clearTimeout(unlock); stop(); };
+    return () => { window.clearTimeout(id); stop(); };
   }, [cur, lesson, sayLesson, stop]);
   useEffect(() => { if (quiz) stop(); }, [quiz, stop]);
 
@@ -169,7 +170,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     </div>}
     <div className="kid-after-page" ref={swap}>
       {lesson && <div hidden={cur !== LESSON}>
-        <KidLesson text={lesson} at={cur === LESSON ? charIndex : null} speaking={speaking} heard={heard} onReplay={sayLesson} onNext={onNext} />
+        <KidLesson text={lesson} at={cur === LESSON ? charIndex : null} speaking={speaking} onReplay={sayLesson} onNext={onNext} />
       </div>}
       {/* Trang cảm nhận đứng ngay sau trang bài học nên vị trí (trừ `lead`) trùng bước của KidReflection; 4 = trang kế tiếp khi resume. */}
       {reflectionOn && <div hidden={cur > 3 || cur < 0}>
@@ -205,7 +206,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
           </li>
         ))}
       </ol>
-      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1 || (cur === LESSON && !heard)} onClick={() => userGo(page + 1)}><ChevronRight aria-hidden="true" /></button>
+      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1} onClick={() => userGo(page + 1)}><ChevronRight aria-hidden="true" /></button>
       {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Trở về" title="Trở về" onClick={onLibrary}><ArrowLeft aria-hidden="true" /><span className="kid-after-lib-text">Trở về</span></button>}
     </nav>
     </div>
