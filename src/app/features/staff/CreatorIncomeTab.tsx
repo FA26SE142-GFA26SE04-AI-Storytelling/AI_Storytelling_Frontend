@@ -43,7 +43,7 @@ export function CreatorIncomeTab({
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
     + `Quỹ nhà sáng tạo lấy ${pct(data.readingFundRate)} tiền Gói Đọc và ${pct(data.creativeFundRate)} tiền Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.`
-    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính nếu chốt ngay hôm nay.`
+    + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính, gồm cả hôm nay.`
     + ' Truyện bị gỡ & khóa vì vi phạm mất toàn bộ lượt hợp lệ của tháng bị gỡ; truyện được yêu cầu chỉnh sửa vẫn giữ lượt đọc trước lúc bị ẩn.';
 
   const earningsSub = earningsSubline(data, period.end);
