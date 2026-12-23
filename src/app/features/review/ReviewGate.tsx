@@ -21,7 +21,7 @@ import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
-import { StoryEditor, StoryView } from "./StoryTab";
+import { LessonMessageCard, StoryEditor, StoryView } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
@@ -197,6 +197,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                     </aside>
                   )}
                   <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} onSelect={setSelection} />
+                  <LessonMessageCard message={story.lessonMessage} />
                 </>
               )}
             </article>

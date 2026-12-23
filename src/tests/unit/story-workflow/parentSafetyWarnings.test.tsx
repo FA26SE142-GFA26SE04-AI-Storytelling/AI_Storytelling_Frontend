@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { safetyHighlightRanges, splitParagraphHighlights } from '@/app/features/story-workflow/safetyWarnings';
 import { paragraphsWithOffsets } from '@/app/features/story-workflow/storySelection';
-import { StoryView } from '@/app/features/review/StoryTab';
+import { LessonMessageCard, StoryEditor, StoryView } from '@/app/features/review/StoryTab';
 import type { StoryReviewDto, StorySafetyWarningDto } from '@/app/types/aiStory';
 
 const { mockUseStoryReview } = vi.hoisted(() => ({
@@ -234,5 +234,26 @@ describe('parent safety warnings in Studio review', () => {
     expect(html).toContain('Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé.');
     expect(html).not.toContain('kiểm duyệt viên');
     expect(html).toContain('title="Cần rà soát mức độ phù hợp với nhóm tuổi mục tiêu. • Bạn hãy đọc kỹ đoạn này để chắc chắn phù hợp với bé."');
+  });
+});
+
+describe('Lời nhắn cho bé ở bước duyệt', () => {
+  const story: StoryReviewDto = {
+    storyId: 1, versionId: 1, title: 'Cáo nhỏ', content: 'Cáo nhỏ chia bánh.', lesson: 'Biết chia sẻ',
+    readabilityAlgorithm: '', readabilityFkgl: null, readabilityFre: null,
+  };
+  const editor = (lessonMessage?: string | null) => renderToStaticMarkup(
+    <StoryEditor story={{ ...story, lessonMessage }} actor="parent" busy={false} onSave={() => {}} onCancel={() => {}} />);
+
+  it('hiện đúng đoạn bé sẽ nghe, nhắc khi còn thiếu và ẩn với truyện không có phần này', () => {
+    expect(renderToStaticMarkup(<LessonMessageCard message="Cáo nhỏ đã chia bánh cho Thỏ." />)).toContain('Cáo nhỏ đã chia bánh cho Thỏ.');
+    expect(renderToStaticMarkup(<LessonMessageCard message="" />)).toContain('Truyện chưa có lời nhắn');
+    expect(renderToStaticMarkup(<LessonMessageCard message={null} />)).toBe('');
+  });
+
+  it('chỉ cho sửa lời nhắn khi truyện có phần này', () => {
+    expect(editor('Cáo nhỏ đã chia bánh.')).toContain('Cáo nhỏ đã chia bánh.</textarea>');
+    expect(editor('')).toContain('Lời nhắn cho bé');
+    expect(editor(null)).not.toContain('Lời nhắn cho bé');
   });
 });

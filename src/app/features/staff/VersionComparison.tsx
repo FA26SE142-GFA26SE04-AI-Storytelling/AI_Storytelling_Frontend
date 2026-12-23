@@ -10,7 +10,7 @@ const AGAINST: Record<string, string> = { saved: 'bản đã lưu', previous: 'b
 const CHANGE: Record<string, string> = { added: 'Thêm mới', removed: 'Đã bỏ', modified: 'Đã sửa' };
 const KIND: Record<string, string> = { listening: 'Tương tác nghe', quiz: 'Câu đố', vocabulary: 'Từ vựng' };
 const FIELD: Record<string, string> = {
-  lesson: 'Bài học', title: 'Tiêu đề', content: 'Nội dung', outlineOpening: 'Dàn ý: mở đầu', outlineDevelopment: 'Dàn ý: diễn biến', outlineEnding: 'Dàn ý: kết thúc',
+  lesson: 'Bài học', lessonMessage: 'Lời nhắn cho bé', title: 'Tiêu đề', content: 'Nội dung', outlineOpening: 'Dàn ý: mở đầu', outlineDevelopment: 'Dàn ý: diễn biến', outlineEnding: 'Dàn ý: kết thúc',
 };
 
 /** Tên học liệu cho người đọc. Khóa tương tác nghe của backend là mã nội bộ `Loại@vị trí`: chỉ hiện tên tiếng Việt của loại. */

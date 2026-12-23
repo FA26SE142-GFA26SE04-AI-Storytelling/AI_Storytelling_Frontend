@@ -129,6 +129,8 @@ export interface OutlineVersionDto {
   opening: string;
   development: string;
   ending: string;
+  /** Bài học định hướng, duyệt cùng dàn ý; null với dàn ý viết trước khi có phần này, backend cũ không trả. */
+  lesson?: string | null;
   isCurrent: boolean;
   editorUserId: number | null;
   outlineApprovedByUserId: number | null;
@@ -181,7 +183,8 @@ export interface StoryElementsDto {
 export interface UpdateStoryElementsRequestDto { versionNo: number; characters: string[]; setting: string | null }
 /** Số lần sinh lại miễn phí trong một truyện: đã dùng, giới hạn, còn lại. */
 export interface RegenerationCounter { used: number; limit: number; remaining: number }
-export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string }
+/** lesson: bỏ trống trường thì giữ bài học đang có. */
+export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string; lesson?: string }
 export interface RegenerateOutlineRequestDto { operationKey: string }
 export interface RetryOutlineRequestDto { operationKey: string }
 export interface ApproveOutlineRequestDto { approvalKey: string }
@@ -223,6 +226,8 @@ export interface StoryReviewDto {
   title: string;
   content: string;
   lesson: string;
+  /** Lời nhắn bé nghe sau khi đọc xong; null khi truyện không có phần này, chuỗi rỗng khi còn thiếu. */
+  lessonMessage?: string | null;
   readabilityAlgorithm: string;
   readabilityFkgl: number | null;
   readabilityFre: number | null;
@@ -233,7 +238,8 @@ export interface StoryReviewDto {
  * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
  */
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
-export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
+/** hint: gợi ý bé thấy sau khi trả lời chưa khớp; bé chỉ thấy khi người lớn đã duyệt truyện. */
+export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
 /** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
@@ -285,7 +291,7 @@ export interface PartialEditRequestDto {
   selection: { start: number; endExclusive: number; text: string };
   instruction: string;
 }
-export interface UpdateStoryReviewRequestDto { versionId: number; title: string; content: string; lesson: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
+export interface UpdateStoryReviewRequestDto { versionId: number; title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
 export interface UpdateVocabularyRequestDto { versionId: number; items: VocabularyItemDto[] }
 export interface UpdateQuizRequestDto { versionId: number; items: QuizQuestionDto[] }
 export interface GenerateArtifactsRequestDto {

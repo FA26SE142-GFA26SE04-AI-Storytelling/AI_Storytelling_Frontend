@@ -36,6 +36,7 @@ function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
       type: normalizeQuizType(it.type) ?? it.type,
       question: it.question,
       correctAnswer: typeof it.correctAnswer === 'string' ? it.correctAnswer : null,
+      hint: typeof it.hint === 'string' ? it.hint : null,
       choices: Array.isArray(it.choices) ? it.choices.filter((c): c is string => typeof c === 'string') : null,
     });
   }
@@ -224,7 +225,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
       return counter ? { ...current, [artifact]: { ...current[artifact], regeneration: spend(counter) } } : current;
     });
 
-  const saveStory = (draft: { title: string; content: string; lesson: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
+  const saveStory = (draft: { title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: import('@/app/types/backendContracts').AssistanceReference[] }, onSaved?: () => void) => run(async signal => {
     if (!bundle) return;
     requireData(await api.updateStoryReview(storyId, { versionId: bundle.story.versionId, ...draft }, signal));
     if (signal.aborted) return;

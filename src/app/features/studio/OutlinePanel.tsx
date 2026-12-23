@@ -49,7 +49,7 @@ const createOperationKey = () =>
     : `op-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, lastErrorSource, storyElements, editable, reopened = false, visible, onReveal, onApproved, onChanged, onRegenerated, onToppedUp }: Props) {
-  const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "" });
+  const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "", lesson: "" });
   const [busyAction, setBusyAction] = useState<"save" | "regenerate" | "approve" | "elements" | null>(null);
   const elementsOf = (value?: StoryElementsDto | null) => ({ charactersText: joinCharacters(value?.characters ?? []), setting: value?.setting ?? "" });
   const [elements, setElements] = useState(() => elementsOf(storyElements));
@@ -62,7 +62,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   useEffect(() => {
     if (version) {
-      setDraft({ title: version.title, opening: version.opening, development: version.development, ending: version.ending });
+      setDraft({ title: version.title, opening: version.opening, development: version.development, ending: version.ending, lesson: version.lesson ?? "" });
     }
     // Chỉ nạp lại khi sang bản dàn ý khác: lưu nhân vật (cùng bản) không được xoá dàn ý đang sửa dở.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,9 +81,13 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
   // Dàn ý viết trước khi đổi nhân vật/bối cảnh: phải viết lại hoặc sửa dàn ý rồi mới duyệt (backend cũng chặn).
   const needsRefresh = !!storyElements?.needsOutlineRefresh;
 
-  const dirty = !!version && (draft.title !== version.title || draft.opening !== version.opening || draft.development !== version.development || draft.ending !== version.ending);
+  const dirty = !!version && (draft.title !== version.title || draft.opening !== version.opening || draft.development !== version.development || draft.ending !== version.ending || draft.lesson !== (version.lesson ?? ""));
+  // Dàn ý cũ chưa có bài học thì để trống được: máy chủ dùng bài học đã nhập ở bước ý tưởng.
+  const lessonMissing = !!version?.lesson && !draft.lesson.trim();
+  const edit = { ...draft, lesson: draft.lesson.trim() || undefined };
   const incomplete = BEATS.some(([k]) => !draft[k].trim()) || !draft.title.trim();
   const blockReason = incomplete ? "Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc."
+    : lessonMissing ? "Bài học không được để trống."
     : reopened && !dirty ? "Hãy sửa phần chưa phù hợp trước khi duyệt lại."
     : elementsDirty ? "Hãy lưu nhân vật và bối cảnh trước khi duyệt."
     : needsRefresh && !dirty ? "Nhân vật hoặc bối cảnh vừa đổi: hãy viết lại hoặc sửa dàn ý trước khi duyệt." : null;
@@ -116,7 +120,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
     if (!version) return;
     void run("approve", async () => {
       if (dirty) {
-        const saved = await api.editOutline(storyId, version.versionNo, draft);
+        const saved = await api.editOutline(storyId, version.versionNo, edit);
         if (!saved.success || !saved.data) return { success: false, message: saved.message, data: null };
         const approved = await api.approveOutline(storyId, saved.data.versionNo, { approvalKey: createOperationKey() });
         // Đã lưu thành bản mới nhưng chưa duyệt được: tải bản mới để lần bấm sau không sửa trên bản cũ.
@@ -137,7 +141,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
 
   if (!version) return <div className="pb"><p className="sub">Dàn ý sẽ xuất hiện ở đây khi AI viết xong.</p></div>;
 
-  const save = () => run("save", () => api.editOutline(storyId, version.versionNo, draft), () => onChanged());
+  const save = () => run("save", () => api.editOutline(storyId, version.versionNo, edit), () => onChanged());
   const regenerate = () => run(
     "regenerate",
     () => api.regenerateOutline(storyId, version.versionNo, { operationKey: createOperationKey() }),
@@ -178,6 +182,11 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
           </div>
         ))}
       </div>
+      {version.lesson !== undefined && (
+        <label className="field"><span className="lbl">Bài học của truyện</span>
+          <textarea className="inp" rows={2} maxLength={500} placeholder="Điều bé học được qua câu chuyện" disabled={!editable || busy} value={draft.lesson} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} />
+          <span className="hint">AI sẽ viết truyện theo bài học này.</span></label>
+      )}
       {storyElements && (
         <details className="field" open={elementsEditable && (needsRefresh || elementsDirty || storyElements.characters.length === 0)}>
           <summary className="lbl"><Users className="ic" /> Nhân vật và bối cảnh{storyElements.edited ? " (đã sửa)" : ""}</summary>
@@ -204,11 +213,12 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
       {editable && reopened && <div className="notice err" role="alert" data-inline-notice>{outlineEditNote(budget)}</div>}
       {editable && retryLock && <div className="notice warn" role="status" data-inline-notice>{retryLock}</div>}
       {editable && incomplete && <div className="notice warn">Dàn ý cần có tiêu đề và đủ ba phần, kể cả kết thúc.</div>}
+      {editable && lessonMissing && <div className="notice warn">Bài học không được để trống.</div>}
       {editable && (
         <>
           {elementsDirty && <div className="notice warn" role="status">Hãy lưu nhân vật và bối cảnh trước khi lưu hoặc viết lại dàn ý.</div>}
           <div className="row">
-            {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy || elementsDirty} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
+            {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy || elementsDirty || lessonMissing} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
             {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
