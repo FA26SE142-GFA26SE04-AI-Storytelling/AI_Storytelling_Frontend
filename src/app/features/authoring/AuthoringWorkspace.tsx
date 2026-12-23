@@ -35,7 +35,12 @@ export default function AuthoringWorkspace({ go, resumeStoryId }: Pick<Workspace
     if (user && cached !== null) {
       const r = await parentAuthoringService.get(cached);
       const s = r.data?.story;
-      if (r.success && s && !s.isPublished && !s.isTrashed && !s.isArchived) saved = cached;
+      const childId = r.data?.childProfileId ?? null;
+      // Bản trống không gắn bé là của truyện gia đình: không dùng cho bé đã chọn.
+      const ofKid = childId === kid.id || (childId === null && s?.selectedVersionId != null);
+      const gone = r.success || r.status === 404 || r.status === 403;
+      // Chỉ quên truyện khi biết chắc không mở được nữa; mất mạng thì vẫn mở lại truyện đó (trang soạn có nút thử lại).
+      if (!gone || (s && ofKid && !s.isPublished && !s.isTrashed && !s.isArchived)) saved = cached;
       else writeManualStory(user.id, kid.id, null);
     }
     setResumeId(saved);

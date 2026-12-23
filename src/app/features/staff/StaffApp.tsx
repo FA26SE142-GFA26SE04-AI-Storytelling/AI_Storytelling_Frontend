@@ -30,7 +30,7 @@ import AdminSidebar, { type SideGroup } from "./AdminSidebar";
 import { adminNavBadges, useAdminTodo } from "./adminTodo";
 import { canOpenPage, visibleNav } from "./staffPageAccess";
 import { AccessReadyProvider, accessOf, StaffAccessProvider, useMyAccess } from "./staffAccess";
-import { LeaveGuardProvider, type LeaveGuard } from "./leaveGuard";
+import { LeaveGuardProvider, remountsView, type LeaveGuard } from "@/app/lib/leaveGuard";
 import { Page } from "./ui";
 
 // Mỗi màn là một chunk riêng, chỉ tải khi mở. Khung trang không import tĩnh thứ gì từ file của một màn (trừ kiểu dữ liệu).
@@ -284,7 +284,7 @@ function StaffAppInner({
   const leaveGuard = useRef<LeaveGuard | null>(null);
   const registerGuard = useCallback((guard: LeaveGuard | null) => { leaveGuard.current = guard; }, []);
   const go = async (id: string, storyId: number | null = null, eventTarget?: EventResultDestination, query?: Record<string, string | number>) => {
-    if (id !== pageId && leaveGuard.current && !(await leaveGuard.current())) return false;
+    if (remountsView({ pageId, target, reuseFrom }, id, storyId) && leaveGuard.current && !(await leaveGuard.current())) return false;
     setPageId(id);
     setTarget(storyId);
     setReuseFrom(null);

@@ -1,3 +1,4 @@
+import { foldSearchText } from '@/app/lib/searchText';
 import type { CreatorStoryReadingDto } from '@/app/types/backendContracts';
 
 export type ReadingFilters = {
@@ -21,10 +22,6 @@ export const unclassifiedGenre = 'Chưa phân loại';
 
 const vietnamese = new Intl.Collator('vi');
 
-function normalizeSearch(text: string) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-}
-
 export function ageBandLabel(ageBand: string) {
   return `${ageBand.replace('-', '–')} tuổi`;
 }
@@ -38,9 +35,9 @@ export function ageBandOptionLabel(ageBand: string): string {
 }
 
 export function filterStories(stories: readonly CreatorStoryReadingDto[], filters: ReadingFilters) {
-  const query = normalizeSearch(filters.query.trim());
+  const query = foldSearchText(filters.query.trim());
   return stories.filter((story) =>
-    (!query || normalizeSearch(story.title).includes(query))
+    (!query || foldSearchText(story.title).includes(query))
     && (!filters.ageBand || story.ageBand === filters.ageBand)
     && (filters.genre === undefined || story.genre === filters.genre)
     && (filters.status === 'all' || story.isPublished === (filters.status === 'published')),

@@ -6,7 +6,7 @@ import "@/app/styles/features/staff/permissions.css";
 import { accessControlService as api } from "@/app/services/accessControlService";
 import type { PermissionDto, RoleDto, RolePermissionsDto } from "@/app/types/accessControl";
 import { useUrlQuery } from "@/app/lib/urlQuery";
-import { useLeaveGuard } from "./leaveGuard";
+import { useLeaveGuard } from "@/app/lib/leaveGuard";
 import PermissionMatrixView from "./PermissionMatrixView";
 import RolePermissionEditor, { confirmDiscard } from "./RolePermissionEditor";
 import { Page, type Note } from "./ui";

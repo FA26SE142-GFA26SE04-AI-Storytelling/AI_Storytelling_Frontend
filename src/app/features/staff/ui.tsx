@@ -39,6 +39,8 @@ export function useAction(reload: () => unknown) {
   return { note, setNote, busy, run };
 }
 
+export { loadErrorText } from "@/app/lib/loadErrorText";
+
 export const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 export const fmtDay = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("vi-VN") : "—");
 
