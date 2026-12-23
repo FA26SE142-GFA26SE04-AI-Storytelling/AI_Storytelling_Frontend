@@ -79,3 +79,27 @@ describe('CreatorBrief báo rõ ô sai', () => {
     expect(r.lesson + r.setting).not.toMatch(/maxlength/i);
   });
 });
+
+describe('CreatorBrief khi chưa gửi được', () => {
+  const html = (props: Partial<Parameters<typeof CreatorBrief>[0]>) => renderToStaticMarkup(
+    <CreatorBrief values={valid} context={context} contextError="" busy={false} ageBand="6-8" age={6} onAge={vi.fn()} readingLevel={2}
+      onAudience={vi.fn()} onChange={vi.fn()} onSubmit={vi.fn()} onRetryContext={vi.fn()} atLimit={false} {...props} />,
+  );
+  const submit = (markup: string) => markup.match(/<button type="submit"[^>]*>/)?.[0] ?? '';
+  const why = (markup: string) => markup.match(/<span id="cbrief-go-why".*?<\/span>/)?.[0] ?? '';
+
+  it('đủ 2 truyện đang tạo: khoá nút và nêu lý do; còn chỗ thì gửi được', () => {
+    const full = html({ atLimit: true });
+    expect(submit(full)).toContain('disabled=""');
+    expect(why(full)).toContain('Bạn đang tạo 2 truyện.');
+    expect(submit(html({}))).not.toContain('disabled=""');
+  });
+
+  it('tải cấu hình lỗi: lỗi nằm trong form kèm nút Thử lại, không ghi là đang tải', () => {
+    const failed = html({ context: null, contextError: 'Không tải được bối cảnh sáng tác.' });
+    expect(failed).toMatch(/role="alert" data-inline-notice="true"[^>]*>Không tải được bối cảnh sáng tác\..*?Thử lại<\/button>/);
+    expect(why(failed)).not.toContain('Đang tải');
+    expect(submit(failed)).toContain('disabled=""');
+    expect(why(html({ context: null }))).toContain('Đang tải cấu hình tạo truyện…');
+  });
+});
