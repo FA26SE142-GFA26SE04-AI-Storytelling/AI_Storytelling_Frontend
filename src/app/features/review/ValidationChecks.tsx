@@ -20,7 +20,7 @@ const CHECK_VI: Record<string, string> = {
   story_exists: 'Truyện tồn tại', story_complete: 'Đủ tiêu đề, nội dung, bài học', creator_audience_policy: 'Phù hợp độc giả',
   readability_context_current: 'Tiêu chí độ dễ đọc', readability_valid: 'Độ dễ đọc', safety_passed: 'An toàn',
   profile_decision_resolved: 'Phù hợp hồ sơ bé', vocabulary_valid: 'Từ vựng', quiz_valid: 'Câu hỏi đọc hiểu',
-  artifact_bindings_valid: 'Học liệu khớp bản truyện', listening_valid: 'Tương tác khi nghe', listening_reviewed: 'Xác nhận tương tác khi nghe',
+  artifact_bindings_valid: 'Học liệu khớp bản truyện', learning_sources_current: 'Từ vựng và câu hỏi khớp truyện', listening_valid: 'Tương tác khi nghe', listening_reviewed: 'Xác nhận tương tác khi nghe',
   review_complete: 'Hoàn tất duyệt',
 };
 /** Lý do chi tiết nằm ở danh sách `issues` của backend; ghép theo đầu câu. */
@@ -66,7 +66,7 @@ export function tabProblems(validation: ValidationResultDto | null, outdated: { 
       label: count > 0 ? `${count} cần xem lại` : pending ? "Chờ xác nhận" : "Chưa đạt",
       tone: pending ? "wait" : "flag",
       why: [
-        ...(count > 0 ? ["Đoạn truyện liên quan đã được sửa, hãy kiểm lại các mục có nhãn Cần xem lại."] : []),
+        ...(count > 0 ? ["Có mục không còn khớp với truyện, hãy kiểm lại các mục có nhãn Cần xem lại."] : []),
         ...rows.map((row) => row.reason ? `${row.label}: ${row.reason}` : row.label),
       ].join(" • "),
     };

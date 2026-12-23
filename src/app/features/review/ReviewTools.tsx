@@ -8,7 +8,7 @@ import type { useStoryReview } from "@/app/features/story-workflow/useStoryRevie
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill, QuizHintField, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { NeedsReviewPill, QuizHintField, RegenerateButton, VocabDefHint, VocabExample, VocabQuote } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -86,6 +86,7 @@ export function LearningEditor({ r, ageBand, initialTab = "vocabulary", onClose 
                   {v.needsReview && <button type="button" className="btn btn-g" onClick={() => patch(i, { needsReview: false, reviewed: true })}>Vẫn đúng</button>}
                 </div>
                 <VocabQuote quote={v.sourceQuote} term={v.term} />
+                <VocabExample item={v} content={b.story?.content ?? undefined} />
                 <VocabDefHint definition={v.definition} />
               </div>
             ); })()}

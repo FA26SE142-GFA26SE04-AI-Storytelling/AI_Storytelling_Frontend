@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { Pause, Play, RotateCcw, Save, Volume2, X } from "lucide-react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Pause, Play, RotateCcw, Save, Volume2, X } from "lucide-react";
 import { showToast } from "@/app/lib/toast";
 import { useNarrator } from "@/app/features/kid/useNarrator";
+import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
 import type { StoryReviewDto } from "@/app/types/aiStory";
 import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
@@ -26,42 +27,79 @@ type ViewProps = {
   onSelect: (s: StorySelection | null) => void;
 };
 
-/** Các phần đọc to khi duyệt: tiêu đề, từng đoạn văn, rồi bài học bé sẽ nghe. */
+/** Các phần đọc to khi duyệt: tiêu đề, từng đoạn văn, rồi bài học bé sẽ nghe. Thứ tự phải khớp DraftNarrationParts ở Backend. */
 export function listeningParts(story: Pick<StoryReviewDto, "title" | "content" | "lesson" | "lessonMessage">): string[] {
   return [story.title, ...paragraphsWithOffsets(story.content).map((p) => p.text), story.lessonMessage?.trim() || story.lesson || ""];
 }
 
-/** Nghe bản thảo bằng giọng của trình duyệt, từng phần một để tạm dừng rồi nghe tiếp đúng đoạn. `active` tắt thì tự dừng. */
-export function useStoryListening(parts: string[], versionId: number | undefined, active: boolean) {
-  const { speak, stop, speaking } = useNarrator();
+/**
+ * Nghe bản thảo bằng đúng giọng sẽ kể cho bé, từng phần một để tạm dừng rồi nghe tiếp đúng đoạn. Máy chủ tạo giọng cho từng phần
+ * và giữ lại, nên lần đầu phải chờ còn nghe lại thì có ngay. `active` tắt thì tự dừng.
+ */
+export function useStoryListening(storyId: number, parts: string[], versionId: number | undefined, active: boolean) {
+  const { speak, stop: stopVoice, speaking } = useNarrator();
   const [at, setAt] = useState<number | null>(null);
-  function play(i: number) {
-    if (i >= parts.length) { setAt(null); return; }
-    setAt(i);
-    if (!parts[i].trim()) { play(i + 1); return; }
-    speak(parts[i], { rate: 1, onEnd: () => play(i + 1), onError: () => showToast("Trình duyệt không đọc được đoạn này. Hãy kiểm tra mạng rồi bấm Nghe tiếp.", "warn") });
+  const [loading, setLoading] = useState(false);
+  const clips = useRef(new Map<number, Promise<string>>());
+  // Mỗi lần bấm nghe hoặc dừng là một lượt mới; giọng về trễ của lượt cũ bị bỏ qua.
+  const turn = useRef(0);
+  const stop = useCallback(() => { turn.current += 1; setLoading(false); stopVoice(); }, [stopVoice]);
+
+  function load(i: number): Promise<string> {
+    const saved = clips.current.get(i);
+    if (saved) return saved;
+    const clip = api.getDraftNarration(storyId, versionId ?? 0, i).then((r) => {
+      if (!r.success || !r.data?.audioUrl) throw new Error(r.message);
+      return r.data.audioUrl;
+    });
+    const cache = clips.current;
+    cache.set(i, clip);
+    // Lỗi thì quên đi để bấm lại là thử lại.
+    clip.catch(() => { if (cache.get(i) === clip) cache.delete(i); });
+    return clip;
   }
-  const start = (i: number) => {
-    const voices = "speechSynthesis" in window ? window.speechSynthesis.getVoices() : null;
-    // Danh sách rỗng là trình duyệt chưa tải xong giọng: cứ đọc, có lỗi thì báo sau.
-    if (!voices || (voices.length > 0 && !voices.some((v) => v.lang.toLowerCase().startsWith("vi")))) {
-      showToast("Trình duyệt này chưa có giọng đọc tiếng Việt. Bạn hãy mở trang bằng Microsoft Edge để nghe.", "warn");
-      return;
+  const nextPart = (from: number) => parts.findIndex((text, i) => i >= from && !!text.trim());
+
+  async function play(from: number) {
+    const i = nextPart(from);
+    stop();
+    if (i < 0) { setAt(null); return; }
+    const mine = turn.current;
+    setAt(i);
+    setLoading(true);
+    try {
+      const audioUrl = await load(i);
+      if (mine !== turn.current) return;
+      setLoading(false);
+      speak(parts[i], {
+        audioUrl,
+        onEnd: () => { if (mine === turn.current) void play(i + 1); },
+        onError: () => { clips.current.delete(i); showToast("Không phát được đoạn này. Hãy kiểm tra mạng rồi bấm Nghe tiếp.", "warn"); },
+      });
+      // Tạo sẵn phần kế tiếp trong lúc đang nghe để ít phải chờ giữa hai đoạn.
+      const next = nextPart(i + 1);
+      if (next >= 0) void load(next).catch(() => {});
+    } catch (error) {
+      if (mine !== turn.current) return;
+      setLoading(false);
+      showToast((error as Error).message || "Chưa tạo được giọng đọc. Hãy bấm Nghe tiếp để thử lại.", "warn");
     }
-    play(i);
-  };
+  }
   useEffect(() => { if (!active) stop(); }, [active, stop]);
-  // Bản thảo đổi thì vị trí đang nghe không còn đúng.
-  useEffect(() => { stop(); setAt(null); }, [versionId, stop]);
-  return { at, speaking, toggle: () => (speaking ? stop() : start(at ?? 0)), restart: () => start(0) };
+  // Bản thảo đổi (kể cả sửa chữ tại chỗ) thì vị trí đang nghe và giọng đã tải không còn đúng.
+  const script = parts.join("\n");
+  useEffect(() => { stop(); setAt(null); clips.current = new Map(); }, [storyId, versionId, script, stop]);
+  // Rời trang thì bỏ giọng đang chờ, không để phát lên sau đó.
+  useEffect(() => () => { turn.current += 1; }, []);
+  return { at, speaking, loading, toggle: () => { if (speaking || loading) stop(); else void play(at ?? 0); }, restart: () => { void play(0); } };
 }
 
-export function ListenButtons({ at, speaking, toggle, restart }: { at: number | null; speaking: boolean; toggle: () => void; restart: () => void }) {
+export function ListenButtons({ at, speaking, loading, toggle, restart }: { at: number | null; speaking: boolean; loading: boolean; toggle: () => void; restart: () => void }) {
   return (
     <>
       {at !== null && <button type="button" className="btn btn-g" aria-label="Nghe lại từ đầu" title="Nghe lại từ đầu" onClick={restart}><RotateCcw className="ic" /></button>}
-      <button type="button" className="btn btn-s" title="Đọc thử bằng giọng của trình duyệt. Giọng kể cho bé được tạo sau khi duyệt." onClick={toggle}>
-        {speaking ? <><Pause className="ic" />Tạm dừng</> : at !== null ? <><Play className="ic" />Nghe tiếp</> : <><Volume2 className="ic" />Nghe truyện</>}
+      <button type="button" className="btn btn-s" aria-busy={loading} title={loading ? "Bấm để dừng" : "Nghe bằng đúng giọng sẽ kể cho bé. Lần đầu cần chờ tạo giọng, nghe lại thì có ngay."} onClick={toggle}>
+        {loading ? <><Loader2 className="ic spin" />Đang tạo giọng…</> : speaking ? <><Pause className="ic" />Tạm dừng</> : at !== null ? <><Play className="ic" />Nghe tiếp</> : <><Volume2 className="ic" />Nghe truyện</>}
       </button>
     </>
   );

@@ -1,5 +1,6 @@
 import type * as B from '@/app/types/backendContracts';
-import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
+import { quizAnswerText } from '@/app/lib/storyRules';
+import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 
 export type ChangeReviewItem =
   | { kind: 'PublicStoryReview'; data: B.PublicReviewPackageDto }
@@ -190,7 +191,7 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
       const choices = parseChoices(q.choices);
       const meta = [
         `Câu đố ${idx + 1}/${d.quizzes.length}`,
-        q.correctAnswer ? `Đáp án: ${clean(q.correctAnswer)}` : null,
+        q.correctAnswer ? `Đáp án đúng: ${quizAnswerText(clean(q.correctAnswer))}` : null,
         choices.length > 0 ? `Lựa chọn: ${choices.join(' / ')}` : null,
       ].filter(Boolean).join(' · ');
       return {
@@ -230,14 +231,15 @@ export function changeTargetOptions(item: ChangeReviewItem, partType: string): C
         : quote
           ? `${kindLabel} — “${snippet(quote, 56)}”`
           : `${kindLabel} #${idx + 1}`;
+      const optionLabels = listeningOptionLabels(it.type, it.options);
       const bodyParts = [
-        prompt ? `Câu hỏi: ${prompt}` : null,
+        prompt ? `${listeningPromptLabel(it.type)}: ${prompt}` : null,
         quote ? `Đoạn trích: “${quote}”` : null,
         clean(it.hiddenWord) ? `Từ cần điền: ${clean(it.hiddenWord)}` : null,
       ].filter(Boolean);
       const meta = [
         it.characterName ? `Nhân vật: ${clean(it.characterName)}` : null,
-        it.options.length > 0 ? `${it.options.length} lựa chọn: ${it.options.map(o => clean(o.text)).filter(Boolean).join(' / ')}` : null,
+        ...it.options.map((o, i) => (clean(o.text) ? `${optionLabels[i]}: ${clean(o.text)}` : null)),
       ].filter(Boolean).join(' · ');
       return {
         value: String(it.id),

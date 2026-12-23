@@ -71,8 +71,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const content = bundle?.story.content ?? "";
   const story = bundle?.story;
   const parts = useMemo(() => (story ? listeningParts(story) : []), [story]);
-  const listen = useStoryListening(parts, currentVersionId, tab === "story" && !editing);
-  const readingPart = listen.speaking ? listen.at : null;
+  const listen = useStoryListening(storyId, parts, currentVersionId, tab === "story" && !editing);
+  const readingPart = listen.speaking || listen.loading ? listen.at : null;
   useEffect(() => {
     if (readingPart !== null) docRef.current?.querySelector(".reading")?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [readingPart, docRef]);
@@ -234,7 +234,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                     onClick={() => { void r.regenerateArtifact(tab); }} />
                 )}
               </div>
-              <ArtifactItems kind={tab} items={items[tab]} />
+              <ArtifactItems kind={tab} items={items[tab]} content={content} />
             </article>
           )}
         </div>

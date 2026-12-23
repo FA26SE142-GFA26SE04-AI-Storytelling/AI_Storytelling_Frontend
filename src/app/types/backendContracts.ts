@@ -511,6 +511,14 @@ export interface FindingSuggestionListDto {
   'items': FindingSuggestionDto[];
   'attemptsUsed': number;
   'attemptsMax': number;
+  /** Chỉ phần tương tác nghe: loại và vai trò từng lựa chọn. */
+  'interaction'?: FindingInteractionDto | null;
+}
+
+/** `sortOrder` khớp `options[].sortOrder`; `role`: None, Item, Target, Result, Clue, Node, Card, Fact. */
+export interface FindingInteractionDto {
+  'type': string;
+  'options': { 'sortOrder': number; 'isMatch': boolean; 'role': string }[];
 }
 
 /** Body của Apply: `editedJson` là bản Creator tự chỉnh (cùng hình dạng với `suggested`); bỏ trống = dùng đúng gợi ý của AI. */
@@ -694,6 +702,8 @@ export interface ReportedListeningOptionDto {
   'text': string;
   'feedback': string | null;
   'isMatch': boolean;
+  /** None, Item, Target, Result, Clue, Node, Card, Fact. */
+  'role'?: string;
   'correctOrder': number | null;
   'imageDescription': string | null;
   'imageUrl': string | null;
@@ -1783,6 +1793,8 @@ export interface PublicReviewListeningOptionDto {
   text: string;
   feedback: string | null;
   isMatch: boolean;
+  /** None, Item, Target, Result, Clue, Node, Card, Fact. */
+  role?: string;
   correctOrder: number | null;
   sourceQuote: string | null;
   imageDescription: string | null;

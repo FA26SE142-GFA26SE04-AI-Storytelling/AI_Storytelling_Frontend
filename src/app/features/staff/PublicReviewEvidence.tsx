@@ -8,7 +8,7 @@ import { readingLevelBadgeText } from '@/app/lib/guardian';
 import ModerationEvidence, { ModerationFlagHeader } from './ModerationEvidence';
 import { formatFlagName } from './moderationFlagDisplay';
 import { CreatorOutlineStrip, ManuscriptCard } from './ModerationInspectionPrimitives';
-import { LISTENING_TYPE_LABELS } from '@/app/types/aiStory';
+import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 
 /** Dấu ! báo mục còn thiếu; rê chuột để xem lý do. */
 export const Warn = ({ why }: { why: string }) => <span className="st-warn" role="img" aria-label={why} title={why}>!</span>;
@@ -166,9 +166,19 @@ export function SourceNote({ source, sourceDeclaration, rightsDeclaration }: { s
   return <span className="pill wait" title={[sourceDeclaration && `Nguồn: ${sourceDeclaration}`, rightsDeclaration && `Cam kết: ${rightsDeclaration}`].filter(Boolean).join('\n') || 'Nhà sáng tạo chưa ghi nguồn'}>Nhà sáng tạo tải lên</span>;
 }
 
-type ListeningOptionView = Pick<B.PublicReviewListeningOptionDto, 'text' | 'isMatch' | 'correctOrder' | 'imageUrl' | 'imageDescription'> & { id?: number; sortOrder?: number };
+type ListeningOptionView = Pick<B.PublicReviewListeningOptionDto, 'text' | 'isMatch' | 'role' | 'correctOrder' | 'imageUrl' | 'imageDescription'> & { id?: number; sortOrder?: number };
 /** Đủ cho cả gói duyệt (có id) lẫn nội dung bị báo cáo / đang công khai (ReportedListeningDto, không có id). */
 type ListeningItemView = Pick<B.PublicReviewListeningDto, 'type' | 'characterName' | 'sourceQuote' | 'prompt' | 'hiddenWord' | 'hint' | 'explanation'> & { id?: number; options: ListeningOptionView[] };
+
+/** Từng lựa chọn kèm vai trò: đáp án đúng, lựa chọn sai, nơi cần đặt vào… */
+function ListeningOptions({ type, options }: { type: string; options: ListeningOptionView[] }) {
+  const sorted = [...options].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  const labels = listeningOptionLabels(type, sorted);
+  return <ul className="pr-options">{sorted.map((o, i) => <li key={o.id ?? i} className={o.isMatch ? 'ok' : ''}>
+    {o.isMatch && <Check className="ic" aria-hidden />}<span><b>{labels[i]}:</b> {o.text}</span>
+    {o.imageUrl && <SafeImage loading="lazy" className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
+  </li>)}</ul>;
+}
 
 /** Danh sách tương tác khi nghe để chấm tiêu chí "Tương tác". `itemExtra` thêm nút dưới từng mục có mã. */
 export function ListeningList({ items, itemExtra }: { items: ListeningItemView[]; itemExtra?: (id: number, no: number) => ReactNode }) {
@@ -177,12 +187,9 @@ export function ListeningList({ items, itemExtra }: { items: ListeningItemView[]
       : <div className="pr-list">{items.map((it, i) => <article className="pr-item" key={it.id ?? i}>
         <div className="row"><b>{i + 1}. {LISTENING_TYPE_LABELS[it.type] ?? it.type}</b>{it.characterName && <span className="pill draft">{it.characterName}</span>}</div>
         {it.sourceQuote && <blockquote className="pr-quote">{it.sourceQuote}</blockquote>}
-        {it.prompt && <p><b>Câu hỏi:</b> {it.prompt}</p>}
+        {it.prompt && <p><b>{listeningPromptLabel(it.type)}:</b> {it.prompt}</p>}
         {it.hiddenWord && <p><b>Từ cần điền:</b> {it.hiddenWord}{it.hint ? ` (gợi ý: ${it.hint})` : ''}</p>}
-        {it.options.length > 0 && <ul className="pr-options">{[...it.options].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).map((o, oi) => <li key={o.id ?? oi} className={o.isMatch ? 'ok' : ''}>
-          {o.isMatch && <Check className="ic" aria-hidden />}{o.correctOrder != null && <b>{o.correctOrder}. </b>}{o.text}
-          {o.imageUrl && <SafeImage loading="lazy" className="pr-thumb" src={o.imageUrl} alt={o.imageDescription ?? o.text} />}
-        </li>)}</ul>}
+        {it.options.length > 0 && <ListeningOptions type={it.type} options={it.options} />}
         {it.explanation && <p className="sub">Giải thích: {it.explanation}</p>}
         {it.id != null && itemExtra?.(it.id, i + 1)}
       </article>)}</div>}

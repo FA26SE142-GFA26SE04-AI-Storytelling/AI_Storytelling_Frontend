@@ -37,7 +37,7 @@ const host = vi.hoisted(() => {
   };
 });
 vi.mock('react', async importActual => ({ ...await importActual<typeof import('react')>(),
-  useState: host.useState, useEffect: host.useEffect, useRef: host.useRef, useCallback: host.useCallback, useContext: () => null }));
+  useState: host.useState, useEffect: host.useEffect, useLayoutEffect: host.useEffect, useRef: host.useRef, useCallback: host.useCallback, useContext: () => null }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('@/app/lib/motion', () => ({ usePop: () => null, useRiseIn: () => null }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.toast }));
@@ -317,7 +317,7 @@ const finding = (over: Partial<ModerationFindingDto> = {}): ModerationFindingDto
 });
 
 describe('Creator findings panel', () => {
-  const mount = (props: { locked?: boolean } = {}) => {
+  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean } = {}) => {
     const render = () => { host.begin(); const tree = CreatorFindingsPanel({ storyId: 44, ...props }); host.commit(); return tree; };
     return render;
   };
@@ -338,6 +338,24 @@ describe('Creator findings panel', () => {
     expect(host.respondFinding).toHaveBeenCalledExactlyOnceWith(44, 1, { response: 'Explained', text: 'Giữ ảnh bìa' });
     expect(host.toast).toHaveBeenCalledWith('Đã lưu phản hồi.', 'ok');
     expect(text(render())).toContain('Đã phản hồi 1/1 mục.');
+  });
+
+  it('áp dụng gợi ý xong thì chọn "Đã sửa" và kéo tới nút lưu của đúng mục đó', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [finding({ partType: 'quiz' })] });
+    const render = mount({ hasDraft: true, contentStep: true });
+    render(); await flush();
+    const nodes = deepNodes(render());
+    const scrollIntoView = vi.fn();
+    const querySelector = vi.fn(() => ({ scrollIntoView }));
+    const list = nodes.find(el => el.props.className === 'st-findings')!;
+    (list.props.ref as { current: unknown }).current = { querySelector };
+    (nodes.find(el => typeof el.props.onApplied === 'function')!.props.onApplied as () => void)();
+    const tree = render();
+    expect(querySelector).toHaveBeenLastCalledWith('[data-respond="1"]');
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(buttonLabeled(tree, 'Lưu phản hồi')!.props.disabled).toBe(false);
+    render();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('blocks saving an explanation without text', async () => {

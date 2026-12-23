@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ListeningList } from '@/app/features/staff/PublicReviewEvidence';
 import type * as B from '@/app/types/backendContracts';
 import type { ReviewPackage } from '@/app/services/moderationService';
 import {
@@ -201,6 +202,21 @@ describe('Findings UI', () => {
     expect(html(finding({ partType: 'vocabulary', snapshot: { term: 'ấm áp', definition: 'Dễ chịu' } }))).toContain('Dễ chịu');
     expect(findingLocationLabel(finding())).toBe('Cảnh 1 · Chữ của cảnh');
     expect(findingLocationLabel(finding({ partType: 'cover', sceneIndex: null }))).toBe('Ảnh bìa');
+  });
+
+  it('ghi rõ vai trò trong tương tác nghe và đổi mã câu đố sang tiếng Việt', () => {
+    const html = (f: B.ModerationFindingDto) => renderToStaticMarkup(<FindingPreview finding={f} />);
+    const follow = html(finding({ partType: 'listening', snapshot: { type: 'FollowAction', prompt: 'Bé giúp Vy dán giấy nhé!', options: [
+      { text: 'Giấy xanh', isMatch: true, role: 'Item' }, { text: 'Chiếc lá', isMatch: false, role: 'Item' }, { text: 'Bảng gỗ', isMatch: false, role: 'Target' }] } }));
+    for (const label of ['Làm theo lời kể', 'Yêu cầu cho bé:', 'Đáp án đúng:', 'Lựa chọn sai:', 'Nơi cần đặt vào:']) expect(follow).toContain(label);
+    expect(html(finding({ partType: 'listening', snapshot: { type: 'TrueFalse' } }))).toContain('Phân biệt đúng sai');
+    const quiz = html(finding({ partType: 'quiz', snapshot: { type: 'TrueFalse', question: 'Na tưới cây.', correctAnswer: 'false' } }));
+    expect(quiz).toContain('Đúng / Sai');
+    expect(quiz).toContain('Đáp án đúng:</b> <span class="mod-pre">Sai');
+    const list = renderToStaticMarkup(<ListeningList items={[{ type: 'FollowAction', prompt: 'Bé giúp Vy nhé!', characterName: null, sourceQuote: null, hiddenWord: null, hint: null, explanation: null,
+      options: [{ text: 'Giấy xanh', isMatch: true, role: 'Item', correctOrder: null, imageUrl: null, imageDescription: null }, { text: 'Bảng gỗ', isMatch: false, role: 'Target', correctOrder: null, imageUrl: null, imageDescription: null }] }]} />);
+    expect(list).toContain('Yêu cầu cho bé:');
+    expect(list).toContain('Nơi cần đặt vào:</b> Bảng gỗ');
   });
 
   it('shows what the creator changed next to the marked text and picture', () => {
@@ -519,6 +535,18 @@ describe('Bước Duyệt của bản chỉnh sửa chỉ rõ phần cần sửa
     expect(html.split('Xem chỗ cần sửa')).toHaveLength(3);
     expect(html).toContain('bước 7');
     expect(html).toContain('Cần làm rõ hơn');
+  });
+
+  it('mục đã trả lời đổi sang xanh hoặc vàng, chỉ mục chưa trả lời còn đỏ', () => {
+    const html = renderToStaticMarkup(<CreatorRevisionGuide storyId={1} publication={publication} onShow={() => {}}
+      findings={[finding({ creatorResponse: null }), finding({ id: 2, creatorResponse: 'Fixed' }), finding({ id: 3, creatorResponse: 'Explained' })]} />);
+    expect(html.match(/pill flag/g)).toHaveLength(1);
+    expect(html.match(/pill ok/g)).toHaveLength(2);
+    expect(html.match(/pill wait/g)).toHaveLength(2);
+    expect(html).toContain('Đã sửa</span>');
+    expect(html).toContain('Giải trình</span>');
+    expect(html.match(/Xem chỗ cần sửa/g)).toHaveLength(1);
+    expect(html.match(/Xem lại/g)).toHaveLength(2);
   });
 
   it('tô đúng đoạn chữ bị đánh dấu, bỏ qua mục không còn khớp', () => {

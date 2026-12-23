@@ -11,21 +11,25 @@ const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
 const ageKey = (a: Age | undefined) => a ?? null;
 
 /** Một loại tương tác trong bộ của một tuổi: tiêu đề, nút sinh lại riêng loại đó và nội dung soạn sẵn. */
-function TypeSection({ type, items, needsFix, counter, canRegenerate, busy, onRegenerate, onEdit }: {
+function TypeSection({ type, items, needsFix, reasons, counter, canRegenerate, busy, onRegenerate, onEdit }: {
   onEdit?: (item: ListeningInteractionDto) => void;
-  type: string; items: ListeningInteractionDto[]; needsFix: boolean; counter?: RegenerationCounter; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
+  type: string; items: ListeningInteractionDto[]; needsFix: boolean; /** Vì sao loại này chưa đạt. */ reasons: string[]; counter?: RegenerationCounter; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
 }) {
+  const stale = items.some((i) => i.isStale);
   const kind = type === "Checkpoint" ? checkpointKindLabel(items[0]?.kind ?? null) : null;
   return (
     <li className={`li-type${needsFix ? " bad" : ""}`}>
       <div className="row li-type-h">
         <b className="grow">{typeLabel(type)}</b>
         {kind && <span className="pill draft">{kind}</span>}
-        {needsFix && <span className="pill wait"><CircleAlert className="ic" />Cần sinh lại</span>}
+        {needsFix && <span className="pill wait"><CircleAlert className="ic" />{stale || items.length === 0 ? "Cần sinh lại" : "Cần sửa"}</span>}
         {canRegenerate && (
           <RegenerateButton label="Sinh lại" counter={counter} disabled={busy} onClick={onRegenerate} title={`Sinh lại "${typeLabel(type)}"`} />
         )}
       </div>
+      {needsFix && items.length > 0 && reasons.length > 0 && (
+        <p className="notice warn" role="note" data-inline-notice>Chưa đạt: {reasons.join("; ")}. {stale || !onEdit ? "Hãy sinh lại loại này." : "Bấm “Chỉnh sửa” để sửa tay, hoặc sinh lại."}</p>
+      )}
       {items.length === 0
         ? <p className="sub">Chưa có tương tác loại này.</p>
         : items.map((it, index) => (
@@ -62,6 +66,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
   });
   const needsFix = (type: string, age: Age, items: ListeningInteractionDto[]) =>
     items.some((i) => i.isStale) || fixes.some((f) => f.type === type && (f.targetAge === age || f.targetAge === null));
+  const reasonsOf = (type: string) => [...new Set(listening.issues.filter((x) => x.type === type).map((x) => x.message).filter((m): m is string => !!m))];
   const counterOf = (type: string, age: Age) => listening.regenerations?.find((x) => x.type === type && x.targetAge === age);
   const types = [...new Set([...planFor(group.targetAge).map((p) => p.type), ...group.items.map((i) => i.type)])];
   const ofType = (type: string) => group.items.filter((i) => i.type === type);
@@ -78,7 +83,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
       </div>
       {listening.issues.length > 0 && (
         <div className="notice warn li-issues" role="status" data-inline-notice>
-          <span className="li-issue-msg"><CircleAlert className="ic" />Chưa thể xác nhận: nội dung truyện đã đổi hoặc tương tác chưa đạt yêu cầu. Hãy sinh lại các loại dưới đây.</span>
+          <span className="li-issue-msg"><CircleAlert className="ic" />Chưa thể xác nhận vì có tương tác chưa đạt. Xem lý do ở từng loại bên dưới để chỉnh sửa, hoặc bấm tên loại để sinh lại.</span>
           {canRegenerate && fixes.length > 0 && (
             <div className="row li-fixes">
               {fixes.map((f) => {
@@ -118,7 +123,7 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
         ? <p className="sub">Chưa có tương tác nào.</p>
         : <ol key={String(group.targetAge)} className="li-types">
             {types.map((t) => (
-              <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))} counter={counterOf(t, group.targetAge)}
+              <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))} reasons={reasonsOf(t)} counter={counterOf(t, group.targetAge)}
                 canRegenerate={canRegenerate} onEdit={onEdit} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
             ))}
           </ol>}

@@ -6718,6 +6718,27 @@
   },
   {
     "method": "POST",
+    "route": "/api/v1/stories/{storyId}/media/draft-narration",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetDraftNarration",
+    "controllerLine": 89,
+    "evidence": [
+      {
+        "key": "POST /api/v1/stories/{}/media/draft-narration",
+        "service": "aiStoryCreationService",
+        "operation": "getDraftNarration",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 178,
+        "callers": [
+          "app/features/review/StoryTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
     "route": "/api/v1/stories/{storyId}/media/retry",
     "authorization": "Permission = Permissions.Shared.MediaGenerate; Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",
