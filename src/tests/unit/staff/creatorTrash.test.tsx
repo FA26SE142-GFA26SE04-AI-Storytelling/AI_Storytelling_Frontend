@@ -196,6 +196,27 @@ describe('Wave 3 Creator 15-Day Trash', () => {
     expect(expired).not.toContain(label);
   });
 
+  it('labels the button of the action that is running: purge or restore', () => {
+    const buttons = (busyId: number | null, purging?: boolean) => {
+      const html = renderToStaticMarkup(
+        <CreatorTrashView
+          items={[1, 2].map((storyId): CreatorTrashedStoryDto => ({
+            storyId, title: `Bản nháp ${storyId}`, source: 'Manual', status: 'Draft', trashKind: 'UnsentDraft',
+            trashedAt: '2026-12-01T00:00:00Z', restoreDeadlineAt: '2026-12-16T00:00:00Z', coverImageUrl: null, lastVersionNo: 1, canRestore: true,
+          }))}
+          loading={false} error="" busyId={busyId} purging={purging} nowMs={Date.parse('2026-12-10T00:00:00Z')}
+          onReload={vi.fn()} onRestore={vi.fn()} onPurge={vi.fn()} />,
+      );
+      const cards = html.split('class="story-trash-card"').slice(1).join('');
+      return [...cards.matchAll(/<button([^>]*)>(.*?)<\/button>/g)]
+        .map(([, attrs, body]) => `${body.replace(/<[^>]+>/g, '')}${attrs.includes('disabled=""') ? ' (mờ)' : ''}`);
+    };
+
+    expect(buttons(null)).toEqual(['Khôi phục', 'Xóa ngay', 'Khôi phục', 'Xóa ngay']);
+    expect(buttons(1, true)).toEqual(['Khôi phục (mờ)', 'Đang xóa… (mờ)', 'Khôi phục (mờ)', 'Xóa ngay (mờ)']);
+    expect(buttons(1, false)).toEqual(['Đang khôi phục… (mờ)', 'Xóa ngay (mờ)', 'Khôi phục (mờ)', 'Xóa ngay (mờ)']);
+  });
+
   it('shows 12 trashed stories per page and keeps "Xóa tất cả" for the whole trash', () => {
     const render = (count: number) => renderToStaticMarkup(
       <CreatorTrashView

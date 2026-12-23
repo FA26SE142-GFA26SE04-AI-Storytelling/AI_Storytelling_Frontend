@@ -77,6 +77,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashError, setTrashError] = useState("");
   const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [purging, setPurging] = useState(false);
   const trashLoadSequence = useRef(0);
 
   // silent: tải ngầm khi nhận tín hiệu realtime, giữ danh sách đang hiện để trang không nháy.
@@ -254,8 +255,10 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   const purge = async (item: CreatorTrashedStoryDto) => {
     if (restoringId != null) return;
     setRestoringId(item.storyId);
+    setPurging(true);
     const done = await purgeStory("parent", item.storyId, item.title);
     setRestoringId(null);
+    setPurging(false);
     if (done) setTrashItems((items) => items.filter((entry) => entry.storyId !== item.storyId));
   };
 
@@ -307,7 +310,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
           </div>
         </div>
 
-        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} onPurgeAll={() => void purgeAll()} /> : <>
+        {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} purging={purging} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} onPurgeAll={() => void purgeAll()} /> : <>
         {error && <p className="notice err" role="alert">{error}</p>}
         {loading && !all.length && <p className="sub" role="status">Đang tải truyện đã tạo…</p>}
 
