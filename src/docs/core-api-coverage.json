@@ -1756,7 +1756,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildPackageAssetsController.cs",
     "action": "Get",
-    "controllerLine": 17,
+    "controllerLine": 13,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -9085,7 +9085,7 @@
         "service": "parentPackageService",
         "operation": "finalize",
         "file": "app/services/parentPackageService.ts",
-        "line": 80,
+        "line": 82,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -9107,7 +9107,7 @@
         "service": "parentPackageService",
         "operation": "reopen",
         "file": "app/services/parentPackageService.ts",
-        "line": 81,
+        "line": 83,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -9128,7 +9128,7 @@
         "service": "parentPackageService",
         "operation": "create",
         "file": "app/services/parentPackageService.ts",
-        "line": 83,
+        "line": 85,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -9150,10 +9150,10 @@
         "service": "parentPackageService",
         "operation": "list",
         "file": "app/services/parentPackageService.ts",
-        "line": 84,
+        "line": 86,
         "callers": [
-          "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
+          "app/features/authoring/useFamilyPackages.ts",
           "app/features/created/CreatedStories.tsx"
         ]
       }
@@ -9173,7 +9173,7 @@
         "service": "parentPackageService",
         "operation": "get",
         "file": "app/services/parentPackageService.ts",
-        "line": 85,
+        "line": 87,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/packageReselect.ts"
@@ -9195,7 +9195,7 @@
         "service": "parentPackageService",
         "operation": "generate",
         "file": "app/services/parentPackageService.ts",
-        "line": 86,
+        "line": 88,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -9216,7 +9216,7 @@
         "service": "parentPackageService",
         "operation": "retry",
         "file": "app/services/parentPackageService.ts",
-        "line": 88,
+        "line": 90,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -9237,7 +9237,7 @@
         "service": "parentPackageService",
         "operation": "revise",
         "file": "app/services/parentPackageService.ts",
-        "line": 90,
+        "line": 92,
         "callers": [
           "app/features/authoring/packageReselect.ts"
         ]
@@ -9258,9 +9258,10 @@
         "service": "parentPackageService",
         "operation": "preview",
         "file": "app/services/parentPackageService.ts",
-        "line": 91,
+        "line": 93,
         "callers": [
-          "app/features/authoring/FamilyPackages.tsx"
+          "app/features/authoring/FamilyPackages.tsx",
+          "app/features/authoring/useFamilyPackages.ts"
         ]
       }
     ],
@@ -9279,7 +9280,7 @@
         "service": "parentPackageService",
         "operation": "confirm",
         "file": "app/services/parentPackageService.ts",
-        "line": 94,
+        "line": 96,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
@@ -9300,7 +9301,7 @@
         "service": "parentPackageService",
         "operation": "deliver",
         "file": "app/services/parentPackageService.ts",
-        "line": 99,
+        "line": 101,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx"
         ]
