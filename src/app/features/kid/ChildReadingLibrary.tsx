@@ -4,8 +4,9 @@ import { confirmDialog } from '@/app/lib/confirm';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { childAccessService } from '@/app/services/childAccessService';
 import { childNotebookService } from '@/app/services/childReadingService';
-import type { NotebookEntry, ReadingContent, ReadingStart } from '@/app/types/childReading';
+import type { ReadingContent, ReadingStart } from '@/app/types/childReading';
 import { useChildReader } from './useChildReader';
+import { useNotebookEntries } from './useNotebookEntries';
 import ChildReader from './ChildReader';
 import KidRewards from './KidRewards';
 import KidShelves from './KidShelves';
@@ -173,39 +174,18 @@ export default function ChildReadingLibrary({
 
   const disabled = useKidDisabledFeatures();
   const notebookOn = !disabled.has(KID_FEATURE.notebook);
-  const [entries, setEntries] = useState<NotebookEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Chỉ tải khi bé mở Sổ tay; ô từ vựng ở sảnh tự tải phần của nó.
+  const { entries, loading } = useNotebookEntries(token, pane === 'notebook' && notebookOn, revision);
   const [removing, setRemoving] = useState(false);
   const removeLock = useRef(false);
-  const scope = useRef(0);
-
-  useEffect(() => {
-    if (!token || !notebookOn) return;
-    const controller = new AbortController();
-    const run = ++scope.current;
-    setEntries([]);
-    setLoading(true);
-    void childNotebookService.list(token, controller.signal).then((n) => {
-      if (controller.signal.aborted || run !== scope.current) return;
-      setLoading(false);
-      if (n.success) setEntries(n.data ?? []);
-      else showToast(n.message, 'err');
-    });
-    return () => {
-      scope.current = run + 1;
-      controller.abort();
-    };
-  }, [token, revision, notebookOn]);
 
   const remove = async (id: number) => {
     if (removeLock.current || !(await confirmDialog('Xóa từ này khỏi sổ tay?'))) return;
     removeLock.current = true;
     setRemoving(true);
-    const run = scope.current;
     const r = await childNotebookService.remove(token, id);
     removeLock.current = false;
     setRemoving(false);
-    if (run !== scope.current) return;
     if (r.success) refresh();
     else showToast(r.message, 'err');
   };
