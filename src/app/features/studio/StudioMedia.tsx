@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Check, CircleAlert, Image as ImageIcon, ImagePlus, Images, RefreshCw, Volume2 } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
@@ -21,7 +21,8 @@ import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from '@/app/feat
 import StudioCompletion from './StudioCompletion';
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import MediaIssues from './MediaIssues';
-import { audioBranchDisplay, mediaPackageDisplay, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
+import { useSkipInteraction } from '@/app/features/story-workflow/useSkipInteraction';
+import { audioBranchDisplay, listeningProgressRows, mediaPackageDisplay, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
 
 type Props = { storyId: number; media: ReturnType<typeof useMediaProgress> };
 
@@ -61,6 +62,7 @@ export default function StudioMedia({ storyId, media }: Props) {
       reload();
     } finally {retryLock.current=false;setRetryBusy(false);}
   };
+  const skip=useSkipInteraction(storyId,reload);
   const mp=useMediaPackage({storyId,versionId:m?.approvedStoryVersionId,onChanged:reload,source:preview.pack});
   // Truyện đã sẵn sàng (gói media đã xác nhận) thì không hiện nút tạo lại nữa: gói đã chốt, muốn đổi phải làm lại từ bước duyệt.
   const sceneActions=canMedia&&preview.pack&&!m?.isConfirmed&&!m?.isReady?{busy:mp.busy,locked:mp.uncertain,replacements:preview.pack.replacements??[],regenerate:(k:'illustration'|'audio',id:number,narrationPreview?:boolean)=>void mp.regenerate(k,id,narrationPreview),keepCurrent:(id:number)=>void mp.keepCurrent(id)}:undefined;
@@ -154,9 +156,10 @@ export default function StudioMedia({ storyId, media }: Props) {
               {step(true, "Đã duyệt nội dung", "", Check)}
               {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
               {step(audio.done, audio.label, audio.nextRetryAt ? `${audio.detail} · thử lại lúc ${new Date(audio.nextRetryAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : audio.detail, Volume2)}
+              {listeningProgressRows(m).map(row => <Fragment key={row.kind}>{step(row.done, row.label, `${row.ready}/${row.required}`, row.kind === 'image' ? ImageIcon : Volume2)}</Fragment>)}
               {step(display.kind==='ready', display.label, "", Check)}
             </div>
-            <MediaIssues progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
+            <MediaIssues skip={{ busy: skip.busy, note: skip.note, run: id => void skip.run(id) }} progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
               run: () => void retry(), disabled: retryBusy,
               blockedReason: mediaCanRetry(m) ? null : 'Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.',
             } : undefined} onSelectScene={(id, index) => {

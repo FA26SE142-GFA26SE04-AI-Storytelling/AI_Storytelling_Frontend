@@ -1,8 +1,8 @@
 'use client';
 import { RefreshCw } from 'lucide-react';
 import type { MediaGenerationIssue, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
-import { friendlyMediaDetails, mediaIssueLabel, mediaIssueMessage, mediaIssueReason, mediaIssuesOf, mediaItemStopped } from '@/app/features/story-workflow/mediaIssues';
-import { mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
+import { friendlyMediaDetails, mediaIssueLabel, mediaIssueMessage, mediaIssueReason, mediaIssuesOf, mediaItemStopped, mediaWaitNotice } from '@/app/features/story-workflow/mediaIssues';
+import { mediaCanRetry, mediaIsGenerating } from '@/app/features/story-workflow/mediaPackage';
 
 /**
  * Thử lại các mục đã dừng. Backend chỉ cho tạo lại (regenerate) mục đã Ready; mục hỏng phải qua POST retry,
@@ -20,9 +20,11 @@ const timeOf = (value: string | null | undefined) => {
   return date && Number.isFinite(date.getTime()) ? date : null;
 };
 
-export default function MediaIssues({ progress, pack, onSelectScene, retry }: {
+export default function MediaIssues({ progress, pack, onSelectScene, retry, skip }: {
   progress: MediaProgressDto | null; pack?: StoryMediaPackage | null; onSelectScene?: (sceneId: number, sceneIndex: number) => void;
   retry?: MediaIssueRetry;
+  /** Bỏ tương tác lúc nghe bị kẹt; backend cho biết tương tác nào bỏ được. */
+  skip?: { busy: boolean; note: string; run: (interactionId: number) => void };
 }) {
   const issues = mediaIssuesOf(progress, pack ?? null);
   if (progress?.isReady || progress?.isGenerated) return null;
@@ -39,7 +41,11 @@ export default function MediaIssues({ progress, pack, onSelectScene, retry }: {
           Bấm Thử lại để hệ thống tạo bổ sung các bộ còn thiếu.</p>}
     </section>;
   }
-  if (!issues.length && !progress?.errorCode) return null;
+  // Mục của tương tác lúc nghe không nằm trong cảnh nào nên phải nêu riêng; đang tự thử lại thì chưa báo.
+  const listening = progress && mediaCanRetry(progress) ? progress.listeningIssues ?? [] : [];
+  const waitNotice = mediaWaitNotice(progress, Date.now());
+  const waitLine = waitNotice && <p className="notice warn" role="status">{waitNotice}</p>;
+  if (!issues.length && !listening.length && !progress?.errorCode) return waitLine || null;
 
   const waiting = issues.filter(isWaiting);
   const failed = issues.filter(issue => !isWaiting(issue));
@@ -53,8 +59,8 @@ export default function MediaIssues({ progress, pack, onSelectScene, retry }: {
     return map;
   }, new Map<string, MediaGenerationIssue[]>())].map(([message, items]) => ({ message, items }));
 
-  const title = !issues.length ? 'Chưa hoàn thành gói media'
-    : failed.length ? `${failed.length + waiting.length} mục media cần kiểm tra`
+  const title = !issues.length && !listening.length ? 'Chưa hoàn thành gói media'
+    : failed.length || listening.length ? `${issues.length + listening.length} mục media cần kiểm tra`
     : `Đang hoàn thiện ${waiting.length} mục media`;
   const pick = (issue: MediaGenerationIssue) => onSelectScene
     ? <button key={issue.assetId} className="chip" onClick={() => onSelectScene(issue.sceneId, issue.sceneIndex)}>{mediaIssueLabel(issue)}</button>
@@ -62,7 +68,15 @@ export default function MediaIssues({ progress, pack, onSelectScene, retry }: {
 
   return <section className="media-issues" aria-label="Các mục media cần kiểm tra" aria-live="polite">
     <b>{title}</b>
-    {issues.length ? <>
+    {waitLine}
+    {skip?.note && <p className="notice" role="status">{skip.note}</p>}
+    {listening.length > 0 && <ul>{listening.map((item, index) => <li className="notice err" key={item.assetId}>
+      <p>{[item.message, mediaIssueReason(item.errorCode)].filter(Boolean).join(' ')}</p>
+      {skip && item.canSkip && listening.findIndex(other => other.interactionId === item.interactionId) === index && <div className="media-chips">
+        <button className="btn btn-s" disabled={skip.busy || retry?.disabled} onClick={() => skip.run(item.interactionId)}>{skip.busy ? 'Đang bỏ…' : 'Bỏ tương tác này'}</button>
+      </div>}
+    </li>)}</ul>}
+    {issues.length || listening.length ? <>
       {waiting.length > 0 && <div className="notice warn media-wait">
         <p><strong>{waiting.length} mục đang chờ hệ thống tự thử lại</strong>{reasons.length > 0 && <> · {reasons.join(' ')}</>}</p>
         {retryTimes[0] && <small>Thử lại sớm nhất lúc {retryTimes[0].toLocaleTimeString('vi-VN')}. Bạn không cần làm gì, có thể để màn hình này mở.</small>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, CircleAlert, Image as ImageIcon, Images, Volume2, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -13,7 +13,8 @@ import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
 import StorytellingWorkspace, { StorytellingSummary, StorytellingTabs, type StorytellingView } from "@/app/features/studio/StorytellingWorkspace";
 import { useStorytellingPackage } from "@/app/features/studio/useStorytellingPackage";
 import { mediaCanRetry, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
-import { audioBranchDisplay, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
+import { useSkipInteraction } from "@/app/features/story-workflow/useSkipInteraction";
+import { audioBranchDisplay, listeningProgressRows, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 
@@ -51,6 +52,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   const scene = scenes[index];
   const sideRef = useRiseIn<HTMLDivElement>(".ck, .prep-scene", [sceneList.length > 0], { delay: 35, distance: 10 });
   const reload = () => { preview.refresh(); media.refresh(); };
+  const skip = useSkipInteraction(storyId, () => { reload(); onChanged(); });
   const c = useStudioCompletion(preview.pack, m, onChanged);
   // Tạo lại tranh / giọng đọc và giữ bản cũ dùng luôn gói media đang xem (không cần bấm tải gói riêng).
   const mp = useMediaPackage({ storyId, versionId: m?.approvedStoryVersionId ?? versionId, disabled: locked, onChanged: () => { reload(); onChanged(); }, source: preview.pack });
@@ -138,9 +140,10 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             {step(true, "Đã duyệt nội dung", "", Check)}
             {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
             {step(!!m?.isGenerated, "Giọng đọc", m ? audioBranchDisplay(m).detail : "…", Volume2)}
+            {listeningProgressRows(m).map((row) => <Fragment key={row.kind}>{step(row.done, row.label, `${row.ready}/${row.required}`, row.kind === "image" ? ImageIcon : Volume2)}</Fragment>)}
             {step(!!m?.isConfirmed, m?.isConfirmed ? "Đã xác nhận gói media" : "Chờ xác nhận gói media", "", Check)}
           </div>
-          <MediaIssues progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
+          <MediaIssues skip={{ busy: skip.busy, note: skip.note, run: (id) => void skip.run(id) }} progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
             run: onRetry, disabled: busy || locked,
             blockedReason: mediaCanRetry(m) ? null : "Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.",
           } : undefined} onSelectScene={(id, i) => {

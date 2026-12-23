@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { audioBranchDisplay, completionState, mediaPackageDisplay, mediaSceneList, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
+import { audioBranchDisplay, completionState, listeningProgressRows, mediaPackageDisplay, mediaSceneList, sceneMediaReady } from '@/app/features/story-workflow/studioMediaState';
 import { mediaNeedsPolling } from '@/app/features/story-workflow/mediaPackage';
 import { keepMediaUrls, loadStudioMediaPreview, mediaPreviewMatches } from '@/app/features/story-workflow/useStudioMediaPreview';
 import { aiStoryCreationService as api } from '@/app/services/aiStoryCreationService';
@@ -26,6 +26,12 @@ describe('Studio media state from real backend contract',()=>{
     expect(audioBranchDisplay(progress({audio:branch({requiredCount:0})})).detail).toBe('Chưa xác định số đoạn');
     expect(audioBranchDisplay(progress({audio:branch({status:'Pending'})}))).toMatchObject({detail:'0/5 đoạn',label:'Giọng đọc đang chờ xử lý'});
     expect(audioBranchDisplay(progress({audio:branch({status:'Processing',readyCount:2})}))).toMatchObject({done:false,detail:'2/5 đoạn',label:'Đang tạo giọng đọc'});
+  });
+  it('counts interaction pictures and audio apart from the story, and hides them when there are none',()=>{
+    expect(listeningProgressRows(null)).toEqual([]);
+    expect(listeningProgressRows(progress({listening:{requiredImages:0,readyImages:0,requiredAudio:0,readyAudio:0}}))).toEqual([]);
+    const rows=listeningProgressRows(progress({readyIllustrations:7,requiredIllustrations:7,listening:{requiredImages:3,readyImages:2,requiredAudio:46,readyAudio:46}}));
+    expect(rows.map(r=>[r.label,r.ready,r.required,r.done])).toEqual([['Ảnh tương tác',2,3,false],['Âm thanh tương tác',46,46,true]]);
   });
   it('matches story 47 failed audio without offering confirmation',()=>{
     const p=progress({jobStatus:'Failed',errorCode:'MEDIA_PROVIDER_TIMEOUT',audio:branch({status:'Failed',errorCode:'MEDIA_PROVIDER_TIMEOUT'})});
