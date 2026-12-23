@@ -53,11 +53,18 @@ export function CreatorPayoutsTab() {
     if (r.success) { setEditing(false); await load(); }
   };
 
-  if (error) return <div className="notice err" role="status">{error}</div>;
-  if (!data) return <p className="sub">Đang tải…</p>;
+  const errorCard = error && (
+    <div className="st-card crs-error">
+      <p role="alert">{error}{data ? ' Số liệu bên dưới có thể chưa phải mới nhất.' : ''}</p>
+      <button type="button" className="btn btn-g" onClick={() => void load()}>Thử lại</button>
+    </div>
+  );
+  if (!data) return errorCard || <p className="sub">Đang tải…</p>;
   const holdDays = data.accountChangeHoldDays ?? 0;
   return (
     <div className="creator-payouts-tab">
+      {/* Tải ngầm lỗi: vẫn giữ số liệu đã có và form đang mở. */}
+      {errorCard}
       {data.reminder && <div className="notice" data-inline-notice>{data.reminder}</div>}
       {current?.holdUntil != null && <div className="notice" data-inline-notice>
         Thông tin nhận tiền vừa được đổi. Để bảo vệ bạn, các lần chi được tạm giữ đến {fmt(current.holdUntil)}. Nếu không phải bạn đổi, hãy đổi mật khẩu và liên hệ quản trị viên ngay.
