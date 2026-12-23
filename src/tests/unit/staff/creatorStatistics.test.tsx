@@ -890,6 +890,43 @@ describe('Creator Statistics Tabs', () => {
       expect(allText(tree)).toContain('1/2 truyện');
     });
 
+    it.each([
+      { tier: 'PartnerCreator', current: 1, target: 1, partner: true, warned: true },
+      { tier: 'PartnerCreator', current: 1, target: 2, partner: true, warned: false },
+      { tier: 'PartnerCreator', current: 0, target: 0, partner: true, warned: false },
+      { tier: 'PartnerCreator', current: 2, target: 1, partner: true, warned: false },
+      { tier: 'Creator', current: 1, target: 1, partner: false, warned: false },
+    ])('explains keeping the partner tier: $tier with $current/$target removals', async ({ tier, current, target, partner, warned }) => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          tier,
+          partnerProgress: {
+            ...contentFixture.partnerProgress,
+            windowDays: 90,
+            criteria: contentFixture.partnerProgress.criteria.map((criterion) =>
+              criterion.key === 'no_violation_removals' ? { ...criterion, current, target, met: current <= target } : criterion,
+            ),
+          },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const text = allText(tree);
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(text.includes('Tiêu chí giữ hạng đối tác')).toBe(partner);
+      expect(text.includes('Tiến độ lên nhà sáng tạo đối tác')).toBe(!partner);
+      expect(tooltip?.props.title).toBe(partner
+        ? 'Tính trong 90 ngày gần nhất. Không đạt đủ 4 tiêu chí hai tháng liền, hoặc số truyện bị gỡ vì vi phạm vượt giới hạn, thì mất hạng đối tác.'
+        : 'Tính trong 90 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+      expect(text.includes('Đã chạm giới hạn. Thêm một truyện bị gỡ vì vi phạm sẽ mất hạng đối tác.')).toBe(warned);
+    });
+
     it('keeps the zero violation limit wording and count', async () => {
       renderContent();
       await tick();
