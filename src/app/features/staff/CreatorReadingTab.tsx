@@ -150,6 +150,11 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
 
       {empty ? <StatsEmpty /> : (
         <>
+          {!selection?.story && filters.status === 'published' && (
+            <p className="creator-reading-chart-note">
+              Chỉ tính truyện đang xuất bản. Chọn trạng thái “Tất cả” để tính cả truyện đã gỡ.
+            </p>
+          )}
           <div className="crs-kpis">
             <KpiCard
               hero
@@ -172,7 +177,7 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
               showChange={Boolean(previousLabel)}
             />
             <KpiCard
-              label="Tỉ lệ hoàn thành"
+              label="Tỉ lệ đọc xong"
               metric={metric(totals.completionRate, previousTotals?.completionRate ?? null)}
               previousLabel={previousLabel ?? ''}
               showChange={Boolean(previousLabel)}

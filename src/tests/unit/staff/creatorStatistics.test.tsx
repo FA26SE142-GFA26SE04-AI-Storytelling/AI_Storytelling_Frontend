@@ -487,6 +487,31 @@ describe('Creator Statistics Tabs', () => {
       expect(allText(all)).toContain('200');
     });
 
+    it('ghi rõ khi số tổng chỉ tính truyện đang xuất bản và gọi tỉ lệ cùng tên với Tổng quan', async () => {
+      const note = 'Chỉ tính truyện đang xuất bản.';
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      expect(allText(tree)).toContain(note);
+      const labels = nodes(tree, (node) => node.props.metric !== undefined).map((node) => node.props.label);
+      expect(labels).toEqual(['Lượt đọc hợp lệ', 'Lượt xem', 'Đọc xong', 'Tỉ lệ đọc xong']);
+
+      const setStatus = (view: ReactNode, value: string) => {
+        const [status] = nodes(view, (node) => node.type === 'select' && node.props['aria-label'] === 'Trạng thái');
+        (status.props.onChange as (event: unknown) => void)({ target: { value } });
+        return renderReading();
+      };
+      expect(allText(setStatus(tree, 'unpublished'))).not.toContain(note);
+      expect(allText(setStatus(tree, 'all'))).not.toContain(note);
+
+      // Đang xem riêng một truyện thì số tổng chỉ của truyện đó, không còn theo bộ lọc.
+      const published = setStatus(tree, 'published');
+      expect(allText(published)).toContain(note);
+      const [detail] = nodes(published, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      expect(allText(renderReading())).not.toContain(note);
+    });
+
     it('giữ tổng và biểu đồ của truyện xem riêng khi bộ lọc ẩn dòng', async () => {
       renderReading();
       await tick();
