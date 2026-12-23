@@ -71,7 +71,7 @@ export default function ReportedContentSection({
         <div className="mod-brief-pair">
           {d.story.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={d.story.description} />}
           {d.version?.lesson && <ManuscriptCard variant="brief" label="Bài học" text={d.version.lesson} />}
-          {d.version?.lessonMessage && <ManuscriptCard variant="brief" label="Lời nhắn cho bé" text={d.version.lessonMessage} />}
+          {d.version?.lessonMessage && <ManuscriptCard variant="brief" label="Bài học cho bé" text={d.version.lessonMessage} />}
         </div>
       )}
 

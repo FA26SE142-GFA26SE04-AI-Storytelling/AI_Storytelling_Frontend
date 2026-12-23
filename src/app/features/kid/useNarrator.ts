@@ -41,7 +41,7 @@ export function useNarrator() {
 
   useEffect(() => stop, [stop]);
 
-  const speak = useCallback((text: string, opts: { audioUrl?: string | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void } = {}) => {
+  const speak = useCallback((text: string, opts: { audioUrl?: string | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
     stop();
     const turn = turnRef.current;
     const done = () => { if (turn !== turnRef.current) return; setSpeaking(false); setCharIndex(null); opts.onEnd?.(); };
@@ -78,7 +78,7 @@ export function useNarrator() {
     u.rate = opts.rate ?? 0.9;
     u.onboundary = (e) => { if (turn === turnRef.current && (e.name === "word" || e.charLength)) setCharIndex(e.charIndex); };
     u.onend = done;
-    u.onerror = done;
+    u.onerror = () => { if (turn !== turnRef.current) return; if (!opts.onError) { done(); return; } setSpeaking(false); setCharIndex(null); opts.onError(); };
     setSpeaking(true);
     window.speechSynthesis.speak(u);
   }, [stop]);

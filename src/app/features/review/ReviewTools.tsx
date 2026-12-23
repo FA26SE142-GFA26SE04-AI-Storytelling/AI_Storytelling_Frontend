@@ -29,8 +29,8 @@ function Dialog({ title, onClose, children, wide }: { title: string; onClose: ()
 type Item = VocabularyItemDto | QuizQuestionDto;
 
 /** Sửa học liệu: thêm / sửa / xoá, hoặc nhờ AI tạo lại (Luồng 2 mục 6.2–6.4). */
-export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: string; onClose: () => void }) {
-  const [tab, setTab] = useState<Artifact>("vocabulary");
+export function LearningEditor({ r, ageBand, initialTab = "vocabulary", onClose }: { r: Review; ageBand: string; initialTab?: Artifact; onClose: () => void }) {
+  const [tab, setTab] = useState<Artifact>(initialTab);
   const b = r.bundle!;
   const [draft, setDraft] = useState<Record<Artifact, Item[]>>({ vocabulary: b.vocabulary.items, quiz: b.quiz.items });
   const [saved, setSaved] = useState<string | null>(null);

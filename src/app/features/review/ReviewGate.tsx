@@ -21,7 +21,7 @@ import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
-import { LessonMessageCard, StoryEditor, StoryView } from "./StoryTab";
+import { LessonCard, ListenButtons, listeningParts, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
@@ -64,11 +64,18 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const [selection, setSelection] = useState<StorySelection | null>(null);
   const [listeningEdit, setListeningEdit] = useState<{ item: ListeningInteractionDto; versionId: number } | null>(null);
   const [editing, setEditing] = useState(false);
-  const [dialog, setDialog] = useState<"learning" | null>(null);
+  const [dialog, setDialog] = useState<ArtifactKind | null>(null);
   const docRef = useSwap<HTMLDivElement>(tab);
   const sideRef = useRiseIn<HTMLDivElement>(".sec", [bundle ? 1 : 0], { delay: 35, distance: 10 });
 
   const content = bundle?.story.content ?? "";
+  const story = bundle?.story;
+  const parts = useMemo(() => (story ? listeningParts(story) : []), [story]);
+  const listen = useStoryListening(parts, currentVersionId, tab === "story" && !editing);
+  const readingPart = listen.speaking ? listen.at : null;
+  useEffect(() => {
+    if (readingPart !== null) docRef.current?.querySelector(".reading")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [readingPart, docRef]);
   const findings = useRevisionFindings(storyId, !!revision && (revision.findingCount ?? 0) > 0);
   const findingNotes = useMemo(() => findingHighlightRanges(content, findings), [content, findings]);
   const flagged = openFindingTabs(findings);
@@ -103,7 +110,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   // Nội dung đổi (áp dụng đề xuất, sửa tay) thì vị trí cũ không còn đúng.
   useEffect(() => { setSelection(null); }, [content]);
 
-  if (!bundle) {
+  if (!bundle || !story) {
     return (
       <>
         <div className="review-doc"><div className="empty">{error
@@ -114,7 +121,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
     );
   }
 
-  const { summary, story } = bundle;
+  const { summary } = bundle;
   const items: Record<ArtifactKind, unknown[]> = { vocabulary: bundle.vocabulary.items, quiz: bundle.quiz.items };
   const listening = bundle.listening;
   const missing = hasMissingLearning(bundle);
@@ -169,8 +176,15 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                   onSave={(draft) => { void r.saveStory(draft, () => setEditing(false)); }} />
               ) : (
                 <>
-                  <h2 className="display">{story.title}</h2>
-                  <p style={{ margin: 0 }}><b>Bài học:</b> {story.lesson || "—"}</p>
+                  <div className={`row sheet-h${listen.at !== null ? " stick" : ""}`}>
+                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}>{story.title}</h2>
+                    <ListenButtons {...listen} />
+                    {!locked && summary.canEdit && (
+                      <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
+                        <PenLine className="ic" />Tự sửa truyện
+                      </button>
+                    )}
+                  </div>
                   {actor === "parent" && (story.safetyWarnings?.length ?? 0) > 0 && (
                     <aside className="safety-advisory" aria-label="Lưu ý an toàn (tham khảo)">
                       <div className="safety-advisory-h">
@@ -196,8 +210,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                       </ul>
                     </aside>
                   )}
-                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} onSelect={setSelection} />
-                  <LessonMessageCard message={story.lessonMessage} />
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} onSelect={setSelection} />
+                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} />
                 </>
               )}
             </article>
@@ -212,6 +226,9 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <article className="sheet">
               <div className="row">
                 <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
+                {!locked && summary.canEdit && learning && (
+                  <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => setDialog(tab)}><PencilLine className="ic" />Tự sửa</button>
+                )}
                 {!locked && summary.canEdit && items[tab].length > 0 && (
                   <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
                     onClick={() => { void r.regenerateArtifact(tab); }} />
@@ -246,15 +263,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           </div>
 
           {!locked && summary.canEdit && tab === "story" && (
-            <>
-              <RevisionPanel selection={selection} disabled={busy || !canEdit}
-                onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
-              <div className="sec">
-                <button className="btn btn-s btn-c" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
-                  <PenLine className="ic" />Tự sửa bản thảo
-                </button>
-              </div>
-            </>
+            <RevisionPanel selection={selection} disabled={busy || !canEdit}
+              onSubmit={(instruction) => { if (selection) void r.reviseStory(selection, instruction); }} />
           )}
 
           {error && !dialog && <div className="notice err" role="status">{viIssues(error)}</div>}
@@ -264,7 +274,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <div className="sec-h">Quyết định</div>
             <NarrationModePicker value={narrationMode} disabled={busy || locked} onChange={setNarrationMode} />
             {actor==='parent'&&canDecide&&<AutoPublishAction key={storyId} storyId={storyId} disabled={busy||locked||!!proposal||editing||!summary.canApprove} onApproved={onApproved}/>}
-            {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog("learning")}><PencilLine className="ic" />Sửa học liệu</button>}
+            {!locked && summary.canEdit && learning && <button className="btn btn-s btn-c" disabled={busy || !!proposal || editing} onClick={() => setDialog(tab === "quiz" ? "quiz" : "vocabulary")}><PencilLine className="ic" />Sửa học liệu</button>}
             {!locked && missing && (
               <button className="btn btn-s btn-c" disabled={busy || !summary.canEdit || !!proposal}
                 aria-busy={generatingLearning} onClick={() => void r.generateMissingLearning()}>
@@ -292,7 +302,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <ListeningEditor item={listeningEdit.item} versionId={listeningEdit.versionId} review={r}
               locked={!canEdit || listening.versionId !== listeningEdit.versionId} onClose={() => setListeningEdit(null)} />
           )}
-          {dialog === "learning" && <LearningEditor r={r} ageBand={ageBand} onClose={() => setDialog(null)} />}
+          {dialog && <LearningEditor r={r} ageBand={ageBand} initialTab={dialog} onClose={() => setDialog(null)} />}
       </AsidePane>
     </>
   );
