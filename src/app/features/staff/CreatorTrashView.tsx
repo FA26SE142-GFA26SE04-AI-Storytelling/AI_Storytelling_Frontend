@@ -3,6 +3,7 @@
 import { RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Frog from '@/app/components/brand/Frog';
+import LoadError from '@/app/components/LoadError';
 import Pager from '@/app/components/Pager';
 import { jumpToSection } from '@/app/features/library/LibraryDiscoveryHighlights';
 import { archivedReasonLabel } from '@/app/lib/notifications';
@@ -71,11 +72,11 @@ export default function CreatorTrashView({
         </div>
       </div>
 
-      {error && <p className="notice err" role="alert">{error}</p>}
+      {error && <LoadError title="Chưa tải được thùng rác" message={error} stale={items.length > 0} busy={loading} onRetry={onReload} />}
 
       {loading && items.length === 0 ? (
         <p className="sub" role="status">Đang tải thùng rác…</p>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 ? !error && (
         <div className="empty">
           <Frog size={110} mood="idle" />
           <b className="display">Thùng rác đang trống</b>
