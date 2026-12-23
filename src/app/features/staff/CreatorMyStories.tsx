@@ -5,7 +5,7 @@ import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Eye, FilePen, Flag, Info, MessageCircle, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import { confirmDialog } from "@/app/lib/confirm";
@@ -19,7 +19,6 @@ import StoryRatingDialog from "@/app/components/ratings/StoryRatingDialog";
 import type { StoryAiBudgetDto } from "@/app/types/aiStory";
 import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
-import CreatorConversationDialog from "./CreatorConversationDialog";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
 import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
 import { CreatorFindingsEntry, RevisionBaseDialog } from "./CreatorFindingsPanel";
@@ -46,7 +45,7 @@ import { StoryStatsBadge } from "@/app/components/StoryStatsBadge";
 import { fmt } from "./ui";
 import { creatorShelfOf, currentCreatorPublication, groupCreatorStories, resolveStoryDisplayState, type CreatorPublicationSnapshot } from "./creatorStoryShelves";
 import type { CreatorPageProps } from "./CreatorStories";
-import { canCreateRevisionFromPub, canPrepareConversationAfterPublishing, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
+import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
 import { canReuseStoryIdea, startIdeaReuseFlow } from './creatorIdeaReuse';
 import CreatorTrashView from './CreatorTrashView';
 import { filterActiveStories } from './creatorTrash';
@@ -308,7 +307,6 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   }, []);
   const [selected, setSelected] = useState<number | null>(target ?? null);
   const [reading, setReading] = useState(false);
-  const [talking, setTalking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removalReasonOpen, setRemovalReasonOpen] = useState(false);
   const [revising, setRevising] = useState(false);
@@ -717,7 +715,6 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               )}
               <CreatorStoryDetailMeta story={sel} pub={pub} />
               <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>
-              {canPrepareConversationAfterPublishing(pub) && <button className="btn btn-s btn-c" onClick={() => setTalking(true)}><MessageCircle className="ic" />Hội thoại với người kể</button>}
               {ratingEligible && <button className="btn btn-s btn-c" onClick={() => setRatingOpen(true)}><Star className="ic" />Xem đánh giá</button>}
               {canReuse && <button className="btn btn-s btn-c" disabled={reusing} onClick={() => void reuseIdea(sel)}><Sparkles className="ic" />{reusing ? "Đang tải ý tưởng…" : "Dùng lại ý tưởng"}</button>}
               {canRemove && <button className="btn btn-no btn-c" onClick={() => setRemoving(true)}><Undo2 className="ic" />Yêu cầu gỡ</button>}
@@ -734,7 +731,6 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
             </>
           ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}
         </AsidePane>}
-        {sel && talking && <CreatorConversationDialog key={sel.storyId} storyId={sel.storyId} title={sel.title || "Truyện chưa đặt tên"} onClose={() => setTalking(false)} />}
         {sel && removing && <RemovalRequestDialog storyId={sel.storyId} title={sel.title} onClose={() => setRemoving(false)} onDone={() => { setPubTick((n) => n + 1); void load(); }} />}
         {sel && removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={sel.title} pub={pub} draft={sel} canReuseIdea={canReuse} reusing={reusing} onReuseIdea={() => void reuseIdea(sel)} onClose={() => setRemovalReasonOpen(false)} />}
         {revisionFor && <RevisionBaseDialog unpublish={pub?.isPublished} storyId={revisionFor.story.storyId} defaultVersionId={revisionFor.defaultVersionId} busy={revising} onClose={() => setRevisionFor(null)} onConfirm={(versionId) => void confirmRevision(versionId)} />}

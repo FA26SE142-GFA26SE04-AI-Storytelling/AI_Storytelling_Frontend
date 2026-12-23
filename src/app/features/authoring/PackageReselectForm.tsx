@@ -15,7 +15,6 @@ const PARTS: { key: keyof PackageComponents; label: string }[] = [
   { key: 'listening', label: 'Tương tác khi nghe' },
   { key: 'images', label: 'Tranh' },
   { key: 'narration', label: 'Giọng đọc' },
-  { key: 'conversation', label: 'Hội thoại với người kể' },
 ];
 
 /** Chọn thành phần gói: dùng cho tạo mới và chọn lại thành phần gói. */
@@ -36,8 +35,7 @@ export function PartPicker({
           type="button"
           className={`fp-part${value[p.key] ? ' on' : ''}`}
           aria-pressed={!!value[p.key]}
-          disabled={disabled || (p.key === 'conversation' && !value.narration)}
-          title={p.key === 'conversation' && !value.narration ? 'Cần chọn Giọng đọc trước' : undefined}
+          disabled={disabled}
           onClick={() => onChange(togglePart(value, p.key))}
         >
           {value[p.key] && <Check className="ic" aria-hidden />}

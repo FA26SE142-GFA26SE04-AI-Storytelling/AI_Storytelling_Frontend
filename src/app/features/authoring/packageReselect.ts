@@ -13,32 +13,26 @@ export const DEFAULT_PACKAGE_PARTS: PackageComponents = {
   listening: true,
   images: true,
   narration: true,
-  conversation: false,
+  conversation: true,
 };
 
-/** Thành phần mặc định khi chọn bé: bật Hội thoại sẵn nếu truyện đã có gói hội thoại được phụ huynh xác nhận. */
-export function defaultPackageParts(conversationReady: boolean): PackageComponents {
-  return { ...DEFAULT_PACKAGE_PARTS, conversation: conversationReady };
-}
-
-/** Bật/tắt một thành phần. Hội thoại cần Giọng đọc: tắt Giọng đọc thì tắt luôn Hội thoại. */
+/** Bật/tắt một thành phần. Trò chuyện với Tale tự đi theo Giọng đọc, phụ huynh không phải chọn. */
 export function togglePart(value: PackageComponents, key: keyof PackageComponents): PackageComponents {
-  if (key === 'conversation' && !value.narration) return value;
   const next = { ...value, [key]: !value[key] };
-  if (key === 'narration' && !next.narration) next.conversation = false;
+  if (key === 'narration') next.conversation = next.narration;
   return next;
 }
 
 export const STALE_PACKAGE_STATUSES = ['Stale', 'Cancelled'] as const;
 
+/** So những phần phụ huynh chọn được; `conversation` tự đi theo giọng đọc nên không tính là khác. */
 export function componentsEqual(a: PackageComponents, b: PackageComponents): boolean {
   return (
     a.vocabulary === b.vocabulary &&
     a.quiz === b.quiz &&
     a.listening === b.listening &&
     a.images === b.images &&
-    a.narration === b.narration &&
-    !!a.conversation === !!b.conversation
+    a.narration === b.narration
   );
 }
 
