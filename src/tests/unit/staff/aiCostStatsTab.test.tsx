@@ -142,7 +142,7 @@ function renderMedia(storyCost: StoryCost, prices: Partial<AiCostStats['currentB
 }
 
 it('thẻ chi phí hiện chi phí trọn vẹn và số truyện đủ số liệu', () => {
-  const card = renderMedia(fullCost).match(/<article[^>]*aria-label="Chi phí \/ truyện hoàn thành.*?<\/article>/s)?.[0] ?? '';
+  const card = renderMedia(fullCost).match(/<article[^>]*aria-label="Chi phí \/ truyện hoàn thành[\s\S]*?<\/article>/)?.[0] ?? '';
   expect(card).toContain('21.500');
   expect(card).toContain('trên 3 truyện hoàn thành đủ số liệu');
 });

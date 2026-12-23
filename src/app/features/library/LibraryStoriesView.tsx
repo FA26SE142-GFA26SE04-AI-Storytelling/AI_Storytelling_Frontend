@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ChevronRight, PencilLine, RefreshCw, Route, Sparkles, WandSparkles, X } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
+import Pager from "@/app/components/Pager";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { useRiseIn } from "@/app/lib/motion";
 import type { StoryCard } from "@/app/lib/storyView";
@@ -13,7 +14,7 @@ import LibraryEventStoriesSection, { type EventStoryShelfItem } from "./LibraryE
 import LibrarySpotlightSection from "./LibrarySpotlightSection";
 import LibraryRecommendedShelf, { type LibraryRecommendation } from "./LibraryRecommendedShelf";
 import LibraryStoriesFilterBar, { type ActiveFilterChip } from "./LibraryStoriesFilterBar";
-import { rankForStory, statusOf, type AgeFilterOption, type LibrarySort } from "./libraryFilters";
+import { paginateStories, rankForStory, statusOf, type AgeFilterOption, type LibrarySort } from "./libraryFilters";
 
 export type { ActiveFilterChip };
 
@@ -22,6 +23,9 @@ export type LibraryStoriesViewProps = {
   stories: StoryCard[];
   sorted: StoryCard[];
   results: StoryCard[];
+  /** Trang đang xem của lưới truyện; `sorted` và `results` luôn là danh sách đầy đủ. */
+  page: number;
+  onPageChange: (page: number) => void;
   storiesLoading: boolean;
   error: string | null;
   focused: boolean;
@@ -64,6 +68,8 @@ export default function LibraryStoriesView({
   stories,
   sorted,
   results,
+  page,
+  onPageChange,
   storiesLoading,
   error,
   focused,
@@ -95,7 +101,12 @@ export default function LibraryStoriesView({
   onPickStory,
   onJumpToRoadmaps,
 }: LibraryStoriesViewProps) {
-  const gridItems = focused ? results : sorted;
+  const paged = paginateStories(focused ? results : sorted, page);
+  const gridItems = paged.items;
+  const changePage = (next: number, headingId: string) => {
+    onPageChange(next);
+    jumpToSection(headingId);
+  };
   const newest = sorted.filter((story) => statusOf(story) === "ready");
   const hero = heroStories(favoritedCards.filter((story) => (story.favoriteCount ?? 0) > 0 && statusOf(story) === "ready"), newest);
   const fallbackSpotlight = [...newest].sort(
@@ -186,15 +197,22 @@ export default function LibraryStoriesView({
               </h3>
             </div>
             <div ref={gridRef} className="lib-grid">
-              {results.map((story, idx) => (
+              {gridItems.map((story, idx) => (
                 <LibraryBookCard
                   key={story.id}
                   story={story}
-                  rank={rankForStory(story, idx, sort)}
+                  rank={rankForStory(story, paged.offset + idx, sort)}
                   onPick={(btn) => onPickStory(story.id, btn)}
                 />
               ))}
             </div>
+            <Pager
+              page={paged.page}
+              totalPages={paged.totalPages}
+              hasPrev={paged.page > 1}
+              hasNext={paged.page < paged.totalPages}
+              onPage={(next) => changePage(next, "lib-results-heading")}
+            />
           </section>
         ) : (
           <div className="lib-empty-panel">
@@ -273,10 +291,17 @@ export default function LibraryStoriesView({
               </div>
             </div>
             <div ref={gridRef} className="lib-grid">
-              {sorted.map((story) => (
+              {gridItems.map((story) => (
                 <LibraryBookCard key={story.id} story={story} onPick={(btn) => onPickStory(story.id, btn)} />
               ))}
             </div>
+            <Pager
+              page={paged.page}
+              totalPages={paged.totalPages}
+              hasPrev={paged.page > 1}
+              hasNext={paged.page < paged.totalPages}
+              onPage={(next) => changePage(next, "lib-all-heading")}
+            />
           </section>
         </>
       )}

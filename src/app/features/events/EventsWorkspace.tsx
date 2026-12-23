@@ -10,6 +10,8 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useRealtimeActivity } from "@/app/hooks/useRealtimeActivity";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { HandoverDialog } from "@/app/features/kid/StoryHandoverButton";
+import { usePagedList } from "@/app/hooks/usePagedList";
+import { loadAllPages, MAX_PAGE_SIZE } from "@/app/lib/loadAllPages";
 import { eventService } from "@/app/services/eventService";
 import {
   EVENT_STATUS_LABEL,
@@ -21,7 +23,6 @@ import {
   type EventParticipationDto,
   type EventReportSummaryDto,
   type EventStoryLibraryItemDto,
-  type EventSubmissionDto,
   type EventSummaryDto,
   type MyEventResultDto,
   type PublicEventResultsDto,
@@ -48,8 +49,20 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
   const [detail, setDetail] = useState<EventDetailDto | null>(null);
   const [dashboard, setDashboard] = useState<EventMissionDashboardDto | null>(null);
   const [votingStories, setVotingStories] = useState<EventStoryLibraryItemDto[] | null>(null);
-  const [appeals, setAppeals] = useState<EventAppealDto[]>([]);
-  const [submissions, setSubmissions] = useState<EventSubmissionDto[]>([]);
+  const [openAppeals, setOpenAppeals] = useState<EventAppealDto[]>([]);
+  const [openAppealsError, setOpenAppealsError] = useState<string | null>(null);
+  const listsEnabled = isStaff && selectedId !== null;
+  const appeals = usePagedList(
+    (page) => eventService.appealsPage(selectedId ?? 0, page, 10), selectedId, { enabled: listsEnabled });
+  const submissions = usePagedList(
+    (page) => eventService.submissionsPage(selectedId ?? 0, page, 20), selectedId, { enabled: listsEnabled });
+  const pendingSubmissions = usePagedList(
+    (page) => eventService.submissionsPage(selectedId ?? 0, page, 10, true), selectedId, { enabled: listsEnabled && isModerator });
+  const reloadStaffLists = () => {
+    appeals.reload();
+    submissions.reload();
+    pendingSubmissions.reload();
+  };
   const [summary, setSummary] = useState<EventReportSummaryDto | null>(null);
   const [myRewards, setMyRewards] = useState<EventAwardSlotDto[]>([]);
   const [myParticipations, setMyParticipations] = useState<EventParticipationDto[]>([]);
@@ -81,8 +94,8 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
     setDetail(null);
     setDashboard(null);
     setVotingStories(null);
-    setAppeals([]);
-    setSubmissions([]);
+    setOpenAppeals([]);
+    setOpenAppealsError(null);
     setSummary(null);
     setPublicResults(null);
     setDetailError(null);
@@ -151,15 +164,15 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
     }
 
     if (isStaff) {
-      const [apRes, sumRes, subRes] = await Promise.all([
-        eventService.listAppeals(selectedId),
+      // Bảng giải cần đủ mọi đơn đang mở, kể cả đơn nằm ở trang sau của danh sách khiếu nại.
+      const [apRes, sumRes] = await Promise.all([
+        loadAllPages((page) => eventService.appealsPage(selectedId, page, MAX_PAGE_SIZE, true)),
         eventService.summary(selectedId),
-        eventService.listSubmissions(selectedId),
       ]);
       if (request !== selectionRequest.current) return;
-      setAppeals(apRes.success ? apRes.data ?? [] : []);
+      if (apRes.success) setOpenAppeals(apRes.data ?? []);
+      setOpenAppealsError(apRes.success ? null : apRes.message || "Không tải được đơn khiếu nại đang mở.");
       setSummary(sumRes.success ? sumRes.data ?? null : null);
-      setSubmissions(subRes.success ? subRes.data ?? [] : []);
     } else if (det.success && det.data) {
       const pubPromise = det.data.configVersion === "ActivityBased" && det.data.resultsPublishedAt
         ? eventService.publicResults(selectedId)
@@ -219,6 +232,7 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
   useRealtimeActivity(["events"], () => {
     void loadList(true);
     void loadSelected();
+    reloadStaffLists();
   });
 
   return (
@@ -316,8 +330,14 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
                   key={detail.id}
                   detail={detail}
                   isAdmin={role === "Administrator"}
-                  appeals={appeals}
-                  submissions={submissions}
+                  appeals={appeals.items}
+                  appealsPaging={appeals}
+                  openAppeals={openAppeals}
+                  openAppealsError={openAppealsError}
+                  submissions={submissions.items}
+                  submissionsPaging={submissions}
+                  pendingSubmissions={pendingSubmissions.items}
+                  pendingPaging={pendingSubmissions}
                   summary={summary}
                   onEditDraft={() => {
                     setEditingDetail(detail);
@@ -326,6 +346,7 @@ export default function EventsWorkspace({ onKid }: Pick<WorkspaceProps, "onKid">
                   onRefresh={() => {
                     void loadList();
                     void loadSelected();
+                    reloadStaffLists();
                   }}
                   onDraftDeleted={(id) => {
                     setEvents((items) => items.filter((item) => item.id !== id));

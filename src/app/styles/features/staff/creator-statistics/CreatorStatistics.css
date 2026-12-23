@@ -10,6 +10,14 @@
   opacity: .5;
 }
 
+.creator-income-tab > .pager {
+  margin-top: 12px;
+}
+
+.creator-income-tab > .sec-h:focus {
+  outline: none;
+}
+
 .crs-tab > .sec-h {
   margin-block: 0;
 }

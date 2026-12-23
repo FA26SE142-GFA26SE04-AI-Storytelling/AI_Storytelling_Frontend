@@ -50,6 +50,8 @@ export interface ParentPackage {
   /** Khoá: check, vocabulary, quiz, listening, media. Giá trị: NotRequested, NotStarted, Pending, Processing, Completed, Failed, Cancelled. */
   componentStatus: Record<string, string>;
   vocabularyCount: number; quizCount: number; listeningCount: number;
+  /** Dấu mờ, đổi khi tranh hoặc âm thanh của gói đổi: chỉ so sánh bằng nhau. Lệnh POST trả chuỗi rỗng. */
+  mediaRevision?: string;
 }
 export interface PackagePreviewMedia {
   assetId: number; type: string; status: string; sceneIndex: number | null;

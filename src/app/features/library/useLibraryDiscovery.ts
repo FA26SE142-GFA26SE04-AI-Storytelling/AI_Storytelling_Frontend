@@ -92,6 +92,10 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
     () => ({ query: q, status, genre: genreF, age: ageF, source: srcF, duration, author, sort }),
     [q, status, genreF, ageF, srcF, duration, author, sort],
   );
+  // Trang gắn với bộ lọc đã tạo ra nó: đổi từ khóa, bộ lọc hay cách sắp xếp là về trang 1 ngay trong lần vẽ đó.
+  const [pageState, setPageState] = useState({ filter: filterState, page: 1 });
+  const page = pageState.filter === filterState ? pageState.page : 1;
+  const setPage = useCallback((next: number) => setPageState({ filter: filterState, page: next }), [filterState]);
   const popoverCount = countPopoverFilters(filterState);
   const activeCount = countActiveFilters(filterState);
   const focused = isFocusedCatalog(filterState);
@@ -198,6 +202,8 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
     activeCount,
     focused,
     results,
+    page,
+    setPage,
     viewedCards,
     favoritedCards,
     activeSpotlight,

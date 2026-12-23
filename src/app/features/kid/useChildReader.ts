@@ -9,6 +9,7 @@ import { prefetchMedia } from '@/app/lib/useAuthedMediaUrl';
 import { scenePictures } from './scenePictures';
 import { isOffline } from './wakeCalls';
 import { blockedStateOf } from '@/app/lib/readingTime';
+import { isNarrating } from '@/app/lib/kidActivity';
 import type { ReadingTimeStatus } from '@/app/types/readingSchedule';
 
 /**
@@ -104,8 +105,11 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
       } else if (!r.success) setNote(r.message);
       else { setOffline(false); setTimeStatus(r.data?.readingTime ?? null); }
     };
-    void check(); const timer=setInterval(() => void check(),8000);
-    return () => { controller.abort(); clearInterval(timer); };
+    // Tab ẩn và không phát giọng đọc: bé không đọc nên không hỏi. Bé quay lại thì hỏi ngay, kịp đóng truyện đã bị thu hồi hoặc hết giờ.
+    const onVisible = () => { if (document.visibilityState==='visible') void check(); };
+    void check(); const timer=setInterval(() => { if (document.visibilityState==='visible' || isNarrating()) void check(); },8000);
+    document.addEventListener('visibilitychange',onVisible);
+    return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange',onVisible); };
   },[token,session,onLibrary,nudge]);
   // Phụ huynh cất truyện vào thùng rác: backend ngắt phiên và đẩy tín hiệu SignalR tới bé để thoát ngay, không chờ vòng hỏi 8 giây.
   const sessionStoryId = useRef<number | null>(null);

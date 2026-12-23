@@ -26,7 +26,7 @@ export const creatorAdminService = {
     apiRequest<CreatorPayout>(`/admin/creator-payouts/creators/${creatorUserId}/mark-paid`, 'Không ghi nhận được lần chi.', { method: 'POST', body: input }),
   cancelPayout: (payoutId: number, reason: string) =>
     apiRequest<CreatorPayout>(`/admin/creator-payouts/${payoutId}/cancel`, 'Không huỷ được lần chi.', { method: 'POST', body: { reason } }),
-  /** Chốt thu nhập đến hết hôm nay và cộng vào số dư ngay, không chờ ngày chốt hằng tháng (dùng khi demo). */
+  /** Chốt thu nhập đến hết hôm qua và cộng vào số dư ngay, không chờ ngày chốt hằng tháng (dùng khi demo). */
   closePeriodNow: () =>
     apiRequest<CreatorEarningPeriodClosed>('/admin/creator-payouts/periods/close-now', 'Không chốt được kỳ thu nhập.', { method: 'POST' }),
 

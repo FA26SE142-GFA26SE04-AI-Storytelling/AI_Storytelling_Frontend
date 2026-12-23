@@ -15,7 +15,9 @@ import {
   filterRoadmaps,
   isFocusedCatalog,
   isNewStory,
+  LIBRARY_PAGE_SIZE,
   normalizeAgeKey,
+  paginateStories,
   rankForStory,
   recommendedStories,
   shouldShowRecommended,
@@ -273,5 +275,25 @@ describe("libraryFilters", () => {
     expect(estimatedReadingMinutes(makeCard({ words: 0 }))).toBeNull();
     expect(estimatedReadingMinutes(makeCard({ words: 840 }))).toBe(7);
     expect(filterAndSortStories([s1, s2, s3], { ...DEFAULT_FILTERS, query: "cô sen" }).map((s) => s.id)).toEqual([1]);
+  });
+});
+
+describe("paginateStories", () => {
+  const cards = (count: number) => Array.from({ length: count }, (_, i) => makeCard({ id: i + 1 }));
+
+  it("splits the list into pages of 24 stories", () => {
+    expect(LIBRARY_PAGE_SIZE).toBe(24);
+    expect(paginateStories([], 1)).toEqual({ items: [], page: 1, totalPages: 1, offset: 0 });
+    expect(paginateStories(cards(24), 1)).toMatchObject({ page: 1, totalPages: 1, offset: 0 });
+    expect(paginateStories(cards(24), 1).items).toHaveLength(24);
+    const second = paginateStories(cards(25), 2);
+    expect(second).toMatchObject({ page: 2, totalPages: 2, offset: 24 });
+    expect(second.items.map((s) => s.id)).toEqual([25]);
+    expect(paginateStories(cards(60), 3).items.map((s) => s.id)).toEqual(Array.from({ length: 12 }, (_, i) => 49 + i));
+  });
+
+  it("clamps pages outside the available range", () => {
+    expect(paginateStories(cards(30), 3)).toMatchObject({ page: 2, totalPages: 2, offset: 24 });
+    expect(paginateStories(cards(30), 0)).toMatchObject({ page: 1, offset: 0 });
   });
 });

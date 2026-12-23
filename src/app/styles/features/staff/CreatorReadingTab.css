@@ -65,3 +65,11 @@
     margin-bottom: 8px;
   }
 }
+
+.creator-reading-tab > .pager {
+  margin-top: 12px;
+}
+
+.creator-reading-tab > .sec-h:focus {
+  outline: none;
+}

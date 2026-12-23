@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isQuizAnswer, quizAnswerText } from '@/app/lib/storyRules';
 import { Check, ChevronDown, Circle, CircleAlert, Eye, ImagePlus, Loader2, Lock, PackagePlus, RefreshCw, RotateCcw, Send, Undo2, User, Wand2 } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
@@ -16,6 +16,7 @@ import PackageAssessmentPanel from './PackageAssessmentPanel';
 import { acknowledgementKey, isCheckEligible, isGeneratingPackage, needsAssessmentAcknowledgement, packageFailureMessage, runningBannerText } from './packageAssessment';
 import PackageReselectForm, { PartPicker } from './PackageReselectForm';
 import FamilyConversationSection from './FamilyConversationSection';
+import { latestByChild, usePackageList, usePackagePreview } from './useFamilyPackages';
 import PackageMediaPreview, { PackageMediaItem, audioPartLabel } from './PackageMediaPreview';
 import {
   buildInitialReselectDrafts,
@@ -69,44 +70,16 @@ function PartChecklist({ pkg, media }: { pkg: ParentPackage; media: boolean }) {
   })}</div>;
 }
 
-/** Gói đang dùng của mỗi bé: bản (revision) mới nhất. */
-function latestByChild(list: ParentPackage[]) {
-  const map = new Map<number, ParentPackage>();
-  for (const p of list) { const cur = map.get(p.childProfileId); if (!cur || p.revision > cur.revision || (p.revision === cur.revision && p.packageId > cur.packageId)) map.set(p.childProfileId, p); }
-  return [...map.values()].sort((a, b) => a.childProfileId - b.childProfileId);
-}
-
 const choicesOf = (c: unknown): string[] => {
   if (Array.isArray(c)) return c.map(String);
   if (typeof c === 'string') { try { const v = JSON.parse(c); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } }
   return [];
 };
 
-/** Tải bản xem trước của gói và tự làm mới khi còn đang tạo (dùng cho phần học liệu ở bước 3 và tranh, giọng đọc ở bước 4). */
-function useLivePreview(storyId: number, pkg: ParentPackage) {
-  const [data, setData] = useState<ParentPackagePreview | null>(null);
-  const [failed, setFailed] = useState(false);
-  const running = RUNNING.includes(pkg.status) || busyPart(pkg);
-  const mediaStatus = pkg.componentStatus?.media;
-  useEffect(() => {
-    let alive = true;
-    const refresh = async () => {
-      const r = await svc.preview(storyId, pkg.packageId);
-      if (!alive) return;
-      if (r.success && r.data) { setData(r.data); setFailed(false); } else setFailed(true);
-    };
-    void refresh();
-    if (!running) return () => { alive = false; };
-    const timer = window.setInterval(() => void refresh(), 5000);
-    return () => { alive = false; window.clearInterval(timer); };
-  }, [storyId, pkg.packageId, pkg.status, mediaStatus, running]);
-  return { data, failed, running };
-}
-
 /** Tranh, lời truyện và giọng đọc theo từng cảnh, hiện ngay trong thẻ gói ở bước 4. */
 function LiveMedia({ storyId, pkg }: { storyId: number; pkg: ParentPackage }) {
-  const { data, failed } = useLivePreview(storyId, pkg);
-  if (!data) return failed ? null : <p className="sub">Đang tải tranh và giọng đọc…</p>;
+  const { data, error } = usePackagePreview(storyId, pkg);
+  if (!data) return error ? null : <p className="sub">Đang tải tranh và giọng đọc…</p>;
   return <PackageMediaPreview data={data} storyId={storyId} packageId={pkg.packageId} />;
 }
 
@@ -134,7 +107,8 @@ function LearningSections({ data, storyId, packageId, running, part, bare = fals
 
 /** Bốn phần của bước tạo học liệu (kiểm tra an toàn, từ vựng, câu đố, tương tác), thu gọn sẵn; bấm vào một phần mới hiện chi tiết. */
 function LearningFolds({ storyId, pkg, assessment }: { storyId: number; pkg: ParentPackage; assessment: ReactNode }) {
-  const { data, running } = useLivePreview(storyId, pkg);
+  const { data } = usePackagePreview(storyId, pkg);
+  const running = RUNNING.includes(pkg.status) || busyPart(pkg);
   const parts = STATUS_GROUP.filter((g) => g.key !== 'media' && pkg.componentStatus?.[g.key] && pkg.componentStatus[g.key] !== 'NotRequested');
   const counts: Record<string, number | undefined> = { vocabulary: pkg.vocabularyCount, quiz: pkg.quizCount, listening: pkg.listeningCount };
   return <>
@@ -201,21 +175,8 @@ function CoverFrame({ storyId, packages, kidName, canWrite }: { storyId: number;
 }
 
 function PreviewDialog({ storyId, pkg, kidName, onClose }: { storyId: number; pkg: ParentPackage; kidName: string; onClose: () => void }) {
-  const [data, setData] = useState<ParentPackagePreview | null>(null);
-  const [error, setError] = useState('');
-  const refresh = useCallback(async () => {
-    const r = await svc.preview(storyId, pkg.packageId);
-    if (r.success && r.data) { setData(r.data); setError(''); }
-    else setError(r.message);
-  }, [storyId, pkg.packageId]);
-  const currentStatus = data?.package.status ?? pkg.status;
-  useEffect(() => {
-    void refresh();
-    if (!RUNNING.includes(currentStatus)) return;
-    const timer = window.setInterval(() => void refresh(), 5000);
-    return () => window.clearInterval(timer);
-  }, [refresh, currentStatus]);
-  const running = RUNNING.includes(currentStatus);
+  const { data, error, refresh } = usePackagePreview(storyId, pkg);
+  const running = RUNNING.includes(pkg.status);
   return <Dialog title={`Truyện và học liệu của ${kidName}`} wide onClose={onClose}>
     {error && <p className="notice err" data-inline-notice>{error} <button type="button" className="btn btn-s" onClick={() => void refresh()}><RefreshCw className="ic" />Thử tải lại</button></p>}
     {!data ? !error && <p className="sub">Đang tải…</p> : <div className="fp-preview">
@@ -276,10 +237,10 @@ export default function FamilyPackages({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const storyId = story.storyId;
-  const [list, setList] = useState<ParentPackage[] | null>(null);
+  const { list, retrying, reload } = usePackageList(storyId);
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<Record<number, PackageComponents | null>>({});
-  const [preview, setPreview] = useState<ParentPackage | null>(null);
+  const [previewId, setPreviewId] = useState<number | null>(null);
   const [sendIds, setSendIds] = useState<number[] | null>(null);
   const [acks, setAcks] = useState<Record<string, boolean>>({});
   const [reselectDrafts, setReselectDrafts] = useState<Record<number, PackageComponents>>({});
@@ -295,14 +256,11 @@ export default function FamilyPackages({
   useEffect(() => { onBusyChangeRef.current?.(busy); }, [busy]);
   useEffect(() => () => { onBusyChangeRef.current?.(false); }, []);
 
-  const load = useCallback(async () => {
-    const r = await svc.list(storyId);
-    if (!alive.current) return;
-    if (r.success) setList(r.data ?? []); else { setList((l) => l ?? []); showToast(r.message, 'err'); }
-  }, [storyId]);
-  useEffect(() => { void load(); }, [load, story.selectedVersionId, conversationReady]);
+  useEffect(() => { void reload(); }, [reload, story.selectedVersionId, conversationReady]);
 
   const live = useMemo(() => latestByChild(list ?? []), [list]);
+  // Lấy gói mới nhất theo id (kể cả bản cũ) để hộp thoại xem trước theo kịp tiến độ; gói không còn thì hộp thoại đóng.
+  const preview = previewId === null ? null : list?.find((p) => p.packageId === previewId) ?? null;
   // Truyện soạn cho một bé: tích sẵn bé đó (một lần) để giao một bé cũng đi theo gói và đọc bằng trang đọc thường của bé.
   const preselected = useRef(false);
   useEffect(() => {
@@ -347,16 +305,10 @@ export default function FamilyPackages({
   }, [reselectMode, list, live]);
   // Báo danh sách gói mới nhất lên để cột "Các bước" hiện tiến độ.
   useEffect(() => { if (list !== null) onList?.(list); }, [list, onList]);
-  // Còn gói đang chạy thì tự cập nhật mỗi 3 giây (một vòng, đợi lượt trước xong).
   const bannerText = runningBannerText(live);
   const running = bannerText !== null;
   // Đang tạo thì khoá các nút đổi trạng thái chung (tạo gói, đổi thành phần, giao, mở lại) để tránh lỗi giữa chừng.
   const lock = busy || running;
-  useEffect(() => {
-    if (!running) return;
-    const id = window.setTimeout(() => { void load(); }, 3000);
-    return () => window.clearTimeout(id);
-  }, [running, list, load]);
 
   const run = async (fn: () => Promise<{ success: boolean; message: string }>, ok: string) => {
     if (busy) return false;
@@ -365,7 +317,7 @@ export default function FamilyPackages({
     if (!alive.current) return false;
     setBusy(false);
     showToast(r.success ? ok : r.message, r.success ? 'ok' : 'err');
-    await load();
+    await reload();
     return r.success;
   };
   const cmd = (): B.CreatorVersionCommand => ({ operationId: crypto.randomUUID(), revisionToken: story.revisionToken, baseVersionId: story.selectedVersionId });
@@ -417,7 +369,7 @@ export default function FamilyPackages({
           setReselectError(result.message);
           showToast(result.message, 'err');
         }
-        await load();
+        await reload();
         await onReload();
         return;
       }
@@ -427,7 +379,7 @@ export default function FamilyPackages({
         return;
       }
       showToast('Đã cập nhật cấu hình gói cho các bé.', 'ok');
-      await load();
+      await reload();
       await onReload();
       onReselectDone?.();
     } catch (err) {
@@ -463,7 +415,7 @@ export default function FamilyPackages({
 
   return <section className="pa-card fp" aria-label="Gói cho từng bé">
     <div className="pa-head"><h3><span className="pa-num">{view === 'choose' ? 2 : view === 'make' ? 3 : view === 'media' ? 4 : 5}</span>{view === 'choose' ? 'Chọn bé nhận truyện' : view === 'make' ? 'Tạo học liệu cho từng bé' : view === 'media' ? 'Tranh và giọng đọc cho từng bé' : 'Chốt và giao'}</h3>
-      <button className="btn btn-g icon-only" disabled={busy} onClick={() => void load()} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button></div>
+      <button className="btn btn-g icon-only" disabled={busy} onClick={() => void reload()} aria-label="Tải lại" title="Tải lại"><RefreshCw className="ic" /></button></div>
 
     {list === null ? <p className="sub">Đang tải…</p> : <>
       {bannerText && (
@@ -472,6 +424,7 @@ export default function FamilyPackages({
           {bannerText}
         </p>
       )}
+      {retrying && <p className="sub" role="status">Chưa cập nhật được tiến độ. Đang thử lại…</p>}
       {active && <FamilyConversationSection storyId={storyId} disabled={!canWrite || busy} onConfirmedChange={setConversationReady} />}
       {reselectMode && view === 'choose' ? (
         <PackageReselectForm
@@ -550,7 +503,7 @@ export default function FamilyPackages({
               {p.componentStatus?.conversation === 'Pending' && !grant && <p className="notice warn" data-inline-notice>Hãy xác nhận gói hội thoại ở mục Hội thoại với người kể để chốt gói này.</p>}
               <div className="pa-actions">
                 {view === 'make' && needsGenerate(p) && <button className="btn btn-p" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.generate(storyId, f), 'Đang tạo học liệu cho gói.')}><Wand2 className="ic" />Tạo học liệu</button>}
-                {view !== 'make' && view !== 'media' && !STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreview(p)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
+                {view !== 'make' && view !== 'media' && !STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreviewId(p.packageId)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
                 {view === 'send' && confirmReady && <button className="btn btn-ok" disabled={busy || !canWrite || (requiresAck && !acked)} onClick={async () => { if (await confirmDialog(`Chốt gói của ${kidName(p.childProfileId)}? Gói đã chốt không sửa được, chỉ tạo bản mới.`)) void onPackage(p, (f) => svc.confirm(storyId, f, f.packageToken === p.packageToken && acked), 'Đã chốt gói.'); }}><Check className="ic" />Chốt gói</button>}
                 {(view === 'make' || view === 'media') && p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
                 {view === 'send' && grant && <button className="btn btn-no" disabled={busy || !canWrite} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
@@ -569,6 +522,6 @@ export default function FamilyPackages({
       )}
     </>}
 
-    {preview && <PreviewDialog storyId={storyId} pkg={preview} kidName={kidName(preview.childProfileId)} onClose={() => setPreview(null)} />}
+    {preview && <PreviewDialog key={preview.packageId} storyId={storyId} pkg={preview} kidName={kidName(preview.childProfileId)} onClose={() => setPreviewId(null)} />}
   </section>;
 }

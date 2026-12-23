@@ -33,6 +33,7 @@ import type {
   UpsertEventActivityDto,
   UpsertEventTaskDto,
 } from "@/app/types/event";
+import type { PagedResult } from "@/app/types/story";
 import { apiRequest } from "./apiClient";
 
 export type EventRewardPlanDto = {
@@ -307,8 +308,9 @@ export const eventService = {
     });
   },
 
-  listSubmissions(eventId: number): Promise<ApiResponse<EventSubmissionDto[]>> {
-    return apiRequest(`/events/${eventId}/submissions`, "Không tải được danh sách bài dự thi.");
+  /** `pendingParentReview`: chỉ bài của phụ huynh đang chờ duyệt, kèm toàn văn. */
+  submissionsPage(eventId: number, pageIndex: number, pageSize: number, pendingParentReview = false): Promise<ApiResponse<PagedResult<EventSubmissionDto>>> {
+    return apiRequest(`/events/${eventId}/submissions/paged?pageIndex=${pageIndex}&pageSize=${pageSize}&pendingParentReview=${pendingParentReview}`, "Không tải được danh sách bài dự thi.");
   },
 
   mySubmission(eventId: number): Promise<ApiResponse<EventSubmissionDto | null>> {
@@ -341,8 +343,8 @@ export const eventService = {
     });
   },
 
-  listVotes(eventId: number): Promise<ApiResponse<EventVoteDto[]>> {
-    return apiRequest(`/events/${eventId}/votes`, "Không tải được danh sách phiếu bình chọn.");
+  votesPage(eventId: number, pageIndex: number, pageSize: number): Promise<ApiResponse<PagedResult<EventVoteDto>>> {
+    return apiRequest(`/events/${eventId}/votes/paged?pageIndex=${pageIndex}&pageSize=${pageSize}`, "Không tải được danh sách phiếu bình chọn.");
   },
 
   disqualifyVote(voteId: number, reason: string): Promise<ApiResponse<EventVoteDto>> {
@@ -388,8 +390,9 @@ export const eventService = {
     });
   },
 
-  listAppeals(eventId: number): Promise<ApiResponse<EventAppealDto[]>> {
-    return apiRequest(`/events/${eventId}/appeals`, "Không tải được danh sách khiếu nại.");
+  /** `openOnly`: chỉ đơn chưa kết luận. */
+  appealsPage(eventId: number, pageIndex: number, pageSize: number, openOnly = false): Promise<ApiResponse<PagedResult<EventAppealDto>>> {
+    return apiRequest(`/events/${eventId}/appeals/paged?pageIndex=${pageIndex}&pageSize=${pageSize}&openOnly=${openOnly}`, "Không tải được danh sách khiếu nại.");
   },
 
   decideAppeal(appealId: number, decision: EventAppealStatus, resolutionNote: string): Promise<ApiResponse<EventAppealDto>> {

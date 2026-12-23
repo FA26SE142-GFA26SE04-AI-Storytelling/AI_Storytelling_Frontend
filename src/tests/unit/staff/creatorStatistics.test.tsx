@@ -116,6 +116,7 @@ vi.mock('@/app/lib/toast', () => ({
 import { previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { CreatorReadingTab } from '@/app/features/staff/CreatorReadingTab';
 import { CreatorIncomeTab } from '@/app/features/staff/CreatorIncomeTab';
+import Pager from '@/app/components/Pager';
 import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import CreatorContentTab from '@/app/features/staff/CreatorContentTab';
 
@@ -355,6 +356,35 @@ describe('Creator Statistics Tabs', () => {
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
 
+    it('chia bảng 20 truyện mỗi trang, KPI vẫn cộng đủ, đổi sắp xếp thì về trang 1', async () => {
+      const [base] = readingFixture.stories;
+      host.reading.mockResolvedValue({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: Array.from({ length: 21 }, (_, i) => ({ ...base, storyId: i + 1, title: `Truyện ${i + 1}`, validReads: 100 - i })),
+        },
+      });
+      const rows = (tree: ReactNode) => nodes(tree, (node) => node.type === 'button' && allText(node) === 'Xem riêng').length;
+      const pagerOf = (tree: ReactNode) => nodes(tree, (node) => typeof node.props.onPage === 'function')[0]?.props;
+      renderReading();
+      await tick();
+      let tree = renderReading();
+      expect(rows(tree)).toBe(20);
+      expect(pagerOf(tree)).toMatchObject({ page: 1, totalPages: 2 });
+      const [kpi] = nodes(tree, (node) => node.props.label === 'Lượt đọc hợp lệ');
+      expect(kpi.props.metric).toMatchObject({ value: 1890 });
+
+      vi.stubGlobal('document', { getElementById: () => null });
+      (pagerOf(tree)!.onPage as (page: number) => void)(2);
+      tree = renderReading();
+      expect(rows(tree)).toBe(1);
+      const [table] = nodes(tree, (node) => typeof node.props.onSort === 'function');
+      (table.props.onSort as (key: string) => void)('title');
+      tree = renderReading();
+      expect(rows(tree)).toBe(20);
+    });
+
     it('không cuộn khi xem tất cả', async () => {
       const scrollIntoView = vi.fn();
       const focus = vi.fn();
@@ -456,6 +486,31 @@ describe('Creator Statistics Tabs', () => {
       const all = renderReading();
       expect(titles(all)).toContain('Truyện đã gỡ');
       expect(allText(all)).toContain('200');
+    });
+
+    it('ghi rõ khi số tổng chỉ tính truyện đang xuất bản và gọi tỉ lệ cùng tên với Tổng quan', async () => {
+      const note = 'Chỉ tính truyện đang xuất bản.';
+      renderReading();
+      await tick();
+      const tree = renderReading();
+      expect(allText(tree)).toContain(note);
+      const labels = nodes(tree, (node) => node.props.metric !== undefined).map((node) => node.props.label);
+      expect(labels).toEqual(['Lượt đọc hợp lệ', 'Lượt xem', 'Đọc xong', 'Tỉ lệ đọc xong']);
+
+      const setStatus = (view: ReactNode, value: string) => {
+        const [status] = nodes(view, (node) => node.type === 'select' && node.props['aria-label'] === 'Trạng thái');
+        (status.props.onChange as (event: unknown) => void)({ target: { value } });
+        return renderReading();
+      };
+      expect(allText(setStatus(tree, 'unpublished'))).not.toContain(note);
+      expect(allText(setStatus(tree, 'all'))).not.toContain(note);
+
+      // Đang xem riêng một truyện thì số tổng chỉ của truyện đó, không còn theo bộ lọc.
+      const published = setStatus(tree, 'published');
+      expect(allText(published)).toContain(note);
+      const [detail] = nodes(published, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
+      (detail.props.onClick as () => void)();
+      expect(allText(renderReading())).not.toContain(note);
     });
 
     it('giữ tổng và biểu đồ của truyện xem riêng khi bộ lọc ẩn dòng', async () => {
@@ -596,6 +651,48 @@ describe('Creator Statistics Tabs', () => {
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
+    });
+
+    it('ranks story shares against the whole income, not only the top five', async () => {
+      const amounts = [29500, 23600, 5900, 5900, 5900, 5900, 5900, 5900, 982];
+      host.revenue.mockResolvedValue({
+        success: true,
+        data: {
+          ...revenueFixture,
+          estimatedEarningsVnd: 89482,
+          stories: amounts.map((estimatedEarningsVnd, index) => ({ storyId: index + 1, title: `Truyện ${index + 1}`, validReads: 1, estimatedEarningsVnd })),
+        },
+      });
+
+      const tree = await loadIncome();
+      const shares = nodes(tree, (node) => node.props.className === 'ranked-bars-share').map((node) => allText(node).replace(/\s+/g, ' ').trim());
+      expect(shares).toEqual(['33,0 %', '26,4 %', '6,6 %', '6,6 %', '6,6 %']);
+    });
+
+    it('pages the story table by 20 and puts stories with reads before idle ones', async () => {
+      const stories = Array.from({ length: 21 }, (_, index) => ({
+        storyId: index + 1, title: `Truyện ${index + 1}`, validReads: 0, estimatedEarningsVnd: 0,
+      }));
+      stories[20] = { ...stories[20], validReads: 3 };
+      stories[10] = { ...stories[10], validReads: 1, estimatedEarningsVnd: 982 };
+      host.revenue.mockResolvedValue({ success: true, data: { ...revenueFixture, estimatedEarningsVnd: 982, stories } });
+      const titles = (tree: ReactNode) => nodes(tree, (node) => node.type === 'td' && node.props['data-label'] === 'Truyện').map((node) => allText(node).trim());
+      const pager = (tree: ReactNode) => nodes(tree, (node) => node.type === Pager)[0].props as { page: number; totalPages: number; onPage: (page: number) => void };
+      vi.stubGlobal('document', { getElementById: () => null });
+
+      const first = await loadIncome();
+      expect(titles(first)).toHaveLength(20);
+      expect(titles(first).slice(0, 3)).toEqual(['Truyện 11', 'Truyện 21', 'Truyện 1']);
+      expect(pager(first)).toMatchObject({ page: 1, totalPages: 2 });
+
+      pager(first).onPage(2);
+      const second = renderIncome();
+      expect(titles(second)).toEqual(['Truyện 20']);
+
+      const otherPeriod = { ...testPeriod, start: '2026-10-01', end: '2026-10-31' };
+      renderIncome(otherPeriod);
+      await tick();
+      expect(pager(renderIncome(otherPeriod)).page).toBe(1);
     });
 
     it('shows forfeited reads and estimated earnings in the notice and story table', async () => {
@@ -791,6 +888,43 @@ describe('Creator Statistics Tabs', () => {
 
       expect(allText(tree)).toContain('Bị gỡ vì vi phạm tối đa 2 truyện');
       expect(allText(tree)).toContain('1/2 truyện');
+    });
+
+    it.each([
+      { tier: 'PartnerCreator', current: 1, target: 1, partner: true, warned: true },
+      { tier: 'PartnerCreator', current: 1, target: 2, partner: true, warned: false },
+      { tier: 'PartnerCreator', current: 0, target: 0, partner: true, warned: false },
+      { tier: 'PartnerCreator', current: 2, target: 1, partner: true, warned: false },
+      { tier: 'Creator', current: 1, target: 1, partner: false, warned: false },
+    ])('explains keeping the partner tier: $tier with $current/$target removals', async ({ tier, current, target, partner, warned }) => {
+      host.content.mockResolvedValue({
+        success: true,
+        message: '',
+        data: {
+          ...contentFixture,
+          tier,
+          partnerProgress: {
+            ...contentFixture.partnerProgress,
+            windowDays: 90,
+            criteria: contentFixture.partnerProgress.criteria.map((criterion) =>
+              criterion.key === 'no_violation_removals' ? { ...criterion, current, target, met: current <= target } : criterion,
+            ),
+          },
+        },
+      });
+
+      renderContent();
+      await tick();
+      const tree = renderContent();
+      const text = allText(tree);
+      const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip' && String(node.props.title).startsWith('Tính'));
+
+      expect(text.includes('Tiêu chí giữ hạng đối tác')).toBe(partner);
+      expect(text.includes('Tiến độ lên nhà sáng tạo đối tác')).toBe(!partner);
+      expect(tooltip?.props.title).toBe(partner
+        ? 'Tính trong 90 ngày gần nhất. Không đạt đủ 4 tiêu chí hai tháng liền, hoặc số truyện bị gỡ vì vi phạm vượt giới hạn, thì mất hạng đối tác.'
+        : 'Tính trong 90 ngày gần nhất. Đạt cả 4 tiêu chí để lên hạng đối tác.');
+      expect(text.includes('Đã chạm giới hạn. Thêm một truyện bị gỡ vì vi phạm sẽ mất hạng đối tác.')).toBe(warned);
     });
 
     it('keeps the zero violation limit wording and count', async () => {

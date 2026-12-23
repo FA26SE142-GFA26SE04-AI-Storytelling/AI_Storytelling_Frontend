@@ -157,7 +157,7 @@ export default function MediaAssets({ storyId, versionId, onChanged, disabled = 
       <div className="ma-grid">
         {s.illustrations.map((i, n) => <figure className="ma-item" key={i.beatId}>
           {/* Signed storage URLs are returned by the API. */}
-          {i.url && i.status === 'Ready' ? <SafeImage src={i.url} alt={i.visualFocus} title={i.visualFocus} /> : <div className="ma-empty">{waiting(i.status) ? i.visualFocus || 'Chưa chọn tranh' : 'Tranh chưa sẵn sàng'}</div>}
+          {i.url && i.status === 'Ready' ? <SafeImage loading="lazy" src={i.url} alt={i.visualFocus} title={i.visualFocus} /> : <div className="ma-empty">{waiting(i.status) ? i.visualFocus || 'Chưa chọn tranh' : 'Tranh chưa sẵn sàng'}</div>}
           <figcaption><span>Tranh {n + 1}</span><AssetPill status={i.status} />{i.source === 'UserUpload' && <span className="pill">Tự tải lên</span>}
             {waiting(i.status) ? choice({ kind: 'image', id: i.beatId, name: `Tranh ${n + 1} · cảnh ${s.sceneIndex + 1}` })
               : <button className="btn btn-g icon-only" aria-label={`Tạo lại tranh ${n + 1}`} title={limits.images ? `Tạo lại tranh (còn ${limits.images.remaining}/${limits.images.limit} tranh miễn phí)` : "Tạo lại tranh"} disabled={busy || disabled || uncertain || noImageLeft} onClick={() => void regenerate('illustration', i.beatId)}><RefreshCw className="ic" /></button>}</figcaption>

@@ -5,11 +5,13 @@
  *   FRONTEND_SMOKE_URL=http://localhost:3000 node tests/smoke/core-flows.mjs
  *   SMOKE_CASES=KidHome,ParentHandover node tests/smoke/core-flows.mjs   (chỉ chạy vài trường hợp)
  *
+ *   SMOKE_SCREENS=before node tests/smoke/core-flows.mjs   (chỉ mở thẳng và chụp từng màn của bốn vai trò vào out/screens/before/)
+ *
  * Mỗi trường hợp hỏng được ghi lại (kèm nút / chữ đang chờ) rồi chạy tiếp; ảnh chụp nằm ở out/core-flows-smoke/.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.FRONTEND_SMOKE_URL || 'http://localhost:3107';
@@ -107,7 +109,7 @@ function api({ path, method, body, url, state }) {
     case path === '/Auth/sessions': return state.manySessions ? Array.from({ length: 12 }, (_, i) => ({ id: i + 1, issuedAt: now, expiresAt: '2026-11-16T00:00:00Z' })).filter((s) => s.id !== state.revoked) : [];
     case path.startsWith('/Auth/sessions/') && method === 'DELETE': state.revoked = Number(path.split('/').pop()); return null;
     case path === '/Notification/unread-count': return 0;
-    case path === '/Notification': return [];
+    case path === '/Notification/paged': return paged([]);
     case path === '/ChildProfile/mine': return state.kids ?? [sen, lan];
     case path === '/ChildProfile' && method === 'POST': state.createdKid = body; return { ...sen, id: 12, nickname: body.nickname, status: 'Draft' };
     case path === '/ChildProfile/12/activate': state.activated = true; return { ...sen, id: 12, status: 'Active' };
@@ -135,6 +137,7 @@ function api({ path, method, body, url, state }) {
       characterModes: ['specified', 'ai_suggested'], settingModes: ['specified', 'ai_suggested'] };
     case path === '/ContentCategory': return [{ id: 1, code: 'nature', displayName: 'Thiên nhiên', isActive: true }];
     case path === '/Story': return paged([story, waiting]);
+    case path === '/Story/summary': return { groups: [story, waiting].map(({ status, isPublished, source }) => ({ status, isPublished, source, count: 1 })) };
     // Truyện cộng đồng (của Creator) mã 9: GET /Story/9 không tìm thấy, ảnh bìa chỉ có ở danh sách cộng đồng.
     case path === '/Story/community': {
       const communityStory = { ...story, id: 9, title: 'Truyện thứ hai', source: 'Creator', coverImageUrl: pictureUrl('#e96') };
@@ -146,6 +149,9 @@ function api({ path, method, body, url, state }) {
         { ...communityStory, id: 20, title: 'Chuyến đi xa', genre: 'Phiêu lưu', ageBand: '6-8', viewCount: 1, favoriteCount: 0 },
       ]);
     }
+    // Kệ "Đề xuất cho bé": backend đã lọc sẵn theo sở thích và độ tuổi của bé.
+    case path === '/Story/community/recommended': return { childProfileId: Number(url.searchParams.get('childProfileId')), interests: ['Khám phá'], hasInterests: true,
+      stories: paged(state.libraryDiscovery ? [{ ...story, viewCount: 0, favoriteCount: 0 }] : []) };
     case path === '/Story/7': return story;
     case path === '/parent/stories': return paged([]);
     // Học tập của bé
@@ -313,6 +319,7 @@ const results = [];
 
 async function smoke(label, role, run, initial = {}) {
   if (process.env.SMOKE_CASES && !process.env.SMOKE_CASES.split(',').includes(label)) return;
+  if (process.env.SMOKE_SCREENS && !initial.screens) return;
   // Trường hợp cần micro giả (hands-free) chạy trên một trình duyệt riêng có cờ media giả.
   const ownBrowser = initial.launchArgs
     ? await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', args: initial.launchArgs })
@@ -367,9 +374,54 @@ async function openRun(page, title) {
   await detail.waitFor();
   return detail;
 }
+/**
+ * Mở thẳng từng màn bằng URL (trình duyệt mới, chưa có cache) rồi chụp ở 1366 và 390 px, để so giao diện trước và sau một thay đổi.
+ * screens.json ghi thêm URL cuối, API chưa có dữ liệu giả và tổng KB JS (đã nén) mỗi màn tải.
+ */
+async function tourScreens(name) {
+  const folder = new URL(`../../out/screens/${name}/`, import.meta.url);
+  await mkdir(folder, { recursive: true });
+  const read = (file) => readFile(new URL(`../../app/${file}`, import.meta.url), 'utf8');
+  const idsIn = (text) => [...text.matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
+  const staff = await read('features/staff/StaffApp.tsx');
+  const rolePages = (role) => { const start = staff.indexOf(`  ${role}: [`, staff.indexOf('const PAGES')); return idsIn(staff.slice(start, staff.indexOf('\n  ],', start))); };
+  const shell = await read('components/shell/nav.ts');
+  const jobs = [
+    ...idsIn(shell.slice(shell.indexOf('const WORKSPACES'), shell.indexOf('\n];', shell.indexOf('const WORKSPACES')))).map((id) => ['User', id, `/app/${id}`]),
+    ...['Administrator', 'Moderator'].flatMap((role) => [...rolePages(role), 'account', 'account-activity'].map((id) => [role, id, `/staff/${id}`])),
+    ...[...rolePages('ContentCreator'), 'account', 'account-plan', 'account-activity'].map((id) => ['ContentCreator', id, `/staff/${id}`]),
+  ];
+  const report = [];
+  const next = async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const [role, id, path] = job;
+      await smoke(`Screen-${role}-${id}`, role, async ({ page }) => {
+        const missing = new Set();
+        page.on('response', (res) => { if (res.status() === 404) missing.add(new URL(res.url()).pathname); });
+        await page.setViewportSize({ width: 1366, height: 900 });
+        await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+        await page.locator('.stage').first().waitFor();
+        await page.waitForLoadState('networkidle').catch(() => {});
+        await page.waitForFunction(() => !document.querySelector('.stage .splash'));
+        await page.waitForTimeout(400);
+        const jsKb = await page.evaluate(() => Math.round(performance.getEntriesByType('resource').filter((e) => /\.js(\?|$)/.test(e.name)).reduce((sum, e) => sum + e.encodedBodySize, 0) / 1000));
+        for (const width of [1366, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: new URL(`${role}-${id}-${width}.png`, folder).pathname.replace(/^\/(\w:)/, '$1'), fullPage: true, animations: 'disabled' });
+        }
+        report.push({ role, id, url: new URL(page.url()).pathname, jsKb, missing: [...missing] });
+      }, { screens: true });
+    }
+  };
+  await Promise.all(Array.from({ length: 5 }, next));
+  await writeFile(new URL('screens.json', folder), JSON.stringify(report.sort((a, b) => `${a.role}${a.id}`.localeCompare(`${b.role}${b.id}`)), null, 2));
+}
 const nav = (page, name) => page.getByRole('button', { name, exact: true }).first().click();
 
 try {
+  if (process.env.SMOKE_SCREENS) await tourScreens(process.env.SMOKE_SCREENS);
+
   await smoke('HeaderLayout', 'Parent', async ({ page }) => {
     await page.goto(parent('#library'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Thư viện truyện', exact: true }).waitFor();
