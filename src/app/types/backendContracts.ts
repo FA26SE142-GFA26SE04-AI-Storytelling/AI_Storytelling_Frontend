@@ -1822,6 +1822,7 @@ export interface PublicReviewQuizDto {
   'type': string;
   'question': string;
   'correctAnswer': string | null;
+  'hint'?: string | null;
   'choices': string | null;
 }
 

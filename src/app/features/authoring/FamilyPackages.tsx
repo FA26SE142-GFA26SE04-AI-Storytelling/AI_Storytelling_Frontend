@@ -122,9 +122,10 @@ function LearningSections({ data, storyId, packageId, running, part, bare = fals
   if (part && !has[part]) return <p className="sub">Chưa có nội dung.</p>;
   return <>
     {(!part || part === 'vocabulary') && has.vocabulary && <section>{title('Từ vựng')}<ul className="fp-list">{(data.vocabulary ?? []).map((w) => <li key={w.id}><b>{w.term}</b>{w.definition && <> — {w.definition}</>}{w.example && <small>Ví dụ: {w.example}</small>}{mediaList((m) => m.storyVocabularyId === w.id)}</li>)}</ul></section>}
-    {(!part || part === 'quiz') && has.quiz && <section>{title('Câu đố (có đáp án, bé không thấy phần này)')}<ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
+    {(!part || part === 'quiz') && has.quiz && <section>{title('Câu đố (bé không thấy đáp án, chỉ thấy gợi ý khi trả lời chưa đúng)')}<ol className="fp-list">{(data.quiz ?? []).map((q) => <li key={q.id}><b>{q.question}</b>
       {choicesOf(q.choices).length > 0 && <span className="fp-choices">{choicesOf(q.choices).map((c) => <span key={c} className={`pill${isQuizAnswer(c, q.correctAnswer) ? ' ok' : ''}`}>{c}</span>)}</span>}
-      {q.correctAnswer && choicesOf(q.choices).length === 0 && <small>Đáp án: {quizAnswerText(q.correctAnswer)}</small>}</li>)}</ol></section>}
+      {q.correctAnswer && choicesOf(q.choices).length === 0 && <small>Đáp án: {quizAnswerText(q.correctAnswer)}</small>}
+      {q.hint?.trim() && <small>Gợi ý cho bé: {q.hint}</small>}</li>)}</ol></section>}
     {(!part || part === 'listening') && has.listening && <section>{title('Tương tác khi nghe')}<ul className="fp-list">{(data.listening ?? []).map((l) => <li key={l.id}><b>{l.prompt ?? l.type}</b>
       {(l.options ?? []).length > 0 && <span className="fp-choices">{(l.options ?? []).map((o) => <span key={o.id} className={`pill${o.isMatch ? ' ok' : ''}`}>{o.text}</span>)}</span>}
       {mediaList((m) => m.listeningInteractionId === l.id || (m.listeningInteractionOptionId != null && (l.options ?? []).some((o) => o.id === m.listeningInteractionOptionId)))}</li>)}</ul></section>}

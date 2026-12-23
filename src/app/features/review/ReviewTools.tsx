@@ -8,7 +8,7 @@ import type { useStoryReview } from "@/app/features/story-workflow/useStoryRevie
 import type { QuizQuestionDto, VocabularyItemDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
 import { normalizeQuizType, normalizeTrueFalse, quizTypesFor } from "@/app/lib/storyRules";
-import { NeedsReviewPill, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
+import { NeedsReviewPill, QuizHintField, RegenerateButton, VocabDefHint, VocabQuote } from "./ArtifactList";
 
 type Review = ReturnType<typeof useStoryReview>;
 type Artifact = "vocabulary" | "quiz";
@@ -121,6 +121,7 @@ export function LearningEditor({ r, ageBand, onClose }: { r: Review; ageBand: st
                 {normalizeQuizType(q.type) === "ShortAnswer" && (
                   <input className="inp" value={q.correctAnswer ?? ""} onChange={(e) => patch(i, { correctAnswer: e.target.value })} placeholder="Đáp án chấp nhận" aria-label="Đáp án" />
                 )}
+                <QuizHintField value={q.hint} onChange={(hint) => patch(i, { hint })} />
               </div>
             ); })()}
             <button className="btn btn-g" aria-label="Xoá" onClick={() => set(items.filter((_, k) => k !== i))}><Trash2 className="ic" /></button>

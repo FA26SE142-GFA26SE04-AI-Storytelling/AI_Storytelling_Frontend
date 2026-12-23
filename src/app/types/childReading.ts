@@ -208,7 +208,7 @@ export type QuizQuestionType = 'MultipleChoice'|'TrueFalse'|'ShortAnswer';
 /** choices rỗng với câu tự luận ngắn; không bao giờ kèm đáp án. */
 export interface QuizQuestion { quizItemId:number; type:QuizQuestionType|string; question:string; choices:string[] }
 export interface ChildQuiz { sessionId:number; totalQuestions:number; bestPercent:number|null; questions:QuizQuestion[] }
-export interface QuizAnswerResult { quizItemId:number; isCorrect:boolean; feedback:string; expGained:number; newBadges:string[]; runCompleted:boolean; currentPercent:number; bestPercent:number|null }
+export interface QuizAnswerResult { quizItemId:number; isCorrect:boolean; feedback:string; /** Gợi ý đã được người lớn duyệt, chỉ có khi bé trả lời chưa khớp. */ hint?:string|null; expGained:number; newBadges:string[]; runCompleted:boolean; currentPercent:number; bestPercent:number|null }
 export interface ChildQuizResult { sessionId:number; totalQuestions:number; answered:number; correct:number; currentPercent:number; bestPercent:number|null; runCompleted:boolean }
 
 // ---------- Phần thưởng (/child/rewards) ----------

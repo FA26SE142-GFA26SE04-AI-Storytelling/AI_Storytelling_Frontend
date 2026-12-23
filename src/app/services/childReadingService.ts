@@ -72,7 +72,8 @@ export const childReflectionService = {
 /** Quiz sau khi đọc; chỉ mở được khi phiên đọc đã hoàn thành. Bỏ qua câu = không gửi câu đó. */
 export const childQuizService = {
   get: (token:string, sessionId:number, signal?:AbortSignal) => apiRequest<D.ChildQuiz>(`/child/quiz/sessions/${sessionId}`,'Chưa mở được câu đố.',{token,session:'child',signal}),
-  answer: (token:string, sessionId:number, quizItemId:number, answer:string) => apiRequest<D.QuizAnswerResult>(`/child/quiz/sessions/${sessionId}/answers`,'Chưa gửi được câu trả lời.',{method:'POST',body:{quizItemId,answer},token,session:'child'}),
+  /** isRetry: thử lại sau khi xem gợi ý, Backend chỉ chấm để khen, không tính phần trăm hay EXP. */
+  answer: (token:string, sessionId:number, quizItemId:number, answer:string, isRetry=false) => apiRequest<D.QuizAnswerResult>(`/child/quiz/sessions/${sessionId}/answers`,'Chưa gửi được câu trả lời.',{method:'POST',body:{quizItemId,answer,...(isRetry?{isRetry}:{})},token,session:'child'}),
   /** Bé nói thay vì gõ ở câu tự luận: Backend trả lời bé nói dạng chữ (không lưu âm thanh, không chấm) để bé xem lại rồi gửi. */
   transcribe: (token:string, sessionId:number, audio:Blob) => { const form=new FormData(); form.append('Audio',audio,audio.type==='audio/wav'?'quiz-answer.wav':'quiz-answer'); return apiRequest<{text:string}>(`/child/quiz/sessions/${sessionId}/transcribe`,'Mình chưa nghe được, bé thử lại nhé.',{method:'POST',form,token,session:'child'}); },
   result: (token:string, sessionId:number, signal?:AbortSignal) => apiRequest<D.ChildQuizResult>(`/child/quiz/sessions/${sessionId}/result`,'Chưa xem được kết quả.',{token,session:'child',signal}),

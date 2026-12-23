@@ -4,7 +4,7 @@ import '@/app/styles/features/review/review.css';
 import '@/app/styles/features/review/review-tools.css';
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Headphones, Loader2, PencilLine, Plus, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
-import { ArtifactItems, RegenerateButton, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, QuizHintField, RegenerateButton, VocabDefHint, VocabQuote } from '@/app/features/review/ArtifactList';
 import ListeningItemDetails, { checkpointKindLabel } from '@/app/features/review/ListeningItemDetails';
 import { creatorService } from '@/app/services/creatorService';
 import { notifyCreatorQuotaChanged } from '@/app/services/paymentService';
@@ -431,6 +431,7 @@ export default function CreatorManualLearningPanel({
                             {normType === 'ShortAnswer' && (
                               <input className="inp" value={q.correctAnswer ?? ''} onChange={(e) => setQuizDraft((list) => list.map((it, idx) => (idx === i ? { ...it, correctAnswer: e.target.value } : it)))} placeholder="Đáp án chấp nhận" aria-label="Đáp án" />
                             )}
+                            <QuizHintField value={q.hint} onChange={(hint) => setQuizDraft((list) => list.map((it, idx) => (idx === i ? { ...it, hint } : it)))} />
                           </div>
                           <button type="button" className="btn btn-g" aria-label="Xoá câu hỏi" onClick={() => setQuizDraft((list) => list.filter((_, k) => k !== i))}><Trash2 className="ic" /></button>
                         </div>

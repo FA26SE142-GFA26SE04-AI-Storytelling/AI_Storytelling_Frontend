@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { isQuizAnswer, quizAnswerText } from '@/app/lib/storyRules';
 
-type Quiz = { id?: number | null; question: string; correctAnswer?: string | null; choices?: string | string[] | null };
+type Quiz = { id?: number | null; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string | string[] | null };
 type Props = {
   vocabulary: { id?: number | null; term: string; definition: string }[];
   quizzes: Quiz[];
@@ -29,6 +29,7 @@ export default function LearningMaterials({ vocabulary, quizzes, vocabularyExtra
         <p><b>{i + 1}. {q.question}</b></p>
         {choices.length > 0 && <ul>{choices.map((c, j) => <li key={j} className={isQuizAnswer(c, q.correctAnswer) ? 'ok' : ''}>{c}</li>)}</ul>}
         {q.correctAnswer && <small>Đáp án đúng: <b>{quizAnswerText(q.correctAnswer)}</b></small>}
+        {q.hint?.trim() && <small>Gợi ý cho bé: {q.hint}</small>}
         {q.id != null && quizExtra?.(q.id, i + 1)}
       </div>; }) : <p className="sub">Chưa có câu đố.</p>}
     </section>

@@ -238,7 +238,8 @@ export interface StoryReviewDto {
  * reviewed: gửi khi lưu, người duyệt xác nhận mục đó vẫn đúng.
  */
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
-export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
+/** hint: gợi ý bé thấy sau khi trả lời chưa khớp; bé chỉ thấy khi người lớn đã duyệt truyện. */
+export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
 /** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }

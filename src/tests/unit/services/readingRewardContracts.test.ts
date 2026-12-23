@@ -9,6 +9,7 @@ it.each([
  ['PUT','/child/reading/sessions/4/feeling',()=>reading.feeling('child',4,'VeryLike'),{feeling:'VeryLike'}],
  ['GET','/child/quiz/sessions/4',()=>quiz.get('child',4),undefined],
  ['POST','/child/quiz/sessions/4/answers',()=>quiz.answer('child',4,11,'Đúng'),{quizItemId:11,answer:'Đúng'}],
+ ['POST','/child/quiz/sessions/4/answers',()=>quiz.answer('child',4,11,'Sai',true),{quizItemId:11,answer:'Sai',isRetry:true}],
  ['GET','/child/quiz/sessions/4/result',()=>quiz.result('child',4),undefined],
  ['GET','/child/rewards',()=>rewards.get('child'),undefined],
 ] as const)('%s %s uses the child session',async(method,path,call,body)=>{

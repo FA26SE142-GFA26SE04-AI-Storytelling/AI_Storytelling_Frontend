@@ -59,6 +59,15 @@ export function VocabDefHint({ definition }: { definition: string }) {
 
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** Ô sửa gợi ý của một câu đố, dùng chung cho phụ huynh và nhà sáng tạo. */
+export function QuizHintField({ value, onChange }: { value?: string | null; onChange: (hint: string) => void }) {
+  return (
+    <label className="field"><span className="lbl">Gợi ý cho bé</span>
+      <input className="inp" maxLength={300} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="Ví dụ: Bé nhớ lại lúc Thỏ ra vườn nhé" />
+      <span className="hint">Bé thấy sau khi trả lời chưa đúng. Đừng ghi đáp án vào đây, nếu có thì gợi ý sẽ không hiện.</span></label>
+  );
+}
+
 /** Danh sách học liệu chỉ đọc; dùng cho tab học liệu và cho thẻ đề xuất của AI. */
 export function ArtifactItems({ kind, items, vocabularyActions }: { kind: ArtifactKind; items: unknown[]; vocabularyActions?: (item: VocabularyItemDto, index: number) => React.ReactNode }) {
   if (items.length === 0) return <p className="sub">Chưa có mục nào.</p>;
@@ -84,6 +93,7 @@ export function ArtifactItems({ kind, items, vocabularyActions }: { kind: Artifa
               {q.choices.map((c, j) => { const right = normalizeQuizType(q.type) === "TrueFalse" ? normalizeTrueFalse(q.correctAnswer) !== null && normalizeTrueFalse(c) === normalizeTrueFalse(q.correctAnswer) : same(c, q.correctAnswer); return <li key={j} className={right ? "right" : ""}>{right && <Check />}{c}</li>; })}
             </ul>
           ) : q.correctAnswer && <p className="sub">Đáp án: {quizAnswerText(q.correctAnswer)}</p>}
+          {q.hint?.trim() && <p className="sub">Gợi ý cho bé: {q.hint}</p>}
         </li>
       ))}
     </ol>

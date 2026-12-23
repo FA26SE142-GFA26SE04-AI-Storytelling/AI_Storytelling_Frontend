@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import KidAfterReading, { KidLesson } from "@/app/features/kid/KidAfterReading";
+import { feedbackOf, QuizFeedback } from "@/app/features/kid/KidQuiz";
 import KidStoryPopup from "@/app/features/kid/KidStoryPopup";
-import type { ChildStory, ReadingCompleted } from "@/app/types/childReading";
+import type { ChildStory, QuizAnswerResult, ReadingCompleted } from "@/app/types/childReading";
 
 const baseStory: ChildStory = {
   storyId: 1,
@@ -98,5 +99,20 @@ describe("Trang bài học sau khi đọc", () => {
     expect(lesson(false)).toMatch(/<button[^>]*disabled=""[^>]*>Tiếp theo/);
     expect(lesson(true)).not.toContain('disabled=""');
     expect(lesson(false, 4)).toContain("Cáo <mark>nhỏ</mark> đã chia bánh.");
+  });
+});
+
+describe("Gợi ý câu đố", () => {
+  const answer = (extra: Partial<QuizAnswerResult>): QuizAnswerResult => ({
+    quizItemId: 1, isCorrect: false, feedback: "Chưa khớp rồi. Bé thử nghe lại đoạn truyện nhé!", expGained: 0, newBadges: [],
+    runCompleted: false, currentPercent: 0, bestPercent: null, ...extra });
+
+  it("trả lời chưa đúng thì hiện và đọc gợi ý; chưa có gợi ý thì dùng câu nhắc chung", () => {
+    expect(renderToStaticMarkup(<QuizFeedback answer={answer({ hint: "Bé nhớ lúc Thỏ ra vườn nhé." })} />)).toContain("Gợi ý: Bé nhớ lúc Thỏ ra vườn nhé.");
+    for (const hint of [undefined, null, " "]) expect(feedbackOf(answer({ hint }))).toBe("Chưa khớp rồi. Bé thử nghe lại đoạn truyện nhé!");
+  });
+
+  it("trả lời đúng thì chỉ khen", () => {
+    expect(feedbackOf(answer({ isCorrect: true, feedback: "Giỏi quá!", hint: "Bé nhớ lại nhé." }))).toBe("Giỏi quá!");
   });
 });

@@ -36,6 +36,7 @@ function quizItemsOf(content: unknown): QuizQuestionDto[] | null {
       type: normalizeQuizType(it.type) ?? it.type,
       question: it.question,
       correctAnswer: typeof it.correctAnswer === 'string' ? it.correctAnswer : null,
+      hint: typeof it.hint === 'string' ? it.hint : null,
       choices: Array.isArray(it.choices) ? it.choices.filter((c): c is string => typeof c === 'string') : null,
     });
   }

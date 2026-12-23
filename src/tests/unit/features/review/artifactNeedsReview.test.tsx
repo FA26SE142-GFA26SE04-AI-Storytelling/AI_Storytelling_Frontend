@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ArtifactItems } from '@/app/features/review/ArtifactList';
+import { ArtifactItems, QuizHintField } from '@/app/features/review/ArtifactList';
 import { LearningEditor } from '@/app/features/review/ReviewTools';
 
 describe('ArtifactItems needs-review label', () => {
@@ -20,6 +20,15 @@ describe('ArtifactItems needs-review label', () => {
       <ArtifactItems kind="quiz" items={[{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', needsReview: true }]} />,
     );
     expect(html).toContain('Cần xem lại');
+  });
+});
+
+describe('Gợi ý câu đố ở bước duyệt', () => {
+  it('shows the hint the child will see so the adult can approve or edit it', () => {
+    const items = [{ id: 1, type: 'ShortAnswer', question: 'Na làm gì?', correctAnswer: 'Tưới cây', hint: 'Bé nhớ lúc Na ra vườn.' }];
+    expect(renderToStaticMarkup(<ArtifactItems kind="quiz" items={items} />)).toContain('Gợi ý cho bé: Bé nhớ lúc Na ra vườn.');
+    expect(renderToStaticMarkup(<ArtifactItems kind="quiz" items={[{ ...items[0], hint: null }]} />)).not.toContain('Gợi ý cho bé');
+    expect(renderToStaticMarkup(<QuizHintField value="Bé nhớ lúc Na ra vườn." onChange={() => {}} />)).toContain('value="Bé nhớ lúc Na ra vườn."');
   });
 });
 
