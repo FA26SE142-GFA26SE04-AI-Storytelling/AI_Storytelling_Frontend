@@ -114,6 +114,16 @@
   text-align: right;
 }
 
+.cct-limit-warning {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
 .cct-ok {
   color: var(--primary);
 }
