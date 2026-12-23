@@ -40,7 +40,7 @@ export function useAction(reload: () => unknown) {
 }
 
 /** Câu báo khi tải trang lỗi. Mất mạng thì không dùng câu của lệnh lưu ("Nội dung đang sửa vẫn còn…"). */
-export const loadErrorText = (r: { status: number; message: string }, fallback: string) =>
+export const loadErrorText = (r: { status?: number; message: string }, fallback: string) =>
   r.status === 0 ? "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi bấm Thử lại." : r.message || fallback;
 
 export const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");

@@ -13,6 +13,7 @@ import { moveStoryToTrash, purgeAllStories, purgeStory } from "@/app/features/tr
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
+import LoadError from "@/app/components/LoadError";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
 import { useAuth } from "@/app/context/AuthContext";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
@@ -26,6 +27,8 @@ import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { Preview } from "@/app/features/library/StoryPreviewDialog";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { showToast } from "@/app/lib/toast";
+import { foldSearchText } from "@/app/lib/searchText";
+import { loadErrorText } from "@/app/features/staff/ui";
 import EditStoryDialog, { type StoryInfoEdit } from "./EditStoryDialog";
 import StoryDetailDock from "./StoryDetailDock";
 import StoryShelves from "./StoryShelves";
@@ -88,21 +91,25 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     for (let page = 1; page <= 50; page++) {
       const r = await parentAuthoringService.trash(page);
       if (sequence !== trashLoadSequence.current) return;
-      if (!r.success) { if (!silent) setTrashError(r.message); setTrashLoading(false); return; }
+      if (!r.success) { setTrashError(loadErrorText(r, "Không tải được thùng rác.")); setTrashLoading(false); return; }
       items.push(...(r.data?.items ?? []));
       if (!r.data?.hasNextPage) break;
     }
     setTrashItems(items);
+    setTrashError("");
     setTrashLoading(false);
   };
 
   const load = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError(""); }
+    // Nguồn nào tải lỗi thì giữ danh sách đang có của nguồn đó, không thay bằng danh sách rỗng hoặc thiếu.
+    let mineError = "";
+    let familyError = "";
     const mine: StoryCard[] = [];
     // Truyện AI: lấy từ GET /Story (tối đa 100 truyện mỗi trang) rồi chỉ giữ truyện của chính phụ huynh.
     for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
       const r = await storyService.getStories({ pageIndex, pageSize: 100, isDescending: true });
-      if (!r.success) { if (!silent) setError(r.message); break; }
+      if (!r.success) { mineError = loadErrorText(r, "Không tải được truyện do AI tạo."); break; }
       const items = r.data?.items ?? [];
       mine.push(...items.filter((s) => s.authorUserId === user?.id).map(toCard));
       if (items.length === 0 || pageIndex * 100 >= (r.data?.totalCount ?? 0)) break;
@@ -111,11 +118,14 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     const family: StoryCard[] = [];
     for (let page = 1; page <= 50; page++) {
       const r = await parentAuthoringService.mine(page, 100);
-      if (!r.success) { if (!silent) setError((e) => e || r.message); break; }
+      if (!r.success) { familyError = loadErrorText(r, "Không tải được truyện thủ công."); break; }
       family.push(...(r.data?.items ?? []).map(familyToCard));
       if (!r.data?.hasNextPage) break;
     }
-    setAi(mine); setManual(family); setLoading(false);
+    if (!mineError) setAi(mine);
+    if (!familyError) setManual(family);
+    setError(mineError || familyError);
+    setLoading(false);
   }, [user?.id]);
   useEffect(() => { void load(); }, [load]);
   // Mở thẳng ?tab=trash thì tải thùng rác ngay (bình thường chỉ tải khi bấm tab).
@@ -127,12 +137,12 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     const seen = new Set(manual.map((s) => s.id));
     return [...manual, ...ai.filter((s) => !seen.has(s.id))].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [ai, manual]);
-  const needle = q.trim().toLowerCase();
+  const needle = foldSearchText(q.trim());
   const genreValues = genres.length ? genres : [""];
   const genreOptions = useMemo(() => genreFilterOptions(catalog, all.map((s) => s.raw.genre)), [catalog, all]);
   const shown = all.filter((s) => (source === "all" || (source === "ai" ? s.fromAi : !!s.family))
     && matchesGenreFilter(s.raw.genre, genres) && matchesAgeFilter(s.raw, age)
-    && (!needle || (s.title || "").toLowerCase().includes(needle)));
+    && (!needle || foldSearchText(s.title || "").includes(needle)));
   // Mỗi nhóm trạng thái là một kệ; nhóm không có truyện thì ẩn.
   const shelves = GROUPS.map((g) => ({ id: g.id, title: g.label, accent: g.id === "review", items: shown.filter((s) => groupOf(s) === g.id) })).filter((g) => g.items.length > 0);
   const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
@@ -311,24 +321,18 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
         </div>
 
         {tab === "trash" ? <CreatorTrashView parent items={trashItems} loading={trashLoading} error={trashError} busyId={restoringId} purging={purging} onReload={() => void loadTrash()} onRestore={(item) => void restore(item)} onPurge={(item) => void purge(item)} onPurgeAll={() => void purgeAll()} /> : <>
-        {error && <p className="notice err" role="alert">{error}</p>}
+        {error && <LoadError title="Chưa tải được truyện của bạn" message={error} stale={all.length > 0} busy={loading} onRetry={() => void load()} />}
         {loading && !all.length && <p className="sub" role="status">Đang tải truyện đã tạo…</p>}
 
         {shelves.length > 0 ? (
           <StoryShelves shelves={shelves} openId={expanded} onOpen={setExpanded} page={page} onPage={setPage} idOf={(s) => s.id} card={card} />
-        ) : !loading && (error && !all.length ? (
-          <div className="empty">
-            <Frog size={110} mood="think" />
-            <b className="display">Chưa tải được truyện của bạn</b>
-            <button className="btn btn-s" onClick={() => void load()}><RefreshCw className="ic" />Thử lại</button>
-          </div>
-        ) : (
+        ) : !loading && (all.length > 0 || !error) && (
           <div className="empty">
             <Frog size={110} mood="think" />
             <b className="display">{all.length ? "Không có truyện phù hợp" : "Bạn chưa tạo truyện nào"}</b>
             <span>{all.length ? "Thử đổi từ khoá hoặc nguồn truyện." : "Tạo truyện bằng AI hoặc tự viết, truyện sẽ nằm ở đây."}</span>
           </div>
-        ))}
+        )}
         </>}
       </div></div>
 
