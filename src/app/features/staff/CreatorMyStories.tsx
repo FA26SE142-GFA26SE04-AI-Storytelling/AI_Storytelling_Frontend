@@ -324,6 +324,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [trashError, setTrashError] = useState("");
   const [trashing, setTrashing] = useState(false);
   const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [purging, setPurging] = useState(false);
   const trashLoadSequence = useRef(0);
   /** Trạng thái phát hành của truyện đang chọn (đã công khai / đang chờ duyệt) để biết có khóa đổi ảnh bìa không. */
   const [publicationSnapshot, setPublicationSnapshot] = useState<CreatorPublicationSnapshot | null>(null);
@@ -596,8 +597,10 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const purgeFromTrash = async (item: CreatorTrashedStoryDto) => {
     if (restoringId !== null) return;
     setRestoringId(item.storyId);
+    setPurging(true);
     const done = await purgeStory("creator", item.storyId, item.title);
     setRestoringId(null);
+    setPurging(false);
     if (done) {
       setTrashItems((cur) => cur.filter((x) => x.storyId !== item.storyId));
       void loadTrash(undefined, true);
@@ -655,6 +658,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
               loading={trashLoading}
               error={trashError}
               busyId={restoringId}
+              purging={purging}
               onReload={() => void loadTrash()}
               onRestore={(item) => void restoreFromTrash(item)}
               onPurge={(item) => void purgeFromTrash(item)}

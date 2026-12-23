@@ -21,6 +21,7 @@ export default function CreatorTrashView({
   loading,
   error,
   busyId,
+  purging = false,
   onReload,
   onRestore,
   onPurge,
@@ -32,6 +33,8 @@ export default function CreatorTrashView({
   loading: boolean;
   error: string;
   busyId: number | null;
+  /** Truyện `busyId` đang được xóa ngay, không phải khôi phục. */
+  purging?: boolean;
   onReload: () => void;
   onRestore: (item: CreatorTrashedStoryDto) => void;
   /** Xóa ngay khỏi thùng rác (không khôi phục được); không truyền thì ẩn nút. */
@@ -139,11 +142,11 @@ export default function CreatorTrashView({
                     onClick={() => onRestore(item)}
                   >
                     <RotateCcw className="ic" />
-                    {busyId === item.storyId ? 'Đang khôi phục…' : 'Khôi phục'}
+                    {busyId === item.storyId && !purging ? 'Đang khôi phục…' : 'Khôi phục'}
                   </button>
                   {onPurge && (
                     <button type="button" className="btn btn-no" disabled={busyId !== null} onClick={() => onPurge(item)}>
-                      <Trash2 className="ic" />Xóa ngay
+                      <Trash2 className="ic" />{busyId === item.storyId && purging ? 'Đang xóa…' : 'Xóa ngay'}
                     </button>
                   )}
                 </div>
