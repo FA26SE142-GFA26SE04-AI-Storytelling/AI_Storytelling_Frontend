@@ -49,6 +49,20 @@ it('chưa có lượt đọc thì không báo lỗi', async () => {
   expect(host.find((_, p) => p.role === 'alert')).toBeUndefined();
 });
 
+it('đổi kỳ mà tải lỗi: không để số của kỳ cũ, có nút Thử lại', async () => {
+  const months = lastMonths(6);
+  let period = defaultPeriod();
+  host = createHost(() => <CreatorIncomeTab period={period} months={months} audience="parent" />);
+  await settle();
+  expect(host.text()).toContain('Quỹ tác giả lấy');
+  api.revenue.mockResolvedValue({ success: false, status: 500, message: 'Mất mạng', data: null });
+  period = { ...period, start: '2026-01-01', end: '2026-01-31' };
+  host.render(); await settle();
+  expect(host.text()).toContain('Mất mạng');
+  expect(host.text()).not.toContain('Quỹ tác giả lấy');
+  expect(host.button('Thử lại')).toBeDefined();
+});
+
 it('khu nhà sáng tạo giữ nguyên câu chữ', async () => {
   const period = defaultPeriod(); const months = lastMonths(6);
   host = createHost(() => <CreatorIncomeTab period={period} months={months} />);

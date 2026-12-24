@@ -42,7 +42,8 @@ export function CreatorIncomeTab({
     [],
   );
 
-  if (!data) {
+  // Đổi kỳ mà tải lỗi thì không giữ số của kỳ trước dưới tên kỳ mới.
+  if (!data || error) {
     return error ? (
       <div className="st-card crs-error">
         <p role="alert">{error}</p>

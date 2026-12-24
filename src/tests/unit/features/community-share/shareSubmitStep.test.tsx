@@ -73,6 +73,25 @@ describe('ShareSubmitStep', () => {
     expect([checked(CONSENT), checked(NAMES)]).toEqual([false, false]);
   });
 
+  it('giới thiệu chưa lưu thì chưa gửi được', async () => {
+    host = createHost(() => <ShareSubmitStep {...state} unsaved onSubmitted={onSubmitted} />); await host.settle(); await host.settle();
+    tick(CONSENT);
+    expect(host.text()).toContain('Hãy lưu phần giới thiệu truyện trước khi gửi.');
+    expect(host.button('Gửi duyệt')!.disabled).toBe(true);
+  });
+
+  it('phản hồi của phiên bản cũ về sau thì bỏ qua', async () => {
+    let old!: (v: unknown) => void;
+    api.personalInfo.mockReturnValueOnce(new Promise((r) => { old = r; }));
+    await open();
+    api.personalInfo.mockResolvedValue(ok(report({ storyVersionId: 701 })));
+    state.publication = publication({ versionId: 701 });
+    host.render(); await host.settle(); await host.settle();
+    old(ok(report())); await host.settle(); await host.settle();
+    tick(CONSENT);
+    expect(host.button('Gửi duyệt')!.disabled).toBe(false);
+  });
+
   it('có email hoặc số điện thoại thì không gửi được', async () => {
     api.personalInfo.mockResolvedValue(ok(report({ hasContactInfo: true })));
     await open(); tick(CONSENT);

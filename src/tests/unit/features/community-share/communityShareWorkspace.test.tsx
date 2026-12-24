@@ -6,11 +6,12 @@ import { takesStoryId } from '@/app/lib/workspaceLocation';
 import { createHost } from '../../helpers/hookHost';
 import { ok, share } from './fixtures';
 
-const api = vi.hoisted(() => ({ list: vi.fn(), quota: vi.fn(), withdraw: vi.fn(), remove: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), quota: vi.fn(), withdraw: vi.fn(), remove: vi.fn(), activity: { current: () => {} }, page: { current: (_: number) => {} } }));
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('../../helpers/hookHost')).hooks }));
 vi.mock('@/app/components/Dialog', () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
-vi.mock('@/app/hooks/useRealtimeActivity', () => ({ useRealtimeActivity: () => {} }));
+vi.mock('@/app/hooks/useRealtimeActivity', () => ({ useRealtimeActivity: (_: unknown, run: () => void) => { api.activity.current = run; } }));
+vi.mock('@/app/components/Pager', () => ({ default: ({ onPage }: { onPage: (page: number) => void }) => { api.page.current = onPage; return null; } }));
 vi.mock('@/app/lib/confirm', () => ({ confirmDialog: async () => true }));
 vi.mock('@/app/services/parentCommunityService', () => ({ parentCommunityService: { list: api.list, quota: api.quota } }));
 vi.mock('@/app/services/creatorPublicationService', () => ({ creatorPublicationService: { withdraw: api.withdraw, remove: api.remove } }));
@@ -62,6 +63,38 @@ describe('danh sách chia sẻ', () => {
     expect(host.button('Gửi duyệt')).toBeUndefined();
     expect(host.button('Sửa')).toBeDefined();
     expect(host.button('Chuyển vào thùng rác')).toBeDefined();
+  });
+
+  it('truyện bị khóa đang ở thùng rác: khôi phục được, không xóa hẳn được', async () => {
+    await show({ status: 'Archived', isLocked: true, isTrashed: true });
+    expect(host.button('Khôi phục')).toBeDefined();
+    expect(host.button('Xóa ngay')).toBeUndefined();
+  });
+
+  it('phản hồi của trang cũ về sau không ghi đè trang đang xem', async () => {
+    const waiting: ((v: unknown) => void)[] = [];
+    api.list.mockImplementation((page: number) => page === 1 && !waiting.length
+      ? new Promise((r) => { waiting.push(r); })
+      : Promise.resolve(ok({ items: [share({ title: `Trang ${page}` })], totalCount: 40 })));
+    host = createHost(() => <ShareList onOpen={onOpen} onPick={() => {}} />);
+    api.activity.current(); await host.settle(); await host.settle();
+    expect(host.text()).toContain('Trang 1');
+    waiting[0](ok({ items: [share({ title: 'Cũ' })], totalCount: 40 }));
+    await host.settle(); await host.settle();
+    expect(host.text()).not.toContain('Cũ');
+  });
+
+  it('trang cuối không còn truyện nào thì lùi về trang còn dữ liệu', async () => {
+    let total = 21;
+    api.list.mockImplementation((page: number) => Promise.resolve(ok({ items: page === 1 ? [share({ title: 'Trang đầu' })] : total > 20 ? [share({ title: 'Trang hai' })] : [], totalCount: total })));
+    host = createHost(() => <ShareList onOpen={onOpen} onPick={() => {}} />);
+    await host.settle(); await host.settle();
+    api.page.current(2); await host.settle(); await host.settle(); await host.settle();
+    expect(host.text()).toContain('Trang hai');
+    total = 20;
+    api.activity.current(); for (let i = 0; i < 5; i++) await host.settle();
+    expect(host.text()).toContain('Trang đầu');
+    expect(host.text()).not.toContain('Bạn chưa chia sẻ truyện nào');
   });
 
   it('bị khóa: không có thao tác sửa', async () => {

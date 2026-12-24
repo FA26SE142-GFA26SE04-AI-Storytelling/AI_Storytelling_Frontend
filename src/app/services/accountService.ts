@@ -53,8 +53,9 @@ export const accountService = {
     return apiRequest('/Auth/me/delete-preview', 'Không kiểm tra được tài khoản.');
   },
 
-  deleteAccount(currentPassword: string, deleteChildProfiles: boolean, forfeitBalance = false): Promise<ApiResponse<null>> {
-    return apiRequest('/Auth/me', 'Không xoá được tài khoản.', { method: 'DELETE', body: { currentPassword, deleteChildProfiles, ...(forfeitBalance ? { forfeitBalance } : {}) } });
+  /** `forfeitVnd`: số dư người dùng đã thấy khi đồng ý bỏ; backend trả 409 nếu số dư đã khác. */
+  deleteAccount(currentPassword: string, deleteChildProfiles: boolean, forfeitVnd?: number): Promise<ApiResponse<null>> {
+    return apiRequest('/Auth/me', 'Không xoá được tài khoản.', { method: 'DELETE', body: { currentPassword, deleteChildProfiles, ...(forfeitVnd ? { forfeitBalance: true, expectedForfeitVnd: forfeitVnd } : {}) } });
   },
 
   listSessions(): Promise<ApiResponse<LoginSession[]>> {

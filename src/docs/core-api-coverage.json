@@ -947,7 +947,7 @@
         "service": "accountService",
         "operation": "deleteAccount",
         "file": "app/services/accountService.ts",
-        "line": 57,
+        "line": 58,
         "callers": [
           "app/features/account/DeleteAccountSection.tsx"
         ]
@@ -990,7 +990,7 @@
         "service": "accountService",
         "operation": "logoutAllDevices",
         "file": "app/services/accountService.ts",
-        "line": 69,
+        "line": 70,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -1011,7 +1011,7 @@
         "service": "accountService",
         "operation": "listSessions",
         "file": "app/services/accountService.ts",
-        "line": 61,
+        "line": 62,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -1032,7 +1032,7 @@
         "service": "accountService",
         "operation": "revokeSession",
         "file": "app/services/accountService.ts",
-        "line": 65,
+        "line": 66,
         "callers": [
           "app/features/account/AccountWorkspace.tsx"
         ]
@@ -1053,7 +1053,7 @@
         "service": "accountService",
         "operation": "myAuditLog",
         "file": "app/services/accountService.ts",
-        "line": 74,
+        "line": 75,
         "callers": []
       },
       {
@@ -8885,19 +8885,40 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "PUT",
+    "route": "/api/v1/parent/community-stories/{storyId}/description",
+    "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
+    "controller": "ParentCommunityStoriesController.cs",
+    "action": "UpdateDescription",
+    "controllerLine": 42,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/parent/community-stories/{}/description",
+        "service": "parentCommunityService",
+        "operation": "updateDescription",
+        "file": "app/services/parentCommunityService.ts",
+        "line": 20,
+        "callers": [
+          "app/features/community-share/ShareDescription.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/parent/community-stories/{storyId}/submit",
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "Submit",
-    "controllerLine": 42,
+    "controllerLine": 51,
     "evidence": [
       {
         "key": "POST /api/v1/parent/community-stories/{}/submit",
         "service": "parentCommunityService",
         "operation": "submit",
         "file": "app/services/parentCommunityService.ts",
-        "line": 20,
+        "line": 22,
         "callers": [
           "app/features/community-share/ShareSubmitStep.tsx"
         ]
@@ -8911,14 +8932,14 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "Quota",
-    "controllerLine": 52,
+    "controllerLine": 61,
     "evidence": [
       {
         "key": "GET /api/v1/parent/community-stories/quota",
         "service": "parentCommunityService",
         "operation": "quota",
         "file": "app/services/parentCommunityService.ts",
-        "line": 21,
+        "line": 23,
         "callers": [
           "app/features/community-share/ShareEditor.tsx",
           "app/features/community-share/ShareList.tsx"

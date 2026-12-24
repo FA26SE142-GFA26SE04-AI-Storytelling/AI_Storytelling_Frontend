@@ -33,6 +33,11 @@ describe('parentCommunityService', () => {
     expect(last()).toMatchObject({ path: '/parent/community-stories/quota', method: 'GET' });
   });
 
+  it('sửa phần giới thiệu', async () => {
+    await parentCommunityService.updateDescription(7, 'Mới');
+    expect(last()).toEqual({ path: '/parent/community-stories/7/description', method: 'PUT', body: { description: 'Mới' } });
+  });
+
   it('gửi duyệt kèm đồng ý công khai', async () => {
     const input = { storyVersionId: 12, contentCategoryIds: [3], consentToPublish: true, acknowledgePersonalInfo: false };
     await parentCommunityService.submit(7, input);
