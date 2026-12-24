@@ -117,6 +117,23 @@ describe('Creator publication requests and revisions', () => {
     expect(buttons.some(label => /Gửi (bản|lại phiên bản) hiện tại/.test(label))).toBe(canSubmit);
     expect(buttons.some(label => label.includes('Tạo bản chỉnh sửa'))).toBe(true);
   });
+  it.each([
+    { name: 'without a cover', cover: null, canEditCover: true, label: 'Chọn ảnh bìa', shown: true },
+    { name: 'with a cover', cover: '/cover.png', canEditCover: true, label: 'Đổi ảnh bìa', shown: true },
+    { name: 'when the backend forbids it', cover: null, canEditCover: false, label: 'Chọn ảnh bìa', shown: false },
+  ])('lets a withdrawn story pick a cover before resubmitting ($name)', async ({ cover, canEditCover, label, shown }) => {
+    host.cover = cover;
+    host.status.mockResolvedValue(ok(data({
+      reviewStatus: 'None', canResubmitWithdrawn: true,
+      allowedActions: { canEditCover, canSubmitReview: true, canCreateRevision: true },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    const button = nodes(render()).find(el => el.type === 'button' && text(el).includes(label));
+    expect(!!button).toBe(shown);
+    if (button) expect((button.props as { disabled?: boolean }).disabled).toBe(false);
+  });
   it('does not call the review closed while a newly picked cover is still being applied', async () => {
     const status = (canSubmitReview: boolean) => ok(data({ reviewStatus: 'None', allowedActions: { canEditCover: true, canSubmitReview, canCreateRevision: true } }));
     host.status.mockResolvedValueOnce(status(false));
