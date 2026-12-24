@@ -16,13 +16,18 @@
 .cs-names mark { background: color-mix(in srgb, var(--gold) 45%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
 .cs-names ul { margin: 0; padding-left: 20px; }
 .cs-names li { overflow-wrap: anywhere; }
-.cs-income { display: flex; flex-direction: column; gap: 16px; }
+.cs-stats { display: flex; flex-direction: column; gap: 16px; }
 .community-share .creator-payouts-tab, .community-share .crs-tab { display: flex; flex-direction: column; gap: 14px; }
 @media (max-width: 640px) {
   .community-share { padding: 10px; }
   .cs-item { flex-wrap: wrap; align-items: flex-start; }
   .cs-actions { width: 100%; justify-content: flex-start; }
 }
+
+/* Thẻ và ô lọc của màn thống kê dùng chung; :where giữ độ ưu tiên thấp như staff.css để kiểu riêng của từng tab vẫn đè được. */
+:where(.community-share .st-card) { padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+:where(.community-share .st-card) h3 { margin: 0; font-size: var(--fs-md); font-weight: 800; }
+:where(.community-share .st-form) { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; align-items: end; }
 
 /* Khung mục cần sửa dùng chung với khu nhân viên, nhưng staff.css không nạp ở khu phụ huynh. */
 .st-findings { display: flex; flex-direction: column; gap: 12px; }
