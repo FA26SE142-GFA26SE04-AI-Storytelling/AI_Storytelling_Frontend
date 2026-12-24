@@ -245,6 +245,12 @@ function api({ path, method, body, url, state }) {
       if (state.voiceReply) return { turnId: 'voice-turn', resolvedIntent: 'FIXED_REPLY', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 }, ...state.voiceReply };
       if (state.replayPages) return { turnId: 'voice-turn', resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn 3 và đoạn 2 nhé.', responseAudioUrl: null, playbackRate: null, replayPages: state.replayPages, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 } };
       return { turnId: 'voice-turn', resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn này nhé.', responseAudioUrl: null, playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 1, playbackTimeMs: 0 } };
+    case path === '/child/reading/sessions/31/storytelling/retell' && method === 'POST':
+      state.retells = (state.retells ?? 0) + 1;
+      return state.retells === 1
+        ? { level: 'STARTED', text: 'Em bắt đầu kể tốt rồi! Còn đoạn này nữa nhé. Đèn đom đóm bỗng tắt. Em kể tiếp cho mình nghe nhé.', audioUrl: silentWav(0.3), replyKey: null, toldSceneIds: [1], sceneCount: 2 }
+        : { level: 'GREAT', text: 'Em kể hay quá! Em nhớ cả câu chuyện luôn. Em thử kể cho ba mẹ nghe nữa nhé.', audioUrl: silentWav(0.3), replyKey: null, toldSceneIds: [1, 2], sceneCount: 2 };
+    case path === '/child/reading/sessions/31/summary/recording': state.voiceSent = true; return { summaryId: 3, message: 'Đã gửi cho bố mẹ' };
     case path === '/child/reading/sessions/31/storytelling/interact' && method === 'POST': {
       state.storytellingCalls = [...(state.storytellingCalls ?? []), body];
       const baseResume = { sceneId: body.sceneId, segmentId: body.segmentId, playbackTimeMs: body.playbackTimeMs ?? 0 };
@@ -872,6 +878,8 @@ try {
     await tale.click();
     // Bé đã tắt thì cả lần đọc đó không tự bật lại, kể cả khi tắt rồi bật lại hội thoại.
     await taleIs(page, 'off');
+    // Con trỏ còn ở chỗ vừa bấm có thể nằm đúng mép nút này: nút lún khi rê chuột nên nhấp nháy mãi, không bấm được.
+    await page.mouse.move(0, 0);
     await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
     await taleIs(page, 'resting');
     await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).click();
@@ -924,13 +932,13 @@ try {
     assert.equal(state.voiceTurns, undefined, 'Không gọi tên thì không gửi câu hỏi');
     assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0, 'Không gọi tên thì truyện không dừng');
   }, handsFreeOptions);
-  // Nghe giống tiếng gọi mà không chắc: Tale hỏi lại bằng giọng nói rồi nghe bé.
+  // Nghe giống tiếng gọi mà không chắc: Tale đáp là đang nghe rồi chờ bé, không bắt gọi lại.
   await smoke('KidStorytellingHandsFreeUnsure', 'Parent', async ({ page, requests }) => {
     await recordClips(page);
     await startHandsFree(page);
-    await page.getByText('Em gọi Tale phải không? Em nói lại nhé!', { exact: true }).waitFor({ timeout: 25000 });
+    await page.getByText('Tale nghe đây, em hỏi đi!', { exact: true }).waitFor({ timeout: 25000 });
     await page.waitForResponse((r) => r.url().includes('/storytelling/interact-voice'), { timeout: 20000 });
-    assert.deepEqual((await page.evaluate(() => window.__clips)).slice(0, 1), ['/audio/tale-maybe.wav']);
+    assert.deepEqual((await page.evaluate(() => window.__clips)).slice(0, 1), ['/audio/tale-listening.wav']);
     assert.match(requests.find((r) => r.path.endsWith('/interact-voice')).raw ?? '', /name="CalledByName"\s+true/);
   }, { ...handsFreeOptions, wakeReplies: [{ addressed: false, hasQuestion: false, unsure: true, promptText: null, promptAudioUrl: null }] });
   // Mất mạng lúc hỏi tên: truyện không dừng, biểu tượng báo lỗi chứ không ghi là đang nghe.
@@ -970,6 +978,37 @@ try {
     assert.deepEqual(await page.evaluate(() => window.__clips), ['/audio/tale-listening.wav'], 'Đã báo "nghe đây" thì không báo thêm');
   }, { ...handsFreeOptions, wakeReplies: [{ addressed: true, hasQuestion: false, promptText: null, promptAudioUrl: null }] });
 
+  // "Tale ơi … (ngừng một nhịp) … nghe lại đoạn 1": tiếng gọi và yêu cầu thành hai đoạn ghi, yêu cầu không được mất.
+  const pausedWav = new URL('hands-free-paused.wav', output).pathname.replace(/^\/(\w:)/, '$1');
+  {
+    const rate = 16000, n = rate * 16, b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate, voiced = (t >= 6 && t < 6.7) || (t >= 7.8 && t < 10.3);
+      b.writeInt16LE(voiced ? Math.round(0.3 * (Math.sin(2 * Math.PI * 180 * t) + 0.5 * Math.sin(2 * Math.PI * 360 * t)) * 32767) : 0, 44 + i * 2);
+    }
+    await writeFile(pausedWav, b);
+  }
+  for (const [label, wait, hasQuestion, seconds] of [
+    ['KidStorytellingPauseStillSpeaking', 1500, false, 3.2], // tên được xác nhận khi bé đang nói dở
+    ['KidStorytellingPauseAlreadySaid', 4500, false, 3.2], // bé nói xong rồi tên mới được xác nhận
+    ['KidStorytellingPauseJoined', 4500, true, 5], // đoạn đầu có cả đầu câu hỏi: gửi ghép cả hai
+  ]) {
+    await smoke(label, 'Parent', async ({ page, state }) => {
+      await recordClips(page);
+      await page.route('**/storytelling/wake-check', async (r) => { await new Promise((done) => setTimeout(done, wait)); await r.fallback(); });
+      await startHandsFree(page);
+      const sent = await page.waitForRequest((r) => r.url().includes('/storytelling/interact-voice'), { timeout: 30000 });
+      const length = (sent.postDataBuffer()?.length ?? 0) / 24000;
+      assert.ok(length >= seconds && length < seconds + 2.5, `Gửi đúng phần bé nói sau khi ngừng (${length.toFixed(1)} giây)`);
+      await page.waitForFunction(() => window.__clips.length > 0, null, { timeout: 8000 });
+      assert.deepEqual((await page.evaluate(() => window.__clips)).slice(0, 1), ['/audio/tale-heard.wav'], 'Không chen "Tale nghe đây" vào lời bé');
+      assert.deepEqual([state.wakeChecks, state.voiceTurns], [1, 1]);
+    }, { ...handsFreeOptions, wakeReplies: [{ addressed: true, hasQuestion, promptText: null, promptAudioUrl: null }],
+      launchArgs: [...handsFreeOptions.launchArgs.slice(0, 2), `--use-file-for-fake-audio-capture=${pausedWav}`] });
+  }
+
   // Gọi "Tale ơi" lần nữa khi người kể đang chờ: được đáp lại và vẫn nghe tiếp, truyện chưa kể.
   await smoke('KidStorytellingHandsFreeCallAgain', 'Parent', async ({ page, state, requests }) => {
     await recordClips(page);
@@ -998,9 +1037,26 @@ try {
     assert.equal(await page.evaluate(() => document.querySelector('audio')?.paused ?? true), true, 'Truyện dừng chờ bé');
   }, { ...handsFreeOptions, voiceReply: { action: 'PAUSE', responseText: 'Em nhờ ba mẹ giúp nhé, mình đợi em.', replyKey: 'need-help' }, wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }] });
 
+  // "Kể chậm lại và cho em biết vì sao Thỏ khóc": hiện câu nghe được, nói xong câu trả lời rồi mới đổi tốc độ và kể tiếp.
+  await smoke('KidStorytellingAnswerThenCommand', 'Parent', async ({ page }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByText('Tale nghe em hỏi: “vì sao thỏ khóc”').first().waitFor({ timeout: 25000 });
+    await page.getByText('Vì Thỏ mất củ cà rốt.').first().waitFor();
+    await page.getByText('Tốc độ 0.85x').waitFor({ timeout: 20000 });
+  }, { ...handsFreeOptions, voiceReply: { resolvedIntent: 'EXPLAIN', action: 'SET_PLAYBACK_RATE', playbackRate: 0.85, responseText: 'Vì Thỏ mất củ cà rốt.', responseAudioUrl: silentWav(1), heardText: 'vì sao thỏ khóc' },
+    wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }] });
+
   // "Tale ơi, nghe lại đoạn 3 đoạn 2": mở đúng trang, kể theo thứ tự bé xin. Cảnh đầu có hai tranh nên trang 2 nằm giữa cảnh đó.
   const replayText = 'Thỏ con ra vườn hái cà rốt. Bạn Sóc chạy tới chào Thỏ con.';
   const replayMiddle = replayText.indexOf('Bạn Sóc');
+  const replayScenes = [
+    { sceneId: 1, sceneIndex: 0, text: replayText, illustrationUrl: pictureUrl('#7cc'), interaction: null, attemptedInSession: false, storytellingCue: null,
+      illustrations: [{ url: pictureUrl('#7cc'), beatOrder: 0, startOffset: 0, endOffset: replayMiddle }, { url: pictureUrl('#cc7'), beatOrder: 1, startOffset: replayMiddle, endOffset: replayText.length }],
+      segments: [{ segmentId: 1, segmentOrder: 0, text: replayText, audioUrl: silentWav(4), wordTimingsJson: null }] },
+    { sceneId: 2, sceneIndex: 1, text: 'Cả hai cùng ăn cà rốt.', illustrationUrl: pictureUrl('#c7c'), interaction: null, attemptedInSession: false, storytellingCue: null,
+      segments: [{ segmentId: 2, segmentOrder: 0, text: 'Cả hai cùng ăn cà rốt.', audioUrl: silentWav(2), wordTimingsJson: null }] },
+  ];
   await smoke('KidStorytellingReplayPages', 'Parent', async ({ page, requests }) => {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
@@ -1016,13 +1072,7 @@ try {
     // Hết các đoạn bé xin thì truyện kể tiếp bình thường.
     await page.getByText('Trang 3/3', { exact: true }).waitFor({ timeout: 10000 });
   }, { ...handsFreeOptions, replayPages: [3, 2], wakeReplies: [{ addressed: true, hasQuestion: true, promptText: null, promptAudioUrl: null }],
-    storytellingScenes: [
-      { sceneId: 1, sceneIndex: 0, text: replayText, illustrationUrl: pictureUrl('#7cc'), interaction: null, attemptedInSession: false, storytellingCue: null,
-        illustrations: [{ url: pictureUrl('#7cc'), beatOrder: 0, startOffset: 0, endOffset: replayMiddle }, { url: pictureUrl('#cc7'), beatOrder: 1, startOffset: replayMiddle, endOffset: replayText.length }],
-        segments: [{ segmentId: 1, segmentOrder: 0, text: replayText, audioUrl: silentWav(4), wordTimingsJson: null }] },
-      { sceneId: 2, sceneIndex: 1, text: 'Cả hai cùng ăn cà rốt.', illustrationUrl: pictureUrl('#c7c'), interaction: null, attemptedInSession: false, storytellingCue: null,
-        segments: [{ segmentId: 2, segmentOrder: 0, text: 'Cả hai cùng ăn cà rốt.', audioUrl: silentWav(2), wordTimingsJson: null }] },
-    ] });
+    storytellingScenes: replayScenes });
 
   await smoke('KidStorytellingConversation', 'Parent', async ({ page, state, requests }) => {
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
@@ -1254,7 +1304,7 @@ try {
   });
 
   await smoke('KidAfterNoQuiz', 'Parent', async ({ page }) => {
-    // Truyện không có câu đố: popup sau khi đọc chỉ còn 6 trang, không có trang "Câu đố về truyện".
+    // Truyện không có câu đố: popup sau khi đọc chỉ còn 4 trang, không có trang "Câu đố về truyện".
     await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
     const finish = page.getByRole('button', { name: 'Bé đã đọc xong', exact: true });
@@ -1262,12 +1312,11 @@ try {
       await page.getByRole('button', { name: 'Trang sau', exact: true }).click(); await page.waitForTimeout(600);
     }
     await finish.click();
-    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
-    await popup.getByRole('list', { name: 'Bước 1 trên 6' }).waitFor();
-    for (let i = 0; i < 5; i++) await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
-    await popup.getByRole('list', { name: 'Bước 6 trên 6' }).waitFor();
-    assert(await popup.getByRole('button', { name: 'Phần sau', exact: true }).isDisabled(), 'Trang thắc mắc là trang cuối');
+    await popup.getByRole('list', { name: 'Bước 1 trên 4' }).waitFor();
+    for (let i = 0; i < 3; i++) await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
+    await popup.getByRole('list', { name: 'Bước 4 trên 4' }).waitFor();
+    assert(await popup.getByRole('button', { name: 'Phần sau', exact: true }).isDisabled(), 'Trang tranh thích nhất là trang cuối');
     assert.equal(await popup.getByRole('button', { name: /Làm câu đố/ }).count(), 0, 'Không có nút làm câu đố');
     await shots(page, 'KidAfterNoQuiz', '.kid-finish-dialog');
   }, { noQuiz: true });
@@ -1286,17 +1335,16 @@ try {
       if (process.env.SMOKE_DEBUG) console.log('  ', await page.locator('.kid-scene-count').textContent());
     }
     await finish.click();
-    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
-    // 7 trang, mỗi trang một việc, một thanh điều hướng: trang 1 là mức thích.
-    await popup.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).waitFor();
+    // 5 trang, mỗi trang một việc: truyện không có hội thoại thì trang 1 là kể lại cho bố mẹ.
+    await popup.getByRole('heading', { name: 'Bé kể lại cho bố mẹ nghe nhé' }).waitFor();
     assert.equal(await popup.getByText('Câu chuyện đã khép lại!').count(), 0, 'Popup không còn tiêu đề và ếch phía trên');
-    await popup.getByRole('list', { name: 'Bước 1 trên 7' }).waitFor();
+    await popup.getByRole('list', { name: 'Bước 1 trên 5' }).waitFor();
     await shots(page, 'KidFinish-popup', 'body');
-    // › bỏ qua từng trang tới trang 6: chỗ còn thắc mắc.
-    for (let i = 0; i < 5; i++) await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
-    await popup.getByRole('list', { name: 'Bước 6 trên 7' }).waitFor();
-    assert.equal(state.feeling, undefined, 'Bỏ qua thì không gửi gì');
+    // › sang trang 2: chỗ còn thắc mắc.
+    await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
+    await popup.getByRole('list', { name: 'Bước 2 trên 5' }).waitFor();
+    assert.equal(state.voiceSent, undefined, 'Bỏ qua thì không gửi gì');
     const grid = page.getByRole('group', { name: 'Chọn tranh bé muốn hỏi bố mẹ' });
     const tiles = grid.getByRole('button');
     await tiles.first().waitFor();
@@ -1321,6 +1369,69 @@ try {
     assert(await tiles.nth(1).isDisabled(), 'Tranh đã hỏi bị khoá');
     await shots(page, 'KidSummaryQuestions-sent', '.kid-finish-dialog');
   });
+
+  await smoke('KidTaleAfterStory', 'Parent', async ({ page, state, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Bé đã đọc xong', exact: true }).click({ timeout: 25000 });
+    const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
+    await popup.getByRole('heading', { name: 'Bé kể lại cho Tale nghe nhé' }).waitFor();
+    await popup.getByRole('list', { name: 'Bước 1 trên 5' }).waitFor();
+    // Kể lần đầu được một phần: Tale khen, gợi ý đoạn còn thiếu, mời kể tiếp.
+    await popup.getByRole('button', { name: 'Bấm để kể' }).click();
+    await page.waitForTimeout(1500);
+    await popup.getByRole('button', { name: /^Kể xong/ }).click();
+    await popup.getByText('Em bắt đầu kể tốt rồi!').waitFor();
+    await popup.getByRole('img', { name: '1 trên 3 sao' }).waitFor();
+    await shots(page, 'KidTaleAfterStory-started', '.kid-finish-dialog');
+    // Kể tiếp: gửi kèm cảnh đã kể, đủ truyện thì ba sao.
+    await popup.getByRole('button', { name: 'Kể tiếp' }).click();
+    await page.waitForTimeout(1500);
+    await popup.getByRole('button', { name: /^Kể xong/ }).click();
+    await popup.getByRole('img', { name: '3 trên 3 sao' }).waitFor();
+    const retells = requests.filter((r) => r.path.endsWith('/storytelling/retell')).map((r) => r.raw ?? '');
+    assert(!retells[0].includes('ToldSceneIds') && /name="ToldSceneIds"\r?\n\r?\n1\r?\n/.test(retells[1]), 'Lần hai gửi kèm cảnh đã kể');
+    await shots(page, 'KidTaleAfterStory-great', '.kid-finish-dialog');
+    await popup.getByRole('button', { name: 'Gửi bố mẹ nghe' }).click();
+    await popup.getByText('Đã gửi cho bố mẹ').waitFor();
+    assert(state.voiceSent);
+    // Truyện đã hết vẫn hỏi Tale được; muốn hỏi bố mẹ thì mở lưới tranh.
+    await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
+    await popup.getByRole('button', { name: 'Bấm để hỏi' }).click();
+    await page.waitForTimeout(1500);
+    await popup.getByRole('button', { name: /^Hỏi xong/ }).click();
+    await popup.getByText('Đèn tắt vì đom đóm đã mệt.').waitFor();
+    assert.equal(await popup.getByRole('group', { name: 'Chọn tranh bé muốn hỏi bố mẹ' }).count(), 0);
+    await popup.getByRole('button', { name: 'Hỏi bố mẹ' }).click();
+    await popup.getByRole('group', { name: 'Chọn tranh bé muốn hỏi bố mẹ' }).waitFor();
+    await shots(page, 'KidTaleAfterStory-ask', '.kid-finish-dialog');
+  }, { withStorytelling: true, noCue: true, voiceReply: { action: 'PLAY_APPROVED_RESPONSE', responseText: 'Đèn tắt vì đom đóm đã mệt.' },
+    launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+
+  await smoke('KidTaleReplayAfterStory', 'Parent', async ({ page, requests }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
+    await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
+    await page.getByRole('button', { name: 'Bé đã đọc xong', exact: true }).click({ timeout: 25000 });
+    const popup = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
+    await popup.getByRole('button', { name: 'Phần sau', exact: true }).click();
+    const before = requests.filter((r) => r.path === '/child/reading/sessions').length;
+    await popup.getByRole('button', { name: 'Bấm để hỏi' }).click();
+    await page.waitForTimeout(1200);
+    await popup.getByRole('button', { name: /^Hỏi xong/ }).click();
+    // Kể lại đúng hai đoạn bé xin, ngay trong màn này, không mở lần đọc mới.
+    await popup.getByRole('group', { name: 'Đang kể lại đoạn 3' }).waitFor();
+    await page.waitForFunction(() => { const a = document.querySelector('.kid-tale-replay audio'); return a && !a.paused; });
+    await shots(page, 'KidTaleReplayAfterStory', '.kid-finish-dialog');
+    await popup.getByRole('group', { name: 'Đang kể lại đoạn 2' }).waitFor({ timeout: 10000 });
+    await page.waitForFunction(() => { const a = document.querySelector('.kid-tale-replay audio'); return a && !a.paused && a.currentTime > 1.2; });
+    await popup.locator('.kid-tale-replay').waitFor({ state: 'detached', timeout: 10000 });
+    await popup.getByRole('button', { name: 'Hỏi tiếp' }).waitFor();
+    assert.equal(requests.filter((r) => r.path === '/child/reading/sessions').length, before);
+  }, { withStorytelling: true, noCue: true, voiceReply: { resolvedIntent: 'REPEAT', action: 'REPLAY_SEGMENT', responseText: 'Mình cùng nghe lại đoạn 3 và đoạn 2 nhé.', replayPages: [3, 2] },
+    launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
+    storytellingScenes: replayScenes });
 
   await smoke('CreatorRegister', 'ContentCreator', async ({ page, state }) => {
     await page.addInitScript(() => { localStorage.removeItem('taletale_user_profile'); localStorage.removeItem('taletale_access_token'); localStorage.removeItem('taletale_refresh_token'); });
@@ -1407,47 +1518,21 @@ try {
     await shots(page, 'KidPractice', '.kid-practice');
     assert(!requests.some((r) => r.path.endsWith('/progress') && r.body?.page > 3), 'Không lưu vị trí đọc với trang luyện');
     await finish.click();
-    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
-    // Popup 7 trang: mức thích → 2 cảm xúc → tranh 4 (cảnh 2) → viết lời, mỗi bước gửi xong tự sang trang sau.
+    // Popup 5 trang: kể lại → thắc mắc → mức thích → tranh thích nhất → câu đố.
     const card = page.getByRole('dialog', { name: 'Bé đã đọc xong' });
-    await card.getByRole('list', { name: 'Bước 1 trên 7' }).waitFor();
-    // Bước 1 là mức thích: chọn xong tự sang bước cảm xúc.
+    await card.getByRole('list', { name: 'Bước 1 trên 5' }).waitFor();
+    for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Phần sau', exact: true }).click();
     await card.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).waitFor();
-    assert.equal(await page.getByRole('heading', { name: 'Bé thấy truyện này thế nào?' }).count(), 1, 'Chỉ còn một chỗ hỏi cảm nhận');
+    assert.equal(state.feeling, undefined, 'Lật trang thì không gửi gì');
+    // Chạm một lần là lưu và tự sang trang sau.
     await card.getByRole('button', { name: 'Thích', exact: true }).click();
-    await card.getByRole('heading', { name: 'Truyện làm bé cảm thấy gì?' }).waitFor();
-    assert.deepEqual(state.feeling, { feeling: 'Like' });
-    // Không còn nút "Tiếp": chọn là lưu, đủ 2 cảm xúc thì tự sang trang tranh.
-    assert.equal(await card.getByRole('button', { name: 'Tiếp' }).count(), 0, 'Đã bỏ nút Tiếp');
-    await card.getByRole('button', { name: 'Vui', exact: true }).click();
-    await card.getByRole('button', { name: 'Cảm động', exact: true }).click();
-    await shots(page, 'KidReflection-emotions', '.kid-finish-dialog');
     await card.getByRole('heading', { name: 'Tranh bé thích nhất' }).waitFor();
-    assert.deepEqual(state.emotions, { emotions: ['Happy', 'Touched'] });
-    // Chạm tranh là lưu và sang trang lời gửi.
+    assert.deepEqual(state.feeling, { feeling: 'Like' });
+    await shots(page, 'KidReflection-favorite', '.kid-finish-dialog');
     await card.getByRole('group', { name: 'Chọn tranh bé thích nhất' }).getByRole('button', { name: 'Tranh 4' }).click();
-    await card.getByRole('heading', { name: 'Điều gì bé thích ở tranh này?' }).waitFor();
+    await card.getByRole('button', { name: 'Làm câu đố về truyện' }).waitFor();
     assert.deepEqual(state.favorite, { sceneId: 2 });
-    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('Con thích thỏ về nhà');
-    await shots(page, 'KidReflection-note', '.kid-finish-dialog');
-    await card.getByRole('button', { name: 'Gửi bố mẹ' }).click();
-    // Gửi xong tự sang trang 5: kể lại cho bố mẹ.
-    await card.getByRole('heading', { name: 'Bé kể lại cho bố mẹ nghe nhé' }).waitFor();
-    await card.getByRole('list', { name: 'Bước 5 trên 7' }).waitFor();
-    assert(state.noteSent, 'Phải gửi lời của bé');
-    // Quay lại trang lời nhắn: thấy đã gửi và lời đã gửi, không còn nút gửi tới khi bé sửa chữ (khi đó nút thành "Gửi lại").
-    await card.getByRole('button', { name: 'Phần trước', exact: true }).click();
-    await card.getByRole('status').filter({ hasText: 'Đã gửi cho bố mẹ' }).waitFor();
-    assert.equal(await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).inputValue(), 'x');
-    assert.equal(await card.getByRole('button', { name: /Gửi bố mẹ|Gửi lại/ }).count(), 0, 'Đã gửi thì ẩn nút gửi');
-    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('x thêm');
-    await card.getByRole('button', { name: 'Gửi lại' }).waitFor();
-    await shots(page, 'KidReflection-note-sent', '.kid-finish-dialog');
-    await card.getByRole('textbox', { name: 'Điều bé thích ở tranh này' }).fill('x');
-    await card.getByRole('button', { name: 'Phần sau', exact: true }).click();
-    await card.getByRole('heading', { name: 'Bé kể lại cho bố mẹ nghe nhé' }).waitFor();
-    const note = requests.find((r) => r.path.endsWith('/reflection/note'))?.raw ?? '';
-    assert(/name="Text"\r?\n\r?\nCon thích thỏ về nhà/.test(note), 'Lời bé gửi dạng multipart Text');
+    assert(!requests.some((r) => /reflection\/(emotions|note)$/.test(r.path)), 'Không còn hỏi cảm xúc và lời nhắn');
     await shots(page, 'KidReflection-done', '.kid-finish-dialog');
   });
 

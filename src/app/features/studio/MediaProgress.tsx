@@ -4,6 +4,7 @@ import { Image as ImageIcon, Loader2, RefreshCw, RotateCcw, ShieldCheck, Volume2
 import { aiStoryCreationService as media } from '@/app/services/aiStoryCreationService';
 import { useStoryProgressPolling } from '@/app/features/story-workflow/useStoryProgressPolling';
 import { mediaNeedsPolling as continuePolling } from '@/app/features/story-workflow/mediaPackage';
+import { listeningProgressRows } from '@/app/features/story-workflow/studioMediaState';
 import type { MediaProgressDto } from '@/app/types/aiStory';
 import MediaAssets from './MediaAssets';
 import '@/app/styles/features/studio/workflow.css';
@@ -87,6 +88,8 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
         <ul className="cm-list">
           <ProgressRow icon={<ImageIcon className="ic" aria-hidden />} label="Tranh minh hoạ" done={imgDone} total={imgTotal} state={imgState} />
           <ProgressRow icon={<Volume2 className="ic" aria-hidden />} label="Giọng đọc" done={audioDone} total={audioTotal} state={audioState} />
+          {listeningProgressRows(current).map(row => <ProgressRow key={row.kind} icon={row.kind === 'image' ? <ImageIcon className="ic" aria-hidden /> : <Volume2 className="ic" aria-hidden />}
+            label={row.label} done={row.ready} total={row.required} state={row.done ? 'done' : 'active'} />)}
           <ProgressRow icon={<ShieldCheck className="ic" aria-hidden />} label="Bạn xem và xác nhận gói media" done={0} total={null} state={confirmState} />
         </ul>
         {selecting && <p className="cm-hint cm-todo"><b>Việc cần làm:</b> với từng tranh và đoạn giọng đọc ở mục bên dưới, tải tệp của bạn lên hoặc bấm <b>AI tạo</b>.</p>}

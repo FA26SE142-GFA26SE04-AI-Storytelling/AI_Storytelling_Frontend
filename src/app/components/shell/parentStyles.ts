@@ -13,7 +13,6 @@ import "@/app/styles/features/review/review.css";
 import "@/app/styles/features/studio/media-assets.css";
 import "@/app/styles/components/StoryRatingDialog.css";
 import "@/app/styles/components/StoryStatsBadge.css";
-import "@/app/styles/features/studio/storytelling-workspace.css";
 import "@/app/styles/features/events/events.css";
 import "@/app/styles/mobile.css";
 import "@/app/styles/features/version-history.css";

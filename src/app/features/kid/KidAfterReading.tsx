@@ -1,13 +1,16 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Puzzle, Volume2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, HelpCircle, Puzzle, Volume2, X } from 'lucide-react';
 import { useCountUp, useSwap } from '@/app/lib/motion';
 import { AuthedImage } from '@/app/components/AuthedMedia';
 import { childQuizService, childRewardsService } from '@/app/services/childReadingService';
-import type { ChildBadge, ReadingCompleted, ReadingScene } from '@/app/types/childReading';
+import type { ChildBadge, ReadingCompleted, ReadingContent, ReadingScene } from '@/app/types/childReading';
 import KidQuiz from './KidQuiz';
 import KidReflection from './KidReflection';
 import KidSummary, { QUESTIONS_TITLE } from './KidSummary';
+import KidTaleAsk from './KidTaleAsk';
+import KidTaleRetell from './KidTaleRetell';
+import { storytellingVoiceModeAllows } from './useStorytellingTurn';
 import { useDialog } from './useDialog';
 import Frog from '@/app/components/brand/Frog';
 import { KID_FEATURE, useKidFeature } from './kidFeatures';
@@ -33,8 +36,33 @@ function AskTitle({ text, onSay, speaking }: { text: string; onSay: (text: strin
   </div>;
 }
 
-/** Trang bài học đứng trước mọi trang khác nên mang số -1: các trang cũ giữ nguyên số 0–6. */
-const LESSON = -1;
+export type AfterPage = 'lesson' | 'retell' | 'ask' | 'feeling' | 'favorite' | 'quiz';
+
+/**
+ * Các trang sau khi đọc: bài học (nếu truyện có), rồi tối đa 5 trang: kể lại → hỏi → mức thích → tranh thích nhất → câu đố.
+ * Trang của chức năng bố mẹ đang tắt thì bỏ; hỏi bố mẹ luôn có vì là chức năng cốt lõi.
+ */
+export function afterPages({ lesson = false, voice, reflection, quiz }: { lesson?: boolean; voice: boolean; reflection: boolean; quiz: boolean }): AfterPage[] {
+  return [...(lesson ? ['lesson' as const] : []), ...(voice ? ['retell' as const] : []), 'ask', ...(reflection ? ['feeling' as const, 'favorite' as const] : []), ...(quiz ? ['quiz' as const] : [])];
+}
+
+/** Bé nói chuyện với Tale được không: máy chủ bật, bố mẹ cho dùng micro để hỏi và không phải truyện trước giờ ngủ. */
+export function taleListens(content: ReadingContent | null | undefined, voice: boolean): boolean {
+  return voice && !!content?.storytellingConversationEnabled && !content.storytellingBedtimeMode
+    && storytellingVoiceModeAllows(content.storytellingVoiceInputMode, 'CHILD');
+}
+
+export function afterTitle(page: AfterPage, tale: boolean): string {
+  switch (page) {
+    case 'lesson': return LESSON_TITLE;
+    case 'retell': return tale ? 'Bé kể lại cho Tale nghe nhé' : 'Bé kể lại cho bố mẹ nghe nhé';
+    case 'ask': return tale ? 'Bé hỏi Tale về truyện nhé' : QUESTIONS_TITLE;
+    case 'feeling': return 'Bé thấy truyện này thế nào?';
+    case 'favorite': return 'Tranh bé thích nhất';
+    case 'quiz': return 'Câu đố về truyện';
+  }
+}
+
 const LESSON_TITLE = 'Bài học từ truyện';
 
 /** Bài học nói với bé, tự đọc to một lần (tô chữ đang đọc). Bé bấm "Tiếp theo" lúc nào cũng được, không phải nghe hết. */
@@ -50,22 +78,14 @@ export function KidLesson({ text, at, speaking, onReplay, onNext }: { text: stri
   </section>;
 }
 
-/** Sau trang bài học là tối đa 7 trang trong popup sau khi đọc: cảm nhận 4 trang, ghi âm, thắc mắc, câu đố (trang của chức năng bị tắt thì ẩn). */
-const TITLES = [
-  'Bé thấy truyện này thế nào?',
-  'Truyện làm bé cảm thấy gì?',
-  'Tranh bé thích nhất',
-  'Điều gì bé thích ở tranh này?',
-  'Bé kể lại cho bố mẹ nghe nhé',
-  'Chỗ nào bé còn thắc mắc?',
-  'Câu đố về truyện',
-];
-/** File thu sẵn của TITLES, cùng thứ tự, cùng giọng kể truyện. Sửa chữ ở TITLES thì phải thu lại file. */
-export const TITLE_CLIPS = ['think', 'feel', 'favorite', 'why', 'retell', 'questions', 'quiz'].map(name => `/audio/after-reading/${name}.wav`);
+/** File thu sẵn của tiêu đề, cùng giọng kể truyện. Sửa chữ tiêu đề thì phải thu lại file; câu chưa có file thì đọc bằng giọng trình duyệt. */
+export const TITLE_CLIPS: Record<string, string> = Object.fromEntries(([
+  ['retell', 'retell'], ['ask', 'questions'], ['feeling', 'think'], ['favorite', 'favorite'], ['quiz', 'quiz'],
+] as const).map(([page, name]) => [afterTitle(page, false), `/audio/after-reading/${name}.wav`]));
 
 /**
  * Sau khi bé đọc xong (trong popup): một thẻ gọn vừa một màn, nội dung dài thì cuộn trong thẻ.
- * Trên là phần thưởng (nếu có), giữa là các trang (bài học nếu có → cảm nhận 4 trang → kể lại → thắc mắc → câu đố), dưới là thanh điều hướng có chấm tiến độ.
+ * Trên là phần thưởng (nếu có), giữa là các trang của `afterPages`, dưới là thanh điều hướng có chấm tiến độ.
  * Các trang chỉ ẩn đi (không gỡ) để lật qua lại không mất bản ghi hay bước đang làm.
  */
 /** Cột phải: ếch chúc mừng, vòng % đã đọc chạy lên và EXP đếm từ +0 (cột trái là bìa truyện); đọc lại không được EXP thì ẩn chip. */
@@ -85,7 +105,7 @@ function AfterStats({ percent, exp }: { percent: number; exp: number }) {
   </aside>;
 }
 
-export default function KidAfterReading({ token, completed, scenes = [], onLibrary, cover, title, percent = 100, lessonMessage, lessonAudioUrl, lessonWordTimingsJson }: { token: string; completed: ReadingCompleted; scenes?: ReadingScene[]; onLibrary?: () => void; cover?: string | null; title?: string; percent?: number; lessonMessage?: string | null; lessonAudioUrl?: string | null; lessonWordTimingsJson?: string | null }) {
+export default function KidAfterReading({ token, completed, scenes = [], onLibrary, cover, title, content, percent = 100, lessonMessage, lessonAudioUrl, lessonWordTimingsJson }: { content?: ReadingContent | null; token: string; completed: ReadingCompleted; scenes?: ReadingScene[]; onLibrary?: () => void; cover?: string | null; title?: string; percent?: number; lessonMessage?: string | null; lessonAudioUrl?: string | null; lessonWordTimingsJson?: string | null }) {
   const quizOn = useKidFeature(KID_FEATURE.quiz);
   const reflectionOn = useKidFeature(KID_FEATURE.reflection);
   const voiceOn = useKidFeature(KID_FEATURE.voice);
@@ -94,22 +114,17 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   const [dir, setDir] = useState(1);
   // Truyện không có câu đố (API trả danh sách câu rỗng) thì bỏ trang câu đố ở cuối.
   const [hasQuiz, setHasQuiz] = useState(true);
-  // Chỉ giữ trang của chức năng bố mẹ đang bật; `page` là vị trí trong danh sách này, `cur` là trang gốc (-1 là bài học, 0–6).
+  const [askParents, setAskParents] = useState(false);
+  const tale = taleListens(content, voiceOn);
   const lesson = lessonMessage?.trim() || null;
-  const lead = lesson ? 1 : 0;
-  const visible = [...(lesson ? [LESSON] : []), ...(reflectionOn ? [0, 1, 2, 3] : []), ...(voiceOn ? [4] : []), 5, ...(quizOn && hasQuiz ? [6] : [])];
+  // `page` là vị trí trong danh sách trang đang bật, `cur` là tên trang.
+  const visible = afterPages({ lesson: !!lesson, voice: voiceOn, reflection: reflectionOn, quiz: quizOn && hasQuiz });
   const pages = visible.length;
   const page = Math.min(rawPage, pages - 1);
   const cur = visible[page];
-  const step = Math.max(0, Math.min(cur, 3)) as 0 | 1 | 2 | 3;
-  const touched = useRef(false);
   const swap = useSwap<HTMLDivElement>(page, dir);
   const go = (p: number) => { setDir(p > page ? 1 : -1); setPage(p); };
-  const userGo = (p: number) => { touched.current = true; go(p); };
-  const onNext = () => userGo(page + 1);
-  // KidReflection đếm bước từ 0; có trang bài học đứng trước thì vị trí lùi thêm một. Bé chưa làm bước nào (0) thì ở lại nghe bài học.
-  const onGoto = (p: number) => userGo(p + lead);
-  const onResume = useCallback((p: number) => { if (!touched.current && p > 0) { setDir(1); setPage(p + lead); } }, [lead]);
+  const onNext = () => { if (page < pages - 1) go(page + 1); };
   const [exp, setExp] = useState(completed.expGained);
   const [badgeCodes, setBadgeCodes] = useState<string[]>(completed.newBadges);
   const [badges, setBadges] = useState<ChildBadge[]>([]);
@@ -125,11 +140,11 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   // Mỗi lần sang trang có tiêu đề câu hỏi thì tự đọc to câu hỏi một lần; rời trang thì dừng đọc.
   const { speak, stop, speaking, charIndex } = useNarrator();
   const say = useCallback((text: string) => {
-    const clip = TITLE_CLIPS[TITLES.indexOf(text)];
+    const clip = TITLE_CLIPS[text];
     speak(text, { clips: clip ? [clip] : null, rate: 0.85 });
   }, [speak]);
   // Trang thắc mắc chỉ có tiêu đề khi truyện có cảnh (KidSummary ẩn cả phần hỏi nếu không có tranh).
-  const askText = cur === LESSON ? null : cur === 5 ? (scenes.length > 0 ? QUESTIONS_TITLE : null) : TITLES[cur];
+  const askText = cur === 'lesson' ? null : cur === 'ask' && !tale && scenes.length === 0 ? null : afterTitle(cur, tale);
   useEffect(() => {
     if (!askText) return;
     const id = window.setTimeout(() => say(askText), 400);
@@ -141,7 +156,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     if (lesson) speak(lesson, { audioUrl: lessonAudioUrl, timings, rate: 0.85 });
   }, [lesson, lessonAudioUrl, timings, speak]);
   useEffect(() => {
-    if (cur !== LESSON || !lesson) return;
+    if (cur !== 'lesson' || !lesson) return;
     const id = window.setTimeout(sayLesson, 400);
     return () => { window.clearTimeout(id); stop(); };
   }, [cur, lesson, sayLesson, stop]);
@@ -169,44 +184,42 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
       {completed.roadmapStepCompleted && <p>Bé đã đi thêm một bước trong hành trình đọc!</p>}
     </div>}
     <div className="kid-after-page" ref={swap}>
-      {lesson && <div hidden={cur !== LESSON}>
-        <KidLesson text={lesson} at={cur === LESSON ? charIndex : null} speaking={speaking} onReplay={sayLesson} onNext={onNext} />
+      {lesson && <div hidden={cur !== 'lesson'}>
+        <KidLesson text={lesson} at={cur === 'lesson' ? charIndex : null} speaking={speaking} onReplay={sayLesson} onNext={onNext} />
       </div>}
-      {/* Trang cảm nhận đứng ngay sau trang bài học nên vị trí (trừ `lead`) trùng bước của KidReflection; 4 = trang kế tiếp khi resume. */}
-      {reflectionOn && <div hidden={cur > 3 || cur < 0}>
-        <AskTitle text={TITLES[step]} onSay={say} speaking={speaking} />
-        <KidReflection
-          token={token}
-          sessionId={completed.sessionId}
-          scenes={scenes}
-          step={step}
-          onNext={onNext}
-          onGoto={onGoto}
-          onResume={onResume}
-        />
+      {voiceOn && <div hidden={cur !== 'retell'}>
+        <AskTitle text={afterTitle('retell', tale)} onSay={say} speaking={speaking} />
+        {tale
+          ? <KidTaleRetell token={token} sessionId={completed.sessionId} active={cur === 'retell' && !quiz} say={say} hush={stop} />
+          : <KidSummary part="voice" token={token} sessionId={completed.sessionId} scenes={scenes} />}
       </div>}
-      {voiceOn && <div hidden={cur !== 4}>
-        <AskTitle text={TITLES[4]} onSay={say} speaking={speaking} />
-        <KidSummary part="voice" token={token} sessionId={completed.sessionId} scenes={scenes} />
-      </div>}
-      <div hidden={cur !== 5}>
-        <KidSummary part="questions" token={token} sessionId={completed.sessionId} scenes={scenes} onSay={say} saying={speaking} />
+      <div hidden={cur !== 'ask'}>
+        {tale && content && <>
+          <AskTitle text={afterTitle('ask', tale)} onSay={say} speaking={speaking} />
+          <KidTaleAsk token={token} content={content} active={cur === 'ask' && !quiz} say={say} hush={stop} />
+          {scenes.length > 0 && <button type="button" className="kid-btn3d is-sky" aria-expanded={askParents} onClick={() => setAskParents(v => !v)}><HelpCircle aria-hidden="true" />Hỏi bố mẹ</button>}
+        </>}
+        {(!tale || askParents) && <KidSummary part="questions" token={token} sessionId={completed.sessionId} scenes={scenes} onSay={say} saying={speaking} />}
       </div>
-      {quizOn && hasQuiz && <div hidden={cur !== 6}>
-        <AskTitle text={TITLES[6]} onSay={say} speaking={speaking} />
+      {reflectionOn && <div hidden={cur !== 'feeling' && cur !== 'favorite'}>
+        <AskTitle text={afterTitle(cur === 'favorite' ? 'favorite' : 'feeling', tale)} onSay={say} speaking={speaking} />
+        <KidReflection token={token} sessionId={completed.sessionId} scenes={scenes} step={cur === 'favorite' ? 'favorite' : 'feeling'} onNext={onNext} />
+      </div>}
+      {quizOn && hasQuiz && <div hidden={cur !== 'quiz'}>
+        <AskTitle text={afterTitle('quiz', tale)} onSay={say} speaking={speaking} />
         <button type="button" className="kid-btn3d is-gold kid-quiz-open" onClick={() => setQuiz(true)}><Puzzle aria-hidden="true" />Làm câu đố về truyện</button>
       </div>}
     </div>
     <nav className="kid-story-navigation kid-after-nav" aria-label="Trang sau khi đọc">
-      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần trước" title="Phần trước" disabled={page === 0} onClick={() => userGo(page - 1)}><ChevronLeft aria-hidden="true" /></button>
+      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần trước" title="Phần trước" disabled={page === 0} onClick={() => go(page - 1)}><ChevronLeft aria-hidden="true" /></button>
       <ol className="kid-reflection-dots" aria-label={`Bước ${page + 1} trên ${pages}`}>
         {visible.map((p, i) => (
           <li key={p} className={i === page ? 'on' : i < page ? 'past' : ''} aria-current={i === page ? 'step' : undefined}>
-            <span className="sr-only">{p === LESSON ? LESSON_TITLE : TITLES[p]}</span>
+            <span className="sr-only">{afterTitle(p, tale)}</span>
           </li>
         ))}
       </ol>
-      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1} onClick={() => userGo(page + 1)}><ChevronRight aria-hidden="true" /></button>
+      <button type="button" className="kid-side-nav kid-btn3d is-sky" aria-label="Phần sau" title="Phần sau" disabled={page === pages - 1} onClick={() => go(page + 1)}><ChevronRight aria-hidden="true" /></button>
       {onLibrary && <button type="button" className="kid-btn3d is-gold kid-after-lib" aria-label="Trở về" title="Trở về" onClick={onLibrary}><ArrowLeft aria-hidden="true" /><span className="kid-after-lib-text">Trở về</span></button>}
     </nav>
     </div>

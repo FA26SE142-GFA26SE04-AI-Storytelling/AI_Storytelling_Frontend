@@ -15,12 +15,11 @@ import '@/app/styles/features/created/created.css';
 import PackageAssessmentPanel from './PackageAssessmentPanel';
 import { acknowledgementKey, isCheckEligible, isGeneratingPackage, needsAssessmentAcknowledgement, packageFailureMessage, runningBannerText } from './packageAssessment';
 import PackageReselectForm, { PartPicker } from './PackageReselectForm';
-import FamilyConversationSection from './FamilyConversationSection';
 import { latestByChild, usePackageList, usePackagePreview } from './useFamilyPackages';
 import PackageMediaPreview, { PackageMediaItem, audioPartLabel } from './PackageMediaPreview';
 import {
   buildInitialReselectDrafts,
-  defaultPackageParts,
+  DEFAULT_PACKAGE_PARTS,
   executePackageReselect,
   planPackageReselect,
   STALE_PACKAGE_STATUSES,
@@ -29,7 +28,7 @@ import {
 /** Nhóm tiến độ của Backend: check, vocabulary, quiz, listening, media (tranh + giọng đọc chung một nhóm). */
 const STATUS_GROUP: { key: string; label: string }[] = [
   { key: 'check', label: 'Kiểm tra an toàn' }, { key: 'vocabulary', label: 'Từ vựng' }, { key: 'quiz', label: 'Câu đố' },
-  { key: 'listening', label: 'Tương tác lúc nghe' }, { key: 'media', label: 'Tranh và giọng đọc' }, { key: 'conversation', label: 'Hội thoại' },
+  { key: 'listening', label: 'Tương tác lúc nghe' }, { key: 'media', label: 'Tranh và giọng đọc' },
 ];
 const PART_STATE: Record<string, [string, string]> = {
   NotStarted: ['draft', 'chưa tạo'], Pending: ['wait', 'đang chờ'], Processing: ['wait', 'đang tạo'], Completed: ['ok', 'xong'], Failed: ['flag', 'lỗi'], Cancelled: ['draft', 'đã huỷ'],
@@ -43,7 +42,7 @@ const allDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' &
 const needsGenerate = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && requested(p).some((g) => p.componentStatus[g.key] === 'NotStarted');
 const canConfirm = (p: ParentPackage) => p.status === 'Review' && isCheckEligible(p) && allDone(p);
 /** Đã xong phần học liệu (kiểm tra, từ vựng, câu đố, tương tác); chưa tính tranh và giọng đọc. */
-const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media' && g.key !== 'conversation').every((g) => p.componentStatus[g.key] === 'Completed');
+const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media').every((g) => p.componentStatus[g.key] === 'Completed');
 
 /** Tóm tắt trạng thái một gói thành [tông, chữ] cho người dùng. */
 function headline(p: ParentPackage): [string, string] {
@@ -246,8 +245,6 @@ export default function FamilyPackages({
   const [reselectDrafts, setReselectDrafts] = useState<Record<number, PackageComponents>>({});
   const [reselectAdded, setReselectAdded] = useState<Record<number, PackageComponents | null>>({});
   const [reselectError, setReselectError] = useState('');
-  /** Truyện đã có gói hội thoại được xác nhận: bật sẵn thành phần Hội thoại khi chọn bé. */
-  const [conversationReady, setConversationReady] = useState(false);
   const reselectInitialized = useRef(false);
   const onBusyChangeRef = useRef(onBusyChange);
   const alive = useRef(true);
@@ -256,7 +253,7 @@ export default function FamilyPackages({
   useEffect(() => { onBusyChangeRef.current?.(busy); }, [busy]);
   useEffect(() => () => { onBusyChangeRef.current?.(false); }, []);
 
-  useEffect(() => { void reload(); }, [reload, story.selectedVersionId, conversationReady]);
+  useEffect(() => { void reload(); }, [reload, story.selectedVersionId]);
 
   const live = useMemo(() => latestByChild(list ?? []), [list]);
   // Lấy gói mới nhất theo id (kể cả bản cũ) để hộp thoại xem trước theo kịp tiến độ; gói không còn thì hộp thoại đóng.
@@ -266,8 +263,8 @@ export default function FamilyPackages({
   useEffect(() => {
     if (preselected.current || list === null || defaultChildId === null) return;
     preselected.current = true;
-    if (list.length === 0 && kids.some((k) => k.id === defaultChildId && k.status === 'Active')) setPick((v) => (Object.keys(v).length ? v : { [defaultChildId]: defaultPackageParts(conversationReady) }));
-  }, [list, defaultChildId, kids, conversationReady]);
+    if (list.length === 0 && kids.some((k) => k.id === defaultChildId && k.status === 'Active')) setPick((v) => (Object.keys(v).length ? v : { [defaultChildId]: { ...DEFAULT_PACKAGE_PARTS } }));
+  }, [list, defaultChildId, kids]);
   // Còn gói dùng được (chưa cũ, chưa huỷ) nghĩa là nội dung đang chốt.
   const active = live.some((p) => !(STALE_PACKAGE_STATUSES as readonly string[]).includes(p.status));
   const kidName = (id: number) => kids.find((k) => k.id === id)?.nickname ?? `Bé #${id}`;
@@ -425,7 +422,6 @@ export default function FamilyPackages({
         </p>
       )}
       {retrying && <p className="sub" role="status">Chưa cập nhật được tiến độ. Đang thử lại…</p>}
-      {active && <FamilyConversationSection storyId={storyId} disabled={!canWrite || busy} onConfirmedChange={setConversationReady} />}
       {reselectMode && view === 'choose' ? (
         <PackageReselectForm
           livePackages={live}
@@ -445,7 +441,7 @@ export default function FamilyPackages({
           onAddToggle={(childId, checked) =>
             setReselectAdded((prev) => ({
               ...prev,
-              [childId]: checked ? defaultPackageParts(conversationReady) : null,
+              [childId]: checked ? { ...DEFAULT_PACKAGE_PARTS } : null,
             }))
           }
           onAddedPartsChange={(childId, next) =>
@@ -463,7 +459,7 @@ export default function FamilyPackages({
           {view === 'choose' && eligible.length > 0 && canWrite && <div className="pa-step fp-new">
             <h4><PackagePlus className="ic" aria-hidden />{active ? 'Thêm bé nhận truyện' : 'Chọn bé nhận truyện'}</h4>
             {eligible.map((k) => <div className={`fp-kid${pick[k.id] ? ' on' : ''}`} key={k.id}>
-              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? defaultPackageParts(conversationReady) : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
+              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? { ...DEFAULT_PACKAGE_PARTS } : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
               {pick[k.id] && <PartPicker value={pick[k.id]!} disabled={busy} onChange={(v) => setPick((p) => ({ ...p, [k.id]: v }))} />}
             </div>)}
             <div className="pa-actions">
@@ -500,7 +496,6 @@ export default function FamilyPackages({
               {view === 'media' && !STALE.includes(p.status) && p.status !== 'Blocked' && (p.components.images || p.components.narration) &&
                 <LiveMedia storyId={storyId} pkg={p} />}
               {view === 'media' && !STALE.includes(p.status) && !(p.components.images || p.components.narration) && <p className="sub">Gói này không có tranh và giọng đọc.</p>}
-              {p.componentStatus?.conversation === 'Pending' && !grant && <p className="notice warn" data-inline-notice>Hãy xác nhận gói hội thoại ở mục Hội thoại với người kể để chốt gói này.</p>}
               <div className="pa-actions">
                 {view === 'make' && needsGenerate(p) && <button className="btn btn-p" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.generate(storyId, f), 'Đang tạo học liệu cho gói.')}><Wand2 className="ic" />Tạo học liệu</button>}
                 {view !== 'make' && view !== 'media' && !STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreviewId(p.packageId)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}

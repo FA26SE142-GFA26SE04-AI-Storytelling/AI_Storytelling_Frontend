@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, CircleAlert, Image as ImageIcon, Images, Volume2, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -11,10 +11,9 @@ import { useStudioCompletion } from "@/app/features/story-workflow/useStudioComp
 import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
 import MediaIssues from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
-import StorytellingWorkspace, { StorytellingSummary, StorytellingTabs, type StorytellingView } from "@/app/features/studio/StorytellingWorkspace";
-import { useStorytellingPackage } from "@/app/features/studio/useStorytellingPackage";
 import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
-import { audioBranchDisplay, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
+import { useSkipInteraction } from "@/app/features/story-workflow/useSkipInteraction";
+import { audioBranchDisplay, listeningProgressRows, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import { CreatorFindingsDialog, firstOpenFindingId } from "./CreatorFindingsPanel";
 import { creatorPublicationService } from "@/app/services/creatorPublicationService";
@@ -45,11 +44,6 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   const m = media.data?.storyId === storyId ? media.data : null;
   const preview = useStudioMediaPreview(storyId, versionId ?? m?.approvedStoryVersionId ?? null, m);
   const scenes = useMemo(() => preview.pack?.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex) ?? [], [preview.pack]);
-  // Hội thoại với người kể: dữ liệu dùng chung cho tab giữa và phần tóm tắt cột phải.
-  const canTalk = !!preview.pack?.canPrepareStorytelling;
-  const conversation = useStorytellingPackage({ storyId, scope: preview.pack?.storyVersionId, disabled: locked, autoLoad: canTalk });
-  const [view, setView] = useState<StorytellingView>("media");
-  const talking = canTalk && view === "conversation";
   const sceneList = mediaSceneList(scenes, m);
   const [active, setActive] = useState(0);
   /** Ngăn cuối khung giữa để phần Phát hành vẽ khung Ảnh bìa và Nhãn nội dung vào đó. */
@@ -58,6 +52,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
   const scene = scenes[index];
   const sideRef = useRiseIn<HTMLDivElement>(".ck, .prep-scene", [sceneList.length > 0], { delay: 35, distance: 10 });
   const reload = () => { preview.refresh(); media.refresh(); };
+  const skip = useSkipInteraction(storyId, () => { reload(); onChanged(); });
   const c = useStudioCompletion(preview.pack, m, onChanged);
   // Kiểm duyệt viên yêu cầu sửa mà còn mục chưa phản hồi thì mở thẳng mục đó, chưa xác nhận gói media.
   const [findingsOpen, setFindingsOpen] = useState(false);
@@ -110,9 +105,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
     <>
       <div className="center">
         {m && mediaCanRetry(m) && <button className="btn btn-p studio-retry-corner" disabled={busy || locked} onClick={onRetry}><RefreshCw className="ic" />Thử lại</button>}
-        {canTalk && <StorytellingTabs value={view} onChange={setView} conversation={conversation} />}
-        {/* Ẩn chứ không gỡ: phần Phát hành vẽ Ảnh bìa và Nhãn nội dung vào center-dock bên trong. */}
-        <div className="board" hidden={talking}>
+        <div className="board">
           <div className="board-stack">
           {scenes.length > 0 ? (
             <div className="artwrap">
@@ -133,7 +126,6 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
           <div className="center-dock" ref={setDock} />
           </div>
         </div>
-        {canTalk && <StorytellingWorkspace conversation={conversation} hidden={!talking} />}
       </div>
 
       <AsidePane title="Chuẩn bị media" icon={Images} bodyRef={sideRef}>
@@ -161,26 +153,25 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             {step(true, "Đã duyệt nội dung", "", Check)}
             {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
             {step(!!m?.isGenerated, "Giọng đọc", m ? audioBranchDisplay(m).detail : "…", Volume2)}
+            {listeningProgressRows(m).map((row) => <Fragment key={row.kind}>{step(row.done, row.label, `${row.ready}/${row.required}`, row.kind === "image" ? ImageIcon : Volume2)}</Fragment>)}
             {step(!!m?.isConfirmed, m?.isConfirmed ? "Đã xác nhận gói media" : "Chờ xác nhận gói media", "", Check)}
           </div>
-          <MediaIssues progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
+          <MediaIssues skip={{ busy: skip.busy, note: skip.note, run: (id) => void skip.run(id) }} progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {
             run: onRetry, disabled: busy || locked,
             blockedReason: mediaCanRetry(m) ? null : "Có thể thử lại sau khi hệ thống tạo xong các mục còn lại.",
           } : undefined} onSelectScene={(id, i) => {
             const byId = sceneList.findIndex((s) => s.id === id);
             const position = byId >= 0 ? byId : sceneList.findIndex((s) => s.index === i);
-            setView("media");
             if (position >= 0) setActive(position);
           }} />
         </section>
-        {canTalk && <StorytellingSummary conversation={conversation} onOpen={() => setView("conversation")} />}
         <section className="prep-group" aria-label="Cảnh trong truyện">
           <div className="sec-h"><span>Cảnh trong truyện</span>{sceneList.length > 0 && <span className="pill ai">{sceneList.length} cảnh</span>}</div>
           {sceneList.length === 0 ? <p className="sub">{preview.loading ? "Đang tải danh sách cảnh…" : "Chưa có thông tin về các cảnh."}</p> : (
             <div className="prep-scenes">
               {sceneList.map((s, i) => {
                 const done = !!m && mediaIsGenerating(m) && sceneMediaReady(scenes[i]);
-                return <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : done ? ", đã xong" : ""}`} onClick={() => { setActive(i); setView("media"); }}>
+                return <button key={s.index} className={`prep-scene${index === i ? " on" : ""}`} aria-pressed={index === i} aria-label={`Cảnh ${i + 1}${s.flagged ? ", cần kiểm tra" : done ? ", đã xong" : ""}`} onClick={() => setActive(i)}>
                   <span className="num">{i + 1}</span>
                   <span className="txt">{s.text || `Cảnh ${i + 1}`}</span>
                   {s.flagged ? <CircleAlert className="flag" aria-hidden="true" /> : done && <Check className="done" aria-hidden="true" />}

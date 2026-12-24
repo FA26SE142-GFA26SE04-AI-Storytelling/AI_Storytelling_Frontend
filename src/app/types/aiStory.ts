@@ -336,6 +336,10 @@ export interface MediaBranchProgress {
   queuedCount: number;
   runningCount: number;
   failedCount: number;
+  /** Số ảnh đang chờ vì dịch vụ AI quá tải, chờ từ lúc nào và lúc nào hệ thống thôi tự thử. Backend cũ không trả. */
+  waitingCount?: number;
+  waitingSince?: string | null;
+  stopsWaitingAt?: string | null;
 }
 export interface MediaProgressDto extends MediaPackageState {
   /** Số ảnh / số lần audio đã sinh lại và giới hạn của truyện; backend cũ không trả. */
@@ -348,6 +352,10 @@ export interface MediaProgressDto extends MediaPackageState {
   isAwaitingSelection?: boolean;
   storytellingAvailable?: boolean;
   issues?: MediaGenerationIssue[];
+  /** Tranh / giọng đọc của tương tác lúc nghe đã dừng vì lỗi; không thuộc tranh của cảnh nào. Backend cũ không trả. */
+  /** Số ảnh / âm thanh của tương tác lúc nghe mà gói media phải chờ. Backend cũ không trả. */
+  listening?: { requiredImages: number; readyImages: number; requiredAudio: number; readyAudio: number };
+  listeningIssues?: { interactionId: number; assetId: number; errorCode: string; message: string; canSkip?: boolean }[];
   /** Tuổi còn thiếu bộ tương tác nghe riêng; gói media không thể hoàn tất cho tới khi có đủ. Backend cũ không trả. */
   missingListeningAges?: number[];
   storyId: number;

@@ -207,6 +207,8 @@ export const aiStoryCreationService = {
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/${encodeURIComponent(factId)}`, 'DELETE'),
   getMediaPackage: (id: number, signal?: AbortSignal) => request<D.StoryMediaPackage>(`${story(id)}/media/package`, 'GET', undefined, signal),
   retryMedia: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/retry`, 'POST', undefined, signal),
+  /** Bỏ hẳn một tương tác lúc nghe có tranh / âm thanh không tạo được, để phần còn lại của gói hoàn tất. */
+  skipListeningInteraction: (id: number, interactionId: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/listening-interactions/${interactionId}/skip`, 'POST', undefined, signal),
   regenerateIllustration: (id: number, beatId: number, body: D.RegenerateMediaRequest, signal?: AbortSignal) => request<null>(`${story(id)}/media/illustration-beats/${beatId}/regenerate`, 'POST', body, signal, true),
   regenerateAudio: (id: number, segmentId: number, body: D.RegenerateMediaRequest, signal?: AbortSignal) => request<null>(`${story(id)}/media/segments/${segmentId}/regenerate`, 'POST', body, signal, true),
   confirmMedia: (id: number, body: D.ConfirmMediaPackageRequest, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/confirm`, 'POST', body, signal),

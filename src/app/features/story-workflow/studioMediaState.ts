@@ -23,6 +23,15 @@ export function audioBranchDisplay(p: MediaProgressDto | null) {
   return { done, label, detail: required > 0 ? `${ready}/${required} đoạn` : 'Chưa xác định số đoạn', errorCode: b?.errorCode, nextRetryAt: b?.nextRetryAt };
 }
 
+/** Phần tương tác lúc nghe tính riêng với tranh và giọng đọc của truyện; không có tương tác thì không có dòng nào. */
+export function listeningProgressRows(p: MediaProgressDto | null) {
+  const l = p?.listening;
+  return ([
+    { kind: 'image', label: 'Ảnh tương tác', ready: l?.readyImages ?? 0, required: l?.requiredImages ?? 0 },
+    { kind: 'audio', label: 'Âm thanh tương tác', ready: l?.readyAudio ?? 0, required: l?.requiredAudio ?? 0 },
+  ] as const).filter(row => row.required > 0).map(row => ({ ...row, done: row.ready >= row.required }));
+}
+
 export const mediaBranchError = (p: MediaProgressDto | null) => p?.errorCode ?? p?.audio?.errorCode ?? p?.images?.errorCode;
 export const mediaBranchChanged = (b?: MediaBranchProgress) => b ? `${b.status}:${b.readyCount}:${b.requiredCount}:${b.errorCode}:${b.nextRetryAt}` : '';
 

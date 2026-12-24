@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import KidAfterReading, { KidLesson, TITLE_CLIPS } from "@/app/features/kid/KidAfterReading";
+import KidAfterReading, { afterPages, afterTitle, KidLesson, TITLE_CLIPS } from "@/app/features/kid/KidAfterReading";
 import { feedbackClips, feedbackOf, questionClips, QuizFeedback } from "@/app/features/kid/KidQuiz";
 import KidStoryPopup from "@/app/features/kid/KidStoryPopup";
 import type { ChildStory, QuizAnswerResult, ReadingCompleted } from "@/app/types/childReading";
@@ -83,15 +83,15 @@ describe("Trang bài học sau khi đọc", () => {
   it("đứng đầu popup và cho bé sang trang ngay, không bắt nghe hết", () => {
     const html = after("Cáo nhỏ đã chia bánh.");
     expect(html).toMatch(/<li class="on" aria-current="step"><span class="sr-only">Bài học từ truyện/);
-    expect(html).toContain("Bước 1 trên 8");
+    expect(html).toContain("Bước 1 trên 6");
     expect(html).not.toMatch(/aria-label="Phần sau"[^>]*disabled=""/);
   });
 
-  it("không có lời nhắn thì vào thẳng trang cảm nhận", () => {
+  it("không có lời nhắn thì vào thẳng trang kể lại", () => {
     for (const message of [undefined, null, "  "]) {
       const html = after(message);
       expect(html).not.toContain("Bài học từ truyện");
-      expect(html).toContain("Bước 1 trên 7");
+      expect(html).toContain("Bước 1 trên 5");
       expect(html).not.toMatch(/aria-label="Phần sau"[^>]*disabled=""/);
     }
   });
@@ -141,7 +141,7 @@ describe("giọng đọc câu đố", () => {
   });
 
   it("mỗi câu hỏi cố định có đúng một file thu sẵn", () => {
-    expect(TITLE_CLIPS).toHaveLength(7);
-    for (const url of [...TITLE_CLIPS, "/audio/after-reading/quiz-done.wav"]) expect(existsSync(`public${url}`), url).toBe(true);
+    for (const page of afterPages({ voice: true, reflection: true, quiz: true })) expect(TITLE_CLIPS[afterTitle(page, false)], page).toBeTruthy();
+    for (const url of [...Object.values(TITLE_CLIPS), "/audio/after-reading/quiz-done.wav"]) expect(existsSync(`public${url}`), url).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AFTER_REPLAY_MS, createAskedPlaces, createWakeCalls, justReplayed, taleStatus } from "@/app/features/kid/wakeCalls";
+import { AFTER_REPLAY_MS, createAskedPlaces, clipsOfCall, createWakeCalls, justReplayed, taleStatus } from "@/app/features/kid/wakeCalls";
 import type { StorytellingWakeCheck } from "@/app/types/childReading";
 
 const other: StorytellingWakeCheck = { addressed: false, hasQuestion: false, promptText: null, promptAudioUrl: null };
@@ -87,6 +87,15 @@ describe("createAskedPlaces (TC13: câu hỏi thuộc về trang lúc bé bắt 
     places.recorded(second);
     expect(places.of(second)).toBeUndefined();
   });
+
+  it("keeps the place where the child began when several recordings are joined", () => {
+    const places = createAskedPlaces<{ page: number }>();
+    const [first, joined] = [clip("a"), clip("ab")];
+    places.speechStarted({ page: 5 });
+    places.recorded(first);
+    places.joined(joined, first);
+    expect(places.of(joined)).toEqual({ page: 5 });
+  });
 });
 
 describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
@@ -105,7 +114,7 @@ describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
     expect(onCalled).not.toHaveBeenCalled();
     calls.submit(second);
     pending[1].resolve(called); await flush();
-    expect(onCalled).toHaveBeenCalledExactlyOnceWith(second, called);
+    expect(onCalled).toHaveBeenCalledExactlyOnceWith(second, called, { followed: [], speaking: false });
   });
 
   it("tells the screen when the server heard no call", async () => {
@@ -164,12 +173,29 @@ describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
     expect(pending.slice(1).map(p => p.audio)).toEqual(waiting.slice(1));
   });
 
-  it("drops the waiting utterance once the storyteller has been called", async () => {
+  it("hands over what the child said after pausing, instead of losing it", async () => {
     const calls = createWakeCalls(check, onCalled);
-    calls.submit(clip("a")); calls.submit(clip("b"));
+    const [name, request, more] = [clip("Tale ơi"), clip("nghe lại"), clip("đoạn 1")];
+    calls.submit(name); calls.submit(request); calls.submit(more);
     pending[0].resolve(called); await flush();
     expect(pending).toHaveLength(1);
-    expect(onCalled).toHaveBeenCalledTimes(1);
+    expect(onCalled).toHaveBeenCalledExactlyOnceWith(name, called, { followed: [request, more], speaking: false });
+    // Lần gọi sau không mang theo lời cũ.
+    calls.submit(clip("Tale ơi"));
+    pending[1].resolve(called); await flush();
+    expect(onCalled.mock.calls[1][2]).toEqual({ followed: [], speaking: false });
+  });
+
+  it("knows the child is still speaking when the name is confirmed", async () => {
+    const calls = createWakeCalls(check, onCalled);
+    calls.submit(clip("Tale ơi"));
+    calls.speaking(true);
+    pending[0].resolve(called); await flush();
+    expect(onCalled.mock.calls[0][2]).toEqual({ followed: [], speaking: true });
+    calls.speaking(false);
+    calls.submit(clip("Tale ơi"));
+    pending[1].resolve(called); await flush();
+    expect(onCalled.mock.calls[1][2]).toEqual({ followed: [], speaking: false });
   });
 
   it("keeps the story going when the check fails, then still works", async () => {
@@ -193,6 +219,19 @@ describe("createWakeCalls (gọi \"Tale ơi\" khi rảnh tay)", () => {
     expect(pending).toHaveLength(1);
     calls.submit(clip("c"));
     expect(pending).toHaveLength(2);
+  });
+});
+
+describe("clipsOfCall (bé ngừng một nhịp giữa tiếng gọi và yêu cầu)", () => {
+  const [call, rest] = [clip("Tale ơi"), clip("nghe lại đoạn 1")];
+
+  it("sends only the request when the first recording was just the name", () => {
+    expect(clipsOfCall(call, called, [rest])).toEqual([rest]);
+    expect(clipsOfCall(call, called, [])).toEqual([]);
+  });
+
+  it("keeps the beginning of the question when it was said together with the name", () => {
+    expect(clipsOfCall(call, { ...called, hasQuestion: true }, [rest])).toEqual([call, rest]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import KidTale from "@/app/features/kid/KidTale";
@@ -161,6 +161,21 @@ describe("KidStorytellingBar & turn response mapping", () => {
     }, onRate)).toEqual({ action: "pause", text: "Tạm dừng." });
   });
 
+  it("speaks the answer when a command came with a question, and shows what was heard", () => {
+    const base = { turnId: "t6", resolvedIntent: "EXPLAIN", responseText: "Vì Thỏ mất cà rốt.", responseAudioUrl: "data:audio/wav;base64,AA",
+      playbackRate: null, isFallback: false, duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 0 }, heardText: "vì sao thỏ khóc" };
+    const clip = { url: "data:audio/wav;base64,AA", text: "Vì Thỏ mất cà rốt." };
+    const onRate = vi.fn();
+    expect(toStorytellingTurnResponse({ ...base, action: "REPLAY_SEGMENT", replayPages: [1] }))
+      .toEqual({ action: "pause", text: clip.text, clip, replayPages: [1], heardText: "vì sao thỏ khóc" });
+    expect(toStorytellingTurnResponse({ ...base, action: "REPLAY_SEGMENT" })).toMatchObject({ action: "replay", clip });
+    expect(toStorytellingTurnResponse({ ...base, action: "SET_PLAYBACK_RATE", playbackRate: 0.85 }, onRate)).toMatchObject({ action: "resume", clip });
+    expect(onRate).toHaveBeenCalledWith(0.85);
+    expect(toStorytellingTurnResponse({ ...base, action: "PAUSE" })).toMatchObject({ action: "pause", clip });
+    for (const phase of ["responding", "narrating"] as const)
+      expect(renderBar({ phase, responseText: clip.text, heardText: base.heardText })).toContain("Tale nghe em hỏi: “vì sao thỏ khóc”");
+  });
+
   it("plays the recorded reply for what the child says about themselves", () => {
     const base = { turnId: "t5", resolvedIntent: "FIXED_REPLY", responseAudioUrl: null, playbackRate: null, isFallback: false,
       duplicate: false, resume: { sceneId: 1, segmentId: 2, playbackTimeMs: 0 } };
@@ -182,6 +197,28 @@ describe("KidStorytellingBar & turn response mapping", () => {
       "tale-who", "tale-age", "tale-help", "tale-fine", "hello", "thanks", "love", "bye", "off-topic", "other-story", "volume", "private",
       "word-unknown", "not-told", "section-unfinished", "not-heard-again"];
     expect(readdirSync("public/audio/tale").sort()).toEqual(keys.map((key) => `${key}.wav`).sort());
+  });
+
+  it("ends every recording in silence instead of playing file metadata as noise", () => {
+    const files = ["public/audio", "public/audio/tale"].flatMap((folder) =>
+      readdirSync(folder).filter((name) => name.endsWith(".wav")).map((name) => `${folder}/${name}`));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const wav = readFileSync(file);
+      expect(wav.toString("latin1", 0, 4), file).toBe("RIFF");
+      expect(wav.readUInt32LE(4), file).toBe(wav.length - 8);
+      expect(wav.toString("latin1", 36, 40), file).toBe("data");
+      const end = 44 + wav.readUInt32LE(40);
+      expect(end, file).toBeLessThanOrEqual(wav.length);
+      if (end < wav.length) {
+        expect(wav.toString("latin1", end, end + 4), file).toBe("C2PA");
+        expect(end + 8 + wav.readUInt32LE(end + 4), file).toBe(wav.length);
+      }
+      // Một file WAV nằm trong phần âm thanh nghĩa là bị bọc hai lần.
+      expect(wav.toString("latin1", 44, 48), file).not.toBe("RIFF");
+      const tail = Array.from({ length: 1200 }, (_, i) => Math.abs(wav.readInt16LE(end - 2 * (i + 1))));
+      expect(Math.max(...tail), file).toBeLessThan(1000);
+    }
   });
 
   it("tells the child when a question could not reach the server, and stays quiet when it was refused", () => {

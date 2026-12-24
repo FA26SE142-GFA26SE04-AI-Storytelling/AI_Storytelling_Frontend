@@ -19,6 +19,8 @@ export type StorytellingResponse = {
   replayPages?: number[];
   /** Phát xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
   listenAgain?: boolean;
+  /** Câu hỏi Tale nghe được, chỉ để hiện trên màn. */
+  heardText?: string;
 };
 
 export type StorytellingTurnMeta = {
@@ -76,7 +78,10 @@ export function proactiveCueToOffer({ cue, sessionId, segmentId, progress, block
   return offered.has(key) ? null : key;
 }
 
-const LISTENING_WINDOW_SECONDS = 7;
+/** Một lần ghi dài nhất, đủ cho câu hỏi nhiều ý. */
+const MAX_RECORDING_SECONDS = 15;
+/** Bé được mời mà im lặng quá chừng này thì truyện kể tiếp. */
+const INVITED_WINDOW_MS = 7000;
 const RECORDING_FINALIZE_TIMEOUT_MS = 3000;
 const CHILD_LISTENING_WINDOW_MS = 15_000;
 /** Bé hỏi Tale và nghe trả lời xong: chờ thêm chừng này để bé hỏi tiếp mà không phải gọi tên lại. */
@@ -86,7 +91,7 @@ const MAX_FOLLOW_UPS = 2;
 const TURN_STEP_TIMEOUT_MS = 15_000;
 const TURN_RESOLVE_TIMEOUT_MS = 20_000;
 
-function createTurnId(): string {
+export function createTurnId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `turn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -106,8 +111,9 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
   const [promptText, setPromptText] = useState('');
   const [responseText, setResponseText] = useState('');
   const [responseAudioFailed, setResponseAudioFailed] = useState(false);
+  const [heardText, setHeardText] = useState('');
   const { player } = useClips();
-  const recorder = useRecorder(1_000_000, LISTENING_WINDOW_SECONDS);
+  const recorder = useRecorder(1_000_000, MAX_RECORDING_SECONDS);
   const resetRecording = recorder.reset;
 
   const finish = useCallback((action: Parameters<NarratorConversationHold>[0] = 'resume') => {
@@ -125,6 +131,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     setPromptText('');
     if (action === 'stop') {
       setResponseText('');
+      setHeardText('');
       setResponseAudioFailed(false);
     }
     void active.hold(action);
@@ -176,6 +183,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     setCueId(active.cueId);
     setPromptText(meta?.promptText ?? '');
     setResponseText('');
+    setHeardText('');
     setResponseAudioFailed(false);
     setPhase(active.phase);
     if (invitation) {
@@ -192,7 +200,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     }
     if (active.autoVoiceWindow) void recorder.start();
     openListeningWindow(active, turnInitiator === 'CHILD' ? meta?.timeoutMs ?? CHILD_LISTENING_WINDOW_MS
-      : Math.min(Math.max(meta?.timeoutMs ?? 7000, 1000), LISTENING_WINDOW_SECONDS * 1000));
+      : Math.min(Math.max(meta?.timeoutMs ?? INVITED_WINDOW_MS, 1000), INVITED_WINDOW_MS));
     return true;
   }
 
@@ -210,8 +218,15 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
   function startVoiceCapture() {
     const active = turn.current;
     if (!active || active.phase !== 'listening' || blocked || !voiceAllowed || recorder.state === 'recording') return;
-    if (active.initiator === 'CHILD') armTimeout(active, TURN_STEP_TIMEOUT_MS);
+    if (active.initiator === 'CHILD') armTimeout(active, MAX_RECORDING_SECONDS * 1000 + RECORDING_FINALIZE_TIMEOUT_MS);
     void recorder.start();
+  }
+
+  /** Rảnh tay: người nghe vừa cất tiếng thì đợi nói hết câu, không khép lượt giữa chừng. */
+  function keepListening() {
+    const active = turn.current;
+    if (active?.phase === 'listening' && active.initiator === 'CHILD')
+      armTimeout(active, MAX_RECORDING_SECONDS * 1000 + RECORDING_FINALIZE_TIMEOUT_MS);
   }
 
   /** `acknowledgement`: câu báo đã nghe, phát trong lúc chờ; câu trả lời đợi câu này nói xong. */
@@ -234,6 +249,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       if (turn.current !== active) return;
       const text = response.text ?? response.clip?.text ?? '';
       if (text) setResponseText(text);
+      setHeardText(response.heardText ?? '');
       if (response.clip) {
         armTimeout(active, TURN_STEP_TIMEOUT_MS);
         active.phase = 'responding';
@@ -274,6 +290,7 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
 
   const clearResponseText = useCallback(() => {
     setResponseText('');
+    setHeardText('');
     setResponseAudioFailed(false);
   }, []);
 
@@ -286,9 +303,11 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
     promptText,
     recorder,
     responseText,
+    heardText,
     responseAudioFailed,
     clearResponseText,
     startVoiceCapture,
+    keepListening,
     begin,
     respond,
     finish,

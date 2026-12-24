@@ -339,6 +339,13 @@ export interface StorytellingInteractRequest {
 }
 /** Rảnh tay: có gọi "Tale ơi" không; hasQuestion = bé hỏi luôn trong cùng câu; câu nhắc chỉ có khi gói đã duyệt có mục đó. */
 export interface StorytellingWakeCheck { addressed:boolean; hasQuestion:boolean; promptText:string|null; promptAudioUrl:string|null; /** Nghe giống tiếng gọi nhưng không chắc: Tale hỏi lại bé. Máy chủ cũ không gửi. */ unsure?:boolean }
+/** Bé kể lại truyện cho Tale. Mức chỉ để khen, không phải điểm. */
+export type StorytellingRetellLevel = 'GREAT'|'GOOD'|'STARTED'|'LISTENING';
+/** level = null: chưa nghe rõ, hoặc bé kể chuyện cần người lớn giúp (replyKey có bản thu sẵn). */
+export interface StorytellingRetellResult { level:StorytellingRetellLevel|null; text:string; audioUrl:string|null; replyKey:string|null; toldSceneIds:number[]; sceneCount:number }
+/** Nhận dạng giọng nói chỉ nhận dưới 1 phút mỗi lần; bé kể dài thì bấm "Kể tiếp". */
+export const RETELL_MAX_SECONDS = 55;
+export const RETELL_MAX_BYTES = 1_500_000;
 export interface StorytellingInteractResponse {
   turnId:string;
   resolvedIntent:string;
@@ -363,4 +370,6 @@ export interface StorytellingInteractResponse {
   replyKey?:string|null;
   /** Nói xong lời đáp thì nghe bé thêm một lần, chưa kể tiếp. */
   listenAgain?:boolean;
+  /** Câu hỏi Tale nghe được trong lượt này, chỉ để hiện trên màn. */
+  heardText?:string|null;
 }

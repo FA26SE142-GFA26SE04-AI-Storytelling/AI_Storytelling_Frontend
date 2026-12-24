@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { MediaGenerationIssue, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
-import { mediaIssueLabel, mediaIssueMessage, mediaIssuesOf } from '@/app/features/story-workflow/mediaIssues';
+import { mediaIssueLabel, mediaIssueMessage, mediaIssuesOf, mediaWaitNotice } from '@/app/features/story-workflow/mediaIssues';
 import MediaIssues from '@/app/features/studio/MediaIssues';
 
 const issue: MediaGenerationIssue = { sceneId: 12, sceneIndex: 1, assetId: 42, type: 'Illustration', targetId: 7,
@@ -55,6 +55,34 @@ describe('Media diagnostics tied to backend scene and asset IDs', () => {
   it('does not show old errors after media is generated or ready', () => {
     expect(mediaIssuesOf({ ...progress, isGenerated: true }, pack)).toEqual([]);
     expect(renderToStaticMarkup(<MediaIssues progress={{ ...progress, isReady: true }}/>)).toBe('');
+  });
+  it('tells the user after five minutes that pictures are waiting for a busy AI service', () => {
+    const since = Date.parse('2026-12-22T06:00:00Z');
+    const images = { waitingCount: 2, waitingSince: '2026-12-22T06:00:00Z', stopsWaitingAt: '2026-12-22T06:30:00Z' };
+    const waiting = { ...progress, issues: [], errorCode: null, images } as unknown as MediaProgressDto;
+    expect(mediaWaitNotice(waiting, since + 4 * 60_000)).toBeNull();
+    expect(mediaWaitNotice(waiting, since + 7 * 60_000)).toContain('2 ảnh đã chờ 7 phút. Hệ thống vẫn tự thử lại tới');
+    expect(mediaWaitNotice(waiting, since + 31 * 60_000)).toContain('lần cuối');
+    expect(mediaWaitNotice({ ...waiting, isGenerated: true }, since + 7 * 60_000)).toBeNull();
+    expect(mediaWaitNotice(progress, since)).toBeNull();
+    expect(renderToStaticMarkup(<MediaIssues progress={waiting}/>)).toContain('Dịch vụ AI đang quá tải');
+    expect(mediaIssueMessage({ ...issue, errorCode: 'MEDIA_PROVIDER_WAIT_EXCEEDED' })).toContain('ngừng tự thử');
+  });
+  it('names a listening picture that stopped, and stays quiet while it is still retrying', () => {
+    const listeningIssues = [{ interactionId: 174, assetId: 9, canSkip: true, errorCode: 'GEMINI_IMAGE_LIKENESS_REFUSED', message: 'Chưa vẽ được tranh “Chó Đốm” cho tương tác “Sơ đồ quan hệ nhân vật” ở cảnh 7.' }];
+    const stopped = { ...progress, issues: [], jobStatus: 'Failed', errorCode: 'GEMINI_IMAGE_LIKENESS_REFUSED', listeningIssues };
+    const html = renderToStaticMarkup(<MediaIssues progress={stopped}/>);
+    expect(html).toContain('1 mục media cần kiểm tra');
+    expect(html).toContain('“Chó Đốm”');
+    expect(html).toContain('giống một nhân vật có bản quyền');
+    expect(html).not.toContain('chưa thể xác định cảnh');
+    expect(renderToStaticMarkup(<MediaIssues progress={{ ...stopped, jobStatus: 'Processing', errorCode: null }}/>)).toBe('');
+    expect(html).not.toContain('Bỏ tương tác này');
+    const skip = { busy: false, note: '', run: () => {} };
+    const twice = { ...stopped, listeningIssues: [...listeningIssues, { ...listeningIssues[0], assetId: 10 }] };
+    expect(renderToStaticMarkup(<MediaIssues progress={twice} skip={skip}/>).split('Bỏ tương tác này').length).toBe(2);
+    const last = { ...stopped, listeningIssues: [{ ...listeningIssues[0], canSkip: false }] };
+    expect(renderToStaticMarkup(<MediaIssues progress={last} skip={skip}/>)).not.toContain('Bỏ tương tác này');
   });
   it('explains illustrations rejected for containing text after retries are exhausted', () => {
     expect(mediaIssueMessage({ ...issue, errorCode: 'ILLUSTRATION_RETRY_EXHAUSTED' }))

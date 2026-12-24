@@ -27,6 +27,7 @@ export const mediaIssueLabel = (issue: MediaGenerationIssue): string =>
 export function mediaIssueReason(errorCode: string): string | null {
   if (errorCode.endsWith('_HTTP_429')) return 'Dịch vụ AI đang giới hạn lượt yêu cầu.';
   if (errorCode === 'MEDIA_PROVIDER_COOLDOWN') return 'Dịch vụ AI đang nghỉ ngắn sau nhiều lần bị giới hạn.';
+  if (errorCode === 'MEDIA_PROVIDER_WAIT_EXCEEDED') return 'Dịch vụ AI quá tải quá lâu nên hệ thống đã ngừng tự thử. Bạn hãy thử lại sau ít phút.';
   if (errorCode === 'MEDIA_PROVIDER_TIMEOUT') return 'Dịch vụ AI phản hồi quá chậm.';
   switch (errorCode) {
     case 'MEDIA_STORAGE_UPLOAD_NOT_CONFIGURED': return 'Kho lưu trữ media chưa được cấu hình.';
@@ -44,11 +45,26 @@ export function mediaIssueReason(errorCode: string): string | null {
     case 'TTS_PROVIDER_UNAVAILABLE': return 'Dịch vụ tạo giọng đọc tạm thời không phản hồi.';
     case 'TTS_GENERATION_FAILED':
     case 'TTS_RETRY_EXHAUSTED': return 'Chưa tạo được giọng đọc.';
+    case 'GEMINI_IMAGE_LIKENESS_REFUSED': return 'Dịch vụ AI từ chối vẽ vì hình quá giống một nhân vật có bản quyền.';
+    case 'GEMINI_IMAGE_REFUSED': return 'Dịch vụ AI từ chối vẽ tranh này vì lý do an toàn.';
     case 'ILLUSTRATION_CONTAINS_TEXT': return 'Tranh AI vẽ có chữ nên không dùng được.';
     case 'ILLUSTRATION_VISUAL_DEFECT': return 'Tranh AI vẽ bị lỗi hình (thừa tay chân hoặc vẽ trùng nhân vật, đồ vật).';
     case 'ILLUSTRATION_RETRY_EXHAUSTED': return 'AI đã vẽ lại nhiều lần nhưng tranh vẫn chưa đạt.';
     default: return null;
   }
+}
+
+const WAIT_NOTICE_MS = 5 * 60_000;
+const clockTime = (value: number) => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+/** Ảnh chờ quá 5 phút vì dịch vụ AI quá tải: nói rõ đang chờ gì và tới lúc nào thì hệ thống thôi tự thử. */
+export function mediaWaitNotice(progress: MediaProgressDto | null, now: number): string | null {
+  const images = progress?.images;
+  const since = Date.parse(images?.waitingSince ?? '');
+  const stops = Date.parse(images?.stopsWaitingAt ?? '');
+  if (!progress || progress.isGenerated || !images?.waitingCount || Number.isNaN(since) || now - since < WAIT_NOTICE_MS) return null;
+  return `Dịch vụ AI đang quá tải: ${images.waitingCount} ảnh đã chờ ${Math.floor((now - since) / 60_000)} phút.`
+    + (stops > now ? ` Hệ thống vẫn tự thử lại tới ${clockTime(stops)}, bạn có thể rời màn hình này.` : ' Hệ thống đang thử lại lần cuối.');
 }
 
 /** Mục đã dừng hẳn (hỏng hoặc chờ kiểm tra thủ công): người dùng cần bấm tạo lại, hệ thống không tự thử nữa. */

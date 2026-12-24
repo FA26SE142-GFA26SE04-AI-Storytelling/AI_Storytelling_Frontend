@@ -44,13 +44,13 @@ function makePkg(overrides: Partial<ParentPackage> = {}): ParentPackage {
   };
 }
 
-it('keeps family controls available while conversation waits for confirmation', () => {
+it('never waits for a prepared conversation', () => {
   const review = makePkg({ componentStatus: { check: 'Completed', conversation: 'Pending' } });
   expect(isGeneratingPackage(review)).toBe(false);
   expect(runningBannerText([review])).toBeNull();
   const checked = makePkg({ check: { passed: true } as ParentPackage['check'],
     componentStatus: { check: 'Completed', listening: 'Completed', media: 'Completed', conversation: 'Pending' } });
-  expect(packageProgress([checked], [])).toEqual({ total: 1, learning: 1, prepared: 0, delivered: 0 });
+  expect(packageProgress([checked], [])).toEqual({ total: 1, learning: 1, prepared: 1, delivered: 0 });
   expect(isGeneratingPackage(makePkg({ componentStatus: { conversation: 'Pending', media: 'Processing' } }))).toBe(true);
 });
 
@@ -119,11 +119,11 @@ describe('PackageReselectForm SSR rendering', () => {
     expect(html).toContain('Huỷ');
     expect(html).toContain('Lưu cấu hình gói');
 
-    // Bé An has 3 pressed (vocab, images, narration) + Bé Bình has 0 pressed; each picker has 6 parts (incl. conversation)
+    // Bé An has 3 pressed (vocab, images, narration) + Bé Bình has 0 pressed; each picker has 5 parts (conversation is automatic)
     const pressedTrue = html.match(/aria-pressed="true"/g) ?? [];
     const pressedFalse = html.match(/aria-pressed="false"/g) ?? [];
     expect(pressedTrue).toHaveLength(3);
-    expect(pressedFalse).toHaveLength(9);
+    expect(pressedFalse).toHaveLength(7);
   });
 
   it('marks stale or old-version packages to create new package on current version', () => {
@@ -191,7 +191,7 @@ describe('PackageReselectForm SSR rendering', () => {
     const groupMatch = html.match(/<div class="fp-parts"[^>]*>([\s\S]*?)<\/div>/);
     expect(groupMatch).toBeTruthy();
     const disabledBtns = groupMatch![1].match(/disabled=""/g) ?? [];
-    expect(disabledBtns).toHaveLength(6);
+    expect(disabledBtns).toHaveLength(5);
   });
 
   it('renders inline error and respects busy/lock/canWrite button states', () => {

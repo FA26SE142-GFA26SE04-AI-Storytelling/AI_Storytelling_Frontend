@@ -21,8 +21,10 @@ const WARMUP_MS = 800;
 const PREROLL_MS = 800;
 /** Im lặng bấy nhiêu ms thì coi như bé nói xong. */
 const END_SILENCE_MS = 700;
-/** Một lượt nói tối đa (giống cửa sổ nghe của lượt bé tự hỏi). */
-const MAX_UTTERANCE_MS = 7000;
+/**
+ * Một lượt nói tối đa. Đủ cho câu hỏi nhiều ý; nói xong sớm thì im lặng 0,7 giây là gửi ngay nên không phải chờ thêm.
+ */
+export const MAX_UTTERANCE_MS = 15_000;
 
 /**
  * Hands-free (thử nghiệm, ST-TC-35): nhận mức âm thanh theo thời gian, báo true một lần khi có tiếng nói đủ lâu
@@ -79,7 +81,7 @@ type CaptureResult = { event?: 'speech' | 'done'; samples?: Float32Array };
 
 /**
  * Ghép bộ phát hiện với bản ghi: luôn giữ ~0,8 giây gần nhất trong bộ nhớ; khi phát hiện bé nói thì bản ghi bắt đầu
- * từ phần giữ lại đó (không mất đầu câu), dừng khi im lặng 0,7 giây hoặc đủ 7 giây. Khi không "armed" (người kể không
+ * từ phần giữ lại đó (không mất đầu câu), dừng khi im lặng 0,7 giây hoặc đủ 15 giây. Khi không "armed" (người kể không
  * đang kể) thì bỏ qua mọi âm thanh, trừ khi đang ghi dở một lượt.
  */
 export function createUtteranceCapture(sampleRate: number) {

@@ -73,9 +73,11 @@ describe("createUtteranceCapture (hands-free giữ đầu câu)", () => {
     const capture = createUtteranceCapture(1000);
     const { samples } = feed(capture, [
       { level: 0.004, marker: 0.1, ms: 3000 },
-      { level: 0.08, marker: 0.5, ms: 10_000 },
+      { level: 0.08, marker: 0.5, ms: 20_000 },
     ]);
-    expect(samples!.length).toBeLessThanOrEqual(7000 + 1000);
+    // Câu hỏi nhiều ý dài tới 15 giây vẫn được ghi trọn.
+    expect(samples!.length).toBeGreaterThanOrEqual(15_000);
+    expect(samples!.length).toBeLessThanOrEqual(15_000 + 1000);
     expect(Array.from(samples!).filter((value) => value === 0.1).length).toBeLessThanOrEqual(800);
   });
 
