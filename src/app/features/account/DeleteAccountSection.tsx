@@ -22,16 +22,19 @@ export default function DeleteAccountSection() {
   const [preview, setPreview] = useState<DeleteAccountPreview | null>(null);
   const [password, setPassword] = useState("");
   const [confirmChildren, setConfirmChildren] = useState(false);
+  const [forfeit, setForfeit] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const childProfiles = preview?.childProfiles ?? [];
+  const sharedStories = preview?.publishedStoryCount ?? 0;
+  const balance = preview?.unpaidBalanceVnd ?? 0;
 
   const check = async () => {
     setBusy(true);
     const r = await accountService.getDeleteAccountPreview();
     setBusy(false);
     if (r.success && r.data) {
-      setPreview({ childProfiles: r.data.childProfiles ?? [] });
+      setPreview({ childProfiles: r.data.childProfiles ?? [], publishedStoryCount: r.data.publishedStoryCount, unpaidBalanceVnd: r.data.unpaidBalanceVnd });
     } else {
       showToast(r.message, "err");
     }
@@ -41,7 +44,10 @@ export default function DeleteAccountSection() {
     e.preventDefault();
     if (!await confirmDialog("Xoá tài khoản? Thao tác này không hoàn tác được.")) return;
     setBusy(true);
-    const r = await accountService.deleteAccount(password, childProfiles.length > 0 && confirmChildren);
+    const withChildren = childProfiles.length > 0 && confirmChildren;
+    const r = balance > 0
+      ? await accountService.deleteAccount(password, withChildren, forfeit)
+      : await accountService.deleteAccount(password, withChildren);
     if (r.success) {
       await logout();
     } else {
@@ -81,6 +87,22 @@ export default function DeleteAccountSection() {
               </label>
             </>
           )}
+          {sharedStories > 0 && <p style={{ margin: 0 }}>{sharedStories} truyện bạn chia sẻ sẽ rời thư viện cộng đồng.</p>}
+          {balance > 0 && (
+            <>
+              <p style={{ margin: 0 }}>Bạn còn {balance.toLocaleString("vi-VN")} đ thu nhập chưa được chi trả.</p>
+              <label className="row" style={{ alignItems: "flex-start" }}>
+                <input
+                  type="checkbox"
+                  aria-label="Tôi đồng ý bỏ số dư chưa nhận"
+                  checked={forfeit}
+                  onChange={(e) => setForfeit(e.target.checked)}
+                  style={{ marginTop: 3, accentColor: "var(--primary)" }}
+                />
+                <span>Tôi đồng ý bỏ số dư chưa nhận</span>
+              </label>
+            </>
+          )}
           <label className="field">
             <span className="lbl">Mật khẩu hiện tại</span>
             <PasswordInput
@@ -100,13 +122,14 @@ export default function DeleteAccountSection() {
                 setPreview(null);
                 setPassword("");
                 setConfirmChildren(false);
+                setForfeit(false);
               }}
             >
               Hủy
             </button>
             <button
               className="btn btn-no"
-              disabled={busy || !password || (childProfiles.length > 0 && !confirmChildren)}
+              disabled={busy || !password || (childProfiles.length > 0 && !confirmChildren) || (balance > 0 && !forfeit)}
             >
               <Trash2 className="ic" />Xoá
             </button>

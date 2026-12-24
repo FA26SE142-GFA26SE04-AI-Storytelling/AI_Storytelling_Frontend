@@ -82,6 +82,10 @@ export interface OwnedChildProfileSummary {
 /** Trước khi xoá tài khoản: hồ sơ bé còn lại sẽ bị xoá vĩnh viễn cùng tài khoản nếu người dùng đồng ý. */
 export interface DeleteAccountPreview {
   childProfiles: OwnedChildProfileSummary[];
+  /** Truyện chia sẻ đang ở thư viện cộng đồng, sẽ rời thư viện khi xoá tài khoản. */
+  publishedStoryCount?: number;
+  /** Thu nhập chưa được chi trả, sẽ mất khi xoá tài khoản. */
+  unpaidBalanceVnd?: number;
 }
 
 export interface ForgotPasswordRequest {

@@ -39,6 +39,8 @@ export interface DraftState {
   aiTokenBudgetPerCredit: number | string;
   aiInputPricePerMillionTokensVnd: number | string;
   aiOutputPricePerMillionTokensVnd: number | string;
+  /** undefined khi backend cũ chưa có. */
+  parentMonthlySubmitCredits?: number | string;
   /** Ba giá media: undefined khi backend cũ chưa có, lúc đó không hiện ô và không gửi. */
   aiImageOutputPricePerMillionTokensVnd?: number | string;
   aiSpeechOutputPricePerMillionTokensVnd?: number | string;
@@ -67,9 +69,9 @@ const AI_PRICE_KEYS: ReadonlySet<keyof DraftState> = new Set([
   "aiInputPricePerMillionTokensVnd", "aiOutputPricePerMillionTokensVnd", ...AI_MEDIA_PRICE_KEYS,
 ]);
 
-/** Backend cũ chưa có trường giá media này. */
-const isMissingMediaPrice = (draft: DraftState, key: keyof DraftState) =>
-  draft[key] === undefined && (AI_MEDIA_PRICE_KEYS as readonly string[]).includes(key);
+/** Backend cũ chưa có trường này: không hiện ô, không kiểm tra, không gửi lên. */
+const OPTIONAL_KEYS: readonly string[] = [...AI_MEDIA_PRICE_KEYS, "parentMonthlySubmitCredits"];
+const isMissingField = (draft: DraftState, key: keyof DraftState) => draft[key] === undefined && OPTIONAL_KEYS.includes(key);
 
 export const DEFAULT_PARTNER_CRITERIA = {
   partnerWindowDays: 90,
@@ -114,6 +116,7 @@ export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "aiTokenBudgetPerCredit",
   "aiInputPricePerMillionTokensVnd",
   "aiOutputPricePerMillionTokensVnd",
+  "parentMonthlySubmitCredits",
   ...AI_MEDIA_PRICE_KEYS,
 ];
 
@@ -153,6 +156,7 @@ export function toDraft(settings: PlanSettings): DraftState {
     aiTokenBudgetPerCredit: settings.aiTokenBudgetPerCredit ?? DEFAULT_AI_BUDGET.aiTokenBudgetPerCredit,
     aiInputPricePerMillionTokensVnd: settings.aiInputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiInputPricePerMillionTokensVnd,
     aiOutputPricePerMillionTokensVnd: settings.aiOutputPricePerMillionTokensVnd ?? DEFAULT_AI_BUDGET.aiOutputPricePerMillionTokensVnd,
+    parentMonthlySubmitCredits: settings.parentMonthlySubmitCredits,
     aiImageOutputPricePerMillionTokensVnd: settings.aiImageOutputPricePerMillionTokensVnd,
     aiSpeechOutputPricePerMillionTokensVnd: settings.aiSpeechOutputPricePerMillionTokensVnd,
     aiSpeechToTextPricePerMinuteVnd: settings.aiSpeechToTextPricePerMinuteVnd,
@@ -197,6 +201,7 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
   partnerMonthlyAiCredits: [0],
   partnerMonthlySubmitCredits: [0],
   partnerWritingAssistPerDay: [0],
+  parentMonthlySubmitCredits: [0],
   freeMaxChildProfiles: [1],
   freeWritingAssistPerDay: [0],
   trialAiCredits: [0],
@@ -211,7 +216,7 @@ const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?
 };
 
 export function isFieldValid(draft: DraftState, key: keyof DraftState): boolean {
-  if (isMissingMediaPrice(draft, key)) return true;
+  if (isMissingField(draft, key)) return true;
   switch (key) {
     case "freeWeeklyNewLibraryStories":
       return draft.freeWeeklyNewLibraryStories === null || isValidInteger(draft.freeWeeklyNewLibraryStories, 0);
@@ -228,7 +233,7 @@ export function isFieldValid(draft: DraftState, key: keyof DraftState): boolean 
 }
 
 export function isFieldDirty(draft: DraftState, original: PlanSettings, key: keyof DraftState): boolean {
-  if (isMissingMediaPrice(draft, key)) return false;
+  if (isMissingField(draft, key)) return false;
   if (key === "freeCanCopyRoadmapTemplates") {
     return draft.freeCanCopyRoadmapTemplates !== original.freeCanCopyRoadmapTemplates;
   }
@@ -298,6 +303,7 @@ export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
     aiTokenBudgetPerCredit: Math.floor(Number(draft.aiTokenBudgetPerCredit)),
     aiInputPricePerMillionTokensVnd: Number(draft.aiInputPricePerMillionTokensVnd),
     aiOutputPricePerMillionTokensVnd: Number(draft.aiOutputPricePerMillionTokensVnd),
+    parentMonthlySubmitCredits: optionalNumber(draft.parentMonthlySubmitCredits),
     aiImageOutputPricePerMillionTokensVnd: optionalNumber(draft.aiImageOutputPricePerMillionTokensVnd),
     aiSpeechOutputPricePerMillionTokensVnd: optionalNumber(draft.aiSpeechOutputPricePerMillionTokensVnd),
     aiSpeechToTextPricePerMinuteVnd: optionalNumber(draft.aiSpeechToTextPricePerMinuteVnd),

@@ -85,7 +85,7 @@ export function confirmReminder(finding: B.ModerationFindingDto, draft: Draft, f
  * Các mục lỗi của lần yêu cầu sửa mới nhất: Creator xem vị trí và nội dung bị đánh dấu rồi phản hồi từng mục (Đã sửa / Giải trình).
  * Sửa lại được tới khi gửi duyệt lại; `locked` (đã có yêu cầu duyệt đang mở) hoặc backend trả 409 thì danh sách chỉ đọc.
  */
-export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft = false, contentStep = false, focusOpen = false, onChanged }: { storyId: number; hasDraft?: boolean; locked?: boolean; contentStep?: boolean; /** Kéo tới và viền nổi mục đầu tiên chưa phản hồi; lưu xong thì sang mục kế. */ focusOpen?: boolean; onChanged?: () => void }) {
+export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft = false, contentStep = false, focusOpen = false, allowAiSuggestions = true, onChanged }: { storyId: number; /** false: không có gợi ý sửa bằng AI (phụ huynh). */ allowAiSuggestions?: boolean; hasDraft?: boolean; locked?: boolean; contentStep?: boolean; /** Kéo tới và viền nổi mục đầu tiên chưa phản hồi; lưu xong thì sang mục kế. */ focusOpen?: boolean; onChanged?: () => void }) {
   const [imageBlocked, setImageBlocked] = useState<Record<number, string | null>>({});
   const [sceneImages, setSceneImages] = useState<Record<number, SceneImages>>({});
   const [findings, setFindings] = useState<B.ModerationFindingDto[] | null>(null);
@@ -176,10 +176,10 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
             <p className="mod-pre"><b>Kiểm duyệt viên ghi chú:</b> {finding.note}</p>
             {readOnly ? <FindingResponseSummary finding={finding} /> : (
               <>
-                {finding.partType === 'scene_image' && <FindingImageFixCard storyId={storyId} finding={finding} onStarted={onChanged}
+                {allowAiSuggestions && finding.partType === 'scene_image' && <FindingImageFixCard storyId={storyId} finding={finding} onStarted={onChanged}
                   onImages={images => setSceneImages(cur => ({ ...cur, [finding.id]: images }))}
                   onBlocked={reason => setImageBlocked(cur => ({ ...cur, [finding.id]: reason }))} />}
-                {supportsAiFix(finding.partType) && (
+                {allowAiSuggestions && supportsAiFix(finding.partType) && (
                   <FindingAiFixCard
                     storyId={storyId} hasDraft={hasDraft}
                     finding={finding}
@@ -205,7 +205,7 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
                     </button>
                   ))}
                 </div>
-                {!fixable && <p className="sub">“Đã sửa” chọn được ở bước 7 “Tranh &amp; giọng đọc”, khi đã có tranh và giọng đọc cho bản sửa.</p>}
+                {!fixable && <p className="sub">“Đã sửa” chọn được ở bước {allowAiSuggestions ? '7 “Tranh & giọng đọc”' : '“Tranh và giọng đọc”'}, khi đã có tranh và giọng đọc cho bản sửa.</p>}
                 {draft.response && (
                   <label className="field">
                     <span className="lbl">
@@ -239,7 +239,8 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
 }
 
 /** Hộp "Các mục cần sửa". Nơi gọi làm mới trạng thái khi đóng hộp; làm mới ngay sau mỗi lần lưu sẽ khiến thẻ tóm tắt biến mất giữa chừng. */
-export function CreatorFindingsDialog({ publication, storyId, locked = false, contentStep = false, beforeConfirm = false, onClose }: {
+export function CreatorFindingsDialog({ publication, storyId, locked = false, contentStep = false, beforeConfirm = false, allowAiSuggestions = true, onClose }: {
+  allowAiSuggestions?: boolean;
   publication?: B.CreatorPublicationStatus | null;
   storyId: number;
   locked?: boolean;
@@ -255,13 +256,14 @@ export function CreatorFindingsDialog({ publication, storyId, locked = false, co
           Chưa xác nhận gói media được vì còn mục chưa phản hồi. Với mỗi mục, bấm “Đã sửa” hoặc “Giải trình” rồi “Lưu phản hồi”, sau đó đóng hộp này và bấm Xác nhận gói media lại.
         </p>
       )}
-      <CreatorFindingsPanel hasDraft={hasAiFixDraft(publication)} storyId={storyId} locked={locked} contentStep={contentStep} focusOpen={beforeConfirm} />
+      <CreatorFindingsPanel hasDraft={hasAiFixDraft(publication)} storyId={storyId} locked={locked} contentStep={contentStep} focusOpen={beforeConfirm} allowAiSuggestions={allowAiSuggestions} />
     </Dialog>
   );
 }
 
 /** Thẻ tóm tắt "Đã phản hồi x/y" kèm nút mở danh sách mục lỗi trong popup; không hiện khi lần yêu cầu sửa gần nhất không có mục lỗi. */
-export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, contentStep = false, onChanged }: {
+export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, contentStep = false, allowAiSuggestions = true, onChanged }: {
+  allowAiSuggestions?: boolean;
   publication?: B.CreatorPublicationStatus | null;
   revisionDueAt?: string | null;
   isPublished?: boolean;
@@ -290,7 +292,7 @@ export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, 
         <button type="button" className="btn btn-s" onClick={() => setOpen(true)}><ListChecks className="ic" />{locked ? 'Xem phản hồi' : 'Xem và phản hồi'}</button>
       </div>
       {open && (
-        <CreatorFindingsDialog publication={publication} storyId={storyId} locked={locked} contentStep={contentStep} onClose={() => { setOpen(false); onChanged?.(); }} />
+        <CreatorFindingsDialog publication={publication} storyId={storyId} locked={locked} contentStep={contentStep} allowAiSuggestions={allowAiSuggestions} onClose={() => { setOpen(false); onChanged?.(); }} />
       )}
     </>
   );
@@ -335,7 +337,8 @@ export function useRevisionFindings(storyId: number, enabled: boolean) {
 }
 
 /** Khối đầu cột phải của bước Duyệt: Kiểm duyệt viên yêu cầu sửa gì, ở đâu. */
-export function CreatorRevisionGuide({ storyId, publication, findings, locked, onShow, onChanged }: {
+export function CreatorRevisionGuide({ storyId, publication, findings, locked, allowAiSuggestions = true, onShow, onChanged }: {
+  allowAiSuggestions?: boolean;
   storyId: number;
   publication: B.CreatorPublicationStatus;
   findings: readonly B.ModerationFindingDto[];
@@ -360,13 +363,13 @@ export function CreatorRevisionGuide({ storyId, publication, findings, locked, o
             {tab ? <button type="button" className="btn btn-s" onClick={() => onShow(tab, finding)}>{answered ? 'Xem lại' : 'Xem chỗ cần sửa'}</button> : (
               <>
                 <FindingPreview finding={finding} />
-                {!answered && <p className="sub">{finding.partType === 'cover' ? 'Ảnh bìa chọn lại khi gửi duyệt.' : 'Sửa ở bước 7 “Tranh & giọng đọc”, sau khi xác nhận nội dung.'}</p>}
+                {!answered && <p className="sub">{finding.partType === 'cover' ? 'Ảnh bìa chọn lại khi gửi duyệt.' : allowAiSuggestions ? 'Sửa ở bước 7 “Tranh & giọng đọc”, sau khi xác nhận nội dung.' : 'Sửa ở bước “Tranh và giọng đọc”, sau khi chốt nội dung.'}</p>}
               </>
             )}
           </div>
         );
       })}
-      <CreatorFindingsEntry publication={publication} storyId={storyId} locked={locked} onChanged={onChanged} contentStep
+      <CreatorFindingsEntry publication={publication} storyId={storyId} locked={locked} onChanged={onChanged} contentStep allowAiSuggestions={allowAiSuggestions}
         revisionDueAt={publication.revisionDueAt} isPublished={publication.isPublished} expired={publication.revisionExpiredUnpublished}
         findingCount={publication.findingCount} answeredFindingCount={publication.answeredFindingCount} />
     </div>

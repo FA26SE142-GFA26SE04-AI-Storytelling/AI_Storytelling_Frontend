@@ -52,8 +52,8 @@ export function CreatorStatsTable(props: TableProps) {
       <tbody>
         {rows.map((c) => (
           <tr key={c.creatorUserId}>
-            <td data-label="Nhà sáng tạo"><b>{c.fullName || c.username}</b><br /><small className="sub">{c.username} · {STATUS[c.status] ?? c.status}</small></td>
-            <td data-label="Cấp">{c.tier === 'Partner' ? <span className="pill ok"><Award className="ic" />{CREATOR_TIER_LABEL.Partner}</span> : CREATOR_TIER_LABEL.Standard}</td>
+            <td data-label="Nhà sáng tạo"><b>{c.fullName || c.username}</b>{c.accountRole === 'User' && <> <span className="pill draft">Phụ huynh</span></>}<br /><small className="sub">{c.username} · {STATUS[c.status] ?? c.status}</small></td>
+            <td data-label="Cấp">{c.accountRole === 'User' ? '—' : c.tier === 'Partner' ? <span className="pill ok"><Award className="ic" />{CREATOR_TIER_LABEL.Partner}</span> : CREATOR_TIER_LABEL.Standard}</td>
             <td data-label="Truyện tạo trong kỳ">{count(c.storiesCreated)}</td>
             <td data-label="Đang công khai">{count(c.publishedStories)}</td>
             <td data-label="Lượt xem">{count(c.views)}</td>

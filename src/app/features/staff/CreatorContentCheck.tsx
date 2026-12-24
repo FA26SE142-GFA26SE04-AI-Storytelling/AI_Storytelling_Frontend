@@ -242,6 +242,7 @@ export default function CreatorContentCheck({
   disabled,
   missing,
   mode = 'check-and-confirm',
+  stepNo = 2,
   storyContent,
   onEditContent,
   onSafetyChange,
@@ -253,6 +254,8 @@ export default function CreatorContentCheck({
   /** Ô bắt buộc của bản đã lưu còn trống; backend từ chối chốt khi thiếu. */
   missing: string[];
   mode?: 'check-and-confirm' | 'check-only';
+  /** Số bước hiện ở tiêu đề khung. */
+  stepNo?: number;
   storyContent?: string | null;
   onEditContent?: () => void;
   onSafetyChange?: (result: { versionId: number; zone: 'Safe' | 'GrayZone' } | null) => void;
@@ -287,7 +290,7 @@ export default function CreatorContentCheck({
 
   return (
     <section className="pa-card" aria-label={mode === 'check-only' ? 'Kiểm tra an toàn nội dung' : 'Kiểm tra và chốt nội dung'}>
-      <div className="pa-head"><h3><span className="pa-num">2</span>{mode === 'check-only' ? 'Kiểm tra an toàn nội dung' : 'Kiểm tra và chốt nội dung'}</h3></div>
+      <div className="pa-head"><h3><span className="pa-num">{stepNo}</span>{mode === 'check-only' ? 'Kiểm tra an toàn nội dung' : 'Kiểm tra và chốt nội dung'}</h3></div>
       {note && <p className={`notice ${note.ok ? 'ok' : 'err'}`} role="status">{note.text}</p>}
 
       {confirmed

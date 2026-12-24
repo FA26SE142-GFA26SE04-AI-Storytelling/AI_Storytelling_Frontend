@@ -344,3 +344,26 @@ describe('DeleteAccountSection', () => {
     expect(submitBtn.props.disabled).toBe(false);
   });
 });
+
+describe('DeleteAccountSection: truyện chia sẻ và số dư', () => {
+  beforeEach(() => {
+    host.confirmDialog.mockResolvedValue(true);
+    host.deleteAccount.mockResolvedValue({ success: true, message: 'OK', data: null });
+  });
+  afterEach(() => { host.reset(); vi.clearAllMocks(); });
+
+  it('còn 2 truyện và 150.000 đ: báo cả hai, phải đồng ý bỏ số dư mới xoá được', async () => {
+    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 2, unpaidBalanceVnd: 150000 } });
+    let tree = await openForm();
+    expect(allText(tree)).toContain('2 truyện bạn chia sẻ sẽ rời thư viện cộng đồng.');
+    expect(allText(tree)).toContain('150.000 đ');
+    setInputPassword(tree, 'mat-khau-thu');
+    tree = render();
+    expect(getSubmitButton(tree).props.disabled).toBe(true);
+    toggleCheckbox(tree, true);
+    tree = render();
+    expect(getSubmitButton(tree).props.disabled).toBe(false);
+    await submitForm(tree);
+    expect(host.deleteAccount).toHaveBeenCalledWith('mat-khau-thu', false, true);
+  });
+});
