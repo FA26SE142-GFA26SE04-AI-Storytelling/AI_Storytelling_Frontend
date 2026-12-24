@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { GitCompare } from 'lucide-react';
-import Dialog from '@/app/components/Dialog';
 import { storyHistoryService, type SavedVersion } from '@/app/services/storyHistoryService';
 import type * as B from '@/app/types/backendContracts';
-import VersionComparison from './VersionComparison';
+import VersionComparison, { comparisonTitle } from './VersionComparison';
 
 type Findings = readonly Pick<B.ModerationFindingDto, 'storyVersionId'>[];
 
@@ -18,12 +16,13 @@ export function pickCompareTargets(findings: Findings, versions: readonly Pick<S
 type View = { state: 'loading' } | { state: 'error'; message: string } | { state: 'missing' }
   | { state: 'ready'; comparison: B.PublicVersionComparisonDto };
 
-export default function FindingChangesDialog({ storyId, findings }: { storyId: number; findings: Findings }) {
+/** So sánh bản đang sửa với bản bị yêu cầu sửa. `view` null = chưa mở. */
+export function useFindingChanges(storyId: number) {
   const [view, setView] = useState<View | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
 
-  const load = async () => {
+  const open = async (findings: Findings) => {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -44,24 +43,19 @@ export default function FindingChangesDialog({ storyId, findings }: { storyId: n
       : { state: 'error', message: result.message || 'Không so sánh được phiên bản.' });
   };
 
-  return (
-    <>
-      <button type="button" className="btn btn-s" onClick={() => void load()}>
-        <GitCompare className="ic" />Xem thay đổi so với bản bị yêu cầu sửa
-      </button>
-      {view && (
-        <Dialog title="Thay đổi so với bản bị yêu cầu sửa" wide className="st-dlg"
-          onClose={() => { pending.current?.abort(); setView(null); }}>
-          {view.state === 'loading' && <p role="status">Đang so sánh hai phiên bản…</p>}
-          {view.state === 'missing' && <p role="status">Chưa có bản chỉnh sửa để so sánh. Hãy bấm Tạo bản chỉnh sửa trước.</p>}
-          {view.state === 'error' && (
-            <div role="alert" className="notice err" data-inline-notice>
-              {view.message} <button className="btn btn-s" type="button" onClick={() => void load()}>Tải lại</button>
-            </div>
-          )}
-          {view.state === 'ready' && <VersionComparison data={view.comparison} viewer="creator" />}
-        </Dialog>
-      )}
-    </>
+  const close = () => { pending.current?.abort(); setView(null); };
+  return { view, open, close };
+}
+
+export const changesTitle = (view: View) => view.state === 'ready' ? comparisonTitle(view.comparison) : 'Thay đổi so với bản bị yêu cầu sửa';
+
+export default function FindingChanges({ view, onRetry }: { view: View; onRetry: () => void }) {
+  if (view.state === 'loading') return <p role="status">Đang so sánh hai phiên bản…</p>;
+  if (view.state === 'missing') return <p role="status">Chưa có bản chỉnh sửa để so sánh. Hãy bấm Tạo bản chỉnh sửa trước.</p>;
+  if (view.state === 'error') return (
+    <div role="alert" className="notice err" data-inline-notice>
+      {view.message} <button className="btn btn-s" type="button" onClick={onRetry}>Tải lại</button>
+    </div>
   );
+  return <VersionComparison data={view.comparison} viewer="creator" showTitle={false} />;
 }

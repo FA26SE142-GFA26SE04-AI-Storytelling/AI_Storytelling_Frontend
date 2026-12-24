@@ -70,11 +70,13 @@ describe('Tạo lại ảnh theo ghi chú', () => {
     });
   });
 
-  it('chưa dùng được thì nút mờ kèm lý do, dùng được thì bấm được', () => {
+  it('chưa tới lúc sửa tranh thì không hiện nút; lý do khác thì nút mờ kèm lý do', () => {
     const render = (checked: boolean, blockedReason: string | null) =>
       renderToStaticMarkup(<ImageFixButton checked={checked} blockedReason={blockedReason} onClick={vi.fn()} />);
-    expect(render(true, 'AI_FIX_MEDIA_NOT_READY')).toMatch(/<button[^>]*disabled/);
-    expect(render(true, 'AI_FIX_MEDIA_NOT_READY')).toContain('Dùng được ở bước 7');
+    expect(render(true, 'AI_FIX_MEDIA_NOT_READY')).toBe('');
+    expect(render(true, 'AI_FIX_REVISION_REQUIRED')).toBe('');
+    expect(render(true, 'AI_FIX_ATTEMPTS_EXHAUSTED')).toMatch(/<button[^>]*disabled/);
+    expect(render(true, 'AI_FIX_ATTEMPTS_EXHAUSTED')).toContain('Đã dùng hết lượt');
     expect(render(false, null)).toMatch(/<button[^>]*disabled/);
     expect(render(true, null)).not.toContain('disabled');
   });

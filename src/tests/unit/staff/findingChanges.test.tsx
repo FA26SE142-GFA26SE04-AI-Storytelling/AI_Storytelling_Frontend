@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import FindingChangesDialog, { pickCompareTargets } from '@/app/features/staff/FindingChangesDialog';
+import { pickCompareTargets } from '@/app/features/staff/FindingChanges';
 
 describe('So sánh trước khi gửi lại', () => {
   const findings = [{ storyVersionId: 15 }];
@@ -12,10 +11,5 @@ describe('So sánh trước khi gửi lại', () => {
     expect(pickCompareTargets(findings, versions.slice(1))).toBeNull();
     expect(pickCompareTargets(findings, [{ id: 15, isCurrent: true }])).toBeNull();
     expect(pickCompareTargets([], versions)).toBeNull();
-  });
-  it('ban đầu chỉ hiển thị nút mở', () => {
-    const html = renderToStaticMarkup(<FindingChangesDialog storyId={13} findings={findings} />);
-    expect(html).toContain('Xem thay đổi so với bản bị yêu cầu sửa');
-    expect(html).not.toContain('role="dialog"');
   });
 });

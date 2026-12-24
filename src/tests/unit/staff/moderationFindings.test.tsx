@@ -26,7 +26,7 @@ import FindingVerdictsSection, {
   findingLocationLabel,
   notPassedCount,
 } from '@/app/features/staff/FindingVerdictsSection';
-import { CreatorFindingsEntry, CreatorRevisionGuide, canSaveFindingResponse, canMarkFixed, confirmReminder, firstOpenFindingId, findingHighlightRanges, openFindingTabs } from '@/app/features/staff/CreatorFindingsPanel';
+import { CreatorFindingsEntry, CreatorRevisionGuide, canSaveFindingResponse, canMarkFixed, keepsOldMediaNotice, confirmReminder, firstOpenFindingId, findingHighlightRanges, openFindingTabs } from '@/app/features/staff/CreatorFindingsPanel';
 import PublicStoryReviewPanel, { PartMarker } from '@/app/features/staff/PublicStoryReviewPanel';
 
 const mockReviewItem = {
@@ -581,6 +581,27 @@ describe('Mục mở ra khi bấm Xác nhận gói media', () => {
     expect(firstOpenFindingId([done, open, safety])).toBe(3);
     expect(firstOpenFindingId([done, finding({ id: 4, creatorResponse: 'Explained' })])).toBeNull();
     expect(firstOpenFindingId([])).toBeNull();
+  });
+});
+
+describe('Báo trước Giải trình là giữ bản cũ', () => {
+  const image = finding({ partType: 'scene_image', quote: null, creatorResponse: null, creatorResponseText: null });
+  const explained = { response: 'Explained' as const, text: 'Lý do' };
+  it('chọn Giải trình cho tranh hoặc giọng đọc trước bước 7 thì báo trước và chỉ cách để có bản mới', () => {
+    expect(keepsOldMediaNotice(image, explained, false)).toContain('giữ tranh cũ');
+    expect(keepsOldMediaNotice(image, explained, false)).toContain('“Bỏ chọn”');
+    expect(keepsOldMediaNotice({ ...image, partType: 'scene_audio' }, explained, false)).toContain('giữ giọng đọc cũ');
+  });
+  it('đã lưu Giải trình thì chỉ cách làm lại ở bước 7, không nhắc nút Bỏ chọn', () => {
+    const saved = keepsOldMediaNotice({ ...image, creatorResponse: 'Explained', creatorResponseText: 'Lý do' }, explained, false);
+    expect(saved).toContain('giữ tranh cũ');
+    expect(saved).toContain('bước 7');
+    expect(saved).not.toContain('Bỏ chọn');
+  });
+  it('không báo khi chưa chọn, khi đã ở bước 7 hoặc với phần chữ', () => {
+    expect(keepsOldMediaNotice(image, { response: null, text: '' }, false)).toBeNull();
+    expect(keepsOldMediaNotice(image, explained, true)).toBeNull();
+    expect(keepsOldMediaNotice({ ...image, partType: 'scene_text' }, explained, true)).toBeNull();
   });
 });
 
