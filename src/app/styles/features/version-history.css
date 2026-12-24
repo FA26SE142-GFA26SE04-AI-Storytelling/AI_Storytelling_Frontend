@@ -1,12 +1,8 @@
 .vh-compare,.vh-history{overflow-wrap:anywhere;line-height:1.6;min-width:0}
-.vh-compare h4{margin:1rem 0 .4rem}
-.vh-bar,.vh-metrics{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.65rem 0}
-.vh-metrics>div,.vh-block,.vh-preview{border:1px solid var(--line);border-radius:1rem;padding:.65rem .85rem;background:var(--surface)}
-.vh-metrics>div{flex:1;display:grid;min-width:7rem}
+.vh-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.65rem 0}
+.vh-preview{border:1px solid var(--line);border-radius:1rem;padding:.65rem .85rem;background:var(--surface)}
 .vh-bar label{display:flex;align-items:center;gap:.4rem}
 .vh-bar select{flex:1;min-width:0}
-.vh-block{margin:.55rem 0}
-.vh-block:focus{outline:2px solid var(--primary)}
 .vh-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
 .vh-pair>:last-child{border-left:1px solid var(--line);padding-left:.8rem}
 .vh-pair,.vh-line,.vh-preview{white-space:pre-wrap}
@@ -16,3 +12,32 @@
 .vh-history select{max-width:100%}
 .vh-preview{max-height:40vh;overflow:auto}
 @media(max-width:560px){.vh-history .vh-bar label{width:100%}}
+
+/* Báo cáo so sánh hai bản: không khung lồng, các phần ngăn nhau bằng đường kẻ mảnh. */
+.dlg.wide.vh-dlg{width:min(1120px,100%);padding:24px 28px}
+.vh-report{container-type:inline-size}
+.vh-report p{margin:0}
+.vh-report h3{margin:0 0 .2rem;font-size:var(--fs-lg);font-weight:800}
+.vh-report>.sub b{color:var(--text)}
+.vh-marks{list-style:none;margin:1rem 0 0;padding:0}
+.vh-marks>li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;column-gap:.75rem;align-items:baseline;padding:.85rem 0;border-top:1px solid var(--line)}
+.vh-marks blockquote{margin:.35rem 0 0}
+.vh-mark-state{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem;max-width:18rem}
+.vh-mark-state .pill{padding:0;background:none;font-size:var(--fs-sm);white-space:normal}
+.vh-mark-state[data-state=Changed] .pill[data-status]{color:var(--ok-ink)}
+.vh-mark-state:not([data-state=Changed]):not([data-state=Unchanged]) .pill[data-status]{color:var(--muted)}
+.vh-report .vh-bar{border-top:1px solid var(--line);padding:.75rem 0}
+.vh-legend{margin-left:auto}
+.vh-pair-head{margin-left:10rem;padding-bottom:.6rem}
+.vh-sec{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:1rem;padding:.85rem 0;border-top:1px solid var(--line)}
+.vh-sec h4{margin:0;color:var(--muted);font-size:var(--fs-sm);font-weight:600}
+.vh-sec h4 small{display:block;font-size:var(--fs-xs);font-weight:500}
+.vh-item+.vh-item,.vh-same+.vh-item,.vh-item+.vh-same{margin-top:.9rem}
+.vh-item:focus{outline:2px solid var(--primary);outline-offset:.35rem;border-radius:.25rem}
+.vh-same{color:var(--muted)}
+@container (max-width:620px){
+  .vh-marks>li{grid-template-columns:1.25rem minmax(0,1fr)}
+  .vh-mark-state{grid-column:2;align-items:flex-start;max-width:none;margin-top:.35rem}
+  .vh-sec{grid-template-columns:minmax(0,1fr);gap:.35rem}
+  .vh-legend,.vh-pair-head{margin-left:0}
+}

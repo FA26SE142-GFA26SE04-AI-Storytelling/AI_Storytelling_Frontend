@@ -1903,7 +1903,7 @@ export interface PublicStorySubmissionResultDto {
   'previousItemId': number | null;
 }
 
-export type FindingChangeStatus = 'Changed' | 'Unchanged' | 'Removed' | 'NotComparable';
+export type FindingChangeStatus = 'Changed' | 'Unchanged' | 'Removed' | 'NotComparable' | 'NotPrepared';
 
 /** Một mục lỗi và trạng thái thay đổi tại đúng vị trí đó giữa hai phiên bản (không có nghĩa là sửa đúng). */
 export interface FindingChangeMarkDto {
@@ -1944,6 +1944,8 @@ export interface PublicVersionComparisonDto {
   'baseMetrics': PublicVersionMetricsDto;
   'currentMetrics': PublicVersionMetricsDto;
   'changedFields': (string)[];
+  /** Bản mới chưa chuẩn bị tranh và giọng đọc nên chưa so sánh theo cảnh. */
+  currentScenesNotPrepared?: boolean;
   'sceneChanges': (SceneChangeDto)[];
   'artifactChanges': (ArtifactChangeDto)[];
 }

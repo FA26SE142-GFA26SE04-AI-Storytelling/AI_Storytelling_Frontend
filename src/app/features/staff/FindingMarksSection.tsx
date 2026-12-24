@@ -24,21 +24,24 @@ export const MarkTags = ({ marks, found }: { marks: Marks; found: B.FindingChang
 export default function FindingMarksSection({ marks, viewer }: { marks: Marks; viewer: MarkViewer }) {
   if (marks.length === 0) return null;
   return (
-    <div className="st-compare-sec">
-      <b>Mục lỗi và thay đổi tương ứng</b>
-      <p className="sub">Trạng thái cho biết nội dung có thay đổi hay không. Kiểm duyệt viên sẽ đánh giá kết quả sửa.</p>
-      {marks.map(mark => (
-        <div className="st-finding" key={mark.findingId}>
-          <span className="pill flag">{markTag(marks, mark)} · {findingLocationLabel(mark)}</span>
-          <SeverityBadge severity={mark.severity} />
-          <FindingMarkChip mark={mark} viewer={viewer} />
-          <p className="mod-pre"><b>Ghi chú:</b> {mark.note}</p>
-          {mark.quote && <blockquote className="mod-pre">“{mark.quote}”</blockquote>}
-          {mark.before && <p className="st-diff-before">Bản trước · {mark.before}</p>}
-          {mark.after && <p className="st-diff-after">Bản mới · {mark.after}</p>}
-          {mark.creatorResponse && <p className="sub">Phản hồi: {mark.creatorResponse === 'Fixed' ? 'Đã sửa' : 'Giải trình'}</p>}
-        </div>
+    <ol className="vh-marks" aria-label="Mục lỗi và thay đổi tương ứng">
+      {marks.map((mark, i) => (
+        <li key={mark.findingId}>
+          <span className="sub">{i + 1}</span>
+          <div>
+            <b>{findingLocationLabel(mark)}</b>
+            <p className="sub mod-pre">{mark.note}</p>
+            {mark.quote && <blockquote className="mod-pre">“{mark.quote}”</blockquote>}
+            {mark.status !== 'Unchanged' && mark.before && <p className="st-diff-before">Bản trước · {mark.before}</p>}
+            {mark.status !== 'Unchanged' && mark.after && <p className="st-diff-after">Bản mới · {mark.after}</p>}
+            {mark.creatorResponse && <p className="sub">Phản hồi: {mark.creatorResponse === 'Fixed' ? 'Đã sửa' : 'Giải trình'}</p>}
+          </div>
+          <div className="vh-mark-state" data-state={mark.status}>
+            {mark.severity === 'Safety' && <SeverityBadge severity={mark.severity} />}
+            <FindingMarkChip mark={mark} viewer={viewer} />
+          </div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

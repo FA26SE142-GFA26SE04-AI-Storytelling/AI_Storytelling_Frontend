@@ -718,7 +718,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
                 </div>
               )}
               <CreatorModerationNotice story={sel} pub={pub} />
-              <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} onChanged={() => setPubTick((n) => n + 1)} />
+              <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} contentStep={sel.status === "ContentReview"} onChanged={() => setPubTick((n) => n + 1)} />
               {pub?.hasOpenContentReport && (
                 <div className="notice" role="status" data-inline-notice>
                   <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>

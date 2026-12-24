@@ -197,12 +197,7 @@
 /* So sánh phiên bản dạng đọc được. */
 .st-compare { display: flex; flex-direction: column; gap: 18px; }
 .st-compare-head { margin: 0; }
-.st-compare-sec { display: flex; flex-direction: column; gap: 10px; }
 .st-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.st-metric { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
-.st-metric small { color: var(--muted); font-size: var(--fs-xs); }
-.st-metric b { font-size: var(--fs-lg); }
-.st-metric-new { color: var(--primary-strong); }
 .st-diff { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
 .st-diff p { margin: 0; padding: 6px 10px; border-radius: 10px; font-family: var(--font-story); font-size: var(--fs-md); line-height: 1.65; }
 .st-diff-before { text-decoration: line-through; color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
@@ -545,6 +540,11 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-mark-btn[aria-pressed="true"] { color: var(--warn-ink); }
 /* Mục lỗi theo vị trí: danh sách cho Moderator (kết luận Đạt / Chưa đạt) và cho Creator (phản hồi). */
 .st-findings { display: flex; flex-direction: column; gap: 12px; }
+.st-findings-page { display: flex; flex-direction: column; gap: 12px; }
+.st-findings-page[hidden] { display: none; }
+.st-image-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--paper); }
+.st-findings-group { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 6px 0 0; font-size: var(--fs-md); font-weight: 800; }
+.st-findings-group small { flex: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .st-finding { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .st-finding > * { max-width: 100%; }
 .st-finding-todo { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
@@ -578,8 +578,9 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-finding-pair figcaption { font-size: var(--fs-xs); }
 .st-finding-quote { font-weight: 800; overflow-wrap: anywhere; }
 /* Phản hồi của Creator: hai lựa chọn mang hai màu để nhìn là biết đang chọn cái nào. */
-.st-respond button { padding: 8px 16px; white-space: nowrap; }
+.st-respond button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; white-space: nowrap; }
 .st-respond button.on { font-weight: 800; box-shadow: none; }
+.st-respond button:disabled { opacity: .55; cursor: not-allowed; }
 .st-respond button.on.is-fixed { background: var(--primary-strong); color: var(--on-primary); }
 .st-respond button.on.is-explained { background: var(--gold); color: var(--on-gold); }
 .st-finding-response { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

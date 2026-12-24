@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import FindingImageFixCard from '@/app/features/staff/FindingImageFix';
+import { FindingResponseSummary } from '@/app/features/staff/FindingVerdictsSection';
 import type { CreatorPublicationStatus } from '@/app/types/backendContracts';
 import type { ApiResponse } from '@/app/types/auth';
 
@@ -116,6 +118,23 @@ describe('Creator publication requests and revisions', () => {
     expect(text(tree).includes('Cần tạo bản chỉnh sửa')).toBe(hint);
     expect(buttons.some(label => /Gửi (bản|lại phiên bản) hiện tại/.test(label))).toBe(canSubmit);
     expect(buttons.some(label => label.includes('Tạo bản chỉnh sửa'))).toBe(true);
+  });
+  it.each([
+    { name: 'without a cover', cover: null, canEditCover: true, label: 'Chọn ảnh bìa', shown: true },
+    { name: 'with a cover', cover: '/cover.png', canEditCover: true, label: 'Đổi ảnh bìa', shown: true },
+    { name: 'when the backend forbids it', cover: null, canEditCover: false, label: 'Chọn ảnh bìa', shown: false },
+  ])('lets a withdrawn story pick a cover before resubmitting ($name)', async ({ cover, canEditCover, label, shown }) => {
+    host.cover = cover;
+    host.status.mockResolvedValue(ok(data({
+      reviewStatus: 'None', canResubmitWithdrawn: true,
+      allowedActions: { canEditCover, canSubmitReview: true, canCreateRevision: true },
+    })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    render(); await flush();
+    const button = nodes(render()).find(el => el.type === 'button' && text(el).includes(label));
+    expect(!!button).toBe(shown);
+    if (button) expect((button.props as { disabled?: boolean }).disabled).toBe(false);
   });
   it('does not call the review closed while a newly picked cover is still being applied', async () => {
     const status = (canSubmitReview: boolean) => ok(data({ reviewStatus: 'None', allowedActions: { canEditCover: true, canSubmitReview, canCreateRevision: true } }));
@@ -317,7 +336,7 @@ const finding = (over: Partial<ModerationFindingDto> = {}): ModerationFindingDto
 });
 
 describe('Creator findings panel', () => {
-  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean } = {}) => {
+  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean; allowAiSuggestions?: boolean } = {}) => {
     const render = () => { host.begin(); const tree = CreatorFindingsPanel({ storyId: 44, ...props }); host.commit(); return tree; };
     return render;
   };
@@ -356,6 +375,127 @@ describe('Creator findings panel', () => {
     expect(buttonLabeled(tree, 'Lưu phản hồi')!.props.disabled).toBe(false);
     render();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  const choice = (tree: unknown, label: string) => deepNodes(tree).find(el => el.props.role === 'radio' && text(el.props.children as ReactNode) === label)!;
+  const click = (el: AnyEl) => (el.props.onClick as () => void)();
+  const picture = (over: Partial<ModerationFindingDto> = {}) => finding({ partType: 'scene_image', sceneIndex: 17, note: 'Tạo lại ảnh', ...over });
+
+  /** Thứ tự tiêu đề nhóm và mục trong hộp, vd. ['# Làm ngay 0/1 xong', 1, '# Để bước 7 …', 2]. */
+  const layout = (tree: unknown) => deepNodes(tree).flatMap(el =>
+    typeof el.props['data-respond'] === 'number' ? [el.props['data-respond'] as number]
+      : el.props.className === 'st-findings-group' ? [`# ${text(el.props.children as ReactNode)}`] : []);
+  const cards = (tree: unknown) => deepNodes(tree).filter(el => el.type === FindingImageFixCard);
+
+  it('ở bước 6, mục chữ vào nhóm Làm ngay, tranh và giọng đọc vào nhóm Để bước 7', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [
+      picture({ id: 1 }), finding({ id: 2, partType: 'quiz', creatorResponse: 'Fixed' }), picture({ id: 3, partType: 'scene_audio' }), finding({ id: 4, partType: 'quiz' }),
+    ] });
+    const render = mount({ contentStep: true });
+    render(); await flush();
+    expect(layout(render())).toEqual(['# Làm ngay1/2 xong', 2, 4, '# Để bước 7, bây giờ chưa cần làm gì2 mục', 1, 3]);
+  });
+
+  it('mục để bước 7 không có nút mờ, chỉ có lời hướng dẫn và nút Giải trình', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture()] });
+    const render = mount({ contentStep: true });
+    render(); await flush();
+    const tree = render();
+    expect(layout(tree)).toEqual(['# Để bước 7, bây giờ chưa cần làm gì1 mục', 1]);
+    expect(cards(tree)).toHaveLength(0);
+    expect(deepNodes(tree).filter(el => el.type === 'button').map(el => [text(el.props.children as ReactNode), el.props.disabled])).toEqual([['Giải trình', false]]);
+    expect(text(tree)).toContain('Hệ thống tự vẽ lại cảnh này theo ghi chú');
+    expect(text(tree)).toContain('Muốn giữ tranh cũ?');
+    click(choice(tree, 'Giải trình'));
+    expect(text(render())).not.toContain('Hệ thống tự vẽ lại');
+    expect(text(render())).toContain('là giữ tranh cũ');
+  });
+
+  it('phụ huynh chia sẻ truyện: không có phần sửa bằng AI và lời hướng dẫn không nhắc bước 6, bước 7', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture({ id: 1 }), picture({ id: 2, partType: 'scene_audio' })] });
+    const render = mount({ contentStep: true, allowAiSuggestions: false });
+    render(); await flush();
+    expect(layout(render())[0]).toBe('# Để bước “Tranh và giọng đọc”, bây giờ chưa cần làm gì2 mục');
+    expect(text(render())).toContain('sau khi bạn chốt nội dung');
+    click(choice(render(), 'Giải trình'));
+    expect(text(render())).toContain('là giữ tranh cũ');
+    expect(text(render())).not.toMatch(/bước [67]/);
+  });
+
+  it('phụ huynh ở bước tranh: không hiện phần tạo lại ảnh bằng AI, vẫn chọn được Đã sửa', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture()] });
+    const render = mount({ allowAiSuggestions: false });
+    render(); await flush();
+    expect(cards(render())).toHaveLength(0);
+    expect(choice(render(), 'Đã sửa').props.disabled).toBe(false);
+  });
+
+  it('khi máy chủ báo chưa có tranh thì mục chuyển nhóm, có tranh rồi thì trở lại; thẻ theo dõi tranh vẫn giữ', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture()] });
+    const render = mount();
+    render(); await flush();
+    expect(layout(render())).toEqual([1]);
+    const block = (reason: string | null) => (cards(render())[0].props.onBlocked as (r: string | null) => void)(reason);
+    block('AI_FIX_MEDIA_NOT_READY');
+    expect(layout(render())[0]).toContain('Để bước 7');
+    block('AI_FIX_REVISION_REQUIRED');
+    expect(text(render())).toContain('Tạo bản chỉnh sửa');
+    block(null);
+    expect(layout(render())).toEqual([1]);
+    expect(choice(render(), 'Đã sửa').props.disabled).toBe(false);
+  });
+
+  it('mục tranh đã lưu "Đã sửa" mà quay về bước 6 thì vẫn thấy phản hồi đã lưu', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture({ creatorResponse: 'Fixed' })] });
+    const render = mount({ contentStep: true });
+    render(); await flush();
+    expect(deepNodes(render()).some(el => el.type === FindingResponseSummary)).toBe(true);
+  });
+
+  it('không có mục phải chờ, hoặc chỉ xem, thì không chia nhóm', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [finding()] });
+    const plain = mount({ contentStep: true });
+    plain(); await flush();
+    expect(layout(plain())).toEqual([1]);
+    expect(choice(plain(), 'Đã sửa').props.disabled).toBe(false);
+  });
+
+  it('truyện đã gửi duyệt lại thì không chia nhóm', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture()] });
+    const locked = mount({ contentStep: true, locked: true });
+    locked(); await flush();
+    expect(layout(locked())).toEqual([]);
+  });
+
+  it('bỏ chọn được bằng nút "Bỏ chọn" hoặc bấm lại, và giữ lời đã gõ', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [picture()] });
+    const render = mount({ contentStep: true });
+    render(); await flush();
+    click(choice(render(), 'Giải trình'));
+    (deepNodes(render()).find(el => el.type === 'textarea')!.props.onChange as (e: { target: { value: string } }) => void)({ target: { value: 'Giữ tranh' } });
+    buttonLabeled(render(), 'Bỏ chọn')!.props.onClick();
+    const cleared = render();
+    expect(choice(cleared, 'Giải trình').props['aria-checked']).toBe(false);
+    expect(buttonLabeled(cleared, 'Lưu phản hồi')).toBeUndefined();
+    expect(buttonLabeled(cleared, 'Bỏ chọn')).toBeUndefined();
+    click(choice(render(), 'Giải trình'));
+    expect(deepNodes(render()).find(el => el.type === 'textarea')!.props.value).toBe('Giữ tranh');
+    click(choice(render(), 'Giải trình'));
+    expect(choice(render(), 'Giải trình').props['aria-checked']).toBe(false);
+    expect(host.respondFinding).not.toHaveBeenCalled();
+  });
+
+  it('phản hồi đã lưu thì bấm lại không mất; đổi sang lựa chọn khác rồi bỏ chọn thì về phản hồi đã lưu', async () => {
+    host.findings.mockResolvedValue({ success: true, data: [finding({ creatorResponse: 'Explained', creatorResponseText: 'Giữ bìa' })] });
+    const render = mount();
+    render(); await flush();
+    click(choice(render(), 'Giải trình'));
+    expect(choice(render(), 'Giải trình').props['aria-checked']).toBe(true);
+    expect(buttonLabeled(render(), 'Bỏ chọn')).toBeUndefined();
+    click(choice(render(), 'Đã sửa'));
+    buttonLabeled(render(), 'Bỏ chọn')!.props.onClick();
+    expect(choice(render(), 'Giải trình').props['aria-checked']).toBe(true);
+    expect(buttonLabeled(render(), 'Lưu phản hồi')).toBeUndefined();
   });
 
   it('blocks saving an explanation without text', async () => {

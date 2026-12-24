@@ -86,6 +86,8 @@ export function createHost(root: () => ReactNode) {
   render();
   return {
     render,
+    /** Mọi thẻ HTML đang hiện, theo thứ tự trong cây. */
+    nodes: () => nodes,
     /** Chờ các promise đang dở rồi dựng lại. */
     async settle() { for (let i = 0; i < 10; i++) await Promise.resolve(); render(); },
     /** Chữ nằm trực tiếp trong các thẻ HTML, kể cả chữ do component con hiện ra. */

@@ -7,6 +7,7 @@ export const MARK_STATUS_LABEL: Record<B.FindingChangeStatus, string> = {
   Unchanged: 'Chưa đổi gì',
   Removed: 'Đã bỏ',
   NotComparable: 'Không so sánh tự động được',
+  NotPrepared: 'Chưa chuẩn bị ở bản mới',
 };
 
 export const markWarning = (viewer: MarkViewer): string =>

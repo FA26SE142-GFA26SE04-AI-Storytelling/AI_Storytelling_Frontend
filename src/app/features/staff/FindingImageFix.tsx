@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
-import Dialog from '@/app/components/Dialog';
 import SafeImage from '@/app/components/SafeImage';
 import { showToast } from '@/app/lib/toast';
 import { aiStoryCreationService } from '@/app/services/aiStoryCreationService';
@@ -103,12 +102,16 @@ export function ImageChoices({ options, urls, selected, onSelect, onSubmit, busy
   );
 }
 
-/** Nút mở hộp tạo lại ảnh: mờ khi đang kiểm tra hoặc chưa dùng được, kèm lý do ngay bên dưới. */
-export function ImageFixButton({ checked, blockedReason, onClick }: { checked: boolean; blockedReason: string | null; onClick: () => void }) {
+/** Bản sửa chưa tới lúc sửa tranh; các lý do khác thì người viết vẫn thay tranh tay được. */
+export const IMAGE_NOT_YET = ['AI_FIX_MEDIA_NOT_READY', 'AI_FIX_REVISION_REQUIRED'];
+
+/** Nút mở phần tạo lại ảnh: mờ khi đang kiểm tra hoặc không dùng được, kèm lý do ngay bên dưới. Chưa tới lúc sửa tranh thì không hiện nút. */
+export function ImageFixButton({ checked, blockedReason, open = false, busy = false, onClick }: { checked: boolean; blockedReason: string | null; /** Phần chọn ảnh đang mở: nút chuyển thành nút đóng. */ open?: boolean; busy?: boolean; onClick: () => void }) {
+  if (IMAGE_NOT_YET.includes(blockedReason ?? '')) return null;
   return (
     <>
-      <button type="button" className="btn btn-s" disabled={!checked || !!blockedReason} onClick={onClick}>
-        <ImagePlus className="ic" />Tạo lại ảnh theo ghi chú
+      <button type="button" className="btn btn-s" aria-expanded={open} disabled={busy || (!open && (!checked || !!blockedReason))} onClick={onClick}>
+        <ImagePlus className="ic" />{open ? 'Đóng phần chọn ảnh' : 'Tạo lại ảnh theo ghi chú'}
       </button>
       {blockedReason && <p className="sub">{imageFixBlockedMessage(blockedReason)}</p>}
     </>
@@ -137,7 +140,7 @@ export default function FindingImageFixCard({ storyId, finding, onStarted, onBlo
   const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
-  // Hỏi trước khi mở để làm mờ nút; hỏi lỗi thì vẫn cho bấm, hộp thoại sẽ báo lỗi và cho tải lại.
+  // Hỏi trước khi mở để làm mờ nút; hỏi lỗi thì vẫn cho bấm, phần chọn ảnh sẽ báo lỗi và cho tải lại.
   const [gate, setGate] = useState<{ checked: boolean; blockedReason: string | null }>({ checked: false, blockedReason: null });
   useEffect(() => {
     const controller = new AbortController();
@@ -222,9 +225,15 @@ export default function FindingImageFixCard({ storyId, finding, onStarted, onBlo
     } finally { setBusy(false); }
   };
 
+  const close = () => {
+    if (busy) return;
+    pending.current?.abort();
+    setOpen(false);
+  };
+
   return (
     <div className="st-ai-fix">
-      <ImageFixButton checked={gate.checked} blockedReason={gate.blockedReason} onClick={() => void load()} />
+      <ImageFixButton checked={gate.checked} blockedReason={gate.blockedReason} open={open} busy={busy} onClick={() => { if (open) close(); else void load(); }} />
       {comparing && <p className="sub" role="status">Tranh ở trên là tranh bị đánh dấu. Đang tải tranh hiện tại…</p>}
       {replacing !== null && outcome !== 'done' && (
         <p className="sub" role="status">
@@ -232,17 +241,18 @@ export default function FindingImageFixCard({ storyId, finding, onStarted, onBlo
         </p>
       )}
       {open && (
-        <Dialog title="Tạo lại ảnh theo ghi chú" className="st-dlg" onClose={() => {
-          if (!busy) { pending.current?.abort(); setOpen(false); }
+        <div className="st-image-pick" role="group" aria-label="Tạo lại ảnh theo ghi chú" onKeyDown={event => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault(); // Escape chỉ đóng phần này, không đóng cả hộp.
+          close();
         }}>
-          <p className="mod-pre"><b>Ghi chú kiểm duyệt</b> {finding.note}</p>
           {error ? (
             <div role="alert">{error} <button type="button" className="btn btn-s" onClick={() => void load()}>Tải lại</button></div>
           ) : options ? (
             <ImageChoices options={options} urls={urls} selected={selected} onSelect={setSelected}
               onSubmit={() => void submit()} busy={busy} />
           ) : <p role="status">Đang tải ảnh…</p>}
-        </Dialog>
+        </div>
       )}
     </div>
   );

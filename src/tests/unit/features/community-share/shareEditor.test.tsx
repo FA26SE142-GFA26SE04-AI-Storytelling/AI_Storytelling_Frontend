@@ -165,7 +165,10 @@ describe('ShareEditor', () => {
     api.findings.mockResolvedValue(ok([{ id: 5, partType: 'scene_image', partId: 1, sceneIndex: 1, note: 'Sửa tranh', severity: 'Minor', creatorResponse: null, creatorResponseText: null, storyVersionId: 699, safetyReasons: [] }]));
     await open({ status }, { reviewStatus, findingCount: 1, answeredFindingCount: 0, latestDecisionStatus: 'ChangesRequested', latestDecisionReason: 'Sửa' });
     host.button('Xem và phản hồi')!.onClick(); await host.settle(); await host.settle();
-    expect(host.button('Đã sửa')!.disabled).toBe(blocked);
+    // Chưa có tranh để sửa thì không hiện nút “Đã sửa”, chỉ còn “Giải trình”.
+    expect(host.button('Đã sửa')?.disabled).toBe(blocked ? undefined : false);
+    expect(host.button('Giải trình')!.disabled).toBe(false);
+    expect(host.text().includes('để tạo bản sửa trước')).toBe(reviewStatus === 'ChangesRequested');
   });
 
   it('đang chờ duyệt: chỉ xem, có Rút lại', async () => {
