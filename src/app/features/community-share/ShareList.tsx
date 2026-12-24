@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PencilLine, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import Frog from '@/app/components/brand/Frog';
 import LoadError from '@/app/components/LoadError';
@@ -30,13 +30,23 @@ export default function ShareList({ onOpen, onPick }: { onOpen: (storyId: number
   const [busyId, setBusyId] = useState<number | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
 
+  /** Lần tải mới nhất và trang đang xem: phản hồi về muộn hoặc của trang cũ thì bỏ. */
+  const latest = useRef(0);
+  const shown = useRef(page);
+
   const load = useCallback(async () => {
+    if (shown.current !== page) return;
+    const run = ++latest.current;
     const [list, q] = await Promise.all([parentCommunityService.list(page, PAGE_SIZE), parentCommunityService.quota()]);
+    if (run !== latest.current) return;
+    const lastPage = Math.max(1, Math.ceil((list.data?.totalCount ?? 0) / PAGE_SIZE));
+    // Trang cuối vừa hết truyện: lùi về trang còn dữ liệu.
+    if (list.success && page > lastPage) { setPage(lastPage); return; }
     setError(list.success ? '' : list.message);
     if (list.success) { setItems(list.data?.items ?? []); setTotal(list.data?.totalCount ?? 0); }
     if (q.success) setQuota(q.data);
   }, [page]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { shown.current = page; void load(); }, [load, page]);
   useRealtimeActivity(['creator_stories', 'community_library'], () => { void load(); });
 
   const run = async (share: CommunityShare, action: () => Promise<boolean>) => {
@@ -82,9 +92,9 @@ export default function ShareList({ onOpen, onPick }: { onOpen: (storyId: number
             {state === 'pending' && share.openReviewItemId !== null && <button type="button" className="btn btn-s" disabled={busy} onClick={() => void run(share, () => withdrawShare(share.openReviewItemId!))}><Undo2 className="ic" />Rút lại</button>}
             {state === 'published' && !share.removalPending && <button type="button" className="btn btn-s" disabled={busy} onClick={() => setRemoving(share.storyId)}>Xin gỡ</button>}
             {['draft', 'media', 'ready', 'removed', 'locked'].includes(state) && !share.isTrashed && <button type="button" className="btn btn-g" disabled={busy} onClick={() => void run(share, () => moveStoryToTrash('creator', share.storyId, share.title))}><Trash2 className="ic" />Chuyển vào thùng rác</button>}
-            {state === 'trashed' && <>
+            {share.isTrashed && <>
               <button type="button" className="btn btn-s" disabled={busy} onClick={() => void run(share, () => restore(share))}><RotateCcw className="ic" />Khôi phục</button>
-              <button type="button" className="btn btn-no" disabled={busy} onClick={() => void run(share, () => purgeStory('creator', share.storyId, share.title))}><Trash2 className="ic" />Xóa ngay</button>
+              {state === 'trashed' && <button type="button" className="btn btn-no" disabled={busy} onClick={() => void run(share, () => purgeStory('creator', share.storyId, share.title))}><Trash2 className="ic" />Xóa ngay</button>}
             </>}
           </div>
         </li>;

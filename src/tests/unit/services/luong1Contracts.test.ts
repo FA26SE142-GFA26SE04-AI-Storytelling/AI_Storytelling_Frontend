@@ -16,6 +16,7 @@ describe('Luồng 1 — hợp đồng API đã đăng nhập', () => {
     ['xác nhận đổi email', () => accountService.confirmEmailChange(' 654321 '), '/Auth/change-email/confirm', { otp: '654321' }],
     ['sửa thông tin', () => accountService.updateProfile({ fullName: ' Thu Hà ', avatarUrl: '' }), '/Auth/me', { fullName: 'Thu Hà', avatarUrl: null }],
     ['xoá tài khoản', () => accountService.deleteAccount('pw', true), '/Auth/me', { currentPassword: 'pw', deleteChildProfiles: true }],
+    ['xoá tài khoản và bỏ số dư', () => accountService.deleteAccount('pw', true, 5000), '/Auth/me', { currentPassword: 'pw', deleteChildProfiles: true, forfeitBalance: true, expectedForfeitVnd: 5000 }],
   ] as const)('%s gửi đúng tên trường backend', async (_name, call, route, payload) => {
     const spy = vi.spyOn(authService, 'authenticatedFetch').mockResolvedValue(okBody());
     await call();

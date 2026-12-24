@@ -29,15 +29,20 @@ export default function DeleteAccountSection() {
   const sharedStories = preview?.publishedStoryCount ?? 0;
   const balance = preview?.unpaidBalanceVnd ?? 0;
 
+  const loadPreview = async () => {
+    const r = await accountService.getDeleteAccountPreview();
+    if (!r.success || !r.data) return r.message;
+    setPreview({ childProfiles: r.data.childProfiles ?? [], publishedStoryCount: r.data.publishedStoryCount, unpaidBalanceVnd: r.data.unpaidBalanceVnd });
+    // Đồng ý bỏ tiền chỉ có giá trị với đúng số dư đã xem.
+    if ((r.data.unpaidBalanceVnd ?? 0) !== balance) setForfeit(false);
+    return null;
+  };
+
   const check = async () => {
     setBusy(true);
-    const r = await accountService.getDeleteAccountPreview();
+    const failed = await loadPreview();
     setBusy(false);
-    if (r.success && r.data) {
-      setPreview({ childProfiles: r.data.childProfiles ?? [], publishedStoryCount: r.data.publishedStoryCount, unpaidBalanceVnd: r.data.unpaidBalanceVnd });
-    } else {
-      showToast(r.message, "err");
-    }
+    if (failed !== null) showToast(failed, "err");
   };
 
   const remove = async (e: FormEvent) => {
@@ -46,12 +51,14 @@ export default function DeleteAccountSection() {
     setBusy(true);
     const withChildren = childProfiles.length > 0 && confirmChildren;
     const r = balance > 0
-      ? await accountService.deleteAccount(password, withChildren, forfeit)
+      ? await accountService.deleteAccount(password, withChildren, balance)
       : await accountService.deleteAccount(password, withChildren);
     if (r.success) {
       await logout();
     } else {
       showToast(r.message, "err");
+      // Số dư hoặc hồ sơ bé vừa đổi: đọc lại để người dùng xem và đồng ý lại.
+      await loadPreview();
       setBusy(false);
     }
   };

@@ -30,37 +30,40 @@ export default function ShareContentStep({ draft, disabled, onSaved, onConfirmed
   const [form, setForm] = useState<StoryFormValue | null>(null);
   const [info, setInfo] = useState<PersonalInfoReport | null>(null);
   const [error, setError] = useState('');
+  const [infoError, setInfoError] = useState('');
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const operation = useRef<{ key: string; id: string } | null>(null);
   const dirty = !!saved && !!form && JSON.stringify(form) !== JSON.stringify(formOf(saved));
+  // Vừa lưu xong mà trang chưa tải lại: bản đang giữ mới hơn bản trang biết (mã phiên bản luôn tăng).
+  const ahead = !!saved && !!versionId && saved.versionId > versionId;
   // Truyện vừa có bản mới từ nơi khác trong lúc đang sửa: giữ chữ đang gõ, backend sẽ từ chối lưu đè.
-  const stale = !!saved && saved.versionId !== versionId;
+  const stale = !!saved && !ahead && saved.versionId !== versionId;
 
   useEffect(() => { onDirty?.(dirty); return () => onDirty?.(false); }, [dirty, onDirty]);
 
   const savedId = saved?.versionId;
   useEffect(() => {
-    if (!versionId || savedId === versionId || dirty) return;
+    if (!versionId || savedId === versionId || ahead || dirty) return;
     let alive = true;
     void creatorService.version(draft.storyId, versionId).then((r) => {
       if (!alive) return;
       if (r.ok && r.data) { setSaved(r.data); setForm(formOf(r.data)); setError(''); } else setError(r.message);
     });
     return () => { alive = false; };
-  }, [draft.storyId, versionId, savedId, dirty, attempt]);
+  }, [draft.storyId, versionId, savedId, ahead, dirty, attempt]);
 
   useEffect(() => {
     if (!versionId) return;
     let alive = true;
-    setInfo(null);
+    setInfo(null); setInfoError('');
     void parentCommunityService.personalInfo(draft.storyId).then((r) => {
       if (!alive) return;
-      if (r.success && r.data) setInfo(r.data); else setError(r.message);
+      if (r.success && r.data) setInfo(r.data); else setInfoError(r.message);
     });
     return () => { alive = false; };
-  }, [draft.storyId, versionId, attempt]);
+  }, [draft.storyId, versionId, draft.description, attempt]);
 
   const save = async () => {
     if (saving || !form || !saved || !dirty) return;
@@ -78,16 +81,16 @@ export default function ShareContentStep({ draft, disabled, onSaved, onConfirmed
   if (error && !form) return <div className="notice err" role="alert" data-inline-notice>{error} <button type="button" className="btn btn-s" onClick={() => setAttempt((n) => n + 1)}>Thử lại</button></div>;
   if (!form || !saved) return <p className="sub" role="status">Đang mở nội dung…</p>;
   const current = info?.storyVersionId === versionId ? info : null;
-  const blocked = dirty || stale || !current || current.hasContactInfo;
+  const blocked = dirty || stale || ahead || !current || current.hasContactInfo;
   return <>
     <section className="pa-card" aria-label="Nội dung truyện">
       <fieldset className="pa-fieldset" disabled={disabled || saving || checking}>
         <StoryFields form={form} onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))} />
       </fieldset>
       {stale && <p className="notice warn" role="status" data-inline-notice>Truyện vừa có bản mới từ nơi khác. Hãy chép lại phần đang sửa rồi tải lại trang.</p>}
-      {dirty && <div className="pa-actions"><button type="button" className="btn btn-p push" disabled={disabled || saving || stale || !form.title.trim() || !form.content.trim()} onClick={() => void save()}><Save className="ic" />{saving ? 'Đang lưu…' : 'Lưu nội dung'}</button></div>}
+      {dirty && <div className="pa-actions"><button type="button" className="btn btn-p push" disabled={disabled || saving || stale || ahead || !form.title.trim() || !form.content.trim()} onClick={() => void save()}><Save className="ic" />{saving ? 'Đang lưu…' : 'Lưu nội dung'}</button></div>}
       {current && <PersonalInfoNotice report={current} texts={{ title: saved.title, description: draft.description, content: saved.content }} />}
-      {!current && error && <div className="notice err" role="alert" data-inline-notice>{error} <button type="button" className="btn btn-s" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Thử lại</button></div>}
+      {!current && (infoError || error) && <div className="notice err" role="alert" data-inline-notice>{infoError || error} <button type="button" className="btn btn-s" onClick={() => { setError(''); setAttempt((n) => n + 1); }}>Thử lại</button></div>}
     </section>
     <p className="notice" data-inline-notice>Tạo tranh và giọng đọc dùng 1 lượt AI của bạn.</p>
     {dirty && <p className="sub" role="status">Lưu nội dung trước khi kiểm tra và chốt.</p>}

@@ -26,10 +26,12 @@ export const isFreeResubmit = (p: CreatorPublicationStatus) =>
   p.latestDecisionType === 'PublicStoryReview' && p.latestDecisionStatus === 'ChangesRequested' && !p.canResubmitWithdrawn;
 
 /** Bước 3 và 4: chọn bìa, nhãn, đồng ý công khai rồi gửi kiểm duyệt viên. */
-export default function ShareSubmitStep({ draft, publication, quota, onSubmitted, onChanged }: {
+export default function ShareSubmitStep({ draft, publication, quota, unsaved = false, onSubmitted, onChanged }: {
   draft: CreatorDraft;
   publication: CreatorPublicationStatus;
   quota: ParentSubmitQuota | null;
+  /** Phần giới thiệu đang sửa chưa lưu. */
+  unsaved?: boolean;
   onSubmitted: () => void;
   /** Đã đổi bìa hoặc kiểm tra lại an toàn: nơi gọi tải lại trạng thái. */
   onChanged?: () => void;
@@ -49,11 +51,14 @@ export default function ShareSubmitStep({ draft, publication, quota, onSubmitted
   // Chưa gửi lần nào thì gợi ý nhãn theo thể loại của truyện.
   if (labels.categories.length > 0 && genreLabels?.from !== labels.categories) setGenreLabels({ from: labels.categories, ids: labelIdsForGenre(draft.genre, labels.categories) });
 
+  const infoRun = useRef(0);
   const loadInfo = useCallback(async () => {
+    const run = ++infoRun.current;
     const r = await parentCommunityService.personalInfo(draft.storyId);
+    if (run !== infoRun.current) return;
     if (r.success && r.data) { setInfo(r.data); setInfoError(''); } else setInfoError(r.message);
   }, [draft.storyId]);
-  useEffect(() => { void loadInfo(); }, [loadInfo, versionId]);
+  useEffect(() => { void loadInfo(); }, [loadInfo, versionId, draft.description]);
 
   // Đồng ý chỉ có giá trị với đúng phiên bản đã xem.
   const consent = agreed.versionId === versionId && agreed.consent;
@@ -65,7 +70,8 @@ export default function ShareSubmitStep({ draft, publication, quota, onSubmitted
   const { labelsOnly, labelsChanged } = creatorLabelSubmission(publication, true, labels.selectedIds);
   const safe = canSubmitWithSafety(publication.safetyCheck);
   const unanswered = (publication.findingCount ?? 0) > (publication.answeredFindingCount ?? 0);
-  const blocker = !draft.coverImageUrl ? 'Hãy chọn ảnh bìa.'
+  const blocker = unsaved ? 'Hãy lưu phần giới thiệu truyện trước khi gửi.'
+    : !draft.coverImageUrl ? 'Hãy chọn ảnh bìa.'
     : !labels.canSubmit ? 'Hãy chọn ít nhất một nhãn nội dung.'
     : labelsOnly && !labelsChanged ? 'Hãy đổi nhãn nội dung theo góp ý rồi gửi lại.'
     : unanswered ? 'Hãy phản hồi đủ các mục kiểm duyệt viên yêu cầu sửa.'

@@ -16,6 +16,8 @@ export const parentCommunityService = {
     apiRequest<PagedResult<CommunityShare>>(`/parent/community-stories${apiQuery({ pageIndex, pageSize, sourceStoryId })}`, 'Không tải được truyện chia sẻ.'),
   personalInfo: (storyId: number) =>
     apiRequest<PersonalInfoReport>(`/parent/community-stories/${storyId}/personal-info`, 'Không kiểm tra được thông tin riêng trong truyện.'),
+  updateDescription: (storyId: number, description: string) =>
+    apiRequest<CommunityShare>(`/parent/community-stories/${storyId}/description`, 'Không lưu được phần giới thiệu.', { method: 'PUT', body: { description } }),
   submit: (storyId: number, input: SubmitCommunityShareInput) =>
     apiRequest<PublicStorySubmissionResultDto>(`/parent/community-stories/${storyId}/submit`, 'Không gửi được truyện đi duyệt.', { method: 'POST', body: input }),
   quota: () => apiRequest<ParentSubmitQuota>('/parent/community-stories/quota', 'Không tải được lượt gửi duyệt.'),

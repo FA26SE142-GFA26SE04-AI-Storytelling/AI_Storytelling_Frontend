@@ -364,6 +364,20 @@ describe('DeleteAccountSection: truyện chia sẻ và số dư', () => {
     tree = render();
     expect(getSubmitButton(tree).props.disabled).toBe(false);
     await submitForm(tree);
-    expect(host.deleteAccount).toHaveBeenCalledWith('mat-khau-thu', false, true);
+    expect(host.deleteAccount).toHaveBeenCalledWith('mat-khau-thu', false, 150000);
+  });
+
+  it('số dư đổi trong lúc đang mở: hiện số mới và phải đồng ý lại', async () => {
+    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 0, unpaidBalanceVnd: 150000 } });
+    let tree = await openForm();
+    setInputPassword(tree, 'mat-khau-thu'); tree = render();
+    toggleCheckbox(tree, true); tree = render();
+    host.deleteAccount.mockResolvedValue({ success: false, status: 409, message: 'Số dư vừa thay đổi', data: null });
+    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 0, unpaidBalanceVnd: 180000 } });
+    await submitForm(tree);
+    tree = render();
+    expect(host.logout).not.toHaveBeenCalled();
+    expect(allText(tree)).toContain('180.000 đ');
+    expect(getSubmitButton(tree).props.disabled).toBe(true);
   });
 });

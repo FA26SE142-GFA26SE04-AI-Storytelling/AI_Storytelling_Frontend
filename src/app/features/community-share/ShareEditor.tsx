@@ -6,7 +6,6 @@ import { CreatorFindingsEntry, RevisionBaseDialog } from '@/app/features/staff/C
 import CreatorManualMedia from '@/app/features/staff/CreatorManualMedia';
 import { canCreateRevisionFromPub, canEditCreatorMedia, creatorPublicationState, isStoryLockedByModeration } from '@/app/features/staff/creatorPublicationState';
 import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
-import { confirmDialog } from '@/app/lib/confirm';
 import { useUnsavedGuard } from '@/app/lib/leaveGuard';
 import { showToast } from '@/app/lib/toast';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
@@ -17,6 +16,7 @@ import type { CreatorDraft } from '@/app/types/creator';
 import type { ParentSubmitQuota } from '@/app/types/parentCommunity';
 import RemovalDialog from './RemovalDialog';
 import ShareContentStep from './ShareContentStep';
+import ShareDescription from './ShareDescription';
 import ShareSubmitStep from './ShareSubmitStep';
 import { withdrawShare } from './shareActions';
 import { shareStep } from './shareState';
@@ -32,6 +32,7 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [introDirty, setIntroDirty] = useState(false);
   const [revising, setRevising] = useState(false);
   const [removing, setRemoving] = useState(false);
   const latest = useRef(0);
@@ -49,10 +50,10 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
   }, [storyId]);
   useEffect(() => { void load(); return () => { latest.current = -1; }; }, [load]);
   useRealtimeActivity(['creator_stories', 'community_library'], (event) => { if (event?.storyId == null || event.storyId === storyId) void load(); });
-  useUnsavedGuard(dirty, UNSAVED);
+  // Nút quay lại cũng đi qua khung trang nên chỉ hỏi ở đây.
+  useUnsavedGuard(dirty || introDirty, UNSAVED);
 
   const reload = useCallback(() => { void load(); }, [load]);
-  const back = async () => { if (!dirty || await confirmDialog(UNSAVED)) onBack(); };
   const withdraw = async (itemId: number) => {
     if (busy) return;
     setBusy(true);
@@ -70,7 +71,7 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
   };
 
   const head = <div className="cs-head">
-    <button type="button" className="btn btn-g" onClick={() => void back()}><ArrowLeft className="ic" />Danh sách chia sẻ</button>
+    <button type="button" className="btn btn-g" onClick={onBack}><ArrowLeft className="ic" />Danh sách chia sẻ</button>
     {draft && <b className="cs-title grow">{draft.title || 'Truyện chưa đặt tên'}</b>}
   </div>;
   const failed = error && <div className="notice err" role="alert" data-inline-notice>{error} <button type="button" className="btn btn-s" onClick={reload}>Thử lại</button></div>;
@@ -80,6 +81,9 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
   const locked = isStoryLockedByModeration(p) || !!p.isTrashed;
   const editable = !locked && !p.isPublished && !p.openItemId && (p.reviewStatus === 'None' || p.canResubmitLabels === true);
   const step = shareStep(draft.status ?? '');
+  const findings = p.findingCount ?? 0;
+  // Backend chỉ nhận "Đã sửa" cho tranh, giọng đọc khi đã có bản sửa và bản đó có tranh.
+  const mediaReady = p.reviewStatus === 'None' && (draft.status === 'MediaReview' || draft.status === 'Ready');
   const canRevise = !locked && canCreateRevisionFromPub(p, draft.status);
   const reviewOpen = p.openItemType === 'PublicStoryReview' && p.openItemStatus === 'Pending';
   const state = editable ? null : creatorPublicationState(p)
@@ -95,10 +99,10 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
           <span className="pa-num">{done ? <Check className="ic" aria-hidden /> : i + 1}</span><span className="pa-steptxt"><b>{label}</b></span></span></li>;
       })}
     </ol></nav>}
-    {(state || p.latestDecisionReason && p.latestDecisionStatus !== 'Approved') && <section className="pa-card" aria-label="Trạng thái duyệt">
+    {(state || findings > 0 || p.latestDecisionReason && p.latestDecisionStatus !== 'Approved') && <section className="pa-card" aria-label="Trạng thái duyệt">
       {state && <><b>{state.label}</b><p className="sub">{state.hint}</p></>}
       {p.latestDecisionReason && p.latestDecisionStatus !== 'Approved' && <p className="cs-reason">Lý do của kiểm duyệt viên: {p.latestDecisionReason}</p>}
-      <CreatorFindingsEntry publication={p} storyId={storyId} allowAiSuggestions={false} contentStep={step === 1} locked={!!p.openItemId} onChanged={reload}
+      <CreatorFindingsEntry publication={p} storyId={storyId} allowAiSuggestions={false} contentStep={!mediaReady} locked={!!p.openItemId} onChanged={reload}
         revisionDueAt={p.revisionDueAt} isPublished={p.isPublished} expired={p.revisionExpiredUnpublished} findingCount={p.findingCount} answeredFindingCount={p.answeredFindingCount} />
       {canRevise && p.isPublished && <p className="notice warn" data-inline-notice>Truyện sẽ rời thư viện cho đến khi bản mới được duyệt.</p>}
       <div className="pa-actions">
@@ -107,10 +111,11 @@ export default function ShareEditor({ storyId, onBack }: { storyId: number; onBa
         {p.isPublished && !p.openItemId && !p.hasOpenContentReport && !locked && <button type="button" className="btn btn-s" disabled={busy} onClick={() => setRemoving(true)}>Xin gỡ</button>}
       </div>
     </section>}
+    {editable && <ShareDescription key={draft.description ?? ''} storyId={storyId} description={draft.description ?? ''} disabled={busy} onSaved={reload} onDirty={setIntroDirty} />}
     {editable && step === 1 && <ShareContentStep draft={draft} disabled={busy || p.allowedActions?.canEditContent === false} onSaved={reload} onConfirmed={reload} onDirty={setDirty} />}
     {editable && step === 2 && <CreatorManualMedia draft={draft} disabled={busy || !canEditCreatorMedia(p, storyId, draft.selectedVersionId, false)} stepNo={2} onWorkingChange={noop} onStatus={reload} />}
     {editable && step === 3 && <>
-      <ShareSubmitStep draft={draft} publication={p} quota={quota} onSubmitted={reload} onChanged={reload} />
+      <ShareSubmitStep draft={draft} publication={p} quota={quota} unsaved={introDirty} onSubmitted={reload} onChanged={reload} />
       {canRevise && <div className="pa-actions"><button type="button" className="btn btn-g" disabled={busy} onClick={() => setRevising(true)}><FilePen className="ic" />Sửa lại nội dung</button></div>}
     </>}
     {revising && <RevisionBaseDialog storyId={storyId} defaultVersionId={p.versionId} unpublish={p.isPublished} busy={busy} onClose={() => setRevising(false)} onConfirm={(id) => void revise(id)} />}
