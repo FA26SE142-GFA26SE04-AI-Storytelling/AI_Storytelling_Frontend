@@ -124,7 +124,8 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
               >
                 Sau
               </button>
-              <span className="sub">Tổng số nhà sáng tạo: {count(page.totalCount)}</span>
+              <span className="sub">{data.parentAuthors ? 'Tổng số tác giả' : 'Tổng số nhà sáng tạo'}: {count(page.totalCount)}</span>
+              {!!data.parentAuthors && <span className="sub">Phụ huynh có truyện chia sẻ: {count(data.parentAuthors)}</span>}
             </div>
           </div>
           <div className="st-scroll">

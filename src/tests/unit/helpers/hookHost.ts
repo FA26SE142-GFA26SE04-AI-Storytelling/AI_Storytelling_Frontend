@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
  * Chạy state/effect của component trong Node (repo không cài jsdom). Dùng cùng `vi.mock('react', …)` với `hooks`.
  * Component con cũng được dựng; trạng thái giữ theo vị trí trong cây, component rời cây thì chạy cleanup.
  */
-type Slot = { value?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
+type Slot = { value?: unknown; set?: unknown; deps?: readonly unknown[]; cleanup?: () => void };
 type Element = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
 
 const instances = new Map<string, Slot[]>();
@@ -19,10 +19,12 @@ export const hooks = {
   useState<T>(initial: T | (() => T)) {
     const own = slots, index = cursor++;
     own[index] ??= { value: typeof initial === 'function' ? (initial as () => T)() : initial };
-    return [own[index].value as T, (next: T | ((current: T) => T)) => {
+    // Hàm đặt state giữ nguyên tham chiếu qua các lần dựng, như React.
+    const set = (own[index].set ??= (next: T | ((current: T) => T)) => {
       const value = typeof next === 'function' ? (next as (current: T) => T)(own[index].value as T) : next;
       if (!Object.is(value, own[index].value)) { own[index].value = value; dirty = true; }
-    }] as const;
+    }) as (next: T | ((current: T) => T)) => void;
+    return [own[index].value as T, set] as const;
   },
   useRef<T>(initial: T) {
     const slot = (slots[cursor++] ??= { value: { current: initial } });
@@ -92,6 +94,8 @@ export function createHost(root: () => ReactNode) {
       ?.props as { disabled?: boolean; onClick: () => void } | undefined,
     input: (label: string) => nodes.find((n) => n.type === 'input' && n.props['aria-label'] === label)
       ?.props as { onChange: (e: { target: { value: string } }) => void } | undefined,
+    /** Phần tử HTML đầu tiên khớp điều kiện (ô nhiều dòng, ô không có aria-label…). */
+    find: (match: (type: unknown, props: Record<string, unknown>) => boolean) => nodes.find((n) => match(n.type, n.props))?.props,
     unmount: () => cleanup(new Set()),
   };
 }

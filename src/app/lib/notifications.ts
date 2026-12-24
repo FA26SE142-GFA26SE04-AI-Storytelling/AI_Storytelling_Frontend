@@ -108,9 +108,16 @@ export const notificationEventId = (n: AppNotification) => payloadId(n, "eventId
 export const notificationChildId = (n: AppNotification) =>
   n.childProfileId && n.childProfileId > 0 ? n.childProfileId : payloadId(n, "childProfileId");
 
-/** Query mở đúng bé và đúng tab ở Hồ sơ bé / Học tập (khu phụ huynh); null = chỉ mở trang. */
+/** Thông báo tiền của tác giả: chi trả, cộng số dư, nhắc thông tin nhận tiền. */
+const isEarningKey = (key: string) => key.startsWith("creator_payout_") || key === "creator_period_earning_credited";
+
+/** Loại mục kiểm duyệt của truyện phụ huynh chia sẻ lên cộng đồng (khác truyện riêng của gia đình). */
+const SHARE_ITEM_TYPES = new Set(["PublicStoryReview", "PublicStoryRemoval", "ContentReport"]);
+
+/** Query mở đúng bé và đúng tab ở Hồ sơ bé / Học tập, tab Thu nhập ở Chia sẻ cộng đồng (khu phụ huynh); null = chỉ mở trang. */
 export function notificationQuery(n: AppNotification): Record<string, string> | null {
   const target = notificationTarget(n);
+  if (target === "community-share" && isEarningKey(notificationKey(n.type))) return { tab: "income" };
   const childId = notificationChildId(n);
   if (!childId || (target !== "children" && target !== "roadmap")) return null;
   const key = notificationKey(n.type);
@@ -351,7 +358,7 @@ export function staffNotificationAction(
       return storyId !== null ? { page: "my-stories", target: storyId } : { page: "my-stories" };
     }
     // Chi trả mở thẳng tab Nhận tiền của Thống kê; đổi cấp thì mở Tổng quan.
-    if (key.startsWith("creator_payout_") || key === "creator_period_earning_credited") return { page: "stats", query: { tab: "payouts" } };
+    if (isEarningKey(key)) return { page: "stats", query: { tab: "payouts" } };
     if (payout) return { page: "stats" };
     if (key === "payment_confirmed" || key === "subscription_expiring") return { page: "account-plan" };
   }
@@ -365,7 +372,11 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   // Huy hiệu của bé xem ở Học tập › Tổng quan.
   if (key.startsWith("roadmap_") || key === "story_summary_sent" || key === "child_badge_earned") return "roadmap";
   if (key === "content_revision_due_soon" || key === "content_revision_expired_unpublished"
-    || key === "story_archived_by_moderation" || key === "content_moderation_result") return "created";
+    || key === "creator_content_reported" || key === "creator_content_flagged"
+    || isEarningKey(key)) return "community-share";
+  // Chỉ phát cho truyện riêng của gia đình; bản chia sẻ bị gỡ dùng creator_content_flagged.
+  if (key === "story_archived_by_moderation") return "created";
+  if (key === "content_moderation_result") return SHARE_ITEM_TYPES.has(payloadString(n, "itemType") ?? "") ? "community-share" : "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   if (key.startsWith("child_")) return "children";
   if (key.startsWith("story_rating_") || key.startsWith("content_report")) return "library";

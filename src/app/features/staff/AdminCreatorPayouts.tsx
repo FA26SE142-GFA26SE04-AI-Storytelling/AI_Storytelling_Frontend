@@ -123,7 +123,7 @@ export function AdminCreatorPayouts() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.creatorUserId}>
-              <td data-label="Nhà sáng tạo"><b>{r.fullName}</b><br /><small className="sub">{r.username}</small></td>
+              <td data-label="Nhà sáng tạo"><b>{r.fullName}</b>{r.accountRole === "User" && <> <span className="pill draft">Phụ huynh</span></>}<br /><small className="sub">{r.username}</small></td>
               <td data-label="Số dư">
                 <b>{formatVnd(r.balanceVnd)}</b>
                 {!r.hasPayoutAccount && <><br /><span className="pill wait">Chưa có thông tin nhận tiền</span></>}

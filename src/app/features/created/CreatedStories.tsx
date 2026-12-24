@@ -34,6 +34,7 @@ import StoryDetailDock from "./StoryDetailDock";
 import StoryShelves from "./StoryShelves";
 import CoverPickerDialog, { prefetchCoverPictures } from "./CoverPickerDialog";
 import AddToRoadmapDialog from "@/app/features/roadmap/AddToRoadmapDialog";
+import ShareStoryButton from "@/app/features/community-share/ShareStoryButton";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import { AGE_FILTER_OPTIONS, familyToCard, genreFilterOptions, matchesAgeFilter, matchesGenreFilter, nextGenreFilter, storyAgeLabel, statusKey, toCard, type StoryCard } from "@/app/lib/storyView";
 import CreatorTrashView from "@/app/features/staff/CreatorTrashView";
@@ -361,6 +362,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
             {canKids && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setAddingToRoadmap(true)}><Route className="ic" />Thêm vào lộ trình</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
             {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
+            <ShareStoryButton key={`share-${sel.id}`} story={sel} go={go} />
             <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
           </>

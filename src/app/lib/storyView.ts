@@ -22,6 +22,8 @@ export type StoryCard = {
   family?: boolean;
   /** Truyện tự soạn đã giao cho bé qua gói: trạng thái truyện vẫn là bản nháp nhưng bé đã đọc được. */
   deliveredCount?: number;
+  /** Truyện tự soạn đã lưu nội dung ít nhất một lần (có phiên bản hiện tại). */
+  hasContent?: boolean;
   /** Truyện của Creator đã duyệt, lấy từ GET /Story/community. */
   creator?: boolean;
   /** Số phiên đọc của truyện cộng đồng (viewCount từ GET /Story/community). Không có với truyện gia đình/AI. */
@@ -145,13 +147,14 @@ export function countStories(groups: readonly StoryStatusGroup[]): StoryCounts {
 }
 
 /** Bản nháp tự soạn (GET /parent/stories) đổi sang thẻ truyện để hiện chung trong Thư viện. */
-export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number; age?: number | null }): StoryCard {
+export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number; age?: number | null; selectedVersionId?: number | null }): StoryCard {
   const card = toCard({ id: d.storyId, title: d.title, description: d.description, genre: d.genre, coverImageUrl: d.coverImageUrl, ageBand: d.ageBand, language: d.language, source: d.source || "Manual", status: d.status, isPublished: false, authorUserId: d.authorUserId, authorName: null, targetAge: d.age ?? null, createdAt: d.createdAt, updatedAt: d.updatedAt });
   const delivered = d.deliveredChildCount ?? 0;
+  const family = { ...card, family: true, fromAi: false, ...(d.selectedVersionId ? { hasContent: true } : {}) };
   // Đã giao cho bé thì không còn là bản nháp: hiện "Đã giao cho n bé" như một truyện đã xong.
   return delivered > 0
-    ? { ...card, family: true, fromAi: false, deliveredCount: delivered, tone: "ok", statusLabel: `Đã giao cho ${delivered} bé` }
-    : { ...card, family: true, fromAi: false };
+    ? { ...family, deliveredCount: delivered, tone: "ok", statusLabel: `Đã giao cho ${delivered} bé` }
+    : family;
 }
 
 /** Tách nội dung truyện thành các cảnh: theo đoạn, nếu chỉ có một đoạn thì gom mỗi 3 câu. */

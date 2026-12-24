@@ -25,6 +25,7 @@ const TABS: SettingsTab[] = [
     keys: [
       "freeMaxChildProfiles", "freeWritingAssistPerDay", "freeWeeklyNewLibraryStories",
       "freeCanCopyRoadmapTemplates", "freeReadAloudPerMonth", "trialAiCredits",
+      "parentMonthlySubmitCredits",
     ],
     render: (draft, onChange) => <PlanFreeSections draft={draft} onChange={onChange} />,
   },
