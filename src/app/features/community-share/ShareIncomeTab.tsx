@@ -11,7 +11,7 @@ export default function ShareIncomeTab() {
   const [period, setPeriod] = useState<Period>(() => defaultPeriod());
   const [months] = useState(() => lastMonths(6));
   return (
-    <div className="cs-income">
+    <div className="cs-stats">
       <PeriodPicker value={period} onChange={setPeriod} />
       <CreatorIncomeTab period={period} months={months} audience="parent" />
       <h3 className="sec-h">Nhận tiền</h3>

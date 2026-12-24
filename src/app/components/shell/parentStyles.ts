@@ -35,3 +35,5 @@ import "@/app/styles/components/stats/RankedBars.css";
 import "@/app/styles/components/stats/StatsEmpty.css";
 import "@/app/styles/features/staff/creator-statistics/CreatorStatistics.css";
 import "@/app/styles/features/community-share/community-share.css";
+import "@/app/styles/components/stats/FunnelChart.css";
+import "@/app/styles/features/staff/CreatorReadingTab.css";
