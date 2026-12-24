@@ -61,6 +61,7 @@ export default function SavedInputReviewCard({
   const [detail, setDetail] = useState<B.SavedInputReviewDetailDto | null>(initialDetail ?? null);
   const [loading, setLoading] = useState(!initialDetail);
   const [loadError, setLoadError] = useState('');
+  const [notLocked, setNotLocked] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
   const [noCopyright, setNoCopyright] = useState(initialDetail?.currentReview?.noCopyrightInfringement ?? false);
@@ -84,10 +85,16 @@ export default function SavedInputReviewCard({
     const controller = new AbortController();
     setLoading(true);
     setLoadError('');
+    setNotLocked(false);
     void moderationService.getSavedInputReview(storyId, controller.signal).then((r) => {
       if (controller.signal.aborted) return;
       setLoading(false);
       if (!r.success || !r.data) {
+        // Truyện chưa bị gỡ và khóa là tình huống bình thường, không phải lỗi.
+        if (r.errors?.includes('IDEA_REUSE_STORY_NOT_LOCKED')) {
+          setNotLocked(true);
+          return;
+        }
         setLoadError(r.message || 'Không tải được hồ sơ đầu vào AI.');
         return;
       }
@@ -104,6 +111,22 @@ export default function SavedInputReviewCard({
     return (
       <div className="st-card">
         <p className="sub" role="status">Đang tải đầu vào AI đã lưu…</p>
+      </div>
+    );
+  }
+
+  if (notLocked) {
+    return (
+      <div className="st-card">
+        <div className="notice" role="status" data-inline-notice>
+          <b>Chưa cần đánh giá lúc này</b>
+          <p>
+            Truyện này chưa bị gỡ và khóa. Mục này dùng được sau khi truyện có quyết định “Gỡ truyện vi phạm &amp; khóa”.
+          </p>
+          <p>
+            Khi đó, bạn mở Thư viện → Hồ sơ gỡ truyện để xem ý tưởng gốc và quyết định có cho Creator dùng lại không.
+          </p>
+        </div>
       </div>
     );
   }
