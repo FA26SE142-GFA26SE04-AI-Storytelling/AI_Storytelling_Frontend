@@ -103,7 +103,11 @@ export interface CreatorEarningPeriodClosed {
   closedAt: string;
 }
 
+/** Vai trò của tác giả nhận thu nhập; backend cũ không trả. */
+export type AuthorAccountRole = 'ContentCreator' | 'User';
+
 export interface CreatorPayoutDue {
+  accountRole?: AuthorAccountRole;
   creatorUserId: number;
   username: string;
   fullName: string;
@@ -135,6 +139,7 @@ export interface MarkPaidInput {
 // ---------- Thống kê Creator cho Admin (5e) ----------
 
 export interface AdminCreatorStatisticsRow {
+  accountRole?: AuthorAccountRole;
   creatorUserId: number;
   username: string;
   fullName: string;

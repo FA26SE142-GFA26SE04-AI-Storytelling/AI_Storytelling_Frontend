@@ -150,3 +150,23 @@ describe("planSettingsDraft", () => {
     expect(isFieldValid(draft, "creatorPeriodCloseDay")).toBe(true);
   });
 });
+
+describe("lượt gửi duyệt của phụ huynh", () => {
+  const withParent = { ...settings, parentMonthlySubmitCredits: 2 };
+
+  it("đọc 2, lưu được 0, chặn -1", () => {
+    const draft = { ...toDraft(withParent), parentMonthlySubmitCredits: 0 as number | string };
+    expect(toDraft(withParent).parentMonthlySubmitCredits).toBe(2);
+    expect(isFieldValid(draft, "parentMonthlySubmitCredits")).toBe(true);
+    expect(isFieldDirty(draft, withParent, "parentMonthlySubmitCredits")).toBe(true);
+    expect(mergeForSave(withParent, draft, ["parentMonthlySubmitCredits"]).parentMonthlySubmitCredits).toBe(0);
+    expect(isFieldValid({ ...draft, parentMonthlySubmitCredits: -1 }, "parentMonthlySubmitCredits")).toBe(false);
+  });
+
+  it("backend cũ không trả thì không coi là đã sửa và không gửi lên", () => {
+    const draft = toDraft(settings);
+    expect(isFieldDirty(draft, settings, "parentMonthlySubmitCredits")).toBe(false);
+    expect(isFieldValid(draft, "parentMonthlySubmitCredits")).toBe(true);
+    expect(JSON.stringify(toRequest(draft))).not.toContain("parentMonthlySubmitCredits");
+  });
+});

@@ -1,6 +1,6 @@
-import { Activity, BookOpen, FolderOpen, ChartColumn, CreditCard, GraduationCap, PencilLine, UserRound, Users, WandSparkles, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, FolderOpen, ChartColumn, CreditCard, GraduationCap, PencilLine, Share2, UserRound, Users, WandSparkles, type LucideIcon } from "lucide-react";
 
-export type WorkspaceId = "children" | "studio" | "authoring" | "created" | "library" | "roadmap" | "events" | "report" | "account" | "account-payment" | "account-activity";
+export type WorkspaceId = "children" | "studio" | "authoring" | "created" | "community-share" | "library" | "roadmap" | "events" | "report" | "account" | "account-payment" | "account-activity";
 
 export type WorkspaceEntry = {
   id: WorkspaceId;
@@ -26,6 +26,7 @@ export const WORKSPACES: WorkspaceEntry[] = [
   { id: "studio", label: "Viết truyện bằng AI", short: "Viết bằng AI", icon: WandSparkles, hint: "AI viết truyện từ ý tưởng của bạn, bạn duyệt từng bước", needs: "parent.story.author" },
   { id: "authoring", label: "Tự viết truyện", short: "Tự viết", icon: PencilLine, hint: "Bạn tự viết truyện (có thể tải tệp lên), tự kiểm tra rồi giao cho bé", needs: "parent.story.author" },
   { id: "created", label: "Truyện của tôi", icon: FolderOpen, hint: "Mọi truyện bạn đã tạo, kể cả bản nháp đang soạn dở", needs: "parent.story.author" },
+  { id: "community-share", label: "Chia sẻ cộng đồng", short: "Chia sẻ", icon: Share2, hint: "Truyện bạn đưa lên thư viện cộng đồng, chỉ hiện sau khi được duyệt", needs: "parent.community.publish" },
   { id: "roadmap", label: "Học tập của bé", short: "Học tập", icon: GraduationCap, needs: "child.profile.manage" },
   // Sự kiện tạm ẩn với phụ huynh: bỏ khỏi danh sách nên menu không có và /app/events về trang mặc định.
   // Mở từ menu avatar: nhóm của bé (ít dùng hằng ngày), rồi nhóm tài khoản.

@@ -129,6 +129,8 @@ export type CreatorsStats = AdminStatsBase & {
   creators: PagedResult<AdminCreatorStatisticsRow>;
   byTier: StatBreakdownRow[];
   creditsUsedBySource: StatBreakdownRow[];
+  /** Phụ huynh có truyện chia sẻ; backend cũ không trả. */
+  parentAuthors?: number;
 };
 
 export type CommonStatsQuery = { from: string; to: string; groupBy?: StatGroupBy; compare: boolean };

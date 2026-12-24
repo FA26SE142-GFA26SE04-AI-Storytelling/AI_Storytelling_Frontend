@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Gift } from "lucide-react";
+import { BookOpen, Gift, Share2 } from "lucide-react";
 import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
 import PlanNumberField from "./PlanNumberField";
 
@@ -129,6 +129,24 @@ export default function PlanFreeSections({ draft, onChange }: PlanFreeSectionsPr
           )}
         </div>
       </div>
+
+      {draft.parentMonthlySubmitCredits !== undefined && (
+        <div className="cp-section">
+          <div className="cp-section-header">
+            <div className="cp-section-title">
+              <Share2 className="ic" style={{ color: "var(--gold-deep)" }} />
+              <span>Chia sẻ lên cộng đồng</span>
+            </div>
+          </div>
+          <PlanNumberField
+            label="Lượt gửi duyệt mỗi tháng của phụ huynh * (≥ 0)"
+            min={0}
+            value={draft.parentMonthlySubmitCredits}
+            onChange={(raw) => onChange("parentMonthlySubmitCredits", raw === "" ? "" : Math.floor(Number(raw)))}
+            required
+          />
+        </div>
+      )}
 
       {/* 5. Dùng thử */}
       <div className="cp-section">

@@ -24,6 +24,7 @@ const StudioWorkspace = dynamic(() => import("@/app/features/studio/StudioWorksp
 const AuthoringWorkspace = dynamic(() => import("@/app/features/authoring/AuthoringWorkspace"), { loading: ScreenLoading });
 const LibraryWorkspace = dynamic(() => import("@/app/features/library/LibraryWorkspace"), { loading: ScreenLoading });
 const CreatedStories = dynamic(() => import("@/app/features/created/CreatedStories"), { loading: ScreenLoading });
+const CommunityShareWorkspace = dynamic(() => import("@/app/features/community-share/CommunityShareWorkspace"), { loading: ScreenLoading });
 const ReportWorkspace = dynamic<WorkspaceProps>(() => import("@/app/features/report/ReportWorkspace"), { loading: ScreenLoading });
 const ChildrenWorkspace = dynamic(() => import("@/app/features/children/ChildrenWorkspace"), { loading: ScreenLoading });
 const AccountWorkspace = dynamic(() => import("@/app/features/account/AccountWorkspace"), { loading: ScreenLoading });
@@ -37,6 +38,7 @@ const VIEWS: Record<WorkspaceId, ComponentType<WorkspaceProps>> = {
   authoring: AuthoringWorkspace,
   library: LibraryWorkspace,
   created: CreatedStories,
+  "community-share": CommunityShareWorkspace,
   roadmap: LearningWorkspace,
   events: (props) => <EventsWorkspace onKid={props.onKid} />,
   report: ReportWorkspace,
@@ -119,7 +121,7 @@ export default function ParentShell({
             // Thông báo của một bé mở đúng bé (và đúng tab) ở Hồ sơ bé / Học tập.
             const query = notificationQuery(n);
             if (query) { leave(() => transitionWorkspace(() => router.push(`${appWorkspaceRoute(wsTarget)}?${new URLSearchParams(query)}`))); return true; }
-            const targetStoryId = wsTarget === "created" ? notificationStoryId(n) : null;
+            const targetStoryId = wsTarget === "created" || wsTarget === "community-share" ? notificationStoryId(n) : null;
             go(wsTarget, targetStoryId ? { storyId: targetStoryId } : undefined);
             return true;
           }}
