@@ -25,7 +25,7 @@ it('hiện giao dịch theo trạng thái, lượt AI theo nguồn, mua lại v�
   const html = renderToStaticMarkup(<RevenueFacts revenue={revenue} />);
   for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt tạo truyện AI',
     'Tổng lượt AI đã cấp', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng', 'Gồm cả lượt cấp từ trước kỳ', 'Lượt đã cấp theo nguồn',
-    'Chu kỳ gói tháng của phụ huynh', 'Phụ huynh mua Gói bổ sung',
+    'Chu kỳ gói tháng', 'Mua Gói bổ sung',
     'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)', 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
     'Phụ huynh mua lại', '12,5%', '20%']) {
     expect(html).toContain(text);

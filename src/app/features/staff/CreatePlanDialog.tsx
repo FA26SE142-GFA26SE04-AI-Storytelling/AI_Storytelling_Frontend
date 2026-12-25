@@ -43,7 +43,8 @@ const USER_PLAN_TYPES: SelectOption<CreatablePlanType>[] = [
 ];
 
 const CREATOR_PLAN_TYPES: SelectOption<CreatablePlanType>[] = [
-  { value: "CreatorPack", label: "Gói nhà sáng tạo" },
+  { value: "CreatorMonthly", label: "Gói tháng nhà sáng tạo" },
+  { value: "AddOn", label: "Gói bổ sung" },
 ];
 
 export default function CreatePlanDialog({
@@ -104,12 +105,13 @@ export default function CreatePlanDialog({
     if (nextAudience === "User") {
       setPlanType("Reading");
     } else {
-      setPlanType("CreatorPack");
+      setPlanType("CreatorMonthly");
     }
   };
 
-  const isCreatorPack = planType === "CreatorPack";
+  const isCreator = audience === "Creator";
   const isAddOn = planType === "AddOn";
+  const hasAddOnBenefits = isAddOn && !isCreator;
   const hasBenefits = planType === "Reading" || planType === "Creative";
   const planTypeOptions = audience === "User" ? USER_PLAN_TYPES : CREATOR_PLAN_TYPES;
 
@@ -121,9 +123,10 @@ export default function CreatePlanDialog({
   const isNameValid = name.trim().length > 0 && name.trim().length <= 150;
   const isPriceValid = priceVnd !== "" && !isNaN(numPrice) && numPrice >= 0 && numPrice <= PLAN_CAPS.priceVnd && Number.isInteger(numPrice);
   const isAiValid = aiCredits !== "" && !isNaN(numAi) && numAi >= 0 && numAi <= PLAN_CAPS.credits && Number.isInteger(numAi);
-  const isSubmitValid = !isCreatorPack || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
-  const addOnProblem = isAddOn && isAiValid ? addOnError(numAi, addOn) : null;
-  const creatorProblem = isCreatorPack && isAiValid && isSubmitValid ? creatorPackError(numAi, numSubmit) : null;
+  const isSubmitValid = !isCreator || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
+  const addOnProblem = isAddOn && isAiValid && isSubmitValid
+    ? addOnError(numAi, isCreator ? ZERO_ADD_ON : addOn, isCreator ? numSubmit : 0) : null;
+  const creatorProblem = planType === "CreatorMonthly" && isAiValid && isSubmitValid ? creatorPackError(numAi, numSubmit) : null;
 
   let isBenefitsValid = true;
   if (hasBenefits) {
@@ -183,11 +186,11 @@ export default function CreatePlanDialog({
         planType,
         priceVnd: Math.floor(Number(priceVnd) || 0),
         aiCredits: Math.floor(Number(aiCredits) || 0),
-        submitCredits: isCreatorPack ? Math.floor(Number(submitCredits) || 0) : 0,
+        submitCredits: isCreator ? Math.floor(Number(submitCredits) || 0) : 0,
         isActive,
         benefits: benefitsPayload,
       };
-      const addOnPayload = buildAddOnPayload(planType, addOn);
+      const addOnPayload = isCreator ? undefined : buildAddOnPayload(planType, addOn);
       if (addOnPayload) body.addOnBenefits = addOnPayload;
 
       setNameError(null);
@@ -256,7 +259,7 @@ export default function CreatePlanDialog({
 
         {/* 4. Giá (VNĐ) */}
         <label className="cp-field">
-          <span className="lbl">Giá (VNĐ) *</span>
+          <span className="lbl">{isAddOn ? "Giá mỗi lần mua (VNĐ) *" : "Giá mỗi tháng (VNĐ) *"}</span>
           <input
             className="inp"
             type="number"
@@ -284,8 +287,8 @@ export default function CreatePlanDialog({
           />
         </label>
 
-        {/* 6. Lượt gửi duyệt (chỉ hiện khi là CreatorPack) */}
-        {isCreatorPack && (
+        {/* 6. Lượt gửi duyệt (chỉ gói của nhà sáng tạo) */}
+        {isCreator && (
           <label className="cp-field">
             <span className="lbl">Lượt gửi duyệt *</span>
             <input
@@ -300,7 +303,7 @@ export default function CreatePlanDialog({
             />
           </label>
         )}
-        {creatorProblem && <p className="notice warn" data-inline-notice>{creatorProblem}</p>}
+        {(creatorProblem || (isCreator && addOnProblem)) && <p className="notice warn" data-inline-notice>{creatorProblem ?? addOnProblem}</p>}
 
         {/* 7. Đang bán */}
         <label className="cp-check-row">
@@ -333,8 +336,8 @@ export default function CreatePlanDialog({
         )}
         {cycleProblem && <p className="notice warn" data-inline-notice>{cycleProblem}</p>}
 
-        {/* 9. Phần cộng thêm (chỉ hiện khi là Gói bổ sung) */}
-        {isAddOn && <AddOnBenefitsSection value={addOn} onChange={setAddOn} error={addOnProblem} />}
+        {/* 9. Phần cộng thêm (chỉ hiện khi là Gói bổ sung của phụ huynh) */}
+        {hasAddOnBenefits && <AddOnBenefitsSection value={addOn} onChange={setAddOn} error={addOnProblem} />}
 
         {/* Nút hành động */}
         <div className="cp-actions">

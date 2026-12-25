@@ -2,7 +2,7 @@
 export type PlanAudience = 'User' | 'Creator';
 
 /** Loại gói đăng ký có thể tạo mới */
-export type CreatablePlanType = 'Reading' | 'Creative' | 'AddOn' | 'CreatorPack';
+export type CreatablePlanType = 'Reading' | 'Creative' | 'AddOn' | 'CreatorMonthly';
 
 /** Quyền lợi chi tiết của gói đăng ký */
 export interface PlanBenefitsInput {
@@ -46,7 +46,7 @@ export interface CreateSubscriptionPlanRequest {
   isActive: boolean;
   /** Quyền lợi đi kèm gói */
   benefits?: PlanBenefitsInput | null;
-  /** Phần cộng thêm, chỉ gửi với Gói bổ sung */
+  /** Phần cộng thêm, chỉ gửi với Gói bổ sung của phụ huynh */
   addOnBenefits?: AddOnBenefits;
 }
 
