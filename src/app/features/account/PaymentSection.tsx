@@ -242,14 +242,12 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const upgradePlan = quota?.plan
     ? plans?.find((plan) => plan.isPurchasable && plan.planType !== 'AddOn' && changeOf(plan, quota.plan) === 'Upgrade')
     : undefined;
-  const readsAddOn = plans?.find((plan) => plan.planType === 'AddOn' && plan.isPurchasable && (plan.addOnBenefits?.libraryStories ?? 0) > 0);
   const exhaustedHint = !libraryExhausted ? '' : [
     libraryLimitRule === 'Opens'
       ? 'Đã dùng hết lượt đọc thư viện. Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.'
       : libraryLimitRule === 'Reads'
         ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
         : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.',
-    quota?.plan && readsAddOn && `Bạn có thể mua ${readsAddOn.name} bên dưới.`,
     upgradePlan && `Bạn có thể chọn Nâng cấp ở ${upgradePlan.name} bên dưới.`,
   ].filter(Boolean).join(' ');
   const headStyle = audience === 'creator'

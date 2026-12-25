@@ -232,33 +232,50 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .plan-group { display: flex; flex-direction: column; gap: 12px; }
 .plan-group > h4 { margin: 0; font-size: var(--fs-lg); }
 .plan-page { width: min(900px, 100%); margin: 0 auto; padding: 12px 16px 24px; text-align: left; }
-/* Khung chọn gói của phụ huynh: màu xanh chỉ dành cho gói đang dùng, nút và biểu tượng. */
+/* Khung chọn gói của phụ huynh: vàng = gói bổ sung, xanh = gói đang dùng và nút của gói tháng. */
 .pp-panel { display: flex; flex-direction: column; gap: 28px; padding: 28px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--text); font-size: var(--fs-md); }
-.pp-current { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; color: var(--muted); }
-.pp-current > div { display: flex; flex-direction: column; gap: 2px; }
+.pp-panel h4, .pp-panel h5, .pp-panel p { margin: 0; }
+.pp-panel h4, .pp-card h5 { font-family: var(--font-display); font-size: var(--fs-lg); }
+.pp-panel ul { list-style: none; margin: 0; padding: 0; }
+.pp-current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; color: var(--muted); }
+.pp-current > div { display: flex; flex-wrap: wrap; gap: 2px 20px; }
 .pp-current-name { font-size: var(--fs-xl); line-height: 1.3; color: var(--text); }
-.pp-current-left { align-items: flex-end; justify-content: center; text-align: right; }
-.pp-hint { flex-basis: 100%; margin: 0; color: var(--warn-ink); }
-.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 16px; }
-.pp-card { position: relative; display: flex; flex-direction: column; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
-.pp-card.current { border-color: var(--primary-strong); box-shadow: 0 0 0 1px var(--primary-strong); }
+.pp-credits, .pp-monthly { display: flex; flex-direction: column; gap: 14px; }
+.pp-monthly { gap: 24px; }
+.pp-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.pp-box { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; }
+.pp-status { font-size: var(--fs-2xl); line-height: 1.3; }
+.pp-note { font-size: var(--fs-sm); color: var(--muted); }
+.pp-panel .pp-hint { margin-top: 6px; font-size: var(--fs-sm); color: var(--warn-ink); }
+.pp-addons { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 22%, var(--panel)); }
+.pp-box > :nth-last-child(2) { margin-bottom: 10px; }
+.pp-box .pp-addons { margin-top: auto; }
+.pp-addons h5 { font-size: var(--fs-md); font-weight: 800; }
+.pp-addons li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 8px; }
+.pp-addons li > div { display: flex; flex-direction: column; }
+.pp-addon-price { font-size: var(--fs-lg); white-space: nowrap; }
+.pp-addons .btn { flex: none; }
+.pp-reason { font-size: var(--fs-sm); }
+.pp-addons li.blocked { flex-direction: column; align-items: stretch; gap: 4px; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px 16px; }
+.pp-card { position: relative; display: flex; flex-direction: column; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 18px; }
+.pp-card.current { border-color: var(--primary-strong); background: var(--surface); box-shadow: 0 0 0 1px var(--primary-strong); }
 .pp-tag { position: absolute; top: -13px; left: 18px; padding: 2px 12px; border-radius: 8px; background: var(--primary-strong); color: var(--on-primary); font-size: var(--fs-sm); font-weight: 700; }
-.pp-card h4 { margin: 0; font-size: var(--fs-lg); }
-.pp-price { margin: 2px 0 16px; font-size: var(--fs-2xl); line-height: 1.3; }
-.pp-card ul { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.pp-card li { display: flex; align-items: center; gap: 10px; }
-.pp-card li .ic { flex: none; color: var(--primary-strong); }
+.pp-price b { font-size: var(--fs-2xl); line-height: 1.3; white-space: nowrap; }
+.pp-panel .pp-renewal { margin-top: 14px; font-weight: 700; }
+.pp-card ul { margin: 16px 0 22px; display: flex; flex-direction: column; gap: 12px; }
+.pp-card .pp-renewal + ul { margin-top: 8px; }
+.pp-card li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.4; }
+.pp-card li .pp-note { display: block; }
+.pp-card li .ic { flex: none; margin-top: 2px; color: var(--primary); }
 .pp-card li.none, .pp-card li.none .ic { color: var(--muted); }
 .pp-card .btn { width: 100%; margin-top: auto; }
-.pp-addons { list-style: none; margin: 0; padding: 0; }
-.pp-addons li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
-.pp-addons li:last-child { padding-bottom: 0; }
-.pp-addons li > div { display: flex; flex-direction: column; gap: 2px; }
-.pp-addons .btn { flex: none; } .pp-nowrap { white-space: nowrap; }
-.pp-addons span { color: var(--muted); }
-.pp-panel .pp-locked { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--warn-ink); }
-.pp-foot { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
-@media (max-width: 560px) { .pp-panel { padding: 22px 16px; } .pp-current-left { align-items: flex-start; text-align: left; } }
+.pp-card .pp-reason { margin-top: 8px; color: var(--warn-ink); }
+.pp-foot { text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+/* Câu "Hợp với" chiếm đủ hai dòng để tính năng của ba thẻ thẳng hàng. */
+@media (min-width: 860px) { .pp-card > .pp-note { min-height: 3em; } }
+@media (max-width: 560px) { .pp-panel { padding: 22px 16px; } }
+
 /* Popup thanh toán: QR bên trái, thông tin bên phải; hẹp thì xếp dọc. */
 .pay-box { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
 /* Mã QR cần nền trắng thật để quét được, không theo theme. */
