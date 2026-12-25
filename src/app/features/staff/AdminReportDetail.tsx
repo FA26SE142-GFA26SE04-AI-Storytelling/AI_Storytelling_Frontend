@@ -111,7 +111,7 @@ export default function AdminReportDetail({ reportId, previous, onPublish }: {
       </div>
 
       {!revenue && !accounts && !creators && (
-        <p className="sub sr-group">Báo cáo này được tạo trước khi hệ thống ghi doanh thu, tài khoản và nhà sáng tạo.</p>
+        <p className="sub sr-group">Báo cáo này được tạo trước khi hệ thống ghi doanh thu, tài khoản và tác giả.</p>
       )}
 
       {revenue && (
@@ -120,7 +120,7 @@ export default function AdminReportDetail({ reportId, previous, onPublish }: {
           <div className="sr-facts">
             <StatCard plain icon={Users} label="Phụ huynh trả phí" value={count(revenue.buyingParents)} />
             <StatCard plain icon={CircleCheck} label="Giao dịch đã trả" value={count(revenue.transactionsByStatus.paid)} />
-            <StatCard plain icon={Coins} label="Quỹ nhà sáng tạo" value={money(revenue.creatorFundVnd)} />
+            <StatCard plain icon={Coins} label="Quỹ tác giả" value={money(revenue.creatorFundVnd)} />
           </div>
           <div className="sr-meter">
             <span>Lượt AI đã dùng <b>{count(revenue.creditsUsed)}</b> / {count(revenue.creditsGranted)} đã cấp</span>
@@ -150,14 +150,14 @@ export default function AdminReportDetail({ reportId, previous, onPublish }: {
 
       {creators && (
         <div className="sr-group">
-          <h4 className="sec-h">Nhà sáng tạo</h4>
+          <h4 className="sec-h">Tác giả</h4>
           <div className="sr-facts">
-            <StatCard plain icon={Users} label="Đang hoạt động" value={count(creators.activeCreators)} />
+            <StatCard plain icon={Users} label="Nhà sáng tạo đang hoạt động" value={count(creators.activeCreators)} />
             <StatCard plain icon={Coins} label="Thu nhập dự kiến" value={money(creators.estimatedEarningsVnd)} />
           </div>
           {creators.creators.length > 0 && (
             <details className="sr-more">
-              <summary>Chi tiết theo nhà sáng tạo ({count(creators.creators.length)})</summary>
+              <summary>Chi tiết theo tác giả ({count(creators.creators.length)})</summary>
               <CreatorStatsTable stats={creators} />
             </details>
           )}

@@ -142,7 +142,7 @@ const series = ['2026-12-01', '2026-12-02'].map((date) => ({
   bucketStart: date, bucketEnd: date, values: { validReads: 5, storiesCreated: 2, aiCreditsUsed: 2 },
 }));
 
-function mockCreators() {
+function mockCreators(extra: Partial<CreatorsData> = {}) {
   host.creators.mockImplementation(async (query: CreatorsStatsQuery) => {
     const data: CreatorsData = {
       period: { from: query.from, to: query.to }, previousPeriod: null, groupBy: 'day',
@@ -153,6 +153,7 @@ function mockCreators() {
         items: [creator], pageIndex: query.pageIndex, pageSize: 20, totalCount: 60, totalPages: 3,
         hasPreviousPage: query.pageIndex > 1, hasNextPage: query.pageIndex < 3,
       },
+      ...extra,
     };
     return { success: true, data };
   });
@@ -204,6 +205,45 @@ describe('CreatorsStatsTab', () => {
     expect(host.creators).toHaveBeenCalledTimes(1);
   });
 
+  it('hiện thu nhập và lượt đọc theo loại tác giả khi backend trả', async () => {
+    const render = await mountTab();
+    expect(textOf(render())).not.toContain('theo loại tác giả');
+    mockCreators({
+      parentAuthors: 4,
+      earningsByRole: [{ key: 'ContentCreator', label: 'x', value: 8000, share: 0.8 }, { key: 'User', label: 'y', value: 2000, share: 0.2 }],
+      validReadsByRole: [{ key: 'ContentCreator', label: 'x', value: 9, share: 0.9 }, { key: 'User', label: 'y', value: 1, share: 0.1 }],
+    });
+    button(render(), 'Trước').onClick!();
+    render();
+    await Promise.resolve();
+    const text = textOf(render());
+    expect(text).toContain('Thu nhập theo loại tác giả');
+    expect(text).toContain('Lượt đọc hợp lệ theo loại tác giả');
+    expect(text).toContain(`Phụ huynh${money(2000)}`);
+    expect(text).toContain('7 nhà sáng tạo · 2 đối tác · 4 phụ huynh');
+  });
+
+  it('lọc riêng phụ huynh thì gửi authorRoles, về trang 1 và xoá được bộ lọc', async () => {
+    mockCreators();
+    const render = () => host.render(() => renderTree(<AdminStatistics />));
+    button(render(), 'Tác giả').onClick!();
+    render();
+    await Promise.resolve();
+    button(render(), 'Sau').onClick!();
+    render();
+    await Promise.resolve();
+    const popover = elements(render()).find((node) => node.props.popover === 'auto');
+    const parent = elements(popover).find((node) => node.type === 'label' && textOf(node) === 'Phụ huynh');
+    elements(parent).find((node) => node.type === 'input')!.props.onChange!({ target: { checked: true, value: '' } });
+    render();
+    expectQuery({ authorRoles: ['User'], pageIndex: 1 });
+    await Promise.resolve();
+    const clear = elements(render()).find((node) => node.type === 'button' && /^Xo[áa]/.test(textOf(node)));
+    clear!.props.onClick!();
+    render();
+    expectQuery({ authorRoles: [], pageIndex: 1 });
+  });
+
   it('hiện trạng thái rỗng khi cả bốn KPI bằng 0', async () => {
     const render = await mountTab();
     host.creators.mockResolvedValueOnce({
@@ -238,7 +278,7 @@ describe('CreatorsStatsTab', () => {
   it('chọn cấp Đối tác khi đang ở trang 3 thì về trang 1', async () => {
     mockCreators();
     const render = () => host.render(() => renderTree(<AdminStatistics />));
-    button(render(), 'Nhà sáng tạo').onClick!();
+    button(render(), 'Tác giả').onClick!();
     for (let index = 0; index < 2; index++) {
       render();
       await Promise.resolve();
@@ -278,7 +318,7 @@ describe('CreatorsStatsTab', () => {
     const table = renderTree(<CreatorStatsTable rows={[creator]} />);
     const nodes = elements(table);
     expect(nodes.filter((node) => node.type === 'th').map(textOf)).toEqual([
-      'Nhà sáng tạo', 'Cấp', 'Truyện tạo trong kỳ', 'Đang công khai', 'Lượt xem', 'Yêu thích', 'Đọc hợp lệ', 'Thu nhập',
+      'Tác giả', 'Cấp', 'Truyện tạo trong kỳ', 'Đang công khai', 'Lượt xem', 'Yêu thích', 'Đọc hợp lệ', 'Thu nhập',
     ]);
     expect(nodes.some((node) => node.type === 'button')).toBe(false);
     expect(nodes.some((node) => node.props['aria-sort'])).toBe(false);
@@ -320,7 +360,7 @@ describe('CreatorsStatsTab', () => {
       } satisfies CreatorsData,
     });
     const render = () => host.render(() => renderTree(<AdminStatistics />));
-    button(render(), 'Nhà sáng tạo').onClick!();
+    button(render(), 'Tác giả').onClick!();
     render();
     await Promise.resolve();
 
@@ -332,7 +372,7 @@ describe('CreatorsStatsTab', () => {
   it('đổi kỳ chung khi đang ở trang 3 thì tải trang 1 theo kỳ mới', async () => {
     mockCreators();
     const render = () => host.render(() => renderTree(<AdminStatistics />));
-    button(render(), 'Nhà sáng tạo').onClick!();
+    button(render(), 'Tác giả').onClick!();
     render();
     await Promise.resolve();
     button(render(), 'Sau').onClick!();

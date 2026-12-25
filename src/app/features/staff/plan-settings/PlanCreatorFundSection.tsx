@@ -7,14 +7,14 @@ import {
 import type { PlanQuotaSectionsProps } from "./PlanQuotaSections";
 import PlanNumberField from "./PlanNumberField";
 
-/** Quỹ chia thu nhập và lịch chi trả cho nhà sáng tạo. */
+/** Quỹ chia thu nhập và lịch chi trả cho tác giả (nhà sáng tạo và phụ huynh). */
 export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSectionsProps) {
   return (
     <div className="cp-section">
       <div className="cp-section-header">
         <div className="cp-section-title">
           <Coins className="ic" style={{ color: "var(--gold-deep)" }} />
-          <span>Quỹ nhà sáng tạo</span>
+          <span>Quỹ tác giả</span>
         </div>
       </div>
       <div className="ps-grid">
@@ -37,7 +37,7 @@ export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSec
           required
         />
         <PlanNumberField
-          label="Mức chi tối thiểu cho nhà sáng tạo (đ) * (0 = không giới hạn)"
+          label="Mức chi tối thiểu cho tác giả (đ) * (0 = không giới hạn)"
           min={0}
           max={MAX_MINIMUM_PAYOUT_VND}
           step={1000}

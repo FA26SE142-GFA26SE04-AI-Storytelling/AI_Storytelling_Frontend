@@ -37,7 +37,7 @@ export const adminStatisticsService = {
   getRevenue: (q: RevenueStatsQuery, signal?: AbortSignal) =>
     apiRequest<RevenueStats>(`/AdminStatistics/revenue${revenueQuery(q)}`, 'Không tải được thống kê doanh thu.', { signal }),
   getCreators: (q: CreatorsRequest, signal?: AbortSignal) =>
-    apiRequest<CreatorsStats>(`/AdminStatistics/creators${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê nhà sáng tạo.', { signal }),
+    apiRequest<CreatorsStats>(`/AdminStatistics/creators${apiQuery({ ...q, compare: true })}`, 'Không tải được thống kê tác giả.', { signal }),
   getMeta: () =>
     apiRequest<StatsMeta>('/AdminStatistics/meta', 'Không tải được mốc dữ liệu thống kê.'),
 };

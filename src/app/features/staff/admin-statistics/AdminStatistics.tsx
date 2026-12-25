@@ -26,7 +26,7 @@ const tabs = [
   { id: 'aiCost', label: 'Chi phí AI' },
   { id: 'aiErrors', label: 'Lỗi AI' },
   { id: 'revenue', label: 'Doanh thu' },
-  { id: 'creators', label: 'Nhà sáng tạo' },
+  { id: 'creators', label: 'Tác giả' },
 ] as const;
 
 type Tab = typeof tabs[number]['id'];
@@ -104,8 +104,8 @@ export function AdminStatistics({ go }: { go?: GoTo } = {}) {
     onClearFilters: () => setRevenue(DEFAULT_REVENUE_FILTERS),
   } : tab === 'creators' ? {
     filters: <CreatorsStatsFilters filters={creators} onFilters={setCreators} />,
-    activeFilterCount: creators.tiers.length + creators.statuses.length,
-    onClearFilters: () => setCreators((current) => ({ ...current, tiers: [], statuses: [], pageIndex: 1 })),
+    activeFilterCount: creators.authorRoles.length + creators.tiers.length + creators.statuses.length,
+    onClearFilters: () => setCreators((current) => ({ ...current, authorRoles: [], tiers: [], statuses: [], pageIndex: 1 })),
   } : {};
 
   return (

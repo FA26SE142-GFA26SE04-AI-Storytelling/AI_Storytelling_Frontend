@@ -49,7 +49,7 @@ beforeEach(() => go.mockClear());
 it.each(screens)("%s: việc nằm ở tab phụ thì mở đúng tab đó", (_, render) => {
   click(render(), "Giao dịch chờ áp gói");
   expect(go).toHaveBeenLastCalledWith("payments", null, { tab: "rec" });
-  click(render(), "Creator đến hạn chi trả");
+  click(render(), "Tác giả đến hạn chi trả");
   expect(go).toHaveBeenLastCalledWith("creators", null, { tab: "payouts" });
 });
 

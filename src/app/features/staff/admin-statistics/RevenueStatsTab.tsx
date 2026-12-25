@@ -76,7 +76,7 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       keys={keys}
       metrics={metrics}
       metricLabels={{ revenue: 'Doanh thu & giao dịch', platformProfit: 'Lợi nhuận nền tảng' }}
-      summaryLabels={{ creatorFund: 'Quỹ nhà sáng tạo' }}
+      summaryLabels={{ creatorFund: 'Quỹ tác giả' }}
       cardClassName={(key, metric) => key === 'platformProfit' && metric.value < 0 ? 'kpi-card--negative' : undefined}
       gridClassName="admin-stats-revenue-grid"
       renderSeries={renderSeries}
@@ -84,10 +84,10 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
         revenue: `từ ${count(data.summary.paidTransactions?.value ?? 0)} giao dịch đã thanh toán`,
         creatorFund: 'Phần trích từ Gói Đọc và Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.',
         platformProfit: data.summary.undistributedFund && data.summary.undistributedFund.value > 0
-          ? `Doanh thu trừ quỹ nhà sáng tạo, đã cộng lại ${money(data.summary.undistributedFund.value)} quỹ chưa phân phối. Chưa trừ chi phí vận hành.`
+          ? `Doanh thu trừ quỹ tác giả, đã cộng lại ${money(data.summary.undistributedFund.value)} quỹ chưa phân phối. Chưa trừ chi phí vận hành.`
           : hasPlanFilter
-            ? 'Doanh thu trừ quỹ nhà sáng tạo của các gói đang lọc. Chưa trừ chi phí vận hành.'
-            : 'Doanh thu trừ quỹ nhà sáng tạo, chưa trừ chi phí vận hành.',
+            ? 'Doanh thu trừ quỹ tác giả của các gói đang lọc. Chưa trừ chi phí vận hành.'
+            : 'Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.',
       } : undefined}
       side={data && (
         <RankedBars rows={data.byPlanType} title="Theo loại gói" format={money}

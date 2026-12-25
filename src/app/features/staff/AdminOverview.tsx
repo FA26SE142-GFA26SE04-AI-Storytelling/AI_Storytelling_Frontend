@@ -21,7 +21,7 @@ const TODOS: TodoDef[] = [
   { key: "pendingApplications", label: "Đơn đăng ký Creator chờ duyệt", page: "creators", tone: "wait", icon: UserRoundCheck },
   { key: "mismatchedPayments", label: "Giao dịch sai số tiền", page: "payments", tone: "flag", icon: ReceiptText },
   { key: "openReconciliations", label: "Giao dịch chờ áp gói", hint: "Đã nhận tiền nhưng gói chưa được áp", page: "payments", tone: "flag", icon: TriangleAlert },
-  { key: "payoutsDue", label: "Creator đến hạn chi trả", page: "creators", tone: "ai", icon: Wallet },
+  { key: "payoutsDue", label: "Tác giả đến hạn chi trả", page: "creators", tone: "ai", icon: Wallet },
   { key: "pendingInvites", label: "Lời mời nhân viên chưa nhận", page: "staff", tone: "ok", icon: MailWarning },
   { key: "pendingBadges", label: "Huy hiệu chờ duyệt", page: "badges", tone: "wait", icon: Award },
 ];

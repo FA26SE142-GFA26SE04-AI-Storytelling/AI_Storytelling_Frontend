@@ -301,7 +301,7 @@ const settings: PlanSettings = {
   updatedAt: null,
 };
 
-const validReadTitle = "Lượt đọc hợp lệ cho nhà sáng tạo";
+const validReadTitle = "Lượt đọc hợp lệ cho tác giả";
 const minimumReadLabel = "Thời gian đọc tối thiểu (giây) * (1–3600)";
 const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
 const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";

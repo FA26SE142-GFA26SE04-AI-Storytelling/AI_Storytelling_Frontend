@@ -159,7 +159,7 @@ describe('AdminStatistics', () => {
     expect(checkbox).toBeDefined();
     checkbox!.props.onChange!({ target: { checked: true } });
     host.getCreators.mockResolvedValue({ success: true, data: null });
-    button(renderPage(), 'Nhà sáng tạo').onClick!();
+    button(renderPage(), 'Tác giả').onClick!();
     renderPage();
     const { from, to } = presetRange('last7');
     expect(host.getCreators).toHaveBeenCalledExactlyOnceWith(
@@ -209,7 +209,7 @@ describe('Khung thống kê v2', () => {
     host.getLearning.mockResolvedValue({ success: true, data: null });
     const page = renderPage();
     const tabs = page.filter(({ props }) => props.role === 'tab');
-    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Lỗi AI', 'Doanh thu', 'Nhà sáng tạo']);
+    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Lỗi AI', 'Doanh thu', 'Tác giả']);
     expect(textOf(tabs.find(({ props }) => props['aria-selected']))).toBe('Toàn cảnh');
     expect(button(page, '30 ngày')['aria-checked']).toBe(true);
     await tick();
@@ -275,7 +275,7 @@ it('mỗi thay đổi bộ lọc tải một lần và giữ lựa chọn riêng
     expect.objectContaining({ ageBands: ['Age_6_8'], storySources: ['Ai'] }), expect.any(AbortSignal),
   );
   button(renderPage(), 'AI & an toàn').onClick!();
-  setCheckbox('Phụ huynh');
+  setCheckbox('Truyện gia đình');
   expect(host.getAiSafety).toHaveBeenCalledTimes(2);
   expect(host.getAiSafety).toHaveBeenLastCalledWith(
     expect.objectContaining({ scopes: ['Parent'] }), expect.any(AbortSignal),

@@ -26,20 +26,20 @@ function MetricHeader({ label, column, sort }: { label: string; column: SortColu
 
 const STATUS: Record<string, string> = { Active: 'Đang hoạt động', Suspended: 'Đã vô hiệu hoá', AwaitingApproval: 'Chờ duyệt', Registered: 'Chưa xác thực' };
 
-/** Bảng từng Creator; dùng cho tab thống kê và số liệu đã chụp trong báo cáo đã lưu. */
+/** Bảng từng tác giả (nhà sáng tạo và phụ huynh); dùng cho tab thống kê và số liệu đã chụp trong báo cáo đã lưu. */
 export function CreatorStatsTable(props: TableProps) {
   const { sort } = props;
   const rows = 'rows' in props ? props.rows : props.stats.creators;
   if (rows.length === 0) {
     return sort
       ? <p className="empty-line">Chưa có dữ liệu trong kỳ này.</p>
-      : <p className="sub">Chưa có nhà sáng tạo nào.</p>;
+      : <p className="sub">Chưa có tác giả nào.</p>;
   }
   return (
     <table className={sort ? 'st-table stack-table admin-stats-sortable' : 'st-table stack-table'}>
       <thead>
         <tr>
-          <th>Nhà sáng tạo</th>
+          <th>Tác giả</th>
           <th>Cấp</th>
           <MetricHeader label="Truyện tạo trong kỳ" column="StoriesCreated" sort={sort} />
           <th>Đang công khai</th>
@@ -52,7 +52,7 @@ export function CreatorStatsTable(props: TableProps) {
       <tbody>
         {rows.map((c) => (
           <tr key={c.creatorUserId}>
-            <td data-label="Nhà sáng tạo"><b>{c.fullName || c.username}</b>{c.accountRole === 'User' && <> <span className="pill draft">Phụ huynh</span></>}<br /><small className="sub">{c.username} · {STATUS[c.status] ?? c.status}</small></td>
+            <td data-label="Tác giả"><b>{c.fullName || c.username}</b>{c.accountRole === 'User' && <> <span className="pill draft">Phụ huynh</span></>}<br /><small className="sub">{c.username} · {STATUS[c.status] ?? c.status}</small></td>
             <td data-label="Cấp">{c.accountRole === 'User' ? '—' : c.tier === 'Partner' ? <span className="pill ok"><Award className="ic" />{CREATOR_TIER_LABEL.Partner}</span> : CREATOR_TIER_LABEL.Standard}</td>
             <td data-label="Truyện tạo trong kỳ">{count(c.storiesCreated)}</td>
             <td data-label="Đang công khai">{count(c.publishedStories)}</td>

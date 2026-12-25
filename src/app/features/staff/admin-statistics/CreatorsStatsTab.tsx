@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import RankedBars from '@/app/components/stats/RankedBars';
-import { count } from '@/app/components/stats/statFormat';
+import { count, money } from '@/app/components/stats/statFormat';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { CommonStatsQuery, CreatorsStatsQuery } from '@/app/types/adminStatistics';
 import { CreatorStatsTable } from './CreatorStatsTable';
-import { ACCOUNT_STATUS_LABEL, CREATOR_TIER_LABEL, CREDIT_SOURCE_LABEL, optionsOf } from './statLabels';
+import { ACCOUNT_STATUS_LABEL, AUTHOR_ROLE_LABEL, CREATOR_TIER_LABEL, CREDIT_SOURCE_LABEL, optionsOf } from './statLabels';
 import StatsMultiSelect from './StatsMultiSelect';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
@@ -12,7 +12,7 @@ import { toCommonQuery, useAdminStats } from './useAdminStats';
 export type CreatorsFilters = Omit<CreatorsStatsQuery, keyof CommonStatsQuery>;
 
 export const DEFAULT_CREATORS_FILTERS: CreatorsFilters = {
-  tiers: [], statuses: [], search: '', sortBy: 'ValidReads', sortDir: 'Desc', pageIndex: 1, pageSize: 20,
+  authorRoles: [], tiers: [], statuses: [], search: '', sortBy: 'ValidReads', sortDir: 'Desc', pageIndex: 1, pageSize: 20,
 };
 
 const keys = ['validReads', 'publishedStories', 'creatorFund', 'aiCreditsUsed'];
@@ -23,6 +23,15 @@ type FilterProps = { filters: CreatorsFilters; onFilters: (next: CreatorsFilters
 export function CreatorsStatsFilters({ filters, onFilters }: FilterProps) {
   return (
     <>
+      <StatsMultiSelect
+        label="Loại tác giả"
+        options={optionsOf(AUTHOR_ROLE_LABEL)}
+        value={filters.authorRoles}
+        onChange={(values) => onFilters({
+          ...filters, pageIndex: 1,
+          authorRoles: values.filter((value) => value === 'ContentCreator' || value === 'User'),
+        })}
+      />
       <StatsMultiSelect
         label="Cấp"
         options={optionsOf(CREATOR_TIER_LABEL)}
@@ -83,10 +92,14 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
         keys={keys}
         metrics={metrics}
         subtitles={totalCreators && partnerCreators && {
-          validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác`,
+          validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác${data.parentAuthors ? ` · ${count(data.parentAuthors)} phụ huynh` : ''}`,
         }}
         side={data && (
           <>
+            {data.earningsByRole && <RankedBars rows={data.earningsByRole} title="Thu nhập theo loại tác giả" format={money}
+              sort={false} labelOf={(key, label) => AUTHOR_ROLE_LABEL[key] ?? label} />}
+            {data.validReadsByRole && <RankedBars rows={data.validReadsByRole} title="Lượt đọc hợp lệ theo loại tác giả" format={count}
+              sort={false} labelOf={(key, label) => AUTHOR_ROLE_LABEL[key] ?? label} />}
             <RankedBars rows={data.byTier} title="Theo cấp" format={count}
               labelOf={(key, label) => CREATOR_TIER_LABEL[key] ?? label} />
             <RankedBars rows={data.creditsUsedBySource} title="Lượt AI đã dùng theo nguồn" format={count}
@@ -96,17 +109,17 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
       />
       {page && (
         <section className="pane admin-stats-section admin-stats-creators-table" aria-busy={loading}>
-          <h3 className="sec-h">Nhà sáng tạo</h3>
+          <h3 className="sec-h">Tác giả</h3>
           <div className="pane-tools admin-stats-table-tools">
             <input
               className="inp admin-stats-search"
               type="search"
-              aria-label="Tìm tên nhà sáng tạo"
-              placeholder="Tìm tên nhà sáng tạo"
+              aria-label="Tìm tên tác giả"
+              placeholder="Tìm tên tác giả"
               value={draft ?? filters.search}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <div className="pager admin-stats-pagination" role="group" aria-label="Phân trang nhà sáng tạo">
+            <div className="pager admin-stats-pagination" role="group" aria-label="Phân trang tác giả">
               <button
                 type="button"
                 className="btn btn-s"
@@ -124,7 +137,7 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
               >
                 Sau
               </button>
-              <span className="sub">{data.parentAuthors ? 'Tổng số tác giả' : 'Tổng số nhà sáng tạo'}: {count(page.totalCount)}</span>
+              <span className="sub">Tổng số tác giả: {count(page.totalCount)}</span>
               {!!data.parentAuthors && <span className="sub">Phụ huynh có truyện chia sẻ: {count(data.parentAuthors)}</span>}
             </div>
           </div>

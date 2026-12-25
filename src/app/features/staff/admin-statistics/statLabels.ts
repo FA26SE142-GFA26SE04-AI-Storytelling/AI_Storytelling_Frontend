@@ -69,7 +69,9 @@ export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
 };
 
 export const STORY_SOURCE_LABEL: Record<string, string> = { Ai: 'AI', Manual: 'Thủ công' };
-export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Phụ huynh', Creator: 'Nhà sáng tạo' };
+/** Phạm vi truyện, không phải người viết: bản chia sẻ của phụ huynh cũng thuộc nhóm cộng đồng. */
+export const STORY_SCOPE_LABEL: Record<string, string> = { Parent: 'Truyện gia đình', Creator: 'Truyện cộng đồng' };
+export const AUTHOR_ROLE_LABEL: Record<string, string> = { ContentCreator: 'Nhà sáng tạo', User: 'Phụ huynh' };
 export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chuẩn', Partner: 'Đối tác' };
 
 /** Nguồn cấp lượt AI: ghi rõ ai nhận và vì sao, để "Gói nhà sáng tạo" không bị đọc nhầm với "Gói Sáng tạo" của phụ huynh. */

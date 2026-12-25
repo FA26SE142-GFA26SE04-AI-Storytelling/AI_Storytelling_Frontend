@@ -38,7 +38,7 @@ export function CreatorPayoutHistoryDialog({ creatorUserId, username, name, canP
     let alive = true;
     void creatorAdminService.payoutOverview(creatorUserId).then((r) => {
       if (!alive) return;
-      if (r.success) setData(r.data); else showToast(r.message || "Không tải được số dư của nhà sáng tạo.", "err");
+      if (r.success) setData(r.data); else showToast(r.message || "Không tải được số dư của tác giả.", "err");
       setPayoutDone(true);
     });
     return () => { alive = false; };
@@ -60,7 +60,7 @@ export function CreatorPayoutHistoryDialog({ creatorUserId, username, name, canP
   const cancel = async () => {
     const target = cancelling;
     if (!target) return;
-    if (!(await confirmDialog(`Huỷ lần chi ${formatVnd(target.amountVnd)}? Số dư của ${name} được cộng lại và nhà sáng tạo nhận thông báo.`))) return;
+    if (!(await confirmDialog(`Huỷ lần chi ${formatVnd(target.amountVnd)}? Số dư của ${name} được cộng lại và tác giả nhận thông báo.`))) return;
     setBusy(true);
     const r = await creatorAdminService.cancelPayout(target.payoutId, reason.trim());
     setBusy(false);
@@ -90,7 +90,7 @@ export function CreatorPayoutHistoryDialog({ creatorUserId, username, name, canP
             <div><small>Chủ tài khoản</small><b>{acc.accountHolderName}</b></div>
             {acc.holdUntil != null && <div><small>Tạm giữ chi trả đến</small><b>{fmt(acc.holdUntil)}</b></div>}
           </div>
-        ) : <p className="sub">{data.reminder || "Nhà sáng tạo chưa nhập tài khoản nhận tiền."}</p>}
+        ) : <p className="sub">{data.reminder || "Tác giả chưa nhập tài khoản nhận tiền."}</p>}
         <CreatorPayoutTables data={data} hideSummary renderPayoutAction={(p) => p.status === "Paid" && (
           <button className="btn btn-g" disabled={busy} onClick={() => { setReason(""); setCancelling(p); }}><Undo2 className="ic" />Huỷ lần chi</button>
         )} />
