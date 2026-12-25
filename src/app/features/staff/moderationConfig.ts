@@ -98,7 +98,7 @@ const FALLBACK_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PUBLIC_STORY_SECTIONS: ModerationSectionDef[] = [
-  { status: 'Open', label: 'Cần xử lý', group: 'work', hint: 'Hồ sơ nhà sáng tạo mới gửi chờ tiếp nhận và hồ sơ đang được giữ duyệt (tối đa 2 giờ).' },
+  { status: 'Open', label: 'Cần xử lý', group: 'work', hint: 'Hồ sơ nhà sáng tạo mới gửi chờ tiếp nhận và hồ sơ đang được giữ duyệt.' },
   { status: 'ChangesRequested', label: 'Đã yêu cầu sửa', group: 'waiting', hint: 'Đã gửi yêu cầu chỉnh sửa cho nhà sáng tạo; chỉ xem tóm tắt.' },
   { status: 'Approved', label: 'Đã duyệt', group: 'results', hint: 'Hồ sơ đã được duyệt công khai.' },
   { status: 'Rejected', label: 'Từ chối', group: 'results', hint: 'Hồ sơ đã bị từ chối.' },
@@ -107,7 +107,7 @@ export const PUBLIC_STORY_SECTIONS: ModerationSectionDef[] = [
 ];
 
 export const GRAY_ZONE_SECTIONS: ModerationSectionDef[] = [
-  { status: 'Open', label: 'Cần xử lý', group: 'work', hint: 'Hồ sơ vùng xám chờ tiếp nhận và hồ sơ đang được giữ kiểm tra (tối đa 2 giờ).' },
+  { status: 'Open', label: 'Cần xử lý', group: 'work', hint: 'Hồ sơ vùng xám chờ tiếp nhận và hồ sơ đang được giữ kiểm tra.' },
   { status: 'Cleared', label: 'Đã cho phép tiếp tục', group: 'results', hint: 'Đã cho phép quy trình nguồn tiếp tục; quyết định này KHÔNG tự động xuất bản lên thư viện công khai.' },
   { status: 'Blocked', label: 'Đã chặn', group: 'results', hint: 'Nội dung vùng xám đã bị chặn theo quyết định kiểm duyệt.' },
   { status: 'Closed', label: 'Đã đóng', group: 'results', hint: 'Hồ sơ vùng xám đã đóng khi nguồn gốc thay đổi hoặc hết hiệu lực.' },

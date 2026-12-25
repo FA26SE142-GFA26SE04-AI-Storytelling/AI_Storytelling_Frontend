@@ -195,7 +195,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "List",
-    "controllerLine": 14,
+    "controllerLine": 15,
     "evidence": [
       {
         "key": "GET /api/v1/admin/badges",
@@ -217,7 +217,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Get",
-    "controllerLine": 18,
+    "controllerLine": 19,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -227,7 +227,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
-    "controllerLine": 22,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/decision",
@@ -248,7 +248,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
-    "controllerLine": 27,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/retire",
@@ -511,6 +511,69 @@
         "callers": [
           "app/features/staff/admin-statistics/CreatorsStatsTab.tsx",
           "app/features/staff/creatorMonthEarnings.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/system-settings",
+    "authorization": "Permission = Permissions.Admin.SystemSettingManage",
+    "controller": "AdminSystemSettingsController.cs",
+    "action": "List",
+    "controllerLine": 16,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/system-settings",
+        "service": "systemSettingService",
+        "operation": "list",
+        "file": "app/services/systemSettingService.ts",
+        "line": 39,
+        "callers": [
+          "app/features/staff/AdminSystemSettings.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "PUT",
+    "route": "/api/v1/admin/system-settings/{key}",
+    "authorization": "Permission = Permissions.Admin.SystemSettingManage",
+    "controller": "AdminSystemSettingsController.cs",
+    "action": "Update",
+    "controllerLine": 22,
+    "evidence": [
+      {
+        "key": "PUT /api/v1/admin/system-settings/{}",
+        "service": "systemSettingService",
+        "operation": "update",
+        "file": "app/services/systemSettingService.ts",
+        "line": 42,
+        "callers": [
+          "app/features/staff/AdminSystemSettings.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/system-settings/{key}/history",
+    "authorization": "Permission = Permissions.Admin.SystemSettingManage",
+    "controller": "AdminSystemSettingsController.cs",
+    "action": "History",
+    "controllerLine": 28,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/system-settings/{}/history",
+        "service": "systemSettingService",
+        "operation": "history",
+        "file": "app/services/systemSettingService.ts",
+        "line": 44,
+        "callers": [
+          "app/features/staff/SystemSettingDialogs.tsx"
         ]
       }
     ],
@@ -7164,7 +7227,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "List",
-    "controllerLine": 17,
+    "controllerLine": 18,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges",
@@ -7185,7 +7248,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
-    "controllerLine": 21,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges/criteria-types",
@@ -7206,7 +7269,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Get",
-    "controllerLine": 25,
+    "controllerLine": 26,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -7216,7 +7279,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
-    "controllerLine": 29,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges",
@@ -7237,7 +7300,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/badges/{}",
@@ -7258,7 +7321,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "DELETE /api/v1/moderation/badges/{}",
@@ -7279,7 +7342,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
-    "controllerLine": 49,
+    "controllerLine": 50,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/icon",
@@ -7300,7 +7363,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
-    "controllerLine": 62,
+    "controllerLine": 63,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/submit-approval",
@@ -7753,7 +7816,7 @@
     "authorization": "Policy = \"ChildSession\"",
     "controller": "MyRoadmapController.cs",
     "action": "Get",
-    "controllerLine": 20,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "GET /api/v1/MyRoadmap",
@@ -8824,7 +8887,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "Create",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "POST /api/v1/parent/community-stories",
@@ -8845,7 +8908,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "List",
-    "controllerLine": 31,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "GET /api/v1/parent/community-stories",
@@ -8868,7 +8931,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "PersonalInfo",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/parent/community-stories/{}/personal-info",
@@ -8890,7 +8953,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "UpdateDescription",
-    "controllerLine": 42,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "PUT /api/v1/parent/community-stories/{}/description",
@@ -8911,7 +8974,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "Submit",
-    "controllerLine": 51,
+    "controllerLine": 50,
     "evidence": [
       {
         "key": "POST /api/v1/parent/community-stories/{}/submit",
@@ -8932,7 +8995,7 @@
     "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
     "controller": "ParentCommunityStoriesController.cs",
     "action": "Quota",
-    "controllerLine": 61,
+    "controllerLine": 60,
     "evidence": [
       {
         "key": "GET /api/v1/parent/community-stories/quota",
@@ -8954,7 +9017,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Create",
-    "controllerLine": 23,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions",
@@ -8975,7 +9038,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Draft",
-    "controllerLine": 27,
+    "controllerLine": 28,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
@@ -8996,7 +9059,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Get",
-    "controllerLine": 36,
+    "controllerLine": 37,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
@@ -9017,7 +9080,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Cancel",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
@@ -9038,7 +9101,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Close",
-    "controllerLine": 45,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
@@ -9067,7 +9130,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Badges",
-    "controllerLine": 29,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
@@ -9088,7 +9151,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "List",
-    "controllerLine": 35,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}",
@@ -9109,7 +9172,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Quiz",
-    "controllerLine": 45,
+    "controllerLine": 46,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/quiz",
@@ -9130,7 +9193,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Overview",
-    "controllerLine": 54,
+    "controllerLine": 55,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/overview",
@@ -9161,7 +9224,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "ReadAloudRecordings",
-    "controllerLine": 62,
+    "controllerLine": 63,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud",
@@ -9182,7 +9245,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReadAloudRecording",
-    "controllerLine": 71,
+    "controllerLine": 72,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud/{}",
@@ -9203,7 +9266,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Reflection",
-    "controllerLine": 79,
+    "controllerLine": 80,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection",
@@ -9224,7 +9287,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReflectionNote",
-    "controllerLine": 88,
+    "controllerLine": 89,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection/note",
@@ -10281,7 +10344,7 @@
     "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetReadingSchedule",
-    "controllerLine": 24,
+    "controllerLine": 25,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/{}",
@@ -10299,10 +10362,10 @@
   {
     "method": "GET",
     "route": "/api/v1/ReadingSchedule/suggestion",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetSuggestion",
-    "controllerLine": 34,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/suggestion",
@@ -10320,10 +10383,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/ReadingSchedule/{childProfileId}",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "SetReadingSchedule",
-    "controllerLine": 43,
+    "controllerLine": 44,
     "evidence": [
       {
         "key": "PUT /api/v1/ReadingSchedule/{}",
@@ -12039,7 +12102,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Get",
-    "controllerLine": 13,
+    "controllerLine": 14,
     "evidence": [
       {
         "key": "GET /api/v1/story-outline-templates",
@@ -12060,7 +12123,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "GetById",
-    "controllerLine": 16,
+    "controllerLine": 17,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12070,7 +12133,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Render",
-    "controllerLine": 20,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "POST /api/v1/story-outline-templates/{}/render",
@@ -12197,7 +12260,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "GetDetail",
-    "controllerLine": 24,
+    "controllerLine": 25,
     "evidence": [
       {
         "key": "GET /api/v1/StoryRatingModeration/{}",
@@ -12218,7 +12281,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Approve",
-    "controllerLine": 33,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/approve",
@@ -12239,7 +12302,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Hide",
-    "controllerLine": 42,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/hide",
@@ -12260,7 +12323,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "ListPublished",
-    "controllerLine": 51,
+    "controllerLine": 52,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12270,7 +12333,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Remove",
-    "controllerLine": 60,
+    "controllerLine": 61,
     "evidence": [],
     "disposition": "MISSING"
   },

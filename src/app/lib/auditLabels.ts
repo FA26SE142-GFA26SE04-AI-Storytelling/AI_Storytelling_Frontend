@@ -18,6 +18,7 @@ const ACTION: Record<string, string> = {
   REQUEST_DATA_EXPORT: 'Yêu cầu xuất dữ liệu',
   ParentAccountUnlocked: 'Mở khoá tài khoản phụ huynh',
   RolePermissionsUpdated: 'Đổi quyền của vai trò',
+  SystemSettingUpdated: 'Đổi cấu hình hệ thống',
   // Hồ sơ bé
   CREATE_CHILD_PROFILE: 'Tạo hồ sơ bé',
   UPDATE_CHILD_PROFILE: 'Sửa hồ sơ bé',
@@ -265,6 +266,7 @@ const ENTITY: Record<string, string> = {
   StoryRatingReport: 'Báo cáo đánh giá',
   SubscriptionPlan: 'Gói',
   PlanSettings: 'Cài đặt gói',
+  SystemSetting: 'Cấu hình hệ thống',
   PaymentTransaction: 'Giao dịch thanh toán',
   PaymentReconciliationException: 'Thanh toán lệch',
   CreditAdjustment: 'Điều chỉnh lượt',

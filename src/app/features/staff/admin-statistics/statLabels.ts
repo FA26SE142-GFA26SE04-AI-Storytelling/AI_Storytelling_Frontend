@@ -86,7 +86,7 @@ export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
-  RefundGrace: 'Lượt trả lại do lỗi AI (dùng thêm 7 ngày)',
+  RefundGrace: 'Lượt trả lại do lỗi AI (có thời gian dùng thêm)',
 };
 
 export function formatMetric(key: string, value: number): string {

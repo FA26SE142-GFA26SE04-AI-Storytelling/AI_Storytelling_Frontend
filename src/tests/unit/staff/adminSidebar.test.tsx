@@ -44,7 +44,7 @@ describe("AdminSidebar", () => {
       { label: "Khách hàng", items: ["parents", "creators"] },
       { label: "Tài chính", items: ["payments", "plans"] },
       { label: "Báo cáo & thống kê", items: ["business", "saved-reports"] },
-      { label: "Hệ thống", items: ["staff", "permissions", "audit"] },
+      { label: "Hệ thống", items: ["staff", "permissions", "system-settings", "audit"] },
     ]);
   });
 

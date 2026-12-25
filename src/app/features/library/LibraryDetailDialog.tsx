@@ -234,7 +234,7 @@ export default function LibraryDetailDialog({
       ) : (
         <>
           {storyStatus === "moderation" && (
-            <span className="pill wait lib-state" title="Kiểm duyệt viên thường xem trong 24 giờ">
+            <span className="pill wait lib-state" title="Truyện đang chờ kiểm duyệt viên xem">
               Đang chờ kiểm duyệt
             </span>
           )}

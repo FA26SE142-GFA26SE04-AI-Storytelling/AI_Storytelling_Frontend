@@ -4,7 +4,7 @@ import "./staffStyles";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
   Activity, Archive, Award, BookOpenText, ChartColumn, CreditCard, FileArchive, Flag, FolderOpen, Package, Inbox, KeyRound, LayoutDashboard, LibraryBig, ListChecks, Moon, PencilLine, Receipt, Route,
-  Shield, ShieldAlert, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
+  Shield, ShieldAlert, SlidersHorizontal, Star, Sun, ScrollText, Trophy, UserRound, UserRoundCheck, Users, WalletCards, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTheme } from "@/app/context/ThemeContext";
@@ -57,6 +57,7 @@ const AdminCreators = dynamic<CreatorPageProps>(() => import("./AdminCreators").
 const AdminParents = dynamic<CreatorPageProps>(() => import("./AdminParents").then((m) => m.AdminParents), { loading: ScreenLoading });
 const AdminAuditLog = dynamic<CreatorPageProps>(() => import("./AdminAuditLog").then((m) => m.AdminAuditLog), { loading: ScreenLoading });
 const AdminPermissions = dynamic<CreatorPageProps>(() => import("./AdminPermissions"), { loading: ScreenLoading });
+const AdminSystemSettings = dynamic<CreatorPageProps>(() => import("./AdminSystemSettings"), { loading: ScreenLoading });
 const AdminCatalog = dynamic<CreatorPageProps>(() => import("./AdminCatalog"), { loading: ScreenLoading });
 const BadgeManagement = dynamic(() => import("./BadgeManagement"), { loading: ScreenLoading });
 const AdminPayments = dynamic<CreatorPageProps>(() => import("./AdminSystem").then((m) => m.AdminPayments), { loading: ScreenLoading });
@@ -101,6 +102,7 @@ const PAGES: Record<StaffRole, PageDef[]> = {
     { id: "permissions", label: "Phân quyền", icon: KeyRound, view: AdminPermissions },
     { id: "creators", label: "Nhà sáng tạo nội dung", icon: UserRoundCheck, view: AdminCreators },
     { id: "parents", label: "Tài khoản phụ huynh", icon: Users, view: AdminParents },
+    { id: "system-settings", label: "Cấu hình hệ thống", icon: SlidersHorizontal, view: AdminSystemSettings },
     { id: "audit", label: "Nhật ký thao tác", icon: ScrollText, view: AdminAuditLog },
     { id: "business", label: "Thống kê", icon: ChartColumn, view: AdminStatistics },
     { id: "saved-reports", label: "Báo cáo đã lưu", icon: FileArchive, view: AdminSavedReports },
@@ -152,7 +154,7 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Khách hàng", icon: Users, items: ["parents", "creators"] },
     { label: "Tài chính", icon: WalletCards, items: ["payments", "plans"] },
     { label: "Báo cáo & thống kê", icon: ChartColumn, items: ["business", "saved-reports"] },
-    { label: "Hệ thống", icon: Shield, items: ["staff", "permissions", "audit"] },
+    { label: "Hệ thống", icon: Shield, items: ["staff", "permissions", "system-settings", "audit"] },
   ],
   Moderator: [
     "overview",

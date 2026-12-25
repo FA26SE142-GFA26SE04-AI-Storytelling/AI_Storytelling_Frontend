@@ -38,7 +38,8 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 const LEVELS = range(1, 5);
 const DAYS = range(1, 30);
 const DAY_CHOICES = [2, 3, 5, 7];
-const MAX_CATEGORIES = 5;
+/** Mức cao nhất Admin đặt được (Roadmap_MaxCategories); Backend kiểm giới hạn đang áp dụng khi lưu. */
+const MAX_CATEGORIES = 10;
 
 /** Phân khu Soạn lộ trình (chỉ Moderator): group Drafts, Pending, Orphaned, two-step save và dirty guard. */
 export default function RoadmapAuthoringWorkspace({
@@ -192,7 +193,7 @@ export default function RoadmapAuthoringWorkspace({
               {form.targetAge != null && <label className="field"><span className="lbl">Lĩnh vực kỹ năng</span><select className="inp" value={form.domain ?? ''} onChange={e => set({ domain: e.target.value || null, skillCodes: [] })}><option value="">Chọn lĩnh vực</option>{catalog?.domains.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>}
               {form.domain && <div className="field"><span className="lbl">Kỹ năng mục tiêu</span><div className="rt-skill-options">{(catalog?.domains.find(d => d.code === form.domain)?.skills ?? []).map(skill => <label key={skill.code} className="rt-skill-option"><input type="checkbox" checked={form.skillCodes?.includes(skill.code) ?? false} onChange={e => set({ skillCodes: e.target.checked ? [...(form.skillCodes ?? []), skill.code] : (form.skillCodes ?? []).filter(code => code !== skill.code) })} />{skill.name}</label>)}</div></div>}
               {form.targetAge != null && <label className="field"><span className="lbl">Mục tiêu sau lộ trình</span><textarea className="inp" rows={2} maxLength={500} value={form.outcomeGoal ?? ''} onChange={e => set({ outcomeGoal: e.target.value || null })} /></label>}
-              <div className="field"><span className="lbl">Chủ đề <em className="rt-req">*</em> <InfoTip text={`Chọn từ 1 đến ${MAX_CATEGORIES} chủ đề phù hợp với lộ trình.`} /></span>
+              <div className="field"><span className="lbl">Chủ đề <em className="rt-req">*</em> <InfoTip text="Chọn ít nhất 1 chủ đề phù hợp với lộ trình. Số tối đa do Admin đặt và được kiểm khi lưu." /></span>
                 <Select ariaLabel="Chủ đề" multiple searchable maxSelected={MAX_CATEGORIES} searchPlaceholder="Gõ để tìm chủ đề…" placeholder="Chọn chủ đề" values={form.categoryIds.map(String)} options={categories.map(c => ({ value: String(c.id), label: c.displayName }))} onChangeValues={v => set({ categoryIds: v.map(Number) })} />
                 {form.categoryIds.length > 0 && <div className="rt-chips">{form.categoryIds.map(id => <button type="button" key={id} className="pill draft rt-chip" aria-label={`Bỏ chủ đề ${categories.find(c => c.id === id)?.displayName ?? id}`} onClick={() => set({ categoryIds: form.categoryIds.filter(x => x !== id) })}>{categories.find(c => c.id === id)?.displayName ?? `#${id}`}<X className="ic" /></button>)}</div>}</div>
               <div className="field"><span className="lbl">Mức đọc <InfoTip text="Khoảng mức đọc phù hợp của bộ (1 là dễ nhất). Truyện ngoài khoảng này sẽ bị cảnh báo khi kiểm tra." /></span>
