@@ -232,49 +232,66 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .plan-group { display: flex; flex-direction: column; gap: 12px; }
 .plan-group > h4 { margin: 0; font-size: var(--fs-lg); }
 .plan-page { width: min(900px, 100%); margin: 0 auto; padding: 12px 16px 24px; text-align: left; }
-/* Khung chọn gói của phụ huynh: vàng = gói bổ sung, xanh = gói đang dùng và nút của gói tháng. */
-.pp-panel { display: flex; flex-direction: column; gap: 28px; padding: 28px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--text); font-size: var(--fs-md); }
+/* Khung chọn gói của phụ huynh: dải xanh đậm = gói đang dùng, thẻ có hình = gói tháng, nền vàng = gói bổ sung. */
+.pp-panel { display: flex; flex-direction: column; gap: 30px; color: var(--text); font-size: var(--fs-md); }
 .pp-panel h4, .pp-panel h5, .pp-panel p { margin: 0; }
-.pp-panel h4, .pp-card h5 { font-family: var(--font-display); font-size: var(--fs-lg); }
+.pp-panel h4, .pp-panel h5 { font-family: var(--font-display); line-height: 1.3; }
+.pp-panel h4 { font-size: var(--fs-xl); scroll-margin-top: 24px; }
+.pp-panel h4:focus { outline: none; }
 .pp-panel ul { list-style: none; margin: 0; padding: 0; }
-.pp-current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; color: var(--muted); }
-.pp-current > div { display: flex; flex-wrap: wrap; gap: 2px 20px; }
-.pp-current-name { font-size: var(--fs-xl); line-height: 1.3; color: var(--text); }
-.pp-credits, .pp-monthly { display: flex; flex-direction: column; gap: 14px; }
-.pp-monthly { gap: 24px; }
-.pp-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.pp-box { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; }
-.pp-status { font-size: var(--fs-2xl); line-height: 1.3; }
-.pp-note { font-size: var(--fs-sm); color: var(--muted); }
-.pp-panel .pp-hint { margin-top: 6px; font-size: var(--fs-sm); color: var(--warn-ink); }
-.pp-addons { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 22%, var(--panel)); }
-.pp-box > :nth-last-child(2) { margin-bottom: 10px; }
-.pp-box .pp-addons { margin-top: auto; }
-.pp-addons h5 { font-size: var(--fs-md); font-weight: 800; }
-.pp-addons li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 8px; }
-.pp-addons li > div { display: flex; flex-direction: column; }
-.pp-addon-price { font-size: var(--fs-lg); white-space: nowrap; }
-.pp-addons .btn { flex: none; }
-.pp-reason { font-size: var(--fs-sm); }
-.pp-addons li.blocked { flex-direction: column; align-items: stretch; gap: 4px; }
-.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px 16px; }
-.pp-card { position: relative; display: flex; flex-direction: column; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 18px; }
-.pp-card.current { border-color: var(--primary-strong); background: var(--surface); box-shadow: 0 0 0 1px var(--primary-strong); }
-.pp-tag { position: absolute; top: -13px; left: 18px; padding: 2px 12px; border-radius: 8px; background: var(--primary-strong); color: var(--on-primary); font-size: var(--fs-sm); font-weight: 700; }
-.pp-price b { font-size: var(--fs-2xl); line-height: 1.3; white-space: nowrap; }
-.pp-panel .pp-renewal { margin-top: 14px; font-weight: 700; }
-.pp-card ul { margin: 16px 0 22px; display: flex; flex-direction: column; gap: 12px; }
-.pp-card .pp-renewal + ul { margin-top: 8px; }
-.pp-card li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.4; }
-.pp-card li .pp-note { display: block; }
-.pp-card li .ic { flex: none; margin-top: 2px; color: var(--primary); }
-.pp-card li.none, .pp-card li.none .ic { color: var(--muted); }
-.pp-card .btn { width: 100%; margin-top: auto; }
-.pp-card .pp-reason { margin-top: 8px; color: var(--warn-ink); }
+.pp-sub { color: var(--muted); }
+.pp-reason { font-size: var(--fs-sm); color: var(--warn-ink); }
 .pp-foot { text-align: center; font-size: var(--fs-sm); color: var(--muted); }
-/* Câu "Hợp với" chiếm đủ hai dòng để tính năng của ba thẻ thẳng hàng. */
-@media (min-width: 860px) { .pp-card > .pp-note { min-height: 3em; } }
-@media (max-width: 560px) { .pp-panel { padding: 22px 16px; } }
+.pp-grid + .pp-foot { margin-top: 16px; }
+.pp-art { display: block; width: 100%; height: 100%; }
+
+.pp-now { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 18px 24px; border-radius: 22px; background: color-mix(in srgb, var(--primary-strong) 58%, var(--scrim)); color: var(--on-primary); }
+.pp-now-plan { flex: 1 1 200px; display: flex; flex-direction: column; }
+.pp-now-plan b { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.3; }
+.pp-credits { display: flex; flex-wrap: wrap; gap: 14px 32px; }
+.pp-credit { display: flex; align-items: center; gap: 14px; }
+.pp-credit > div { display: flex; flex-direction: column; }
+.pp-credit b { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.3; }
+.pp-credit small { font-size: var(--fs-sm); }
+.pp-credit .btn { flex: none; }
+.pp-now > p { flex-basis: 100%; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--on-primary) 25%, transparent); }
+
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 28px 18px; margin-top: 26px; }
+.pp-card { --tone: var(--primary); position: relative; display: flex; flex-direction: column; padding: 0 20px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+.pp-card.family { --tone: var(--sky); }
+.pp-card.create { --tone: var(--lotus-deep); }
+.pp-card.current { border-color: var(--primary-strong); box-shadow: 0 0 0 2px var(--primary-strong); }
+.pp-scene { height: 124px; margin: 0 -20px 14px; padding-top: 6px; border-radius: 21px 21px 0 0; background: color-mix(in srgb, var(--tone) 22%, var(--panel)); }
+.pp-tag { position: absolute; top: -13px; left: 18px; padding: 2px 12px; border-radius: 8px; background: color-mix(in srgb, var(--primary-strong) 85%, var(--scrim)); color: var(--on-primary); font-size: var(--fs-sm); font-weight: 700; }
+.pp-card h5 { font-size: var(--fs-xl); }
+.pp-suits { color: var(--muted); }
+.pp-price b { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.3; white-space: nowrap; }
+.pp-panel .pp-renewal { margin-top: 12px; font-weight: 700; }
+.pp-card ul { display: flex; flex-direction: column; gap: 9px; margin: 14px 0 20px; }
+.pp-card .pp-renewal + ul { margin-top: 8px; }
+.pp-card li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.45; }
+.pp-card li svg { flex: none; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 24%, var(--panel)); stroke-width: 3; }
+.pp-card li.none { color: var(--muted); }
+.pp-card li.none svg { background: var(--surface-2); }
+.pp-card .btn { width: 100%; margin-top: auto; }
+.pp-card .pp-reason { margin-top: 8px; }
+
+.pp-addons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px 18px; }
+.pp-panel .pp-addons { margin-top: 14px; }
+.pp-addon { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px 14px 14px; border-radius: 22px; background: color-mix(in srgb, var(--gold) 22%, var(--panel)); }
+.pp-thumb { flex: none; width: 72px; height: 72px; padding: 6px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 45%, var(--panel)); }
+.pp-addon > div:nth-child(2) { flex: 1 1 130px; display: flex; flex-direction: column; }
+.pp-addon h5 { font-size: var(--fs-lg); }
+.pp-addon-price { white-space: nowrap; }
+.pp-addon .btn { flex: none; }
+@media (max-width: 560px) {
+  .pp-now { padding: 18px; }
+  .pp-now-plan, .pp-credits { flex: 1 1 100%; }
+  .pp-credits { flex-direction: column; }
+  .pp-credit { justify-content: space-between; }
+  .pp-addon { padding: 14px; }
+  .pp-addon .btn { flex: 1 1 100%; justify-content: center; }
+}
 
 /* Popup thanh toán: QR bên trái, thông tin bên phải; hẹp thì xếp dọc. */
 .pay-box { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
