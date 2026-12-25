@@ -946,6 +946,27 @@ describe('PaymentSection monthly plans and add-ons', () => {
         expect(render({ ...props, paidNote: 'câu tính lại sau khi trả tiền' })).toBe(`Thanh toán thành công${props.paidNote}`);
       } finally { vi.unstubAllGlobals(); }
     });
+
+    it('giữ câu của lúc mở dù quota mới về trước khi màn báo đã trả tiền', async () => {
+      vi.stubGlobal('window', { setInterval: vi.fn(() => 1), clearInterval: vi.fn() });
+      try {
+        const dialog = await openPayment(renewCreative, creative, 'Gia hạn');
+        const PayDialog = dialog.type as (props: PayProps) => ReactElement<{ children: ReactNode }>;
+        const render = (props: PayProps) => { host.begin(); const out = PayDialog(props); host.commit(); return allText(out.props.children); };
+        host.reset();
+        const onPaid = vi.fn();
+        const props = { ...dialog.props, onPaid };
+        render(props);
+        const late = { ...props, paidNote: 'câu tính từ quota đã có chu kỳ vừa mua' };
+        render(late);
+        host.myTransactions.mockResolvedValue({ success: true, data: { items: [{ ...props.tx, status: 'Paid' }] } });
+        // Interval giả nên gọi thẳng lần hỏi lại 30 giây.
+        const check = (window.setInterval as unknown as { mock: { calls: [() => void, number][] } }).mock.calls.findLast(([, ms]) => ms === 30_000)?.[0];
+        check?.();
+        await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+        expect(render(late)).toBe(`Thanh toán thành công${props.paidNote}`);
+      } finally { vi.unstubAllGlobals(); }
+    });
   });
 
   it('không biết gói đang dùng mà Backend báo gia hạn thì không hứa bắt đầu ngay', async () => {

@@ -55,8 +55,8 @@ function useCountdown(iso: string | null) {
 /** Popup thanh toán: mã QR, nội dung chuyển khoản, đếm ngược; nghe PaymentConfirmed qua hub để báo ngay, dự phòng hỏi lại mỗi 30 giây tới khi Paid / hết hạn. */
 function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDto; paidNote: string; onClose: () => void; onPaid: () => void }) {
   const [cur, setCur] = useState(tx);
-  // Chốt câu lúc nhận được tiền: sau đó trang tải lại quota, chu kỳ vừa mua thành `nextPlan` và ngày tính ra sẽ lùi thêm một kỳ.
-  const [doneNote, setDoneNote] = useState(paidNote);
+  // Chốt câu ngay lúc mở: quota tải lại về trước hay sau khi báo đã trả tiền đều có thể đã gồm chu kỳ vừa mua, làm ngày tính ra lùi thêm một kỳ.
+  const [doneNote] = useState(paidNote);
   // Mã QR không tải được (thiếu cấu hình tài khoản nhận tiền, mạng lỗi…): ẩn ảnh, báo rõ thay vì hiện hình mặc định.
   const [qrBroken, setQrBroken] = useState(false);
   const pending = cur.status === 'Pending';
@@ -68,7 +68,6 @@ function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDt
       const found = r.data?.items.find((t) => t.id === cur.id);
       if (done || !found || found.status === 'Pending') return;
       done = true;
-      setDoneNote(paidNote);
       setCur(found);
       if (found.status === 'Paid') onPaid();
     });
@@ -76,7 +75,7 @@ function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDt
     const off = subscribeNotifications(check);
     const id = window.setInterval(check, 30_000);
     return () => { done = true; off(); window.clearInterval(id); };
-  }, [pending, cur.id, paidNote, onPaid]);
+  }, [pending, cur.id, onPaid]);
   const copy = () => void navigator.clipboard?.writeText(cur.transactionCode).then(() => showToast('Đã chép nội dung chuyển khoản.'), () => showToast('Chưa chép được, bạn hãy gõ lại mã.', 'warn'));
   return (
     <Dialog title={cur.planName} onClose={onClose}>

@@ -2,6 +2,7 @@ import { BookOpen, CalendarDays, Map as MapIcon, PenLine, Plus, TriangleAlert, W
 import { useEffect, useRef } from 'react';
 import Dialog from '@/app/components/Dialog';
 import Lotus from '@/app/components/brand/Lotus';
+import { keepFocus } from '@/app/lib/keepFocus';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 import { addOnKind, lookOf } from './ParentPlans';
 import PlanArt from './PlanArt';
@@ -59,7 +60,10 @@ type Props = {
 export default function PlanConfirm({ plan, action, aiAddOn, warnings, onClose, onSwitch, onPay }: Props) {
   const payRef = useRef<HTMLButtonElement>(null);
   // Không dùng autoFocus: trên điện thoại hộp dài, trình duyệt sẽ cuộn xuống đáy và che tên gói.
-  useEffect(() => { payRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    const box = payRef.current?.closest<HTMLElement>('[role="dialog"]');
+    return box && payRef.current ? keepFocus(box, payRef.current) : undefined;
+  }, []);
   const addOn = plan.planType === 'AddOn';
   const look = addOn ? 'addon' : lookOf(plan).kind;
   const { label, when, aiWait } = action;
