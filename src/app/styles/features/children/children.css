@@ -245,21 +245,37 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .pp-grid + .pp-foot { margin-top: 16px; }
 .pp-art { display: block; width: 100%; height: 100%; }
 
-.pp-now { --glass: color-mix(in srgb, var(--on-primary) 11%, transparent); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: 26px; background: color-mix(in srgb, var(--primary-strong) 58%, var(--scrim)); color: var(--on-primary); }
-.pp-now-plan { display: flex; align-items: center; gap: 16px; padding: 4px 6px; }
+.pp-now { --band: color-mix(in srgb, var(--primary-strong) 58%, var(--scrim)); --glass: color-mix(in srgb, var(--on-primary) 13%, var(--band)); position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: 26px; background: var(--band); color: var(--on-primary); }
+.pp-now > :not(.pp-pond) { position: relative; }
+.pp-pond { position: absolute; inset: 0; }
+.pp-water { position: absolute; inset: auto 0 0; width: 100%; height: 46%; }
+.pp-water .far { fill: color-mix(in srgb, var(--pond-teal) 24%, var(--band)); }
+.pp-water .near { fill: color-mix(in srgb, var(--pond-teal) 42%, var(--band)); }
+.pp-reeds { position: absolute; top: 6px; left: 14px; width: 240px; height: 200px; }
+.pp-reeds circle { fill: color-mix(in srgb, var(--on-primary) 9%, var(--band)); }
+.pp-reeds .stem { fill: none; stroke: color-mix(in srgb, var(--primary) 62%, var(--band)); stroke-width: 4; stroke-linecap: round; }
+.pp-reeds .cattail { fill: none; stroke: color-mix(in srgb, var(--gold-deep) 70%, var(--scrim)); stroke-width: 10; stroke-linecap: round; }
+.pp-now-plan { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .pp-now-plan > div:last-child { display: flex; flex-direction: column; min-width: 0; }
-.pp-now-plan b { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.2; }
-.pp-now-art { flex: none; width: 116px; height: 104px; padding: 6px 0 0; border-radius: 20px; background: var(--glass); overflow: hidden; }
-.pp-now-art .pp-art { width: 148px; margin-left: -16px; }
+.pp-now-plan b { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.2; }
+.pp-now-art { width: 100%; height: 132px; }
 .pp-credit { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--glass); }
 .pp-credit-title { display: flex; align-items: center; gap: 8px; }
 .pp-credit-title svg { width: 18px; height: 18px; color: var(--gold); }
 .pp-credit b { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.25; }
 .pp-credit li { font-size: var(--fs-sm); line-height: 1.5; }
 .pp-credit .btn { margin-top: 8px; }
+.pp-pads { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
+.pp-pads svg { width: 25px; height: 18px; }
+.pp-pads path { --leaf: color-mix(in srgb, var(--primary) 62%, var(--on-primary)); fill: var(--leaf); stroke: var(--leaf); stroke-width: 1.6; stroke-linejoin: round; }
+.pp-pads path.used { fill: none; stroke: color-mix(in srgb, var(--on-primary) 55%, var(--glass)); }
 .pp-bar { align-self: stretch; height: 8px; margin: 4px 0; border-radius: 99px; background: color-mix(in srgb, var(--on-primary) 20%, transparent); overflow: hidden; }
 .pp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
 .pp-now > p { grid-column: 1 / -1; padding: 10px 6px 0; border-top: 1px solid color-mix(in srgb, var(--on-primary) 25%, transparent); }
+
+.pp-invite { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px 10px 18px; border-radius: 18px; background: color-mix(in srgb, var(--gold) 30%, var(--on-primary)); color: var(--on-gold); }
+.pp-invite .btn { flex: none; }
+.pp-invite .price { white-space: nowrap; }
 
 .pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 28px 18px; margin-top: 26px; }
 .pp-card { --tone: var(--primary); position: relative; display: flex; flex-direction: column; padding: 0 20px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
@@ -292,11 +308,13 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 @media (max-width: 900px) {
   .pp-now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-now-plan { grid-column: 1 / -1; }
+  .pp-reeds { left: 50%; margin-left: -122px; }
 }
 @media (max-width: 560px) {
   .pp-now { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .pp-now-art { width: 92px; height: 88px; }
-  .pp-now-art .pp-art { width: 122px; margin-left: -15px; }
+  .pp-water { display: none; }
+  .pp-invite { padding: 12px 14px 14px; }
+  .pp-invite .btn { flex: 1 1 100%; justify-content: center; }
   .pp-addon { padding: 14px; }
   .pp-addon .btn { flex: 1 1 100%; justify-content: center; }
 }

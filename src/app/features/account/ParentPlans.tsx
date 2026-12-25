@@ -47,11 +47,8 @@ function addOnTitle(plan: SubscriptionPlanDto): string {
   return parts.length > 0 ? `Thêm ${parts.join(', ')}` : plan.name;
 }
 
-const NEEDS_PLAN = 'Đăng ký gói tháng trước để mua thêm.';
-
 /** Lý do chưa mua được gói bổ sung, hiện thay cho nút; null = mua được. */
 function blockedReason(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string | null {
-  if (quota && !quota.plan) return NEEDS_PLAN;
   const a = plan.addOnBenefits;
   const onlyReads = addOnKind(plan) === 'reads' && !a?.childProfiles && !a?.writingAssistPerDay;
   // Chu kỳ không giới hạn thì Backend không cộng thêm lượt đọc: mua là mất tiền.
@@ -77,7 +74,8 @@ type Props = {
 export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCurrent, labelOf, onBuy }: Props) {
   const monthly = plans?.filter((plan) => plan.planType !== 'AddOn') ?? [];
   const order = { ai: 0, reads: 1, other: 2 };
-  const addOns = (plans?.filter((plan) => plan.planType === 'AddOn') ?? []).sort((a, b) => order[addOnKind(a)] - order[addOnKind(b)]);
+  // Gói bổ sung chỉ mua được khi đang có gói tháng, nên chưa có gói thì ẩn cả phần.
+  const addOns = (quota?.plan ? plans?.filter((plan) => plan.planType === 'AddOn') ?? [] : []).sort((a, b) => order[addOnKind(a)] - order[addOnKind(b)]);
   const buyable = addOns.filter((plan) => !blockedReason(plan, quota));
   const aiHasOwnExpiry = addOns.some((plan) => plan.aiCreditsValidDays);
   const currentPlan = monthly.find(isCurrent);
@@ -85,7 +83,7 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
   const unlimitedNow = quota?.benefits?.weeklyNewLibraryStories === null;
 
   return <div className="pp-panel">
-    {showQuota && <CurrentPlanBand quota={quota} kind={currentKind} hint={hint}
+    {showQuota && <CurrentPlanBand quota={quota} kind={currentKind} hint={hint} monthly={monthly} busy={busy} onView={onBuy}
       canBuyAi={buyable.some((plan) => plan.aiCredits > 0)} canBuyReads={buyable.some((plan) => (plan.addOnBenefits?.libraryStories ?? 0) > 0)} />}
 
     {plans === null && <p className="sub">Đang tải…</p>}
@@ -119,9 +117,9 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
 
     {addOns.length > 0 && <section>
       <h4 id={ADD_ONS_ID} tabIndex={-1}>Gói bổ sung</h4>
-      <p className="pp-sub">{quota && !quota.plan ? NEEDS_PLAN
-        : aiHasOwnExpiry ? 'Mua lẻ khi thiếu lượt. Lượt đọc dùng đến hết gói tháng hiện tại; lượt truyện AI có hạn riêng.'
-          : 'Mua lẻ khi thiếu lượt. Dùng đến hết gói tháng hiện tại.'}</p>
+      <p className="pp-sub">{aiHasOwnExpiry
+        ? 'Mua lẻ khi thiếu lượt. Lượt đọc dùng đến hết gói tháng hiện tại; lượt truyện AI có hạn riêng.'
+        : 'Mua lẻ khi thiếu lượt. Dùng đến hết gói tháng hiện tại.'}</p>
       <ul className="pp-addons">
         {addOns.map((plan) => {
           const reason = blockedReason(plan, quota);
@@ -132,8 +130,7 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
               <h5>{title}</h5>
               <b className="pp-addon-price">{money(plan.priceVnd)}</b>
               {plan.aiCreditsValidDays ? <small>Lượt AI dùng trong {plan.aiCreditsValidDays} ngày</small> : null}
-              {/* Chưa có gói thì lý do đã ghi một lần dưới tiêu đề. */}
-              {reason && reason !== NEEDS_PLAN && <span className="pp-reason">{reason}</span>}
+              {reason && <span className="pp-reason">{reason}</span>}
             </div>
             {!reason && <button type="button" className="btn btn-gold" aria-label={`${labelOf(plan)}: ${title}, ${money(plan.priceVnd)}`} disabled={busy} onClick={() => onBuy(plan)}>{labelOf(plan)}</button>}
           </li>;
