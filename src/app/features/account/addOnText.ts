@@ -25,11 +25,27 @@ export function addOnBenefitLines(plan: SubscriptionPlanDto): string[] {
 
 /**
  * Câu xác nhận trước khi mua Gói bổ sung. Ngày hết hạn lấy từ `addOnExpiresAt` của Backend;
- * không có thì dùng ngày kết thúc gói hiện tại (`currentEndAt`) như trước.
+ * không có thì dùng ngày kết thúc gói hiện tại (`currentEndAt`) như trước. Lượt AI có `aiCreditsValidDays` thì ghi hạn riêng.
  */
 export function addOnConfirm(plan: SubscriptionPlanDto, currentEndAt: string | null): string {
-  const until = plan.addOnExpiresAt
-    ? `, hết hạn cùng gói ngày ${formatVnDate(plan.addOnExpiresAt)}`
-    : currentEndAt ? `, hết hạn cùng gói ngày ${new Date(currentEndAt).toLocaleDateString('vi-VN')}` : '';
-  return `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${addOnParts(plan).join(', ')}${until}.`;
+  const endDay = plan.addOnExpiresAt
+    ? formatVnDate(plan.addOnExpiresAt)
+    : currentEndAt ? new Date(currentEndAt).toLocaleDateString('vi-VN') : '';
+  const parts = addOnParts(plan);
+  const intro = `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${parts.join(', ')}`;
+  if (plan.aiCreditsValidDays && plan.aiCredits > 0) {
+    const validity = `dùng trong ${plan.aiCreditsValidDays} ngày từ lúc thanh toán`;
+    if (parts.length === 1) return `${intro}, ${validity}.`;
+    return `${intro}. Lượt truyện AI ${validity}; phần còn lại hết hạn cùng gói${endDay && ` ngày ${endDay}`}.`;
+  }
+  return `${intro}${endDay && `, hết hạn cùng gói ngày ${endDay}`}.`;
+}
+
+/** Hạn dùng của Gói bổ sung cho ô ngày trong hộp xác nhận; cùng quy tắc với `addOnConfirm`. */
+export function addOnValidity(plan: SubscriptionPlanDto, currentEndAt: string | null): { title: string; note?: string } {
+  const end = plan.addOnExpiresAt ? formatVnDate(plan.addOnExpiresAt) : currentEndAt ? new Date(currentEndAt).toLocaleDateString('vi-VN') : '';
+  const withPlan = `ết hạn cùng gói ${end ? `ngày ${end}` : 'hiện tại'}`;
+  if (!plan.aiCreditsValidDays || plan.aiCredits <= 0) return { title: `H${withPlan}` };
+  const validity = `ùng trong ${plan.aiCreditsValidDays} ngày từ lúc thanh toán`;
+  return addOnParts(plan).length === 1 ? { title: `D${validity}` } : { title: `Lượt truyện AI d${validity}`, note: `Phần còn lại h${withPlan}` };
 }

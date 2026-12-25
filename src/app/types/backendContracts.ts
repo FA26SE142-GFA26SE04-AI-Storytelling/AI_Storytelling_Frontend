@@ -2513,8 +2513,10 @@ export interface SubscriptionPlanDto {
   'benefits'?: PlanBenefitsInput | null;
   /** Phần cộng thêm của Gói bổ sung; null với gói khác. */
   'addOnBenefits'?: AddOnBenefits | null;
-  /** Ngày phần cộng thêm hết hạn (= hết chu kỳ hiện tại); null khi chưa mua được. */
+  /** Ngày các phần mua thêm hết hạn cùng chu kỳ; lượt AI của phụ huynh theo `aiCreditsValidDays`. Null khi chưa mua được. */
   'addOnExpiresAt'?: string | null;
+  /** Số ngày dùng được của lượt AI mua thêm, tính từ lúc thanh toán; null khi hết hạn cùng chu kỳ, bỏ trống khi Backend cũ. */
+  'aiCreditsValidDays'?: number | null;
   /** Mua gói tháng này là gì so với gói đang dùng; null với gói mua thêm, bỏ trống khi Backend cũ. */
   'changeType'?: 'New' | 'Renew' | 'Upgrade' | 'Switch' | null;
 }
@@ -2581,6 +2583,8 @@ export interface MyQuotaDto {
   'trialCredits': number;
   'cycleCredits': number;
   'addOnCredits': number;
+  /** Hạn sớm nhất trong các lượt AI mua thêm còn dùng được; bỏ trống khi Backend cũ. */
+  'addOnCreditsExpiresAt'?: string | null;
   /** Lượt không hết hạn: còn dư từ gói Personal cũ hoặc Admin cấp. */
   'otherCredits': number;
   'totalRemaining': number;

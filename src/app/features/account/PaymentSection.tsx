@@ -3,7 +3,9 @@ import { confirmDialog } from "@/app/lib/confirm";
 import { useCallback, useEffect, useState } from 'react';
 import CreatorQuotaPanel from './CreatorQuotaPanel';
 import ParentPlans from './ParentPlans';
-import { addOnBenefitLines, addOnConfirm } from './addOnText';
+import PlanConfirm from './PlanConfirm';
+import { addOnBenefitLines } from './addOnText';
+import { action, changeOf, libraryDropNote, profileDropNote, type CurrentPlan } from './planAction';
 import { CircleCheck, Clock, Copy, Receipt } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
@@ -15,7 +17,6 @@ import { paymentService } from '@/app/services/paymentService';
 import { subscribeNotifications } from '@/app/services/notificationRealtime';
 import type { CreatorQuotaDto, MyQuotaDto, PagedResult, PaymentStatus, PaymentTransactionDto, PlanType, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
@@ -34,88 +35,7 @@ const STATUS: Record<PaymentStatus, [string, string]> = {
   Pending: ['wait', 'Chờ thanh toán'], Paid: ['ok', 'Đã thanh toán'], Expired: ['draft', 'Đã hết hạn'], MismatchAmount: ['flag', 'Sai số tiền'],
 };
 
-/** Hạn mức được chốt lúc mua, nên gói đang bán có thể ít lượt đọc hơn chu kỳ đang dùng: phải báo trước khi trả tiền. */
-function libraryDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string {
-  const next = plan.benefits?.weeklyNewLibraryStories;
-  const current = quota?.benefits;
-  if (!quota?.plan || typeof next !== 'number' || current?.newLibraryStoriesPeriod !== 'Cycle') return '';
-
-  const limit = current.weeklyNewLibraryStories;
-  if (limit !== null) {
-    // Cách tính cũ đếm truyện mới chứ không đếm lượt đọc, hai con số không so được với nhau.
-    const countsReads = current.libraryLimitRule === 'Reads' || current.libraryLimitRule === 'Opens';
-    if (!countsReads || next >= limit - (current.addOnLibraryStories ?? 0)) return '';
-  }
-
-  const now = limit === null ? 'không giới hạn' : `${limit - (current.addOnLibraryStories ?? 0)} lượt`;
-  return ` Chu kỳ mới có ${next} lượt đọc thư viện, thay vì ${now} như hiện tại.`;
-}
-
-/** Gói mới có ít hồ sơ bé hơn gói đang dùng (không tính phần gói mua thêm) thì cũng phải báo trước khi trả tiền. */
-function profileDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string {
-  const next = plan.benefits?.maxChildProfiles;
-  const current = quota?.benefits?.maxChildProfiles;
-  if (!quota?.plan || typeof next !== 'number' || typeof current !== 'number') return '';
-  const base = current - (quota.benefits?.addOnChildProfiles ?? 0);
-  return next < base ? ` Gói mới có tối đa ${next} hồ sơ bé, thay vì ${base} như hiện tại.` : '';
-}
-
-/** Con số chính xác của gói tháng, nêu trước khi trả tiền vì thẻ gói chỉ ghi "khoảng mấy truyện mỗi ngày". */
-function planDetails({ benefits, aiCredits }: SubscriptionPlanDto): string {
-  if (!benefits) return '';
-  const limit = benefits.weeklyNewLibraryStories;
-  const parts = [
-    limit === null ? 'Đọc không giới hạn' : `Mỗi tháng có ${limit} lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần)`,
-    ...(benefits.writingAssistPerDay > 0 ? [`${benefits.writingAssistPerDay} lượt trợ lý viết mỗi ngày`] : []),
-    ...(benefits.canCopyRoadmapTemplates ? ['có lộ trình mẫu cho bé'] : []),
-  ];
-  return ` ${parts.join(', ')}.${aiCredits > 0 ? ' Lượt AI chưa dùng không chuyển sang tháng sau.' : ''}`;
-}
-
-/** Phần của quota mà câu xác nhận cần; Creator không có `benefits` nên không nhắc lượt đọc thư viện. */
-type CurrentPlan = Pick<MyQuotaDto, 'plan' | 'nextPlan' | 'benefits' | 'newLibraryStoriesUsed'>;
-
-/** Mua gói tháng này là gì so với gói đang dùng. Backend cũ chưa trả `changeType` thì suy từ loại gói. */
-function changeOf(plan: SubscriptionPlanDto, cur: CurrentPlan['plan'] | undefined): NonNullable<SubscriptionPlanDto['changeType']> {
-  if (plan.changeType) return plan.changeType;
-  if (!cur) return 'New';
-  if (cur.planType === plan.planType) return 'Renew';
-  return cur.planType === 'Reading' && plan.planType === 'Creative' ? 'Upgrade' : 'Switch';
-}
-
-/** Nút và câu xác nhận của một gói, tuỳ gói đang dùng. */
-function action(plan: SubscriptionPlanDto, quota: CurrentPlan | null, quotaHidden = false): { label: string; confirm: string } {
-  if (plan.planType === 'CreatorPack') return { label: 'Mua gói', confirm: `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${plan.aiCredits} lượt tạo truyện AI và ${plan.submitCredits ?? 0} lượt gửi duyệt, không hết hạn.` };
-  const cur = quota?.plan;
-  const price = money(plan.priceVnd);
-  if (plan.planType === 'AddOn') return { label: 'Mua thêm', confirm: addOnConfirm(plan, cur?.endAt ?? null) };
-  const change = changeOf(plan, cur);
-  // Không xem được gói hiện tại thì không biết là đăng ký mới hay gia hạn: không hứa ngày bắt đầu.
-  if (quotaHidden || (!cur && change !== 'New')) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
-  if (!cur || change === 'New') return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.` };
-  if (change === 'Upgrade') return { label: 'Nâng cấp', confirm: `Nâng lên ${plan.name} (${price}): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của ${cur.planName} không được quy đổi.` };
-
-  const end = day(quota?.nextPlan?.endAt ?? cur.endAt);
-  const benefits = quota?.benefits;
-  const used = quota?.newLibraryStoriesUsed;
-  const limit = benefits?.weeklyNewLibraryStories;
-  const hasCycleLimit = limit != null && benefits?.newLibraryStoriesPeriod === 'Cycle';
-  const startsImmediately = !quota?.nextPlan && hasCycleLimit && typeof used === 'number' && used >= limit;
-  if (change === 'Renew') {
-    const earlyStartNote = hasCycleLimit
-      ? ' Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.'
-      : '';
-    const timing = startsImmediately
-      ? 'bạn đã dùng hết lượt đọc thư viện, nên chu kỳ mới bắt đầu ngay khi thanh toán xong.'
-      : `chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.${earlyStartNote}`;
-    return { label: 'Gia hạn', confirm: `Gia hạn ${plan.name} (${price}): ${timing}` };
-  }
-  // Backend mở sớm chu kỳ ngay lúc thanh toán khi gói vừa mua thuộc loại Gói Đọc.
-  const timing = startsImmediately && plan.planType === 'Reading'
-    ? 'bạn đã dùng hết lượt đọc thư viện, nên gói mới bắt đầu ngay khi thanh toán xong.'
-    : `bắt đầu sau khi gói hiện tại hết hạn ngày ${end}.`;
-  return { label: 'Chuyển gói', confirm: `Chuyển sang ${plan.name} (${price}): ${timing}` };
-}
+const APPLIED_NOTE = 'Gói đã được áp cho tài khoản của bạn.';
 
 /** Gói đang bán cho Creator. Gói mua một lần chỉ hiện khi Backend cũ chưa có gói nào khác. */
 function creatorPlans(all: SubscriptionPlanDto[]): SubscriptionPlanDto[] {
@@ -133,8 +53,10 @@ function useCountdown(iso: string | null) {
 }
 
 /** Popup thanh toán: mã QR, nội dung chuyển khoản, đếm ngược; nghe PaymentConfirmed qua hub để báo ngay, dự phòng hỏi lại mỗi 30 giây tới khi Paid / hết hạn. */
-function PayDialog({ tx, onClose, onPaid }: { tx: PaymentTransactionDto; onClose: () => void; onPaid: () => void }) {
+function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDto; paidNote: string; onClose: () => void; onPaid: () => void }) {
   const [cur, setCur] = useState(tx);
+  // Chốt câu ngay lúc mở: quota tải lại về trước hay sau khi báo đã trả tiền đều có thể đã gồm chu kỳ vừa mua, làm ngày tính ra lùi thêm một kỳ.
+  const [doneNote] = useState(paidNote);
   // Mã QR không tải được (thiếu cấu hình tài khoản nhận tiền, mạng lỗi…): ẩn ảnh, báo rõ thay vì hiện hình mặc định.
   const [qrBroken, setQrBroken] = useState(false);
   const pending = cur.status === 'Pending';
@@ -158,7 +80,7 @@ function PayDialog({ tx, onClose, onPaid }: { tx: PaymentTransactionDto; onClose
   return (
     <Dialog title={cur.planName} onClose={onClose}>
       {cur.status === 'Paid' ? (
-        <div className="pay-done" role="status"><CircleCheck aria-hidden /><b className="display">Thanh toán thành công</b><span>Gói đã được áp cho tài khoản của bạn.</span></div>
+        <div className="pay-done" role="status"><CircleCheck aria-hidden /><b className="display">Thanh toán thành công</b><span>{doneNote}</span></div>
       ) : pending && left > 0 ? (
         <div className="pay-box">
           {cur.qrCodeUrl && !qrBroken ? <SafeImage className="pay-qr" src={cur.qrCodeUrl} alt={`Mã QR chuyển khoản ${money(cur.amount)}`} onError={() => setQrBroken(true)} />
@@ -190,6 +112,8 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const [page, setPage] = useState(1);
   const [tx, setTx] = useState<PaymentTransactionDto | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Gói phụ huynh đang xem hộp xác nhận. */
+  const [confirming, setConfirming] = useState<SubscriptionPlanDto | null>(null);
   const [rev, setRev] = useState(0);
   const reload = useCallback(() => setRev((n) => n + 1), []);
 
@@ -221,16 +145,23 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   }, [page, rev]);
 
   const creatorCurrent: CurrentPlan | null = creatorQuota && { plan: creatorQuota.plan ?? null, nextPlan: creatorQuota.nextPlan ?? null };
+  const aiAddOn = plans?.filter((plan) => plan.planType === 'AddOn' && plan.aiCredits > 0 && plan.isPurchasable)
+    .sort((a, b) => a.priceVnd - b.priceVnd)[0];
   const actionOf = (plan: SubscriptionPlanDto) => (audience === 'creator' ? action(plan, creatorCurrent, creatorError) : action(plan, quota, !canQuota));
 
-  const buy = async (plan: SubscriptionPlanDto) => {
+  const txPlan = tx && plans?.find((plan) => plan.id === tx.planId);
+  const paidNote = (txPlan && actionOf(txPlan).paid) || APPLIED_NOTE;
+
+  const pay = async (plan: SubscriptionPlanDto) => {
     if (busy) return;
-    const a = actionOf(plan);
-    if (!await confirmDialog(a.confirm + (audience === 'parent' ? profileDropNote(plan, quota) + libraryDropNote(plan, quota) + planDetails(plan) : ''))) return;
+    setConfirming(null);
     setBusy(true);
     const r = await paymentService.create(plan.id);
     setBusy(false);
     if (r.success && r.data) { setTx(r.data); reload(); } else showToast(r.message, 'err');
+  };
+  const buyAsCreator = async (plan: SubscriptionPlanDto) => {
+    if (!busy && await confirmDialog(actionOf(plan).confirm)) await pay(plan);
   };
 
   const benefits = quota?.benefits;
@@ -258,10 +189,10 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
     <h3 className="display" style={headStyle}>{audience === 'creator' ? 'Gói và lượt' : 'Nâng cấp gói'}</h3>
 
     {audience === 'creator' && <CreatorQuotaPanel quota={creatorQuota} error={creatorError} plans={plans ?? []} plansLoading={plans === null}
-      benefitsOf={(p) => CREATOR_BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buy(p)} />}
+      benefitsOf={(p) => CREATOR_BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buyAsCreator(p)} />}
 
     {audience === 'parent' && <ParentPlans quota={quota} showQuota={canQuota} plans={plans} hint={exhaustedHint} busy={busy}
-      isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={(p) => void buy(p)} />}
+      isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={setConfirming} />}
 
     <div className="pay-history">
       <h4 className="display"><Receipt className="ic" aria-hidden />Lịch sử giao dịch</h4>
@@ -284,6 +215,9 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
       {history && <Pager page={history.pageIndex} totalPages={history.totalPages} hasPrev={history.hasPreviousPage} hasNext={history.hasNextPage} onPage={setPage} />}
     </div>
 
-    {tx && <PayDialog key={tx.id} tx={tx} onClose={() => { setTx(null); reload(); }} onPaid={reload} />}
+    {confirming && <PlanConfirm key={confirming.id} plan={confirming} action={actionOf(confirming)} aiAddOn={aiAddOn}
+      warnings={[profileDropNote(confirming, quota), libraryDropNote(confirming, quota)].filter(Boolean)}
+      onClose={() => setConfirming(null)} onSwitch={setConfirming} onPay={(p) => void pay(p)} />}
+    {tx && <PayDialog key={tx.id} tx={tx} paidNote={paidNote} onClose={() => { setTx(null); reload(); }} onPaid={reload} />}
   </section>;
 }
