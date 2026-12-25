@@ -775,6 +775,31 @@ try {
     assert.equal(await layers.nth(1).getAttribute('aria-hidden'), 'false');
   });
 
+  // Nút xem cả trang luôn nói việc sẽ xảy ra khi bấm: đang phóng to thì là "Thu nhỏ".
+  await smoke('KidFullPageToggle', 'Parent', async ({ page }) => {
+    await page.goto(`${base}/?kid=fixture`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Đọc ngay', exact: true }).click();
+    const enter = page.getByRole('button', { name: 'Cả trang', exact: true });
+    const exit = page.getByRole('button', { name: 'Thu nhỏ', exact: true });
+    const fullPage = page.locator('.kid-theater.is-caption');
+    await enter.waitFor();
+    assert.equal(await exit.count(), 0, 'Trang đọc thường không có nút Thu nhỏ');
+
+    await enter.click();
+    await fullPage.waitFor();
+    assert.equal(await enter.count(), 0, 'Đang xem cả trang thì không còn nút Cả trang');
+    await exit.click();
+    await enter.waitFor();
+    assert.equal(await fullPage.count(), 0, 'Bấm Thu nhỏ thì về trang đọc thường');
+    assert.equal(await page.evaluate(() => localStorage.getItem('kid-caption-mode')), 'off');
+
+    await enter.click();
+    await exit.waitFor();
+    await page.keyboard.press('Escape');
+    await enter.waitFor();
+    assert.equal(await exit.count(), 0, 'Nhấn Esc thì nút trở lại Cả trang');
+  });
+
   for (const listenOnly of [true, false]) {
     const label = listenOnly ? 'KidListenOnlyNarration' : 'KidNarrationLearningCheckpoint';
     await smoke(label, 'Parent', async ({ page, requests }) => {
