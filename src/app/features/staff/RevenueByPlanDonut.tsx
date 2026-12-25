@@ -9,7 +9,8 @@ const PLAN_TYPE_LABELS: Record<string, string> = {
   Reading: "Gói Đọc",
   Creative: "Gói Sáng tạo",
   AddOn: "Gói bổ sung",
-  CreatorPack: "Gói nhà sáng tạo",
+  CreatorMonthly: "Gói tháng nhà sáng tạo",
+  CreatorPack: "Gói nhà sáng tạo (mua một lần)",
   Legacy: "Gói cũ",
 };
 

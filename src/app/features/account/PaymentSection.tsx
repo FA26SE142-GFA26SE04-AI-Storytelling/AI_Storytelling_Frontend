@@ -40,10 +40,15 @@ const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
   Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Không kèm lượt tạo truyện AI'],
   Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
   AddOn: addOnBenefitLines,
-  CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`, 'Lượt mua không hết hạn', 'Chỉ trừ sau khi dùng hết lượt miễn phí của tháng'],
+  CreatorMonthly: (p) => [
+    ...(p.aiCredits > 0 ? [`${p.aiCredits} lượt tạo truyện AI mỗi tháng`] : []),
+    ...((p.submitCredits ?? 0) > 0 ? [`${p.submitCredits} lượt gửi duyệt mỗi tháng`] : []),
+    'Lượt chưa dùng hết hạn cùng gói',
+  ],
+  CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`],
   Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
 };
-const PLAN_ICON: Record<PlanType, typeof Sparkles> = { Reading: BookOpen, Creative: WandSparkles, AddOn: Plus, CreatorPack: Package, Legacy: Sparkles };
+const PLAN_ICON: Record<PlanType, typeof Sparkles> = { Reading: BookOpen, Creative: WandSparkles, AddOn: Plus, CreatorMonthly: Package, CreatorPack: Package, Legacy: Sparkles };
 
 const STATUS: Record<PaymentStatus, [string, string]> = {
   Pending: ['wait', 'Chờ thanh toán'], Paid: ['ok', 'Đã thanh toán'], Expired: ['draft', 'Đã hết hạn'], MismatchAmount: ['flag', 'Sai số tiền'],
@@ -66,25 +71,45 @@ function libraryDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): s
   return ` Chu kỳ mới có ${next} lượt đọc thư viện, thay vì ${now} như hiện tại.`;
 }
 
+/** Gói mới có ít hồ sơ bé hơn gói đang dùng (không tính phần gói mua thêm) thì cũng phải báo trước khi trả tiền. */
+function profileDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string {
+  const next = plan.benefits?.maxChildProfiles;
+  const current = quota?.benefits?.maxChildProfiles;
+  if (!quota?.plan || typeof next !== 'number' || typeof current !== 'number') return '';
+  const base = current - (quota.benefits?.addOnChildProfiles ?? 0);
+  return next < base ? ` Gói mới có tối đa ${next} hồ sơ bé, thay vì ${base} như hiện tại.` : '';
+}
+
+/** Phần của quota mà câu xác nhận cần; Creator không có `benefits` nên không nhắc lượt đọc thư viện. */
+type CurrentPlan = Pick<MyQuotaDto, 'plan' | 'nextPlan' | 'benefits' | 'newLibraryStoriesUsed'>;
+
+/** Mua gói tháng này là gì so với gói đang dùng. Backend cũ chưa trả `changeType` thì suy từ loại gói. */
+function changeOf(plan: SubscriptionPlanDto, cur: CurrentPlan['plan'] | undefined): NonNullable<SubscriptionPlanDto['changeType']> {
+  if (plan.changeType) return plan.changeType;
+  if (!cur) return 'New';
+  if (cur.planType === plan.planType) return 'Renew';
+  return cur.planType === 'Reading' && plan.planType === 'Creative' ? 'Upgrade' : 'Switch';
+}
+
 /** Nút và câu xác nhận của một gói, tuỳ gói đang dùng. */
-function action(plan: SubscriptionPlanDto, quota: MyQuotaDto | null, quotaHidden = false): { label: string; confirm: string } {
+function action(plan: SubscriptionPlanDto, quota: CurrentPlan | null, quotaHidden = false): { label: string; confirm: string } {
   if (plan.planType === 'CreatorPack') return { label: 'Mua gói', confirm: `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${plan.aiCredits} lượt tạo truyện AI và ${plan.submitCredits ?? 0} lượt gửi duyệt, không hết hạn.` };
   const cur = quota?.plan;
   const price = money(plan.priceVnd);
   if (plan.planType === 'AddOn') return { label: 'Mua thêm', confirm: addOnConfirm(plan, cur?.endAt ?? null) };
-  // Không được xem gói hiện tại thì không biết là đăng ký mới hay gia hạn: không hứa ngày bắt đầu.
-  if (quotaHidden) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
-  if (!cur) return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.` };
+  const change = changeOf(plan, cur);
+  // Không xem được gói hiện tại thì không biết là đăng ký mới hay gia hạn: không hứa ngày bắt đầu.
+  if (quotaHidden || (!cur && change !== 'New')) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
+  if (!cur || change === 'New') return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.` };
+  if (change === 'Upgrade') return { label: 'Nâng cấp', confirm: `Nâng lên ${plan.name} (${price}): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của ${cur.planName} không được quy đổi.` };
+
   const end = day(quota?.nextPlan?.endAt ?? cur.endAt);
-  if (cur.planType === plan.planType) {
-    const benefits = quota?.benefits;
-    const used = quota?.newLibraryStoriesUsed;
-    const limit = benefits?.weeklyNewLibraryStories;
-    const hasCycleLimit = limit != null && benefits?.newLibraryStoriesPeriod === 'Cycle';
-    const startsImmediately = !quota?.nextPlan
-      && hasCycleLimit
-      && typeof used === 'number'
-      && used >= limit;
+  const benefits = quota?.benefits;
+  const used = quota?.newLibraryStoriesUsed;
+  const limit = benefits?.weeklyNewLibraryStories;
+  const hasCycleLimit = limit != null && benefits?.newLibraryStoriesPeriod === 'Cycle';
+  const startsImmediately = !quota?.nextPlan && hasCycleLimit && typeof used === 'number' && used >= limit;
+  if (change === 'Renew') {
     const earlyStartNote = hasCycleLimit
       ? ' Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.'
       : '';
@@ -93,8 +118,18 @@ function action(plan: SubscriptionPlanDto, quota: MyQuotaDto | null, quotaHidden
       : `chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.${earlyStartNote}`;
     return { label: 'Gia hạn', confirm: `Gia hạn ${plan.name} (${price}): ${timing}` };
   }
-  if (cur.planType === 'Reading' && plan.planType === 'Creative') return { label: 'Nâng cấp', confirm: `Nâng lên ${plan.name} (${price}): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi.` };
-  return { label: 'Chuyển gói', confirm: `Chuyển sang ${plan.name} (${price}): bắt đầu sau khi gói hiện tại hết hạn ngày ${end}.` };
+  // Backend mở sớm chu kỳ ngay lúc thanh toán khi gói vừa mua thuộc loại Gói Đọc.
+  const timing = startsImmediately && plan.planType === 'Reading'
+    ? 'bạn đã dùng hết lượt đọc thư viện, nên gói mới bắt đầu ngay khi thanh toán xong.'
+    : `bắt đầu sau khi gói hiện tại hết hạn ngày ${end}.`;
+  return { label: 'Chuyển gói', confirm: `Chuyển sang ${plan.name} (${price}): ${timing}` };
+}
+
+/** Gói đang bán cho Creator. Gói mua một lần chỉ hiện khi Backend cũ chưa có gói nào khác. */
+function creatorPlans(all: SubscriptionPlanDto[]): SubscriptionPlanDto[] {
+  const mine = all.filter((p) => p.audience === 'Creator' || p.planType === 'CreatorPack');
+  const current = mine.filter((p) => p.planType !== 'CreatorPack');
+  return current.length > 0 ? current : mine;
 }
 
 /** Thời gian còn lại tới `iso`, dạng mm:ss; hết hạn thì 0. */
@@ -174,7 +209,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
         setCreatorQuota(q.success ? q.data : null);
         setCreatorError(!q.success);
         if (!q.success) showToast(q.message, 'err');
-        setPlans((p.data ?? []).filter((x) => x.planType === 'CreatorPack' || x.audience === 'Creator'));
+        setPlans(creatorPlans(p.data ?? []));
         if (!p.success) showToast(p.message, 'err');
       });
     } else {
@@ -193,10 +228,13 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
     return () => { alive = false; c.abort(); };
   }, [page, rev]);
 
+  const creatorCurrent: CurrentPlan | null = creatorQuota && { plan: creatorQuota.plan ?? null, nextPlan: creatorQuota.nextPlan ?? null };
+  const actionOf = (plan: SubscriptionPlanDto) => (audience === 'creator' ? action(plan, creatorCurrent, creatorError) : action(plan, quota, !canQuota));
+
   const buy = async (plan: SubscriptionPlanDto) => {
     if (busy) return;
-    const a = action(plan, audience === 'creator' ? null : quota, audience === 'parent' && !canQuota);
-    if (!await confirmDialog(a.confirm + (audience === 'parent' ? libraryDropNote(plan, quota) : ''))) return;
+    const a = actionOf(plan);
+    if (!await confirmDialog(a.confirm + (audience === 'parent' ? profileDropNote(plan, quota) + libraryDropNote(plan, quota) : ''))) return;
     setBusy(true);
     const r = await paymentService.create(plan.id);
     setBusy(false);
@@ -207,8 +245,6 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
     [`Kèm ${quota.plan?.planName ?? 'gói tháng'}`, quota.cycleCredits], ['Gói bổ sung', quota.addOnCredits], ['Dùng thử', quota.trialCredits], ['Lượt khác', quota.otherCredits],
   ].filter(([, n]) => (n as number) > 0) as [string, number][] : [];
 
-  const featured = audience === 'creator' ? 'CreatorPack' : 'Creative';
-  const pack = plans?.find((p) => p.planType === 'CreatorPack');
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
   const libraryLimit = benefits?.weeklyNewLibraryStories;
@@ -216,8 +252,14 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const countsLibraryReads = libraryLimitRule === 'Reads' || libraryLimitRule === 'Opens';
   const libraryExhausted = typeof libraryUsed === 'number'
     && typeof libraryLimit === 'number' && libraryUsed >= libraryLimit;
-  const canUpgrade = quota?.plan?.planType === 'Reading'
-    && plans?.some((plan) => plan.planType === 'Creative' && plan.isPurchasable);
+  const upgradePlan = quota?.plan
+    ? plans?.find((plan) => plan.isPurchasable && plan.planType !== 'AddOn' && changeOf(plan, quota.plan) === 'Upgrade')
+    : undefined;
+  const readsAddOn = plans?.find((plan) => plan.planType === 'AddOn' && plan.isPurchasable && (plan.addOnBenefits?.libraryStories ?? 0) > 0);
+  const planGroups = [
+    { title: 'Gói tháng', items: plans?.filter((plan) => plan.planType !== 'AddOn') ?? [] },
+    { title: 'Mua thêm', items: plans?.filter((plan) => plan.planType === 'AddOn') ?? [] },
+  ].filter((group) => group.items.length > 0);
   const headStyle = audience === 'creator'
     ? { margin: 0, textAlign: 'left' as const, fontSize: 'var(--fs-2xl)' }
     : { margin: 0, textAlign: 'center' as const };
@@ -246,7 +288,8 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
                 : libraryLimitRule === 'Reads'
                   ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
                   : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
-              {canUpgrade && ' Bạn có thể chọn Nâng cấp ở Gói Sáng tạo bên dưới.'}
+              {readsAddOn && ` Bạn có thể mua ${readsAddOn.name} bên dưới.`}
+              {upgradePlan && ` Bạn có thể chọn Nâng cấp ở ${upgradePlan.name} bên dưới.`}
             </p>
           )}
         </div>
@@ -258,26 +301,31 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
       </div>
     )}
 
-    {audience === 'creator' && <CreatorQuotaPanel quota={creatorQuota} error={creatorError} pack={pack} packLoading={plans === null} benefits={pack ? BENEFITS.CreatorPack(pack) : []} buyLabel={pack ? action(pack, null).label : 'Mua gói'} busy={busy} onBuy={(p) => void buy(p)} />}
+    {audience === 'creator' && <CreatorQuotaPanel quota={creatorQuota} error={creatorError} plans={plans ?? []} plansLoading={plans === null}
+      benefitsOf={(p) => BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buy(p)} />}
 
     {audience === 'parent' && (<>
       {plans === null && <p className="sub">Đang tải…</p>}
-      <div className="plan-grid">
-        {plans?.map((plan) => {
-          const Icon = PLAN_ICON[plan.planType] ?? Sparkles;
-          const a = action(plan, quota, !canQuota);
-          return <article key={plan.id} className={`plan-card${plan.planType === featured ? ' featured' : ''}${plan.isPurchasable ? '' : ' locked'}`}>
-            <div className="plan-head">
-              <Icon className="plan-icon" aria-hidden />
-              <b className="display plan-title">{plan.name}</b>
-              <div className="plan-price"><b>{plan.priceVnd.toLocaleString('vi-VN')}</b><span>₫<small>{plan.planType === 'AddOn' || plan.planType === 'CreatorPack' ? 'mỗi lần mua' : 'mỗi tháng'}</small></span></div>
-              <button className={`btn btn-c ${plan.planType === featured ? 'btn-p' : 'btn-s'}`} disabled={busy || !plan.isPurchasable} onClick={() => void buy(plan)}><CreditCard className="ic" />{a.label}</button>
-              {!plan.isPurchasable && plan.lockedReason && <p className="notice warn plan-locked">{plan.lockedReason}</p>}
-            </div>
-            <ul className="plan-list">{BENEFITS[plan.planType]?.(plan).map((b) => <li key={b}><Check className="ic" />{b}</li>)}</ul>
-          </article>;
-        })}
-      </div>
+      {planGroups.map((group) => <div key={group.title} className="plan-group">
+        <h4 className="display">{group.title}</h4>
+        <div className="plan-grid">
+          {group.items.map((plan) => {
+            const Icon = PLAN_ICON[plan.planType] ?? Sparkles;
+            const featured = plan.planType === 'Creative';
+            return <article key={plan.id} className={`plan-card${featured ? ' featured' : ''}${plan.isPurchasable ? '' : ' locked'}`}>
+              <div className="plan-head">
+                <Icon className="plan-icon" aria-hidden />
+                <b className="display plan-title">{plan.name}</b>
+                <div className="plan-price"><b>{plan.priceVnd.toLocaleString('vi-VN')}</b><span>₫<small>{plan.planType === 'AddOn' ? 'mỗi lần mua' : 'mỗi tháng'}</small></span></div>
+                <button className={`btn btn-c ${featured ? 'btn-p' : 'btn-s'}`} disabled={busy || !plan.isPurchasable} onClick={() => void buy(plan)}><CreditCard className="ic" />{actionOf(plan).label}</button>
+                {!plan.isPurchasable && plan.lockedReason && <p className="notice warn plan-locked">{plan.lockedReason}</p>}
+              </div>
+              <ul className="plan-list">{BENEFITS[plan.planType]?.(plan).map((b) => <li key={b}><Check className="ic" />{b}</li>)}</ul>
+            </article>;
+          })}
+        </div>
+      </div>)}
+      {planGroups.length > 0 && <p className="sub">Chia sẻ truyện lên cộng đồng: tạo tranh và giọng đọc cho bản chia sẻ dùng 1 lượt AI.</p>}
     </>)}
 
     <div className="pay-history">

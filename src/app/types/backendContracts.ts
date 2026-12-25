@@ -2496,8 +2496,8 @@ export interface SubmitPublicStoryRequestDto {
   'contentCategoryIds': (number)[];
 }
 
-/** Loại gói (Luồng 2): Gói Đọc, Gói Sáng tạo, Add-on; `Legacy` là gói Personal cũ, chỉ còn trong lịch sử. */
-export type PlanType = 'Reading' | 'Creative' | 'AddOn' | 'Legacy' | 'CreatorPack';
+/** Loại gói (Luồng 2). `CreatorMonthly` là gói tháng của Creator; `CreatorPack` (mua một lần) và `Legacy` chỉ còn trong lịch sử. */
+export type PlanType = 'Reading' | 'Creative' | 'AddOn' | 'Legacy' | 'CreatorPack' | 'CreatorMonthly';
 export interface SubscriptionPlanDto {
   'id': number;
   'name': string;
@@ -2515,6 +2515,8 @@ export interface SubscriptionPlanDto {
   'addOnBenefits'?: AddOnBenefits | null;
   /** Ngày phần cộng thêm hết hạn (= hết chu kỳ hiện tại); null khi chưa mua được. */
   'addOnExpiresAt'?: string | null;
+  /** Mua gói tháng này là gì so với gói đang dùng; null với gói mua thêm, bỏ trống khi Backend cũ. */
+  'changeType'?: 'New' | 'Renew' | 'Upgrade' | 'Switch' | null;
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */
@@ -2522,12 +2524,21 @@ export interface CreatorQuotaDto {
   'aiCredits': CreatorCreditBalanceDto;
   'submitCredits': CreatorCreditBalanceDto;
   'monthlyAllowanceResetsAt': string;
+  /** Gói tháng đang dùng; null là mức Miễn phí. */
+  'plan'?: QuotaPlanDto | null;
+  /** Gói đã trả tiền, bắt đầu sau chu kỳ hiện tại. */
+  'nextPlan'?: QuotaPlanDto | null;
 }
 
-/** Số lượt của một loại. Hạn mức tháng dùng trước; lượt mua không hết hạn. */
+/** Số lượt của một loại, tách theo nguồn. */
 export interface CreatorCreditBalanceDto {
   'monthlyAllowance': number;
   'monthlyRemaining': number;
+  /** Lượt trong gói tháng, hết hạn cùng chu kỳ. */
+  'planRemaining'?: number;
+  /** Lượt mua thêm, hết hạn cùng chu kỳ. */
+  'addOnRemaining'?: number;
+  /** Lượt từ gói mua một lần trước đây, không hết hạn. */
   'purchasedRemaining': number;
   'otherRemaining': number;
   'totalRemaining': number;
@@ -2574,6 +2585,9 @@ export interface MyQuotaDto {
   'otherCredits': number;
   'totalRemaining': number;
   'benefits'?: {
+    /** Đã gồm phần gói mua thêm cộng vào (`addOnChildProfiles`). */
+    'maxChildProfiles'?: number;
+    'addOnChildProfiles'?: number;
     'weeklyNewLibraryStories': number | null;
     'libraryLimitRule'?: LibraryLimitRule;
     'newLibraryStoriesPeriod': 'Week' | 'Cycle';

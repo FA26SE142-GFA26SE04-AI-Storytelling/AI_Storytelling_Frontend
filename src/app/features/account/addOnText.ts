@@ -11,6 +11,7 @@ function parts(plan: SubscriptionPlanDto): string[] {
   if (a && a.libraryStories > 0) items.push(`${a.libraryStories} lượt đọc thư viện trong chu kỳ`);
   if (a && a.writingAssistPerDay > 0) items.push(`${a.writingAssistPerDay} lượt trợ lý viết mỗi ngày`);
   if (plan.aiCredits > 0) items.push(`${plan.aiCredits} lượt tạo truyện AI`);
+  if ((plan.submitCredits ?? 0) > 0) items.push(`${plan.submitCredits} lượt gửi duyệt`);
   return items;
 }
 

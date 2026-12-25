@@ -25,7 +25,9 @@ import { AUDIENCE_LABEL, EMPTY_PLAN_FORM, planDraft, toPlanForm, type PlanForm }
 
 export { PayPill };
 const money = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
-const PLAN_TYPE: Record<PlanType, string> = { Reading: "Gói Đọc", Creative: "Gói Sáng tạo", AddOn: "Gói bổ sung", Legacy: "Gói cũ", CreatorPack: "Gói nhà sáng tạo" };
+const PLAN_TYPE: Record<PlanType, string> = { Reading: "Gói Đọc", Creative: "Gói Sáng tạo", AddOn: "Gói bổ sung", Legacy: "Gói cũ", CreatorMonthly: "Gói tháng nhà sáng tạo", CreatorPack: "Gói nhà sáng tạo (mua một lần)" };
+/** Gói tính tiền theo chu kỳ tháng. */
+const isMonthly = (type: PlanType) => type === "Reading" || type === "Creative" || type === "CreatorMonthly";
 export const Payer = ({ t }: { t: AdminPaymentTransactionDto }) => <span className="pay-payer"><b>{t.payerName || `Tài khoản #${t.payerUserId}`}</b><small>{t.payerEmail}</small></span>;
 
 /** Luồng 2 UC-L2-08: xem lượt của một tài khoản phụ huynh, cấp / trừ lượt kèm lý do, lịch sử điều chỉnh. */
@@ -83,7 +85,7 @@ const STATUS_FILTER: { value: PaymentStatus | ""; label: string }[] = [
   { value: "Expired", label: "Hết hạn" }, { value: "Paid", label: "Đã thanh toán" },
 ];
 
-/** Xác nhận giao dịch của gói này làm được gì: chỉ Gói Đọc / Gói Sáng tạo mở gói tháng, loại khác chỉ cộng lượt. */
+/** Xác nhận giao dịch của gói này làm được gì: gói tháng của phụ huynh và nhà sáng tạo thì áp gói, loại khác chỉ cộng lượt. */
 export function planEffect(t: Pick<AdminPaymentTransactionDto, "planType" | "planName">): { confirm: string; done: string; note: string | null } {
   switch (t.planType) {
     case "Legacy":
@@ -248,7 +250,7 @@ export function AdminPlans() {
             {plans?.map((p) => (
               <tr key={p.id}><td data-label="Tên gói"><b>{p.name}</b></td><td data-label="Đối tượng">{(p.audience && AUDIENCE_LABEL[p.audience]) || "—"}</td>
                 <td data-label="Loại">{PLAN_TYPE[p.planType] ?? p.planType}</td>
-                <td data-label="Giá">{money(p.priceVnd)}{p.planType === "Reading" || p.planType === "Creative" ? " / tháng" : ""}</td><td data-label="Lượt AI">{p.aiCredits}</td>
+                <td data-label="Giá">{money(p.priceVnd)}{isMonthly(p.planType) ? " / tháng" : ""}</td><td data-label="Lượt AI">{p.aiCredits}</td>
                 <td data-label="Quyền lợi"><PlanBenefitChips plan={p} /></td>
                 <td data-label="Trạng thái"><span className={`pill ${p.isActive ? "ok" : "draft"}`}>{p.isActive ? "Đang bán" : "Ngừng bán"}</span></td>
                 <td data-label=""><IconButton icon={Pencil} label={`Sửa ${p.name}`} onClick={() => open(p)} /></td></tr>
@@ -262,7 +264,7 @@ export function AdminPlans() {
         <div className="st-form">
           <label className="field"><span className="lbl">Tên gói</span><input className="inp" maxLength={150} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="field"><span className="lbl">Giá (đồng)</span><input className="inp" type="number" min={1} step={1000} value={form.priceVnd} onChange={(e) => setForm({ ...form, priceVnd: Math.floor(+e.target.value || 0) })} /></label>
-          <label className="field"><span className="lbl">{edit.planType === "Creative" ? "Lượt AI mỗi chu kỳ" : "Lượt AI"}</span><input className="inp" type="number" min={0} value={form.aiCredits} onChange={(e) => setForm({ ...form, aiCredits: int(e.target.value) })} /></label>
+          <label className="field"><span className="lbl">{edit.planType === "Creative" || edit.planType === "CreatorMonthly" ? "Lượt AI mỗi chu kỳ" : "Lượt AI"}</span><input className="inp" type="number" min={0} value={form.aiCredits} onChange={(e) => setForm({ ...form, aiCredits: int(e.target.value) })} /></label>
           {draft?.submitEditable && <label className="field"><span className="lbl">Lượt gửi duyệt</span><input className="inp" type="number" min={0} value={form.submitCredits} onChange={(e) => setForm({ ...form, submitCredits: int(e.target.value) })} /></label>}
           {benefits && <>
             {limitField("Lượt đọc thư viện mỗi chu kỳ", form.libraryLimitText, form.libraryUnlimited, (v) => setForm({ ...form, libraryLimitText: v }), (v) => setForm({ ...form, libraryUnlimited: v }),
@@ -277,8 +279,9 @@ export function AdminPlans() {
             onChange={(a) => setForm({ ...form, addOnChildProfiles: a.childProfiles, addOnLibraryStories: a.libraryStories, addOnWritingAssist: a.writingAssistPerDay })}
             error={draft.error} />}
           {draft?.error && !draft.addOnEditable && <p className="notice warn" data-inline-notice>{draft.error}</p>}
-          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy"} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
+          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy" || (edit.planType === "CreatorPack" && !edit.isActive)} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}
+          {edit.planType === "CreatorPack" && <p className="notice warn">Gói mua một lần đã ngừng bán, chỉ còn trong lịch sử giao dịch.</p>}
           <p className="notice">Thay đổi chỉ áp cho giao dịch tạo sau khi lưu; giao dịch đang chờ giữ giá cũ.</p>
           <div className="row"><button className="btn btn-g" onClick={() => setEdit(null)}>Huỷ</button><span className="grow" />
             {draft?.changed && <button className="btn btn-p" disabled={busy || !draft.valid} onClick={save}>Lưu</button>}</div>
