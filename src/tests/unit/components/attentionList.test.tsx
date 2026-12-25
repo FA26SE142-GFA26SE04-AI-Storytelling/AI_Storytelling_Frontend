@@ -18,7 +18,7 @@ it('preserves overview labels and order, skipping null counts', () => {
   expect(attentionRows(todo)).toEqual([
     { key: 'pendingApplications', label: 'Đơn đăng ký Creator chờ duyệt', count: 2, page: 'creators' },
     { key: 'mismatchedPayments', label: 'Giao dịch sai số tiền', count: 0, page: 'payments' },
-    { key: 'payoutsDue', label: 'Creator đến hạn chi trả', count: 1, page: 'creators' },
+    { key: 'payoutsDue', label: 'Tác giả đến hạn chi trả', count: 1, page: 'creators' },
     { key: 'pendingInvites', label: 'Lời mời nhân viên chưa nhận', count: 0, page: 'staff' },
   ]);
 });

@@ -160,8 +160,8 @@ describe("CreatorSettingsDialog", () => {
   it("có 3 tab Thu nhập, Lượt đọc hợp lệ, Đối tác với đúng mục", async () => {
     let { tree } = await open();
     expect(findAll(tree, (_, props) => props.role === "tab")).toHaveLength(3);
-    expect(titles(panelOf(tree, tab(tree, INCOME)))).toEqual(["Quỹ nhà sáng tạo"]);
-    expect(titles(panelOf(tree, tab(tree, VALID_READS)))).toEqual(["Lượt đọc hợp lệ cho nhà sáng tạo"]);
+    expect(titles(panelOf(tree, tab(tree, INCOME)))).toEqual(["Quỹ tác giả"]);
+    expect(titles(panelOf(tree, tab(tree, VALID_READS)))).toEqual(["Lượt đọc hợp lệ cho tác giả"]);
     tab(tree, PARTNER)?.onClick?.();
     ({ tree } = render());
     expect(titles(panelOf(tree, tab(tree, PARTNER)))).toEqual(["Tiêu chí lên nhà sáng tạo đối tác"]);
@@ -238,14 +238,14 @@ describe("CreatorSettingsDialog", () => {
     expect(input(tree, "Tỷ lệ đọc hết tối thiểu * (0–100)")?.value).toBe(60);
     expect(input(tree, "Lượt đọc hợp lệ tối thiểu * (0–1000000)")?.value).toBe(600);
     expect(input(tree, "Số truyện bị gỡ vì vi phạm tối đa * (0–50)")?.value).toBe(0);
-    input(tree, "Mức chi tối thiểu cho nhà sáng tạo (đ) * (0 = không giới hạn)")?.onChange?.("50000");
+    input(tree, "Mức chi tối thiểu cho tác giả (đ) * (0 = không giới hạn)")?.onChange?.("50000");
     ({ tree } = render());
     expect(saveButton(tree)).toBeDefined();
   });
 
   it("lưu giữ giá trị mới nhất của hộp khác (E1)", async () => {
     let { tree } = await open();
-    input(tree, "Mức chi tối thiểu cho nhà sáng tạo (đ) * (0 = không giới hạn)")?.onChange?.("50000");
+    input(tree, "Mức chi tối thiểu cho tác giả (đ) * (0 = không giới hạn)")?.onChange?.("50000");
     ({ tree } = render());
     host.settings.mockResolvedValueOnce({ success: true, data: { ...settings, freeMaxChildProfiles: 9 } });
     const { form } = render();

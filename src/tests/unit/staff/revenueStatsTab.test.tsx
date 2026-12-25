@@ -169,7 +169,7 @@ describe('RevenueStatsTab', () => {
     const tree = await loadFixture();
     const cards = tree.filter((node) => node.type === 'article' && node.props.className?.includes('kpi-card'));
     expect(cards.map((card) => elements(card).find((node) => node.props.className === 'kpi-card-label')).map(textOf))
-      .toEqual(['Doanh thu', 'Quỹ nhà sáng tạo', 'Lợi nhuận nền tảng', 'Phụ huynh trả phí', 'Giá trị TB / giao dịch', 'Tỉ lệ mua lại']);
+      .toEqual(['Doanh thu', 'Quỹ tác giả', 'Lợi nhuận nền tảng', 'Phụ huynh trả phí', 'Giá trị TB / giao dịch', 'Tỉ lệ mua lại']);
     expect(cards[0].props.className).toContain('kpi-card--hero');
     expect(textOf(cards[0])).toContain('▲');
     expect(tree.some((node) => node.props.className === 'rev-donut-card')).toBe(false);
@@ -178,7 +178,7 @@ describe('RevenueStatsTab', () => {
       expect(content).toContain(label);
     }
     expect(content).toContain('Phần trích từ Gói Đọc và Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.');
-    expect(content).toContain('Doanh thu trừ quỹ nhà sáng tạo, chưa trừ chi phí vận hành.');
+    expect(content).toContain('Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.');
     expect(content).not.toContain('Giao dịch chờ thanh toán');
     expect(button(tree, 'Doanh thu & giao dịch')['aria-pressed']).toBe(true);
     expect(button(tree, 'Lợi nhuận nền tảng')['aria-pressed']).toBe(false);
@@ -329,9 +329,19 @@ describe('RevenueStatsTab', () => {
       },
     });
     const text = textOf(tree[0]);
-    for (const value of ['Chi trả nhà sáng tạo', 'Thu nhập đã chốt', 'Quỹ chưa phân phối', 'Đã chi', 'Số dư còn nợ', '3 lần cho 2 nhà sáng tạo', '4 nhà sáng tạo', 'Không áp dụng bộ lọc gói.']) {
+    for (const value of ['Chi trả tác giả', 'Thu nhập đã chốt', 'Quỹ chưa phân phối', 'Đã chi', 'Số dư còn nợ', '3 lần cho 2 tác giả', '4 tác giả', 'Không áp dụng bộ lọc gói.']) {
       expect(text).toContain(value);
     }
+  });
+
+  it('ghi rõ số phụ huynh trong khối chi trả khi có', async () => {
+    const payouts = {
+      closedEarningsVnd: 0, closedFundVnd: 0, retainedFundVnd: 0, paidOutVnd: 120000, payoutCount: 3, creatorsPaid: 2,
+      outstandingBalanceVnd: 80000, creatorsWithBalance: 4,
+    };
+    const some = textOf((await loadFixture({ ...fixture, creatorPayouts: { ...payouts, parentsPaid: 1, parentsWithBalance: 3 } }))[0]);
+    expect(some).toContain('3 lần cho 2 tác giả (1 phụ huynh)');
+    expect(some).toContain('4 tác giả (3 phụ huynh)');
   });
 
   it('hiện dòng phụ lợi nhuận có quỹ chưa phân phối', async () => {
@@ -339,7 +349,7 @@ describe('RevenueStatsTab', () => {
       ...fixture,
       summary: { ...fixture.summary, undistributedFund: metric(60000) },
     });
-    expect(textOf(undistributed[0])).toContain('Doanh thu trừ quỹ nhà sáng tạo, đã cộng lại 60.000 đ quỹ chưa phân phối. Chưa trừ chi phí vận hành.');
+    expect(textOf(undistributed[0])).toContain('Doanh thu trừ quỹ tác giả, đã cộng lại 60.000 đ quỹ chưa phân phối. Chưa trừ chi phí vận hành.');
 
   });
 
@@ -347,12 +357,12 @@ describe('RevenueStatsTab', () => {
     await loadFixture({ ...fixture, summary: { ...fixture.summary, undistributedFund: metric(0) } });
     selectFilterOption('Gói Đọc');
     const filtered = render();
-    expect(textOf(filtered[0])).toContain('Doanh thu trừ quỹ nhà sáng tạo của các gói đang lọc. Chưa trừ chi phí vận hành.');
+    expect(textOf(filtered[0])).toContain('Doanh thu trừ quỹ tác giả của các gói đang lọc. Chưa trừ chi phí vận hành.');
   });
 
   it('giữ dòng phụ lợi nhuận hiện có khi không có quỹ chưa phân phối hoặc bộ lọc', async () => {
     const unchanged = await loadFixture();
-    expect(textOf(unchanged[0])).toContain('Doanh thu trừ quỹ nhà sáng tạo, chưa trừ chi phí vận hành.');
+    expect(textOf(unchanged[0])).toContain('Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.');
   });
 
   it('không hiện khối mới khi dữ liệu backend thiếu cả ba trường', async () => {
@@ -360,6 +370,6 @@ describe('RevenueStatsTab', () => {
     const text = textOf(tree[0]);
     expect(text).not.toContain('Chi tiết theo gói');
     expect(text).not.toContain('Tình trạng giao dịch');
-    expect(text).not.toContain('Chi trả nhà sáng tạo');
+    expect(text).not.toContain('Chi trả tác giả');
   });
 });

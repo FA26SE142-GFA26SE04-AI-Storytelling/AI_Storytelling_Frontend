@@ -38,7 +38,7 @@ export function RevenueFacts({ revenue, totals = false }: { revenue: RevenueStat
         <Group title="Tổng quan">
           <StatCard plain icon={Wallet} label="Tổng doanh thu" value={money(revenue.totalRevenueVnd)} />
           <StatCard plain icon={Users} label="Phụ huynh trả phí" value={count(revenue.buyingParents)} />
-          <StatCard plain icon={Coins} label="Quỹ nhà sáng tạo" value={money(revenue.creatorFundVnd)} />
+          <StatCard plain icon={Coins} label="Quỹ tác giả" value={money(revenue.creatorFundVnd)} />
         </Group>
       )}
       <Group title="Giao dịch">

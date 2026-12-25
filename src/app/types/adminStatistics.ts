@@ -97,8 +97,11 @@ export type RevenueCreatorPayouts = {
   paidOutVnd: number;
   payoutCount: number;
   creatorsPaid: number;
+  /** Phụ huynh nằm trong creatorsPaid / creatorsWithBalance; backend cũ không trả. */
+  parentsPaid?: number;
   outstandingBalanceVnd: number;
   creatorsWithBalance: number;
+  parentsWithBalance?: number;
 };
 
 export type RevenuePlanDetail = {
@@ -131,6 +134,9 @@ export type CreatorsStats = AdminStatsBase & {
   creditsUsedBySource: StatBreakdownRow[];
   /** Phụ huynh có truyện chia sẻ; backend cũ không trả. */
   parentAuthors?: number;
+  /** Số liệu theo loại tác giả (ContentCreator, User); backend cũ không trả. */
+  earningsByRole?: StatBreakdownRow[];
+  validReadsByRole?: StatBreakdownRow[];
 };
 
 export type CommonStatsQuery = { from: string; to: string; groupBy?: StatGroupBy; compare: boolean };
@@ -157,6 +163,7 @@ export type RevenueStatsQuery = CommonStatsQuery & {
 
 export type CreatorsStatsQuery = CommonStatsQuery & {
   tiers: ('Standard' | 'Partner')[];
+  authorRoles: ('ContentCreator' | 'User')[];
   statuses: string[];
   search: string;
   sortBy: 'ValidReads' | 'EstimatedEarnings' | 'Views' | 'StoriesCreated' | 'Favorites';

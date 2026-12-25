@@ -206,21 +206,21 @@ describe("AdminCreatorPayouts", () => {
     expect(find(row, (_, props) => props.className === "pill wait")?.children).toBe("Chưa có thông tin nhận tiền");
     expect(payButton(row, "Đã chi")?.disabled).toBe(true);
     expect(payButton(row, "Đã chi")?.title)
-      .toBe("Nhà sáng tạo chưa nhập thông tin nhận tiền; hệ thống đã nhắc họ bổ sung khi chốt kỳ.");
+      .toBe("Tác giả chưa nhập thông tin nhận tiền; hệ thống đã nhắc họ bổ sung khi chốt kỳ.");
     expect(payButton(row, "Lịch sử")?.disabled).toBeFalsy();
     for (const label of ["Ngân hàng", "Số tài khoản", "Chủ tài khoản"]) {
       expect(find(row, (type, props) => type === "td" && (props as { "data-label"?: string })["data-label"] === label)?.children)
         .toBe("—");
     }
     const summary = find(tree, (type, props) => type === "span" && props.className === "sub")?.children;
-    expect(summary).toBe(`1 nhà sáng tạo có thể chi · tổng ${formatVnd(945)} · 1 chờ bổ sung thông tin nhận tiền (${formatVnd(7169)})`);
+    expect(summary).toBe(`1 tác giả có thể chi · tổng ${formatVnd(945)} · 1 chờ bổ sung thông tin nhận tiền (${formatVnd(7169)})`);
   });
 
   it("summarises only the payable part when every creator has payout details", async () => {
     render();
     await settle();
     expect(find(render(), (type, props) => type === "span" && props.className === "sub")?.children)
-      .toBe(`1 nhà sáng tạo có thể chi · tổng ${formatVnd(creator.balanceVnd)}`);
+      .toBe(`1 tác giả có thể chi · tổng ${formatVnd(creator.balanceVnd)}`);
   });
 
   it("closes the payment dialog when the refreshed row has lost its payout details", async () => {

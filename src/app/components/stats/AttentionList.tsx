@@ -12,7 +12,7 @@ const definitions: Omit<AttentionRow, 'count'>[] = [
   { key: 'pendingApplications', label: 'Đơn đăng ký Creator chờ duyệt', page: 'creators' },
   { key: 'mismatchedPayments', label: 'Giao dịch sai số tiền', page: 'payments' },
   { key: 'openReconciliations', label: 'Giao dịch chờ áp gói', page: 'payments' },
-  { key: 'payoutsDue', label: 'Creator đến hạn chi trả', page: 'creators' },
+  { key: 'payoutsDue', label: 'Tác giả đến hạn chi trả', page: 'creators' },
   { key: 'pendingInvites', label: 'Lời mời nhân viên chưa nhận', page: 'staff' },
   { key: 'pendingBadges', label: 'Huy hiệu chờ duyệt', page: 'badges' },
 ];

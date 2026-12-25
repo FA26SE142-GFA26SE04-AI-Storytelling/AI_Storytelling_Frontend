@@ -17,7 +17,7 @@ export default function PlanValidReadSection({ draft, onChange }: PlanFreeSectio
       <div className="cp-section-header">
         <div className="cp-section-title">
           <BookOpen className="ic" style={{ color: "var(--gold-deep)" }} />
-          <span>Lượt đọc hợp lệ cho nhà sáng tạo</span>
+          <span>Lượt đọc hợp lệ cho tác giả</span>
         </div>
       </div>
       <div className="ps-grid">
