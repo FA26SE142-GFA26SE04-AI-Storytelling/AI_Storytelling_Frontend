@@ -522,3 +522,101 @@ describe('PaymentSection library limit', () => {
     expect(text).toContain('Gói bổ sung: 2');
   });
 });
+
+describe('PaymentSection monthly plans and add-ons', () => {
+  const familyPlan: SubscriptionPlanDto = {
+    ...readingPlan, id: 6, name: 'Gói Đọc Gia đình', priceVnd: 89000,
+    benefits: { ...planBenefits, maxChildProfiles: 6, weeklyNewLibraryStories: 120 },
+  };
+  const readsAddOn: SubscriptionPlanDto = {
+    ...readingPlan, id: 9, name: 'Thêm lượt đọc', planType: 'AddOn', priceVnd: 19000,
+    addOnBenefits: { childProfiles: 0, libraryStories: 20, writingAssistPerDay: 0 },
+  };
+  const using = (planType: 'Reading' | 'Creative', planName: string, extra: Partial<NonNullable<MyQuotaDto['benefits']>> = {}, used = 1): MyQuotaDto => ({
+    ...baseQuota,
+    plan: { planType, planName, startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' },
+    benefits: { ...benefits, libraryLimitRule: 'Opens', ...extra },
+    newLibraryStoriesUsed: used,
+  });
+
+  beforeEach(() => {
+    host.myTransactions.mockResolvedValue({ success: true, data: { items: [] } });
+  });
+  afterEach(() => {
+    host.reset();
+    vi.clearAllMocks();
+  });
+
+  async function confirmOf(plan: SubscriptionPlanDto, quota: MyQuotaDto, label: string) {
+    host.plans.mockResolvedValue({ success: true, data: [plan] });
+    host.confirmDialog.mockResolvedValueOnce(false);
+    findRenewButton(await renderQuota(quota), label)?.();
+    expect(host.confirmDialog).toHaveBeenCalledOnce();
+    return (host.confirmDialog.mock.calls as unknown as string[][])[0][0];
+  }
+
+  it('tách gói tháng và gói mua thêm thành hai nhóm', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [readsAddOn, readingPlan] });
+    const text = allText(await renderQuota(baseQuota));
+    const order = ['Gói tháng', 'Đọc không giới hạn thư viện công khai', 'Mua thêm', 'Thêm 20 lượt đọc thư viện trong chu kỳ'].map((part) => text.indexOf(part));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('không có gói mua thêm thì không hiện nhóm đó', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [readingPlan] });
+    expect(allText(await renderQuota(baseQuota))).not.toContain('Mua thêm');
+  });
+
+  it('lên gói cùng loại giá cao hơn là nâng cấp, ghi đúng tên gói đang dùng', async () => {
+    expect(await confirmOf({ ...familyPlan, changeType: 'Upgrade' }, using('Reading', 'Gói Đọc'), 'Nâng cấp'))
+      .toBe('Nâng lên Gói Đọc Gia đình (89.000 đ): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi.');
+  });
+
+  it('chuyển xuống gói rẻ hơn thì bắt đầu sau khi gói hiện tại hết hạn', async () => {
+    const text = await confirmOf({ ...readingPlan, changeType: 'Switch' }, using('Reading', 'Gói Đọc Gia đình'), 'Chuyển gói');
+    expect(text).toBe(`Chuyển sang Gói Đọc (100.000 đ): bắt đầu sau khi gói hiện tại hết hạn ngày ${new Date('2026-12-15T12:00:00Z').toLocaleDateString('vi-VN')}.`);
+  });
+
+  it('đã hết lượt đọc mà chuyển sang Gói Đọc thì gói mới bắt đầu ngay', async () => {
+    expect(await confirmOf({ ...readingPlan, changeType: 'Switch' }, using('Reading', 'Gói Đọc Gia đình', {}, 24), 'Chuyển gói'))
+      .toBe('Chuyển sang Gói Đọc (100.000 đ): bạn đã dùng hết lượt đọc thư viện, nên gói mới bắt đầu ngay khi thanh toán xong.');
+  });
+
+  it('báo trước khi gói mới ít hồ sơ và ít lượt đọc hơn', async () => {
+    const next: SubscriptionPlanDto = { ...creativePlan, changeType: 'Upgrade', benefits: { ...planBenefits, maxChildProfiles: 4, weeklyNewLibraryStories: 100 } };
+    const text = await confirmOf(next, using('Reading', 'Gói Đọc Gia đình', { weeklyNewLibraryStories: 120, maxChildProfiles: 6 }), 'Nâng cấp');
+    expect(text).toContain(' Gói mới có tối đa 4 hồ sơ bé, thay vì 6 như hiện tại.');
+    expect(text).toContain(' Chu kỳ mới có 100 lượt đọc thư viện, thay vì 120 lượt như hiện tại.');
+  });
+
+  it('hồ sơ do gói mua thêm cộng vào không tính là bị giảm', async () => {
+    const next: SubscriptionPlanDto = { ...creativePlan, changeType: 'Renew', benefits: { ...planBenefits, maxChildProfiles: 4 } };
+    expect(await confirmOf(next, using('Creative', 'Gói Sáng tạo', { maxChildProfiles: 5, addOnChildProfiles: 1 }), 'Gia hạn')).not.toContain('hồ sơ bé');
+  });
+
+  it('không biết gói đang dùng mà Backend báo gia hạn thì không hứa bắt đầu ngay', async () => {
+    expect(await confirmOf({ ...readingPlan, changeType: 'Renew' }, baseQuota, 'Mua gói')).toBe('Mua Gói Đọc (100.000 đ).');
+  });
+
+  it('hết lượt đọc thì gợi ý gói mua thêm và đúng gói nâng cấp', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, changeType: 'Renew' }, { ...familyPlan, changeType: 'Upgrade' }, readsAddOn] });
+    const text = allText(await renderQuota(using('Reading', 'Gói Đọc', {}, 24)));
+    expect(text).toContain('Bạn có thể mua Thêm lượt đọc bên dưới.');
+    expect(text).toContain('Bạn có thể chọn Nâng cấp ở Gói Đọc Gia đình bên dưới.');
+  });
+
+  it('gói mua thêm đang khóa thì không gợi ý', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...readsAddOn, isPurchasable: false }] });
+    expect(allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 24 }))).not.toContain('Bạn có thể mua');
+  });
+
+  it('nói rõ lượt AI khi chia sẻ truyện, chỉ khi có gói', async () => {
+    const note = 'Chia sẻ truyện lên cộng đồng: tạo tranh và giọng đọc cho bản chia sẻ dùng 1 lượt AI.';
+    host.plans.mockResolvedValue({ success: true, data: [readingPlan] });
+    expect(allText(await renderQuota(baseQuota))).toContain(note);
+    host.reset();
+    host.plans.mockResolvedValue({ success: true, data: [] });
+    expect(allText(await renderQuota(baseQuota))).not.toContain(note);
+  });
+});

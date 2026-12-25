@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { transactionExpiry } from "@/app/features/staff/TransactionDetailDialog";
 import { planBenefitItems, planDraft, toPlanForm } from "@/app/features/staff/planBenefits";
+import { planEffect } from "@/app/features/staff/AdminSystem";
+import { CREDIT_SOURCE_LABEL, PLAN_TYPE_LABEL } from "@/app/features/staff/admin-statistics/statLabels";
 import type { AdminPlan } from "@/app/types/adminPlan";
 
 const benefits = { maxChildProfiles: 4, weeklyNewLibraryStories: null, canCopyRoadmapTemplates: false, readAloudPerMonth: 8, writingAssistPerDay: 2 };
@@ -47,5 +49,18 @@ describe("transactionExpiry", () => {
   it("chỉ hiện hạn với giao dịch chưa trả", () => {
     expect(transactionExpiry({ status: "Paid", expiresAt: "2026-10-01T00:00:00Z" })).toBe("—");
     expect(transactionExpiry({ status: "Pending", expiresAt: "2026-10-01T00:00:00Z" })).toContain("2026");
+  });
+});
+
+describe("nhãn và tác động của gói nhà sáng tạo", () => {
+  it("gói tháng thì áp gói, gói mua thêm và gói cũ chỉ cộng lượt", () => {
+    expect(planEffect({ planType: "CreatorMonthly", planName: "Gói Creator" }).confirm).toContain("sẽ được áp cho");
+    for (const planType of ["AddOn", "CreatorPack"] as const) {
+      expect(planEffect({ planType, planName: "X" }).confirm).toContain("chỉ cộng lượt");
+    }
+  });
+  it("phân biệt gói tháng với gói mua một lần", () => {
+    expect(PLAN_TYPE_LABEL).toMatchObject({ CreatorMonthly: "Gói tháng nhà sáng tạo", CreatorPack: "Gói nhà sáng tạo (mua một lần)" });
+    expect(CREDIT_SOURCE_LABEL).toMatchObject({ Cycle: "Chu kỳ gói tháng", AddOn: "Mua Gói bổ sung" });
   });
 });

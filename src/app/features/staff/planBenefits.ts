@@ -46,17 +46,17 @@ export function planBenefitItems(plan: AdminPlan): BenefitItem[] {
   return items;
 }
 
-/** R5–R6: lỗi của phần cộng thêm Gói bổ sung; null khi hợp lệ. */
-export function addOnError(aiCredits: number, a: AddOnBenefits): string | null {
+/** R5–R6: lỗi của phần cộng thêm Gói bổ sung; null khi hợp lệ. `submitCredits` chỉ có ở gói của nhà sáng tạo. */
+export function addOnError(aiCredits: number, a: AddOnBenefits, submitCredits = 0): string | null {
   if (a.childProfiles < 0 || a.libraryStories < 0 || a.writingAssistPerDay < 0) return "Số lần trong quyền lợi không được âm.";
   if (a.childProfiles > PLAN_CAPS.addOnChildProfiles || a.libraryStories > PLAN_CAPS.monthlyCount || a.writingAssistPerDay > PLAN_CAPS.writingAssistPerDay) {
     return "Quyền lợi cộng thêm vượt giới hạn cho phép.";
   }
-  if (aiCredits + a.childProfiles + a.libraryStories + a.writingAssistPerDay <= 0) return "Gói bổ sung phải cộng thêm ít nhất một quyền lợi.";
+  if (aiCredits + submitCredits + a.childProfiles + a.libraryStories + a.writingAssistPerDay <= 0) return "Gói bổ sung phải cộng thêm ít nhất một quyền lợi.";
   return null;
 }
 
-/** R7: Gói nhà sáng tạo phải bán được ít nhất một loại lượt. */
+/** R7: gói nhà sáng tạo (gói tháng và gói mua một lần cũ) phải có ít nhất một loại lượt. */
 export const creatorPackError = (aiCredits: number, submitCredits: number): string | null =>
   aiCredits + submitCredits <= 0 ? "Gói nhà sáng tạo phải có lượt AI hoặc lượt gửi duyệt." : null;
 
@@ -69,7 +69,7 @@ export function cycleBenefitsError(b: PlanBenefitsInput): string | null {
   return over ? "Quyền lợi vượt giới hạn cho phép." : null;
 }
 
-/** Chỉ Gói bổ sung gửi `addOnBenefits`; Backend từ chối trường này với loại khác. */
+/** Chỉ Gói bổ sung của phụ huynh gửi `addOnBenefits`; Backend từ chối trường này với loại khác. */
 export const buildAddOnPayload = (planType: CreatablePlanType | string, a: AddOnBenefits): AddOnBenefits | undefined =>
   planType === "AddOn" ? { childProfiles: a.childProfiles, libraryStories: a.libraryStories, writingAssistPerDay: a.writingAssistPerDay } : undefined;
 
@@ -111,7 +111,7 @@ const limitOk = (text: string, unlimited: boolean) => unlimited || (text.trim() 
 export function planDraft(plan: AdminPlan, f: PlanForm) {
   const benefits = editableBenefits(plan);
   const submitEditable = plan.audience === "Creator";
-  const addOnEditable = plan.planType === "AddOn";
+  const addOnEditable = plan.planType === "AddOn" && !submitEditable;
   const lib = limit(f.libraryLimitText, f.libraryUnlimited);
   const read = limit(f.readAloudText, f.readAloudUnlimited);
   const nextBenefits: PlanBenefitsInput = { maxChildProfiles: f.maxChildProfiles, weeklyNewLibraryStories: lib, canCopyRoadmapTemplates: f.canCopy, readAloudPerMonth: read, writingAssistPerDay: f.writingAssist };
@@ -127,8 +127,8 @@ export function planDraft(plan: AdminPlan, f: PlanForm) {
   const submitChanged = submitEditable && f.submitCredits !== (plan.submitCredits ?? 0);
   const changed = f.name !== plan.name || f.priceVnd !== plan.priceVnd || f.aiCredits !== plan.aiCredits || f.isActive !== plan.isActive
     || benefitsChanged || submitChanged || addOnChanged;
-  const error = (addOnEditable ? addOnError(f.aiCredits, nextAddOn) : null)
-    ?? (plan.planType === "CreatorPack" ? creatorPackError(f.aiCredits, f.submitCredits) : null)
+  const error = (plan.planType === "AddOn" ? addOnError(f.aiCredits, addOnEditable ? nextAddOn : ZERO_ADD_ON, submitEditable ? f.submitCredits : 0) : null)
+    ?? (plan.planType === "CreatorPack" || plan.planType === "CreatorMonthly" ? creatorPackError(f.aiCredits, f.submitCredits) : null)
     ?? (benefits && benefitsShapeOk ? cycleBenefitsError(nextBenefits) : null);
   const valid = f.name.trim().length > 0 && f.name.length <= 150 && f.priceVnd > 0 && f.priceVnd <= PLAN_CAPS.priceVnd
     && f.aiCredits >= 0 && f.aiCredits <= PLAN_CAPS.credits && benefitsValid

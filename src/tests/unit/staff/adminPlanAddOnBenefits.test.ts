@@ -20,6 +20,11 @@ const creator: AdminPlan = {
 };
 
 describe("addOnError (R5, R6)", () => {
+  it("gói mua thêm của nhà sáng tạo chỉ cần có lượt gửi duyệt", () => {
+    const zero = { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 };
+    expect(addOnError(0, zero, 5)).toBeNull();
+    expect(addOnError(0, zero, 0)).toBe("Gói bổ sung phải cộng thêm ít nhất một quyền lợi.");
+  });
   it("tất cả bằng 0 thì báo phải cộng ít nhất một quyền lợi", () => {
     expect(addOnError(0, { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 }))
       .toBe("Gói bổ sung phải cộng thêm ít nhất một quyền lợi.");
@@ -41,6 +46,11 @@ describe("creatorPackError (R7)", () => {
   it("0 lượt AI và 0 lượt gửi duyệt thì báo lỗi", () => {
     expect(creatorPackError(0, 0)).toBe("Gói nhà sáng tạo phải có lượt AI hoặc lượt gửi duyệt.");
     expect(creatorPackError(0, 1)).toBeNull();
+  });
+  it("gói tháng nhà sáng tạo chỉ có lượt gửi duyệt vẫn hợp lệ, 0/0 thì không", () => {
+    const monthly: AdminPlan = { ...creator, planType: "CreatorMonthly", aiCredits: 0, submitCredits: 20 };
+    expect(planDraft(monthly, { ...toPlanForm(monthly), name: "Mới" }).valid).toBe(true);
+    expect(planDraft(monthly, { ...toPlanForm(monthly), submitCredits: 0 }).error).toBe("Gói nhà sáng tạo phải có lượt AI hoặc lượt gửi duyệt.");
   });
 });
 
@@ -84,6 +94,15 @@ describe("planBenefitItems với Gói bổ sung", () => {
 });
 
 describe("planDraft với Gói bổ sung và Gói Creator", () => {
+  it("gói mua thêm của nhà sáng tạo gửi submitCredits, không gửi addOnBenefits", () => {
+    const plan: AdminPlan = { ...addOnPlan, audience: "Creator", aiCredits: 0, submitCredits: 5 };
+    const d = planDraft(plan, { ...toPlanForm(plan), submitCredits: 6 });
+    expect([d.valid, d.addOnEditable, d.request.submitCredits, d.request.addOnBenefits]).toEqual([true, false, 6, undefined]);
+    expect(planDraft(plan, { ...toPlanForm(plan), submitCredits: 0 }).valid).toBe(false);
+  });
+  it("gói mua thêm của phụ huynh không gửi submitCredits", () => {
+    expect(planDraft(addOnPlan, { ...toPlanForm(addOnPlan), submitCredits: 6, aiCredits: 3 }).request.submitCredits).toBeUndefined();
+  });
   it("sửa phần cộng thêm thì gửi addOnBenefits đủ 3 trường", () => {
     const d = planDraft(addOnPlan, { ...toPlanForm(addOnPlan), addOnChildProfiles: 1 });
     expect(d.addOnEditable && d.changed && d.valid).toBe(true);
