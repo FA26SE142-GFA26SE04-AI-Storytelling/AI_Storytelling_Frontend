@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MyQuotaDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
+import type { MyQuotaDto, PaymentTransactionDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 // Mock host to execute React state and effects synchronously in Node
 const host = vi.hoisted(() => {
@@ -91,6 +91,8 @@ vi.mock('@/app/services/paymentService', () => ({
   },
 }));
 
+vi.mock('@/app/services/notificationRealtime', () => ({ subscribeNotifications: () => () => {} }));
+
 vi.mock('@/app/lib/confirm', () => ({
   confirmDialog: host.confirmDialog,
 }));
@@ -138,6 +140,31 @@ function findRenewButton(tree: ReactNode, label = 'Gia hạn'): (() => void) | u
     if (typeof tree.type === 'function') return findRenewButton((tree.type as (props: unknown) => ReactNode)(tree.props), label);
     return findRenewButton(tree.props.children, label);
   }
+}
+
+/** Component con đầu tiên có tên `name` trong cây chưa vẽ. */
+function byName<P>(tree: ReactNode, name: string): ReactElement<P> | undefined {
+  if (Array.isArray(tree)) return tree.map((child) => byName<P>(child, name)).find(Boolean);
+  if (!isValidElement<{ children?: ReactNode }>(tree)) return undefined;
+  return typeof tree.type === 'function' && tree.type.name === name ? tree as unknown as ReactElement<P> : byName<P>(tree.props.children, name);
+}
+
+type ConfirmProps = { onClose: () => void };
+/** Hộp xác nhận mua gói đang mở, sau khi vẽ lại trang. */
+function confirmBox() {
+  host.begin();
+  return byName<ConfirmProps>(PaymentSection({}), 'PlanConfirm');
+}
+/** Bấm nút mua `label` trên trang, trả về hộp xác nhận vừa mở. */
+function openConfirm(tree: ReactNode, label: string) {
+  const buy = findRenewButton(tree, label);
+  if (!buy) throw new Error(`Không thấy nút ${label}`);
+  buy();
+  const box = confirmBox();
+  if (!box) throw new Error('Chưa mở hộp xác nhận');
+  expect(host.confirmDialog).not.toHaveBeenCalled();
+  expect(host.create).not.toHaveBeenCalled();
+  return box;
 }
 
 /** Mọi phần tử có thẻ HTML `type`, kể cả phần nằm trong component con. */
@@ -220,12 +247,12 @@ describe('PaymentSection library limit', () => {
     {
       used: 24,
       nextPlan: null,
-      confirm: 'bạn đã dùng hết lượt đọc thư viện, nên chu kỳ mới bắt đầu ngay khi thanh toán xong.',
+      confirm: 'Bắt đầu ngay khi thanh toán xongBạn đã dùng hết lượt đọc thư viện',
     },
     {
       used: 10,
       nextPlan: null,
-      confirm: 'chu kỳ mới bắt đầu sau ngày 15/12/2026, lượt hiện tại giữ nguyên. Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.',
+      confirm: 'Bắt đầu từ 15/12/2026Lượt hiện tại giữ nguyên đến ngày đó. Hết lượt đọc sớm hơn thì chu kỳ mới bắt đầu ngay.',
     },
     {
       used: 24,
@@ -235,11 +262,10 @@ describe('PaymentSection library limit', () => {
         startAt: '2026-12-15T12:00:00Z',
         endAt: '2027-01-15T12:00:00Z',
       },
-      confirm: 'chu kỳ mới bắt đầu sau ngày 15/1/2027, lượt hiện tại giữ nguyên. Nếu dùng hết lượt trước ngày đó, chu kỳ mới sẽ bắt đầu ngay để bé đọc tiếp.',
+      confirm: 'Bắt đầu từ 15/1/2027Lượt hiện tại giữ nguyên đến ngày đó. Hết lượt đọc sớm hơn thì chu kỳ mới bắt đầu ngay.',
     },
   ] as const)('confirms Reading renewal with $used/24 used and nextPlan $nextPlan', async ({ used, nextPlan, confirm }) => {
     host.plans.mockResolvedValue({ success: true, data: [readingPlan] });
-    host.confirmDialog.mockResolvedValueOnce(false);
     const tree = await renderQuota({
       ...baseQuota,
       plan: {
@@ -253,15 +279,12 @@ describe('PaymentSection library limit', () => {
       newLibraryStoriesUsed: used,
     });
 
-    const renew = findRenewButton(tree);
-    expect(renew).toBeDefined();
-    renew?.();
-
-    expect(host.confirmDialog).toHaveBeenCalledWith(`Gia hạn Gói Đọc (100.000 đ): ${confirm}`);
+    const text = allText(openConfirm(tree, 'Gia hạn'));
+    expect(text).toContain('Gia hạnGói Đọc100.000 đ');
+    expect(text).toContain(confirm);
   });
 
   it('confirms unlimited Creative renewal without the early-start message', async () => {
-    host.confirmDialog.mockResolvedValueOnce(false);
     const endAt = '2026-12-15T12:00:00Z';
     const tree = await renderQuota({
       ...baseQuota,
@@ -275,14 +298,10 @@ describe('PaymentSection library limit', () => {
       newLibraryStoriesUsed: 24,
     });
 
-    const renew = findRenewButton(tree);
-    expect(renew).toBeDefined();
-    renew?.();
-
     const end = new Date(endAt).toLocaleDateString('vi-VN');
-    expect(host.confirmDialog).toHaveBeenCalledWith(
-      `Gia hạn Gói Sáng tạo (100.000 đ): chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.`,
-    );
+    const text = allText(openConfirm(tree, 'Gia hạn'));
+    expect(text).toContain(`Bắt đầu từ ${end}Lượt hiện tại giữ nguyên đến ngày đó.`);
+    expect(text).not.toContain('sớm hơn');
   });
 
   /** Bấm nút mua của `plan` khi đang dùng gói `current`, trả về câu xác nhận. */
@@ -291,16 +310,13 @@ describe('PaymentSection library limit', () => {
     currentBenefits: Partial<typeof benefits>, label: string,
   ): Promise<string> {
     host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, weeklyNewLibraryStories: newLimit } }] });
-    host.confirmDialog.mockResolvedValueOnce(false);
     const tree = await renderQuota({
       ...baseQuota,
       plan: { planType: current, planName: 'Gói hiện tại', startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' },
       benefits: { ...benefits, libraryLimitRule: 'Opens', ...currentBenefits },
       newLibraryStoriesUsed: 1,
     });
-    findRenewButton(tree, label)?.();
-    expect(host.confirmDialog).toHaveBeenCalledOnce();
-    return (host.confirmDialog.mock.calls as unknown as string[][])[0][0];
+    return allText(openConfirm(tree, label));
   }
 
   it.each([
@@ -309,7 +325,7 @@ describe('PaymentSection library limit', () => {
     ['chuyển sang gói ít lượt hơn', readingPlan, 60, 'Creative', { weeklyNewLibraryStories: null }, 'Chuyển gói', 'Chu kỳ mới có 60 lượt đọc thư viện, thay vì không giới hạn như hiện tại.'],
     ['nâng cấp mà mất quyền không giới hạn', creativePlan, 100, 'Reading', { weeklyNewLibraryStories: null }, 'Nâng cấp', 'Chu kỳ mới có 100 lượt đọc thư viện, thay vì không giới hạn như hiện tại.'],
   ] as const)('báo lượt đọc giảm: %s', async (_, plan, newLimit, current, currentBenefits, label, expected) => {
-    expect(await confirmText(plan, newLimit, current, currentBenefits, label)).toContain(` ${expected}`);
+    expect(await confirmText(plan, newLimit, current, currentBenefits, label)).toContain(expected);
   });
 
   it.each([
@@ -324,18 +340,18 @@ describe('PaymentSection library limit', () => {
 
   it.each([
     ['ghi đủ các phần', { weeklyNewLibraryStories: 60, writingAssistPerDay: 5 }, readingPlan,
-      ' Mỗi tháng có 60 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần), 5 lượt trợ lý viết mỗi ngày, có lộ trình mẫu cho bé.'],
+      ['60 lần đọc mỗi tháng cho cả nhà', 'Mỗi lần bắt đầu đọc một truyện tính 1 lần', '5 lượt trợ lý viết mỗi ngày', 'Lộ trình đọc mẫu cho bé'], ['truyện AI']],
     ['bỏ phần gói không có', { weeklyNewLibraryStories: 60, canCopyRoadmapTemplates: false }, readingPlan,
-      ' Mỗi tháng có 60 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần).'],
+      ['60 lần đọc mỗi tháng cho cả nhà'], ['trợ lý viết', 'Lộ trình', 'truyện AI']],
     ['không giới hạn lượt đọc, có lượt AI', { weeklyNewLibraryStories: null, writingAssistPerDay: 20 }, creativePlan,
-      ' Đọc không giới hạn, 20 lượt trợ lý viết mỗi ngày, có lộ trình mẫu cho bé. Lượt AI chưa dùng không chuyển sang tháng sau.'],
-  ] as const)('hộp xác nhận %s', async (_, extra, plan, details) => {
+      ['Đọc không giới hạn', '30 truyện AI mỗi tháng', 'Lượt chưa dùng không chuyển sang tháng sau', '20 lượt trợ lý viết mỗi ngày'], ['tính 1 lần']],
+  ] as const)('hộp xác nhận %s', async (_, extra, plan, shown, hidden) => {
     host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, ...extra } }] });
-    host.confirmDialog.mockResolvedValueOnce(false);
-    findRenewButton(await renderQuota(baseQuota), 'Đăng ký')?.();
-    expect(host.confirmDialog).toHaveBeenCalledWith(
-      `Đăng ký ${plan.name} (100.000 đ/tháng). Gói bắt đầu ngay khi thanh toán thành công.${details}`,
-    );
+    const text = allText(openConfirm(await renderQuota(baseQuota), 'Đăng ký'));
+    expect(text).toContain(`Đăng ký${plan.name}100.000 đ / tháng`);
+    expect(text).toContain('Dùng ngay khi thanh toán xongKhông tự gia hạn, không tự trừ tiền');
+    for (const part of shown) expect(text).toContain(part);
+    for (const part of hidden) expect(text).not.toContain(part);
   });
 
   it.each([
@@ -346,7 +362,7 @@ describe('PaymentSection library limit', () => {
       ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: limit, newLibraryStoriesPeriod: period,
     };
     const text = allText(await renderQuota({ ...baseQuota, benefits: readBenefits, newLibraryStoriesUsed: used }));
-    expect(text).toContain(`Đã đọc ${used}/${limit} lần · làm mới ngày 16/12/2026`);
+    expect(text).toContain(`Đã đọc ${used}/${limit} lầnLàm mới ngày 16/12/2026`);
   });
 
   it('shows reads exhausted hint', async () => {
@@ -391,7 +407,7 @@ describe('PaymentSection library limit', () => {
   it('keeps new-story wording for NewStories rule', async () => {
     const legacyBenefits = { ...benefits, libraryLimitRule: 'NewStories' as const };
     const text = allText(await renderQuota({ ...baseQuota, benefits: legacyBenefits, newLibraryStoriesUsed: 5 }));
-    expect(text).toContain('Truyện mới: 5/24 · làm mới ngày 16/12/2026');
+    expect(text).toContain('Truyện mới: 5/24Làm mới ngày 16/12/2026');
   });
 
   it.each([
@@ -420,7 +436,7 @@ describe('PaymentSection library limit', () => {
   it('falls back to new-story wording without rule', async () => {
     const text = allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 5 }));
 
-    expect(text).toContain('Truyện mới: 5/24 · làm mới ngày 16/12/2026');
+    expect(text).toContain('Truyện mới: 5/24Làm mới ngày 16/12/2026');
   });
 
   it('shows weekly wording for free tier', async () => {
@@ -478,17 +494,24 @@ describe('PaymentSection library limit', () => {
     }
   });
 
-  it('gộp lượt AI thành một số, tách riêng lượt không hết hạn khi đang có gói', async () => {
+  it('gộp lượt AI thành một số, ghi từng phần đến từ đâu khi đang có gói', async () => {
     const plan = { planType: 'Creative' as const, planName: 'Gói Sáng tạo', startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' };
     const text = allText(await renderQuota({ ...baseQuota, plan, cycleCredits: 2, trialCredits: 1, otherCredits: 2 }));
-    expect(text).toContain('Còn 5 lượt');
-    expect(text).toContain('Trong đó 3 lượt không hết hạn');
+    expect(text).toContain('Gói đang dùngGói Sáng tạoDùng đến 15/12/2026');
+    expect(text).toContain('Còn 5 lượt2 lượt của gói, dùng đến 15/12/20263 lượt được tặng hoặc còn từ trước');
+    // Lượt hoàn lại do lỗi hệ thống nằm trong otherCredits nhưng có hạn, nên không được hứa.
+    expect(text).not.toContain('không hết hạn');
+  });
+
+  it('lượt thưởng sự kiện chỉ có trong tổng cũng được kể', async () => {
+    const plan = { planType: 'Reading' as const, planName: 'Gói Đọc', startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' };
+    expect(allText(await renderQuota({ ...baseQuota, plan, totalRemaining: 4, cycleCredits: 0 }))).toContain('Còn 4 lượt4 lượt được tặng hoặc còn từ trước');
   });
 
   it('hết lượt AI thì nói rõ, chưa có gói thì không tách lượt', async () => {
     expect(allText(await renderQuota({ ...baseQuota, totalRemaining: 0, cycleCredits: 0 }))).toContain('Truyện AIHết lượt');
     host.reset();
-    expect(allText(await renderQuota({ ...baseQuota, trialCredits: 1 }))).not.toContain('không hết hạn');
+    expect(allText(await renderQuota({ ...baseQuota, cycleCredits: 0, trialCredits: 1 }))).not.toContain('còn từ trước');
   });
 });
 
@@ -516,12 +539,9 @@ describe('PaymentSection monthly plans and add-ons', () => {
     vi.clearAllMocks();
   });
 
-  async function confirmOf(plan: SubscriptionPlanDto, quota: MyQuotaDto, label: string) {
-    host.plans.mockResolvedValue({ success: true, data: [plan] });
-    host.confirmDialog.mockResolvedValueOnce(false);
-    findRenewButton(await renderQuota(quota), label)?.();
-    expect(host.confirmDialog).toHaveBeenCalledOnce();
-    return (host.confirmDialog.mock.calls as unknown as string[][])[0][0];
+  async function confirmOf(plan: SubscriptionPlanDto, quota: MyQuotaDto, label: string, others: SubscriptionPlanDto[] = []) {
+    host.plans.mockResolvedValue({ success: true, data: [plan, ...others] });
+    return allText(openConfirm(await renderQuota(quota), label));
   }
 
   const aiAddOn: SubscriptionPlanDto = {
@@ -573,6 +593,33 @@ describe('PaymentSection monthly plans and add-ons', () => {
     expect(buyMore(ai)).toHaveLength(1);
   });
 
+  describe('hạn của lượt AI mua thêm', () => {
+    const until = { addOnCredits: 1, addOnCreditsExpiresAt: '2027-03-25T05:00:00Z' };
+    const creative = using('Creative', 'Gói Sáng tạo');
+
+    const ofPlan = (n: number) => `${n} lượt của gói, dùng đến 15/12/2026`;
+    it.each([
+      ['một lượt', { ...creative, ...until, cycleCredits: 4 }, `${ofPlan(4)}1 lượt mua thêm, dùng đến 25/03/2027`],
+      ['nhiều lượt', { ...creative, ...until, cycleCredits: 2, addOnCredits: 3 }, `${ofPlan(2)}3 lượt mua thêm, sớm nhất hết hạn 25/03/2027`],
+      ['kèm lượt được tặng', { ...creative, ...until, cycleCredits: 3, trialCredits: 1 }, `${ofPlan(3)}1 lượt mua thêm, dùng đến 25/03/20271 lượt được tặng hoặc còn từ trước`],
+      ['gói tháng đã hết', { ...baseQuota, ...until, cycleCredits: 0, addOnCredits: 5 }, '5 lượt mua thêm, sớm nhất hết hạn 25/03/2027'],
+    ] as [string, MyQuotaDto, string][])('dải gói ghi hạn khi có %s', async (_, quota, text) => {
+      expect(allText(credit(await show([], quota), 'Truyện AI'))).toBe(`Truyện AICòn 5 lượt${text}`);
+    });
+
+    it('Backend cũ không trả hạn thì không đoán', async () => {
+      expect(allText(credit(await show([], { ...creative, cycleCredits: 4, addOnCredits: 1 }), 'Truyện AI'))).toBe(`Truyện AICòn 5 lượt${ofPlan(4)}1 lượt mua thêm`);
+    });
+
+    it('chỉ thẻ gói có lượt AI ghi số ngày dùng', async () => {
+      const tree = await show([readsAddOn, { ...aiAddOn, aiCreditsValidDays: 90 }], creative);
+      const [ai, reads] = addOnCards(tree).map(allText);
+      expect(ai).toContain('39.000 đLượt AI dùng trong 90 ngày');
+      expect(reads).not.toContain('Lượt AI dùng trong');
+      expect(allText(tree)).toContain('Mua lẻ khi thiếu lượt. Lượt đọc dùng đến hết gói tháng hiện tại; lượt truyện AI có hạn riêng.');
+    });
+  });
+
   it('gói cộng nhiều phần và gói chỉ thêm hồ sơ vẫn hiện đúng', async () => {
     const mixed = { ...readsAddOn, id: 12, name: 'Gói cuối tuần', aiCredits: 2 };
     const profiles = { ...readsAddOn, id: 13, name: 'Thêm hồ sơ', addOnBenefits: { childProfiles: 1, libraryStories: 0, writingAssistPerDay: 0 } };
@@ -602,7 +649,7 @@ describe('PaymentSection monthly plans and add-ons', () => {
       expect(document.getElementById).toHaveBeenCalledWith('goi-bo-sung');
       expect(elements(tree, 'h4').some((node) => (node.props as { id?: string }).id === 'goi-bo-sung')).toBe(true);
       expect(target.focus).toHaveBeenCalledWith({ preventScroll: true });
-      expect(host.confirmDialog).not.toHaveBeenCalled();
+      expect(confirmBox()).toBeUndefined();
       expect(host.create).not.toHaveBeenCalled();
     } finally {
       host.reducedMotion = false;
@@ -625,6 +672,13 @@ describe('PaymentSection monthly plans and add-ons', () => {
     ['cách tính cũ', { weeklyNewLibraryStories: 24, libraryLimitRule: 'NewStories' as const }, 5, 'Còn 19 truyện mới'],
   ])('ô Đọc truyện ghi đúng khi %s', async (_, extra, used, text) => {
     expect(allText(credit(await show([], using('Reading', 'Gói Đọc', extra, used)), 'Đọc truyện'))).toContain(`Đọc truyện${text}`);
+  });
+
+  it('dải gói có hình đúng gói đang dùng và thanh lượt đọc không vượt quá 100%', async () => {
+    const tree = await show([{ ...familyPlan, changeType: 'Renew' }], using('Reading', 'Gói Đọc Gia đình', { weeklyNewLibraryStories: 60 }, 63));
+    expect(allText(byClass(tree, 'section', 'pp-now'))).toContain('[hình family]');
+    const [bar] = byClass(tree, 'span', 'pp-bar');
+    expect((bar.props.children as ReactElement<{ style: { width: string } }>).props.style.width).toBe('100%');
   });
 
   it('thiếu benefits thì cột Đọc truyện không đoán số lượt nhưng vẫn bán gói', async () => {
@@ -696,25 +750,26 @@ describe('PaymentSection monthly plans and add-ons', () => {
   });
 
   it('lên gói cùng loại giá cao hơn là nâng cấp, ghi đúng tên gói đang dùng', async () => {
-    expect(await confirmOf({ ...familyPlan, changeType: 'Upgrade' }, using('Reading', 'Gói Đọc'), 'Nâng cấp'))
-      .toBe('Nâng lên Gói Đọc Gia đình (89.000 đ): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi. Mỗi tháng có 120 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần), có lộ trình mẫu cho bé.');
+    const text = await confirmOf({ ...familyPlan, changeType: 'Upgrade' }, using('Reading', 'Gói Đọc'), 'Nâng cấp');
+    expect(text).toContain('Nâng cấpGói Đọc Gia đình89.000 đ');
+    expect(text).toContain('Dùng ngay khi thanh toán xongSố ngày còn lại của Gói Đọc không được quy đổi');
   });
 
   it('chuyển xuống gói rẻ hơn thì bắt đầu sau khi gói hiện tại hết hạn', async () => {
     const text = await confirmOf({ ...readingPlan, changeType: 'Switch' }, using('Reading', 'Gói Đọc Gia đình'), 'Chuyển gói');
-    expect(text).toBe(`Chuyển sang Gói Đọc (100.000 đ): bắt đầu sau khi gói hiện tại hết hạn ngày ${new Date('2026-12-15T12:00:00Z').toLocaleDateString('vi-VN')}.`);
+    expect(text).toContain(`Bắt đầu từ ${new Date('2026-12-15T12:00:00Z').toLocaleDateString('vi-VN')}Gói hiện tại vẫn dùng đến ngày đó`);
   });
 
   it('đã hết lượt đọc mà chuyển sang Gói Đọc thì gói mới bắt đầu ngay', async () => {
     expect(await confirmOf({ ...readingPlan, changeType: 'Switch' }, using('Reading', 'Gói Đọc Gia đình', {}, 24), 'Chuyển gói'))
-      .toBe('Chuyển sang Gói Đọc (100.000 đ): bạn đã dùng hết lượt đọc thư viện, nên gói mới bắt đầu ngay khi thanh toán xong.');
+      .toContain('Bắt đầu ngay khi thanh toán xongBạn đã dùng hết lượt đọc thư viện');
   });
 
   it('báo trước khi gói mới ít hồ sơ và ít lượt đọc hơn', async () => {
     const next: SubscriptionPlanDto = { ...creativePlan, changeType: 'Upgrade', benefits: { ...planBenefits, maxChildProfiles: 4, weeklyNewLibraryStories: 100 } };
     const text = await confirmOf(next, using('Reading', 'Gói Đọc Gia đình', { weeklyNewLibraryStories: 120, maxChildProfiles: 6 }), 'Nâng cấp');
-    expect(text).toContain(' Gói mới có tối đa 4 hồ sơ bé, thay vì 6 như hiện tại.');
-    expect(text).toContain(' Chu kỳ mới có 100 lượt đọc thư viện, thay vì 120 lượt như hiện tại.');
+    expect(text).toContain('Gói mới có tối đa 4 hồ sơ bé, thay vì 6 như hiện tại.');
+    expect(text).toContain('Chu kỳ mới có 100 lượt đọc thư viện, thay vì 120 lượt như hiện tại.');
   });
 
   it('hồ sơ do gói mua thêm cộng vào không tính là bị giảm', async () => {
@@ -722,8 +777,144 @@ describe('PaymentSection monthly plans and add-ons', () => {
     expect(await confirmOf(next, using('Creative', 'Gói Sáng tạo', { maxChildProfiles: 5, addOnChildProfiles: 1 }), 'Gia hạn')).not.toContain('hồ sơ bé');
   });
 
+  describe('hết lượt truyện AI', () => {
+    const renewCreative: SubscriptionPlanDto = { ...creativePlan, changeType: 'Renew' };
+    const creativeQuota = (totalRemaining: number) => ({ ...using('Creative', 'Gói Sáng tạo', { weeklyNewLibraryStories: null }), totalRemaining });
+    const end = new Date('2026-12-15T12:00:00Z').toLocaleDateString('vi-VN');
+
+    it('gia hạn thì báo khi nào có lượt và gợi ý gói bổ sung rẻ nhất', async () => {
+      const bigger = { ...aiAddOn, id: 14, name: 'Thêm 3 truyện AI', priceVnd: 99000, aiCredits: 3 };
+      const text = await confirmOf(renewCreative, creativeQuota(0), 'Gia hạn', [bigger, aiAddOn]);
+      expect(text).toContain(`Bạn đã hết lượt tạo truyện AIGia hạn xong, đến ${end} mới có 30 lượt mới.`);
+      expect(text).toContain('Thêm 1 lượt dùng ngay · 39.000 đ');
+    });
+
+    it('gói bắt đầu khi bé mở truyện thì không ghi ngày có lượt', async () => {
+      const text = await confirmOf(renewCreative, { ...using('Creative', 'Gói Sáng tạo', {}, 24), totalRemaining: 0 }, 'Gia hạn');
+      expect(text).toContain('Gia hạn xong, khi bé mở truyện thư viện tiếp theo mới có 30 lượt mới.');
+    });
+
+    it('nút mua lẻ chuyển sang hộp của gói bổ sung, bấm thanh toán ở đó mới tạo giao dịch', async () => {
+      host.create.mockResolvedValue({ success: false, data: null, message: 'x' });
+      host.plans.mockResolvedValue({ success: true, data: [renewCreative, { ...aiAddOn, aiCreditsValidDays: 90 }] });
+      const box = openConfirm(await renderQuota(creativeQuota(0)), 'Gia hạn');
+      findRenewButton(box, 'Thêm 1 lượt dùng ngay · 39.000 đ')?.();
+      expect(host.create).not.toHaveBeenCalled();
+      const next = confirmBox();
+      const text = allText(next);
+      expect(text).toContain('Mua thêmThêm truyện AI39.000 đ');
+      expect(text).toContain('1 lượt tạo truyện AI');
+      expect(text).toContain('Dùng trong 90 ngày từ lúc thanh toán');
+      expect(text).not.toContain('Bạn đã hết lượt tạo truyện AI');
+      findRenewButton(next, 'Mua thêm · 39.000 đ')?.();
+      expect(host.create).toHaveBeenCalledExactlyOnceWith(4);
+      expect(confirmBox()).toBeUndefined();
+    });
+
+    it('chuyển sang gói có lượt AI cũng báo', async () => {
+      expect(await confirmOf({ ...creativePlan, changeType: 'Switch' }, creativeQuota(0), 'Chuyển gói', [aiAddOn]))
+        .toContain(`Chuyển gói xong, đến ${end} mới có 30 lượt mới.`);
+    });
+
+    it('gói bổ sung bị khóa thì không gợi ý mua', async () => {
+      const text = await confirmOf(renewCreative, creativeQuota(0), 'Gia hạn', [{ ...aiAddOn, isPurchasable: false }]);
+      expect(text).toContain('Bạn đã hết lượt tạo truyện AI');
+      expect(text).not.toContain('dùng ngay ·');
+    });
+
+    it.each([
+      ['còn lượt AI', renewCreative, creativeQuota(1), 'Gia hạn'],
+      ['gia hạn Gói Đọc', { ...readingPlan, changeType: 'Renew' }, { ...using('Reading', 'Gói Đọc'), totalRemaining: 0 }, 'Gia hạn'],
+      ['nâng cấp', { ...creativePlan, changeType: 'Upgrade' }, { ...using('Reading', 'Gói Đọc'), totalRemaining: 0 }, 'Nâng cấp'],
+    ] as [string, SubscriptionPlanDto, MyQuotaDto, string][])('%s thì không nhắc', async (_, plan, quota, label) => {
+      expect(await confirmOf(plan, quota, label, [aiAddOn])).not.toContain('Bạn đã hết lượt tạo truyện AI');
+    });
+  });
+
+  it('Để sau và đóng hộp thì không tạo giao dịch', async () => {
+    const tree = await show([readingPlan], baseQuota);
+    findRenewButton(openConfirm(tree, 'Đăng ký'), 'Để sau')?.();
+    expect(confirmBox()).toBeUndefined();
+    openConfirm(tree, 'Đăng ký').props.onClose();
+    expect(confirmBox()).toBeUndefined();
+    expect(host.create).not.toHaveBeenCalled();
+  });
+
+  it('nút thanh toán không mang màu cảnh báo xóa, có hình của gói', async () => {
+    const box = openConfirm(await show([{ ...creativePlan, changeType: 'Renew' }, aiAddOn], { ...using('Creative', 'Gói Sáng tạo'), totalRemaining: 0 }), 'Gia hạn');
+    const pay = elements(box, 'button').find((button) => allText(button) === 'Gia hạn · 100.000 đ');
+    expect(pay?.props.className).toContain('btn-p');
+    expect(elements(box, 'button').some((button) => button.props.className?.includes('btn-no'))).toBe(false);
+    expect(allText(box)).toContain('[hình create]');
+  });
+
+  it('Gói Sáng tạo hết lượt đọc thì chu kỳ mới bắt đầu ở lần mở truyện tiếp theo', async () => {
+    const text = await confirmOf({ ...creativePlan, changeType: 'Renew' }, using('Creative', 'Gói Sáng tạo', {}, 24), 'Gia hạn');
+    expect(text).toContain('Bắt đầu khi bé mở truyện thư viện tiếp theoBạn đã dùng hết lượt đọc thư viện');
+    expect(text).not.toContain('ngay khi thanh toán xong');
+  });
+
+  describe('màn thanh toán thành công', () => {
+    type PayProps = { tx: PaymentTransactionDto; paidNote: string; onClose: () => void; onPaid: () => void };
+    const applied = 'Gói đã được áp cho tài khoản của bạn.';
+    const next = { planType: 'Creative', planName: 'Gói Sáng tạo', startAt: '2026-12-15T12:00:00Z', endAt: '2027-01-15T12:00:00Z' } as const;
+    const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
+    const payment = (plan: SubscriptionPlanDto): PaymentTransactionDto => ({
+      id: 9, planId: plan.id, planName: plan.name, planType: plan.planType, amount: plan.priceVnd, transactionCode: 'TT9', qrCodeUrl: null,
+      status: 'Pending', createdAt: '2026-12-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z', paidAt: null, sepayTransactionId: null,
+    });
+    async function openPayment(plan: SubscriptionPlanDto, quota: MyQuotaDto, label: string) {
+      host.create.mockResolvedValue({ success: true, data: payment(plan) });
+      const box = openConfirm(await show([plan], quota), label);
+      findRenewButton(box, `${label} · ${plan.priceVnd.toLocaleString('vi-VN')} đ`)?.();
+      await vi.waitFor(() => expect(host.create).toHaveBeenCalledOnce());
+      await Promise.resolve();
+      host.begin();
+      const dialog = byName<PayProps>(PaymentSection({}), 'PayDialog');
+      if (!dialog) throw new Error('Chưa mở popup thanh toán');
+      return dialog;
+    }
+    const creative = using('Creative', 'Gói Sáng tạo');
+    const renewCreative: SubscriptionPlanDto = { ...creativePlan, changeType: 'Renew' };
+    const end = day('2026-12-15T12:00:00Z');
+
+    it.each([
+      ['gia hạn', renewCreative, creative, 'Gia hạn', `Chu kỳ mới bắt đầu từ ngày ${end}; 30 lượt truyện AI của gói dùng được từ ngày đó.`],
+      ['gia hạn khi đã trả trước một chu kỳ', renewCreative, { ...creative, nextPlan: next }, 'Gia hạn', `Chu kỳ mới bắt đầu từ ngày ${day(next.endAt)}; 30 lượt truyện AI của gói dùng được từ ngày đó.`],
+      ['gia hạn gói không có lượt AI', { ...readingPlan, changeType: 'Renew' }, using('Reading', 'Gói Đọc'), 'Gia hạn', `Chu kỳ mới bắt đầu từ ngày ${end}.`],
+      ['gia hạn Gói Sáng tạo khi hết lượt đọc', renewCreative, using('Creative', 'Gói Sáng tạo', {}, 24), 'Gia hạn', 'Chu kỳ mới bắt đầu khi bé mở truyện thư viện tiếp theo; 30 lượt truyện AI của gói dùng được từ lúc đó.'],
+      ['chuyển gói', { ...readingPlan, changeType: 'Switch' }, creative, 'Chuyển gói', `Gói Đọc bắt đầu từ ngày ${end}.`],
+      ['gia hạn Gói Đọc khi hết lượt đọc', { ...readingPlan, changeType: 'Renew' }, using('Reading', 'Gói Đọc', {}, 24), 'Gia hạn', applied],
+      ['nâng cấp', { ...creativePlan, changeType: 'Upgrade' }, using('Reading', 'Gói Đọc'), 'Nâng cấp', applied],
+      ['đăng ký mới', { ...creativePlan, changeType: 'New' }, baseQuota, 'Đăng ký', applied],
+    ] as [string, SubscriptionPlanDto, MyQuotaDto, string, string][])('%s thì ghi đúng lúc gói bắt đầu', async (_, plan, quota, label, note) => {
+      expect((await openPayment(plan, quota, label)).props.paidNote).toBe(note);
+    });
+
+    it('giữ câu của lúc trả tiền dù trang tải lại quota sau đó', async () => {
+      vi.stubGlobal('window', { setInterval: vi.fn(() => 1), clearInterval: vi.fn() });
+      try {
+        const dialog = await openPayment(renewCreative, creative, 'Gia hạn');
+        const PayDialog = dialog.type as (props: PayProps) => ReactElement<{ children: ReactNode }>;
+        const render = (props: PayProps) => { host.begin(); const out = PayDialog(props); host.commit(); return allText(out.props.children); };
+        host.reset();
+        const onPaid = vi.fn();
+        const props = { ...dialog.props, onPaid };
+        render(props);
+        host.myTransactions.mockResolvedValue({ success: true, data: { items: [{ ...props.tx, status: 'Paid' }] } });
+        // Interval giả nên gọi thẳng lần hỏi lại 30 giây.
+        const check = (window.setInterval as unknown as { mock: { calls: [() => void, number][] } }).mock.calls.find(([, ms]) => ms === 30_000)?.[0];
+        check?.();
+        await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+        expect(render({ ...props, paidNote: 'câu tính lại sau khi trả tiền' })).toBe(`Thanh toán thành công${props.paidNote}`);
+      } finally { vi.unstubAllGlobals(); }
+    });
+  });
+
   it('không biết gói đang dùng mà Backend báo gia hạn thì không hứa bắt đầu ngay', async () => {
-    expect(await confirmOf({ ...readingPlan, changeType: 'Renew' }, baseQuota, 'Mua gói')).toBe('Mua Gói Đọc (100.000 đ).');
+    const text = await confirmOf({ ...readingPlan, changeType: 'Renew' }, baseQuota, 'Mua gói');
+    expect(text).toContain('Mua góiGói Đọc100.000 đ');
+    expect(text).not.toMatch(/Bắt đầu|Dùng ngay/);
   });
 
   it('hết lượt đọc thì gợi ý đúng gói nâng cấp; nút mua thêm đã ở ngay dải đó', async () => {

@@ -18,6 +18,7 @@ export default function Dialog({
   className,
   closeOnBackdrop = true,
   back,
+  bare,
 }: {
   title: string;
   onClose: () => void;
@@ -26,6 +27,8 @@ export default function Dialog({
   className?: string;
   closeOnBackdrop?: boolean;
   back?: { label: string; onClick: () => void };
+  /** Không vẽ dòng tiêu đề và nút X: nội dung tự có tiêu đề và nút đóng. `title` vẫn là tên hộp cho trình đọc màn hình. */
+  bare?: boolean;
 }) {
   const dismiss = back?.onClick ?? onClose;
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -61,10 +64,10 @@ export default function Dialog({
     >
       <div className={`dlg${wide ? " wide" : ""}${className ? ` ${className}` : ""}`}>
         {back && <button type="button" className="btn btn-g dlg-back" autoFocus onClick={back.onClick}><ArrowLeft className="ic" />{back.label}</button>}
-        <div className="row">
+        {!bare && <div className="row">
           <b className="display grow" style={{ fontSize: "var(--fs-lg)" }}>{title}</b>
           <button type="button" className="btn btn-g" aria-label="Đóng" title="Đóng" onClick={onClose}><X className="ic" /></button>
-        </div>
+        </div>}
         {children}
       </div>
     </div>

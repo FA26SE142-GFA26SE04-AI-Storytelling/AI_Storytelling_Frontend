@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addOnBenefitLines, addOnConfirm } from '@/app/features/account/addOnText';
+import { addOnBenefitLines, addOnConfirm, addOnValidity } from '@/app/features/account/addOnText';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const base: SubscriptionPlanDto = {
@@ -46,5 +46,25 @@ describe('addOnConfirm', () => {
     const day = new Date(endAt).toLocaleDateString('vi-VN');
     expect(addOnConfirm(base, endAt)).toBe(`Mua Gói bổ sung (29.000 đ): thêm 2 lượt tạo truyện AI, hết hạn cùng gói ngày ${day}.`);
     expect(addOnConfirm(base, null)).toBe('Mua Gói bổ sung (29.000 đ): thêm 2 lượt tạo truyện AI.');
+  });
+  it('lượt AI có hạn riêng thì ghi số ngày, không ghi hạn của gói', () => {
+    expect(addOnConfirm({ ...base, aiCreditsValidDays: 90, addOnExpiresAt: '2027-01-05T00:00:00Z' }, null))
+      .toBe('Mua Gói bổ sung (29.000 đ): thêm 2 lượt tạo truyện AI, dùng trong 90 ngày từ lúc thanh toán.');
+  });
+  it('gói gộp thì tách hạn của lượt AI và phần còn lại', () => {
+    const mixed = { ...withProfile, aiCreditsValidDays: 90 };
+    const text = 'Mua Gói bổ sung (29.000 đ): thêm 1 hồ sơ trẻ, 2 lượt tạo truyện AI. Lượt truyện AI dùng trong 90 ngày từ lúc thanh toán; phần còn lại hết hạn cùng gói';
+    expect(addOnConfirm(mixed, null)).toBe(`${text} ngày 05/01/2027.`);
+    expect(addOnConfirm({ ...mixed, addOnExpiresAt: null }, null)).toBe(`${text}.`);
+  });
+});
+
+describe('addOnValidity', () => {
+  it('ghi hạn dùng cho ô ngày trong hộp xác nhận', () => {
+    expect(addOnValidity({ ...base, aiCreditsValidDays: 90 }, null)).toEqual({ title: 'Dùng trong 90 ngày từ lúc thanh toán' });
+    expect(addOnValidity({ ...withProfile, aiCreditsValidDays: 90 }, null))
+      .toEqual({ title: 'Lượt truyện AI dùng trong 90 ngày từ lúc thanh toán', note: 'Phần còn lại hết hạn cùng gói ngày 05/01/2027' });
+    expect(addOnValidity(withProfile, null)).toEqual({ title: 'Hết hạn cùng gói ngày 05/01/2027' });
+    expect(addOnValidity(base, null)).toEqual({ title: 'Hết hạn cùng gói hiện tại' });
   });
 });
