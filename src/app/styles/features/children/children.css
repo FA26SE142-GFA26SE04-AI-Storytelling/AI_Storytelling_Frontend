@@ -231,32 +231,34 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 /* Trang Mua gói */
 .plan-group { display: flex; flex-direction: column; gap: 12px; }
 .plan-group > h4 { margin: 0; font-size: var(--fs-lg); }
-.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); justify-content: center; gap: 18px; align-items: stretch; }
 .plan-page { width: min(900px, 100%); margin: 0 auto; padding: 12px 16px 24px; text-align: left; }
-.plan-card { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 26px; background: var(--surface); overflow: hidden; }
-.plan-card.featured { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), var(--surface)); }
-.plan-head { display: flex; flex-direction: column; gap: 6px; padding: 24px 24px 20px; border-bottom: 1px solid var(--line); }
-.plan-icon { width: 36px; height: 36px; margin-bottom: 8px; color: var(--primary); }
-.plan-title { font-size: var(--fs-2xl); line-height: 1.2; }
-.plan-tag { font-size: var(--fs-md); opacity: .8; }
-.plan-price { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 12px; }
-.plan-price b { font-size: var(--fs-2xl); }
-.plan-price span { display: flex; flex-direction: column; font-size: var(--fs-md); line-height: 1.15; }
-.plan-price small { font-size: var(--fs-xs); opacity: .75; }
-.plan-note { text-align: center; font-size: var(--fs-xs); opacity: .75; margin-top: 4px; }
-.plan-list { list-style: none; margin: 0; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 12px; font-size: var(--fs-md); flex: 1; }
-.plan-list li { display: flex; align-items: center; gap: 10px; }
-.plan-list .ic { color: var(--primary); flex: none; }
-.plan-card.locked { opacity: .85; }
-.plan-locked { margin: 6px 0 0; font-size: var(--fs-xs); }
-/* Gói đang dùng và số lượt AI còn lại (đầu trang Nâng cấp gói). */
-.pay-current { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 18px 22px; border: 2px solid color-mix(in srgb, var(--primary) 40%, var(--line-2)); border-radius: 22px; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
-.pay-current > .grow { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.pay-current small { font-size: var(--fs-sm); opacity: .75; }
-.pay-current .display { font-size: var(--fs-xl); }
-.pay-credits { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-.pay-credits > b { font-size: 2.4rem; line-height: 1; color: var(--primary); }
-.pay-credits > span { font-weight: 700; }
+/* Khung chọn gói của phụ huynh: màu xanh chỉ dành cho gói đang dùng, nút và biểu tượng. */
+.pp-panel { display: flex; flex-direction: column; gap: 28px; padding: 28px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--text); font-size: var(--fs-md); }
+.pp-current { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; color: var(--muted); }
+.pp-current > div { display: flex; flex-direction: column; gap: 2px; }
+.pp-current-name { font-size: var(--fs-xl); line-height: 1.3; color: var(--text); }
+.pp-current-left { align-items: flex-end; justify-content: center; text-align: right; }
+.pp-hint { flex-basis: 100%; margin: 0; color: var(--warn-ink); }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 16px; }
+.pp-card { position: relative; display: flex; flex-direction: column; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.pp-card.current { border-color: var(--primary-strong); box-shadow: 0 0 0 1px var(--primary-strong); }
+.pp-tag { position: absolute; top: -13px; left: 18px; padding: 2px 12px; border-radius: 8px; background: var(--primary-strong); color: var(--on-primary); font-size: var(--fs-sm); font-weight: 700; }
+.pp-card h4 { margin: 0; font-size: var(--fs-lg); }
+.pp-price { margin: 2px 0 16px; font-size: var(--fs-2xl); line-height: 1.3; }
+.pp-card ul { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pp-card li { display: flex; align-items: center; gap: 10px; }
+.pp-card li .ic { flex: none; color: var(--primary-strong); }
+.pp-card li.none, .pp-card li.none .ic { color: var(--muted); }
+.pp-card .btn { width: 100%; margin-top: auto; }
+.pp-addons { list-style: none; margin: 0; padding: 0; }
+.pp-addons li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.pp-addons li:last-child { padding-bottom: 0; }
+.pp-addons li > div { display: flex; flex-direction: column; gap: 2px; }
+.pp-addons .btn { flex: none; } .pp-nowrap { white-space: nowrap; }
+.pp-addons span { color: var(--muted); }
+.pp-panel .pp-locked { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--warn-ink); }
+.pp-foot { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+@media (max-width: 560px) { .pp-panel { padding: 22px 16px; } .pp-current-left { align-items: flex-start; text-align: left; } }
 /* Popup thanh toán: QR bên trái, thông tin bên phải; hẹp thì xếp dọc. */
 .pay-box { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
 /* Mã QR cần nền trắng thật để quét được, không theo theme. */
@@ -273,7 +275,7 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .pay-history { display: flex; flex-direction: column; gap: 12px; }
 .pay-history h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); }
 .pay-paid { display: block; margin-top: 4px; font-size: var(--fs-xs); opacity: .75; }
-@media (max-width: 560px) { .pay-box { grid-template-columns: 1fr; justify-items: center; } .pay-credits { align-items: flex-start; text-align: left; } }
+@media (max-width: 560px) { .pay-box { grid-template-columns: 1fr; justify-items: center; } }
 @media (prefers-reduced-motion: reduce) { .pay-done { animation: none; } }
 
 /* Lịch sử hoạt động & kết nối */

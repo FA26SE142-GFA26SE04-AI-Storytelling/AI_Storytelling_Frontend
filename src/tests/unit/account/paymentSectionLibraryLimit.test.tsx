@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MyQuotaDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
@@ -130,8 +130,17 @@ function findRenewButton(tree: ReactNode, label = 'Gia hạn'): (() => void) | u
     if (tree.type === 'button' && allText(tree.props.children) === label) {
       return tree.props.onClick;
     }
+    if (typeof tree.type === 'function') return findRenewButton((tree.type as (props: unknown) => ReactNode)(tree.props), label);
     return findRenewButton(tree.props.children, label);
   }
+}
+
+/** Mọi phần tử có thẻ HTML `type`, kể cả phần nằm trong component con. */
+function elements(tree: ReactNode, type: string): ReactElement<{ children?: ReactNode; className?: string; disabled?: boolean }>[] {
+  if (Array.isArray(tree)) return tree.flatMap((child) => elements(child, type));
+  if (!isValidElement<{ children?: ReactNode; className?: string; disabled?: boolean }>(tree)) return [];
+  if (typeof tree.type === 'function') return elements((tree.type as (props: unknown) => ReactNode)(tree.props), type);
+  return [...(tree.type === type ? [tree] : []), ...elements(tree.props.children, type)];
 }
 
 const benefits: NonNullable<MyQuotaDto['benefits']> = {
@@ -308,29 +317,31 @@ describe('PaymentSection library limit', () => {
     expect(await confirmText(creativePlan, newLimit, 'Creative', currentBenefits, 'Gia hạn')).not.toContain('thay vì');
   });
 
-  it.each([readingPlan, creativePlan])('thẻ $name ghi trợ lý viết và lộ trình mẫu theo cấu hình', async (plan) => {
-    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, writingAssistPerDay: 20 } }] });
-    const text = allText(await renderQuota(baseQuota));
-    expect(text).toContain('20 lượt trợ lý viết mỗi ngày');
-    expect(text).toContain('Dùng lộ trình mẫu cho bé');
-  });
-
-  it.each([readingPlan, creativePlan])('thẻ $name không ghi quyền lợi mà gói không có', async (plan) => {
-    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, canCopyRoadmapTemplates: false } }] });
-    const text = allText(await renderQuota(baseQuota));
-    expect(text).not.toContain('trợ lý viết');
-    expect(text).not.toContain('Dùng lộ trình mẫu cho bé');
+  it.each([
+    ['ghi đủ các phần', { weeklyNewLibraryStories: 60, writingAssistPerDay: 5 }, readingPlan,
+      ' Mỗi tháng có 60 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần), 5 lượt trợ lý viết mỗi ngày, có lộ trình mẫu cho bé.'],
+    ['bỏ phần gói không có', { weeklyNewLibraryStories: 60, canCopyRoadmapTemplates: false }, readingPlan,
+      ' Mỗi tháng có 60 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần).'],
+    ['không giới hạn lượt đọc, có lượt AI', { weeklyNewLibraryStories: null, writingAssistPerDay: 20 }, creativePlan,
+      ' Đọc không giới hạn, 20 lượt trợ lý viết mỗi ngày, có lộ trình mẫu cho bé. Lượt AI chưa dùng không chuyển sang tháng sau.'],
+  ] as const)('hộp xác nhận %s', async (_, extra, plan, details) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: { ...planBenefits, ...extra } }] });
+    host.confirmDialog.mockResolvedValueOnce(false);
+    findRenewButton(await renderQuota(baseQuota), 'Đăng ký')?.();
+    expect(host.confirmDialog).toHaveBeenCalledWith(
+      `Đăng ký ${plan.name} (100.000 đ/tháng). Gói bắt đầu ngay khi thanh toán thành công.${details}`,
+    );
   });
 
   it.each([
-    { name: 'reads usage in cycle', period: 'Cycle', used: 12, limit: 60, wording: 'trong chu kỳ' },
-    { name: 'reads usage in week for free', period: 'Week', used: 3, limit: 7, wording: 'trong tuần' },
-  ] as const)('shows $name', async ({ period, used, limit, wording }) => {
+    { name: 'reads usage in cycle', period: 'Cycle', used: 12, limit: 60 },
+    { name: 'reads usage in week for free', period: 'Week', used: 3, limit: 7 },
+  ] as const)('shows $name', async ({ period, used, limit }) => {
     const readBenefits = {
       ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: limit, newLibraryStoriesPeriod: period,
     };
     const text = allText(await renderQuota({ ...baseQuota, benefits: readBenefits, newLibraryStoriesUsed: used }));
-    expect(text).toContain(`Lượt đọc thư viện: ${used}/${limit} ${wording} · làm mới ngày 16/12/2026`);
+    expect(text).toContain(`Đã đọc ${used}/${limit} lần · làm mới ngày 16/12/2026`);
   });
 
   it('shows reads exhausted hint', async () => {
@@ -351,9 +362,10 @@ describe('PaymentSection library limit', () => {
   });
 
   it('shows unlimited reads', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [] }); // thẻ gói cũng có câu này
     const readBenefits = { ...benefits, libraryLimitRule: 'Reads' as const, weeklyNewLibraryStories: null };
     const text = allText(await renderQuota({ ...baseQuota, benefits: readBenefits, newLibraryStoriesUsed: 12 }));
-    expect(text).toContain('Lượt đọc thư viện: không giới hạn');
+    expect(text).toContain('Đọc không giới hạn');
     expect(text).not.toContain('Đã dùng hết lượt đọc thư viện.');
   });
 
@@ -368,76 +380,43 @@ describe('PaymentSection library limit', () => {
     }));
 
     expect(text).toContain(hint);
-    expect(text).toContain('Lượt đọc thư viện: 24/24 trong chu kỳ');
-  });
-
-  it('shows the Opens wording on the Reading card', async () => {
-    host.plans.mockResolvedValue({
-      success: true,
-      data: [{ ...readingPlan, benefits: { ...planBenefits, libraryLimitRule: 'Opens' } }],
-    });
-
-    expect(allText(await renderQuota(baseQuota))).toContain(
-      '24 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)',
-    );
+    expect(text).toContain('Đã đọc 24/24 lần');
   });
 
   it('keeps new-story wording for NewStories rule', async () => {
     const legacyBenefits = { ...benefits, libraryLimitRule: 'NewStories' as const };
     const text = allText(await renderQuota({ ...baseQuota, benefits: legacyBenefits, newLibraryStoriesUsed: 5 }));
-    expect(text).toContain('Truyện thư viện mới: 5/24 trong chu kỳ · làm mới ngày 16/12/2026');
-  });
-
-  it('plan card shows 60 reads per cycle', async () => {
-    host.plans.mockResolvedValue({
-      success: true,
-      data: [{ ...readingPlan, benefits: { ...planBenefits, weeklyNewLibraryStories: 60 } }],
-    });
-    expect(allText(await renderQuota(baseQuota))).toContain('60 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)');
-  });
-
-  it('shows the configured cycle library limit on the Reading card', async () => {
-    host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, benefits: planBenefits }] });
-    const text = allText(await renderQuota(baseQuota));
-
-    expect(text).toContain('24 lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)');
-    expect(text).not.toContain('Đọc không giới hạn thư viện công khai');
-  });
-
-  it('shows unlimited library access on the Creative card with a null limit', async () => {
-    host.plans.mockResolvedValue({
-      success: true,
-      data: [{ ...creativePlan, benefits: { ...planBenefits, weeklyNewLibraryStories: null } }],
-    });
-    const text = allText(await renderQuota(baseQuota));
-
-    expect(text).toContain('Đọc không giới hạn thư viện công khai');
-    expect(text).not.toContain('Mọi quyền lợi của Gói Đọc');
-  });
-
-  it.each([readingPlan, creativePlan])('shows the configured profile limit on $name', async (plan) => {
-    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: planBenefits }] });
-    const text = allText(await renderQuota(baseQuota));
-
-    expect(text).toContain('Tối đa 3 hồ sơ bé');
-    expect(text).not.toContain('Tối đa 4 hồ sơ bé');
+    expect(text).toContain('Truyện mới: 5/24 · làm mới ngày 16/12/2026');
   });
 
   it.each([
-    { plan: readingPlan, libraryText: 'Đọc không giới hạn thư viện công khai' },
-    { plan: creativePlan, libraryText: 'Mọi quyền lợi của Gói Đọc' },
-  ])('uses the fallback benefits for $plan.name when benefits are omitted', async ({ plan, libraryText }) => {
-    host.plans.mockResolvedValue({ success: true, data: [plan] });
-    const text = allText(await renderQuota(baseQuota));
+    [60, 'Khoảng 2 truyện mỗi ngày'], [100, 'Khoảng 3 truyện mỗi ngày'], [120, 'Khoảng 4 truyện mỗi ngày'],
+    [30, 'Khoảng 1 truyện mỗi ngày'], [29, '29 lần đọc mỗi tháng'], [null, 'Đọc không giới hạn'],
+  ])('thẻ gói có %s lượt đọc ghi "%s"', async (weeklyNewLibraryStories, line) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...readingPlan, benefits: { ...planBenefits, weeklyNewLibraryStories } }] });
+    expect(allText(elements(await renderQuota(baseQuota), 'article'))).toContain(line);
+  });
 
-    expect(text).toContain(libraryText);
-    expect(text).toContain('Tối đa 4 hồ sơ bé');
+  it.each([readingPlan, creativePlan])('thẻ $name ghi số bé theo cấu hình', async (plan) => {
+    host.plans.mockResolvedValue({ success: true, data: [{ ...plan, benefits: planBenefits }] });
+    expect(allText(elements(await renderQuota(baseQuota), 'article'))).toContain('Tối đa 3 bé');
+  });
+
+  it.each([
+    { plan: readingPlan, ai: 'Không có truyện AI' },
+    { plan: creativePlan, ai: '30 truyện AI mỗi tháng' },
+  ])('thẻ $plan.name vẫn đủ ba ý khi Backend không trả quyền lợi', async ({ plan, ai }) => {
+    host.plans.mockResolvedValue({ success: true, data: [plan] });
+    const text = allText(elements(await renderQuota(baseQuota), 'article'));
+    expect(text).toContain('Đọc không giới hạn');
+    expect(text).toContain('Tối đa 4 bé');
+    expect(text).toContain(ai);
   });
 
   it('falls back to new-story wording without rule', async () => {
     const text = allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 5 }));
 
-    expect(text).toContain('Truyện thư viện mới: 5/24 trong chu kỳ · làm mới ngày 16/12/2026');
+    expect(text).toContain('Truyện mới: 5/24 · làm mới ngày 16/12/2026');
   });
 
   it('shows weekly wording for free tier', async () => {
@@ -447,17 +426,18 @@ describe('PaymentSection library limit', () => {
       newLibraryStoriesUsed: 0,
     }));
 
-    expect(text).toContain('Truyện thư viện mới: 0/3 trong tuần');
+    expect(text).toContain('Truyện mới: 0/3');
   });
 
   it('shows unlimited when limit is null', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [] }); // thẻ gói cũng có câu này
     const text = allText(await renderQuota({
       ...baseQuota,
       benefits: { ...benefits, weeklyNewLibraryStories: null },
       newLibraryStoriesUsed: 5,
     }));
 
-    expect(text).toContain('Truyện thư viện mới: không giới hạn');
+    expect(text).toContain('Đọc không giới hạn');
     expect(text).not.toContain('Đã hết lượt mở truyện mới.');
   });
 
@@ -490,36 +470,21 @@ describe('PaymentSection library limit', () => {
       const text = allText(await renderQuota(quota));
 
       expect(text).toContain('Miễn phí');
-      expect(text).not.toContain('Truyện thư viện mới');
+      expect(text).not.toMatch(/Truyện mới|Đã đọc/);
     }
   });
 
-  it('labels cycle credits with the current plan name', async () => {
-    const text = allText(await renderQuota({
-      ...baseQuota,
-      plan: {
-        planType: 'Creative',
-        planName: 'Gói Sáng tạo',
-        startAt: benefits.newLibraryStoriesPeriodStart,
-        endAt: benefits.newLibraryStoriesResetsAt,
-      },
-      cycleCredits: 4,
-    }));
-
-    expect(text).toContain('Kèm Gói Sáng tạo: 4');
-    expect(text).not.toContain('Gói tháng: 4');
+  it('gộp lượt AI thành một số, tách riêng lượt không hết hạn khi đang có gói', async () => {
+    const plan = { planType: 'Creative' as const, planName: 'Gói Sáng tạo', startAt: benefits.newLibraryStoriesPeriodStart, endAt: '2026-12-15T12:00:00Z' };
+    const text = allText(await renderQuota({ ...baseQuota, plan, cycleCredits: 2, trialCredits: 1, otherCredits: 2 }));
+    expect(text).toContain('Còn 5 lượt tạo truyện AI');
+    expect(text).toContain('3 lượt không hết hạn');
   });
 
-  it('labels cycle credits as monthly when there is no current plan', async () => {
-    const text = allText(await renderQuota({ ...baseQuota, cycleCredits: 2 }));
-
-    expect(text).toContain('Kèm gói tháng: 2');
-  });
-
-  it('keeps the add-on credit label', async () => {
-    const text = allText(await renderQuota({ ...baseQuota, addOnCredits: 2 }));
-
-    expect(text).toContain('Gói bổ sung: 2');
+  it('hết lượt AI thì nói rõ, chưa có gói thì không tách lượt', async () => {
+    expect(allText(await renderQuota({ ...baseQuota, totalRemaining: 0, cycleCredits: 0 }))).toContain('Đã hết lượt tạo truyện AI');
+    host.reset();
+    expect(allText(await renderQuota({ ...baseQuota, trialCredits: 1 }))).not.toContain('không hết hạn');
   });
 });
 
@@ -555,12 +520,66 @@ describe('PaymentSection monthly plans and add-ons', () => {
     return (host.confirmDialog.mock.calls as unknown as string[][])[0][0];
   }
 
-  it('tách gói tháng và gói mua thêm thành hai nhóm', async () => {
-    host.plans.mockResolvedValue({ success: true, data: [readsAddOn, readingPlan] });
-    const text = allText(await renderQuota(baseQuota));
-    const order = ['Gói tháng', 'Đọc không giới hạn thư viện công khai', 'Mua thêm', 'Thêm 20 lượt đọc thư viện trong chu kỳ'].map((part) => text.indexOf(part));
+  const aiAddOn: SubscriptionPlanDto = {
+    ...readingPlan, id: 4, name: 'Thêm truyện AI', planType: 'AddOn', priceVnd: 39000, aiCredits: 1,
+    addOnBenefits: { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 },
+  };
+  const show = async (plans: SubscriptionPlanDto[], quota: MyQuotaDto) => {
+    host.plans.mockResolvedValue({ success: true, data: plans });
+    return renderQuota(quota);
+  };
+
+  it('gói mua thêm nằm sau các thẻ gói, ghi phần cộng thêm và giá', async () => {
+    const tree = await show([readsAddOn, aiAddOn, readingPlan], using('Reading', 'Gói Đọc'));
+    expect(elements(tree, 'article')).toHaveLength(1);
+    const text = allText(tree);
+    const order = ['Không có truyện AI', 'Cần thêm lượt đọc?', '20 lượt đọc thư viện trong chu kỳ · 19.000 đ', 'Cần thêm truyện AI?', '1 lượt tạo truyện AI · 39.000 đ'].map((part) => text.indexOf(part));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('gói mua thêm có nhiều quyền lợi thì dùng tên gói', async () => {
+    const mixed = { ...readsAddOn, name: 'Gói cuối tuần', aiCredits: 1 };
+    expect(allText(await show([mixed], using('Reading', 'Gói Đọc')))).toContain('Gói cuối tuần');
+  });
+
+  it('chưa có gói thì ẩn phần mua thêm', async () => {
+    const locked = { ...aiAddOn, isPurchasable: false, lockedReason: 'Hãy đăng ký gói trước.' };
+    expect(allText(await show([readingPlan, locked], baseQuota))).not.toMatch(/Cần thêm|Mua thêm|Hãy đăng ký gói trước/);
+  });
+
+  it('đang đọc không giới hạn thì ẩn gói chỉ bán lượt đọc, vẫn bán lượt AI', async () => {
+    const mixed = { ...readsAddOn, id: 12, name: 'Gói cuối tuần', aiCredits: 1 };
+    const text = allText(await show([readsAddOn, aiAddOn, mixed], using('Creative', 'Gói Sáng tạo', { weeklyNewLibraryStories: null })));
+    expect(text).not.toContain('Cần thêm lượt đọc?');
+    expect(text).toContain('Cần thêm truyện AI?');
+    expect(text).toContain('Gói cuối tuần');
+  });
+
+  it('chu kỳ sắp hết thì khóa nút mua thêm và nói lý do', async () => {
+    const reason = 'Chu kỳ hiện tại sắp kết thúc.';
+    const tree = await show([{ ...aiAddOn, isPurchasable: false, lockedReason: reason }], using('Reading', 'Gói Đọc'));
+    expect(allText(tree)).toContain(reason);
+    expect(elements(tree, 'button').find((button) => allText(button) === 'Mua thêm')?.props.disabled).toBe(true);
+  });
+
+  it('chỉ gắn nhãn Đang dùng cho đúng gói khi có hai gói cùng loại', async () => {
+    const tree = await show([{ ...readingPlan, changeType: 'Renew' }, { ...familyPlan, changeType: 'Upgrade' }], using('Reading', 'Gói Đọc'));
+    const cards = elements(tree, 'article').map(allText);
+    expect(cards.filter((text) => text.includes('Đang dùng'))).toHaveLength(1);
+    expect(cards[0]).toContain('Đang dùng');
+  });
+
+  it('chưa có gói thì không gắn nhãn và các nút Đăng ký giống nhau', async () => {
+    const tree = await show([{ ...readingPlan, changeType: 'New' }, { ...familyPlan, changeType: 'New' }], baseQuota);
+    expect(allText(tree)).not.toContain('Đang dùng');
+    const buttons = elements(tree, 'button').filter((button) => allText(button) === 'Đăng ký');
+    expect(buttons).toHaveLength(2);
+    expect(new Set(buttons.map((button) => button.props.className)).size).toBe(1);
+  });
+
+  it('nói rõ không tự gia hạn', async () => {
+    expect(allText(await show([readingPlan], baseQuota))).toContain('Giá mỗi tháng. Không tự gia hạn, không tự trừ tiền.');
   });
 
   it('không có gói mua thêm thì không hiện nhóm đó', async () => {
@@ -570,7 +589,7 @@ describe('PaymentSection monthly plans and add-ons', () => {
 
   it('lên gói cùng loại giá cao hơn là nâng cấp, ghi đúng tên gói đang dùng', async () => {
     expect(await confirmOf({ ...familyPlan, changeType: 'Upgrade' }, using('Reading', 'Gói Đọc'), 'Nâng cấp'))
-      .toBe('Nâng lên Gói Đọc Gia đình (89.000 đ): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi.');
+      .toBe('Nâng lên Gói Đọc Gia đình (89.000 đ): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của Gói Đọc không được quy đổi. Mỗi tháng có 120 lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần), có lộ trình mẫu cho bé.');
   });
 
   it('chuyển xuống gói rẻ hơn thì bắt đầu sau khi gói hiện tại hết hạn', async () => {
@@ -606,9 +625,14 @@ describe('PaymentSection monthly plans and add-ons', () => {
     expect(text).toContain('Bạn có thể chọn Nâng cấp ở Gói Đọc Gia đình bên dưới.');
   });
 
+  it('chưa có gói thì phần mua thêm đang ẩn, không gợi ý', async () => {
+    host.plans.mockResolvedValue({ success: true, data: [readsAddOn] });
+    expect(allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 24 }))).not.toContain('Bạn có thể mua');
+  });
+
   it('gói mua thêm đang khóa thì không gợi ý', async () => {
     host.plans.mockResolvedValue({ success: true, data: [{ ...readsAddOn, isPurchasable: false }] });
-    expect(allText(await renderQuota({ ...baseQuota, benefits, newLibraryStoriesUsed: 24 }))).not.toContain('Bạn có thể mua');
+    expect(allText(await renderQuota(using('Reading', 'Gói Đọc', {}, 24)))).not.toContain('Bạn có thể mua');
   });
 
   it('nói rõ lượt AI khi chia sẻ truyện, chỉ khi có gói', async () => {

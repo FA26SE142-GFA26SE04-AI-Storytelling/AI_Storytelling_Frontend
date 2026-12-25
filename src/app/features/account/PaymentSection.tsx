@@ -2,14 +2,14 @@
 import { confirmDialog } from "@/app/lib/confirm";
 import { useCallback, useEffect, useState } from 'react';
 import CreatorQuotaPanel from './CreatorQuotaPanel';
+import ParentPlans from './ParentPlans';
 import { addOnBenefitLines, addOnConfirm } from './addOnText';
-import { BookOpen, Check, CircleCheck, Clock, Copy, CreditCard, Package, Plus, Receipt, Sparkles, WandSparkles } from 'lucide-react';
+import { CircleCheck, Clock, Copy, Receipt } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import Pager from '@/app/components/Pager';
 import SafeImage from '@/app/components/SafeImage';
 import { showToast } from '@/app/lib/toast';
-import { formatVnDate } from '@/app/features/events/eventTime';
 import { useAccessLookup } from '@/app/features/staff/staffAccess';
 import { paymentService } from '@/app/services/paymentService';
 import { subscribeNotifications } from '@/app/services/notificationRealtime';
@@ -19,26 +19,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
-const unlimitedLibrary = 'Đọc không giới hạn thư viện công khai';
-
-const roadmapBenefit = 'Dùng lộ trình mẫu cho bé';
-
-function cycleBenefits({ benefits, planType }: SubscriptionPlanDto, fallbackLibrary: string): string[] {
-  if (!benefits) return [fallbackLibrary, 'Tối đa 4 hồ sơ bé', ...(planType === 'Reading' ? [roadmapBenefit] : [])];
-
-  const limit = benefits.weeklyNewLibraryStories;
-  return [
-    limit === null ? unlimitedLibrary : `${limit} lượt đọc thư viện mỗi chu kỳ (mỗi lần bắt đầu đọc một truyện tính 1 lượt)`,
-    `Tối đa ${benefits.maxChildProfiles} hồ sơ bé`,
-    ...(benefits.canCopyRoadmapTemplates ? [roadmapBenefit] : []),
-    ...(benefits.writingAssistPerDay > 0 ? [`${benefits.writingAssistPerDay} lượt trợ lý viết mỗi ngày`] : []),
-  ];
-}
-
-/** Quyền lợi của từng loại gói theo tài liệu cam kết (F-03). */
-const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
-  Reading: (p) => [...cycleBenefits(p, unlimitedLibrary), 'Không kèm lượt tạo truyện AI'],
-  Creative: (p) => [...cycleBenefits(p, 'Mọi quyền lợi của Gói Đọc'), `${p.aiCredits} lượt tạo truyện AI mỗi chu kỳ`, 'Lượt chưa dùng không chuyển sang tháng sau'],
+/** Quyền lợi trên thẻ gói của Creator; thẻ của phụ huynh ở ParentPlans. */
+const CREATOR_BENEFITS: Partial<Record<PlanType, (p: SubscriptionPlanDto) => string[]>> = {
   AddOn: addOnBenefitLines,
   CreatorMonthly: (p) => [
     ...(p.aiCredits > 0 ? [`${p.aiCredits} lượt tạo truyện AI mỗi tháng`] : []),
@@ -46,9 +28,7 @@ const BENEFITS: Record<PlanType, (p: SubscriptionPlanDto) => string[]> = {
     'Lượt chưa dùng hết hạn cùng gói',
   ],
   CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`],
-  Legacy: (p) => [`${p.aiCredits} lượt tạo truyện AI`],
 };
-const PLAN_ICON: Record<PlanType, typeof Sparkles> = { Reading: BookOpen, Creative: WandSparkles, AddOn: Plus, CreatorMonthly: Package, CreatorPack: Package, Legacy: Sparkles };
 
 const STATUS: Record<PaymentStatus, [string, string]> = {
   Pending: ['wait', 'Chờ thanh toán'], Paid: ['ok', 'Đã thanh toán'], Expired: ['draft', 'Đã hết hạn'], MismatchAmount: ['flag', 'Sai số tiền'],
@@ -78,6 +58,18 @@ function profileDropNote(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): s
   if (!quota?.plan || typeof next !== 'number' || typeof current !== 'number') return '';
   const base = current - (quota.benefits?.addOnChildProfiles ?? 0);
   return next < base ? ` Gói mới có tối đa ${next} hồ sơ bé, thay vì ${base} như hiện tại.` : '';
+}
+
+/** Con số chính xác của gói tháng, nêu trước khi trả tiền vì thẻ gói chỉ ghi "khoảng mấy truyện mỗi ngày". */
+function planDetails({ benefits, aiCredits }: SubscriptionPlanDto): string {
+  if (!benefits) return '';
+  const limit = benefits.weeklyNewLibraryStories;
+  const parts = [
+    limit === null ? 'Đọc không giới hạn' : `Mỗi tháng có ${limit} lần đọc cho cả nhà (mỗi lần bắt đầu đọc một truyện tính 1 lần)`,
+    ...(benefits.writingAssistPerDay > 0 ? [`${benefits.writingAssistPerDay} lượt trợ lý viết mỗi ngày`] : []),
+    ...(benefits.canCopyRoadmapTemplates ? ['có lộ trình mẫu cho bé'] : []),
+  ];
+  return ` ${parts.join(', ')}.${aiCredits > 0 ? ' Lượt AI chưa dùng không chuyển sang tháng sau.' : ''}`;
 }
 
 /** Phần của quota mà câu xác nhận cần; Creator không có `benefits` nên không nhắc lượt đọc thư viện. */
@@ -234,32 +226,32 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const buy = async (plan: SubscriptionPlanDto) => {
     if (busy) return;
     const a = actionOf(plan);
-    if (!await confirmDialog(a.confirm + (audience === 'parent' ? profileDropNote(plan, quota) + libraryDropNote(plan, quota) : ''))) return;
+    if (!await confirmDialog(a.confirm + (audience === 'parent' ? profileDropNote(plan, quota) + libraryDropNote(plan, quota) + planDetails(plan) : ''))) return;
     setBusy(true);
     const r = await paymentService.create(plan.id);
     setBusy(false);
     if (r.success && r.data) { setTx(r.data); reload(); } else showToast(r.message, 'err');
   };
 
-  const credits = quota ? [
-    [`Kèm ${quota.plan?.planName ?? 'gói tháng'}`, quota.cycleCredits], ['Gói bổ sung', quota.addOnCredits], ['Dùng thử', quota.trialCredits], ['Lượt khác', quota.otherCredits],
-  ].filter(([, n]) => (n as number) > 0) as [string, number][] : [];
-
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
   const libraryLimit = benefits?.weeklyNewLibraryStories;
   const libraryLimitRule = benefits?.libraryLimitRule;
-  const countsLibraryReads = libraryLimitRule === 'Reads' || libraryLimitRule === 'Opens';
   const libraryExhausted = typeof libraryUsed === 'number'
     && typeof libraryLimit === 'number' && libraryUsed >= libraryLimit;
   const upgradePlan = quota?.plan
     ? plans?.find((plan) => plan.isPurchasable && plan.planType !== 'AddOn' && changeOf(plan, quota.plan) === 'Upgrade')
     : undefined;
   const readsAddOn = plans?.find((plan) => plan.planType === 'AddOn' && plan.isPurchasable && (plan.addOnBenefits?.libraryStories ?? 0) > 0);
-  const planGroups = [
-    { title: 'Gói tháng', items: plans?.filter((plan) => plan.planType !== 'AddOn') ?? [] },
-    { title: 'Mua thêm', items: plans?.filter((plan) => plan.planType === 'AddOn') ?? [] },
-  ].filter((group) => group.items.length > 0);
+  const exhaustedHint = !libraryExhausted ? '' : [
+    libraryLimitRule === 'Opens'
+      ? 'Đã dùng hết lượt đọc thư viện. Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.'
+      : libraryLimitRule === 'Reads'
+        ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
+        : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.',
+    quota?.plan && readsAddOn && `Bạn có thể mua ${readsAddOn.name} bên dưới.`,
+    upgradePlan && `Bạn có thể chọn Nâng cấp ở ${upgradePlan.name} bên dưới.`,
+  ].filter(Boolean).join(' ');
   const headStyle = audience === 'creator'
     ? { margin: 0, textAlign: 'left' as const, fontSize: 'var(--fs-2xl)' }
     : { margin: 0, textAlign: 'center' as const };
@@ -267,66 +259,11 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   return <section className="sec plan-page" style={{ gap: 24 }}>
     <h3 className="display" style={headStyle}>{audience === 'creator' ? 'Gói và lượt' : 'Nâng cấp gói'}</h3>
 
-    {audience === 'parent' && canQuota && (
-      <div className="pay-current" aria-label="Gói của bạn">
-        <div className="grow">
-          <small>Gói của bạn</small>
-          <b className="display">{quota === null ? '…' : quota.plan?.planName ?? 'Miễn phí'}</b>
-          {quota?.plan && <span className="pill ok">Đến {day(quota.plan.endAt)}</span>}
-          {quota?.nextPlan && <span className="pill wait">Tiếp theo: {quota.nextPlan.planName} từ {day(quota.nextPlan.startAt)}</span>}
-          {benefits && typeof libraryUsed === 'number' && libraryLimit !== undefined && (
-            <p className="sub">
-              {countsLibraryReads ? 'Lượt đọc thư viện' : 'Truyện thư viện mới'}: {libraryLimit === null
-                ? 'không giới hạn'
-                : `${libraryUsed}/${libraryLimit} ${benefits.newLibraryStoriesPeriod === 'Cycle' ? 'trong chu kỳ' : 'trong tuần'} · làm mới ngày ${formatVnDate(benefits.newLibraryStoriesResetsAt)}`}
-            </p>
-          )}
-          {libraryExhausted && (
-            <p className="sub">
-              {libraryLimitRule === 'Opens'
-                ? 'Đã dùng hết lượt đọc thư viện. Mỗi lần bắt đầu đọc một truyện tính 1 lượt; đọc tiếp truyện đang dở không tính.'
-                : libraryLimitRule === 'Reads'
-                  ? 'Đã dùng hết lượt đọc thư viện. Đọc lại truyện cũ cũng tính lượt.'
-                  : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.'}
-              {readsAddOn && ` Bạn có thể mua ${readsAddOn.name} bên dưới.`}
-              {upgradePlan && ` Bạn có thể chọn Nâng cấp ở ${upgradePlan.name} bên dưới.`}
-            </p>
-          )}
-        </div>
-        <div className="pay-credits">
-          <b>{quota?.totalRemaining ?? '…'}</b>
-          <span>lượt tạo truyện AI</span>
-          {credits.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{credits.map(([k, n]) => <span key={k} className="pill">{k}: {n}</span>)}</div>}
-        </div>
-      </div>
-    )}
-
     {audience === 'creator' && <CreatorQuotaPanel quota={creatorQuota} error={creatorError} plans={plans ?? []} plansLoading={plans === null}
-      benefitsOf={(p) => BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buy(p)} />}
+      benefitsOf={(p) => CREATOR_BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buy(p)} />}
 
-    {audience === 'parent' && (<>
-      {plans === null && <p className="sub">Đang tải…</p>}
-      {planGroups.map((group) => <div key={group.title} className="plan-group">
-        <h4 className="display">{group.title}</h4>
-        <div className="plan-grid">
-          {group.items.map((plan) => {
-            const Icon = PLAN_ICON[plan.planType] ?? Sparkles;
-            const featured = plan.planType === 'Creative';
-            return <article key={plan.id} className={`plan-card${featured ? ' featured' : ''}${plan.isPurchasable ? '' : ' locked'}`}>
-              <div className="plan-head">
-                <Icon className="plan-icon" aria-hidden />
-                <b className="display plan-title">{plan.name}</b>
-                <div className="plan-price"><b>{plan.priceVnd.toLocaleString('vi-VN')}</b><span>₫<small>{plan.planType === 'AddOn' ? 'mỗi lần mua' : 'mỗi tháng'}</small></span></div>
-                <button className={`btn btn-c ${featured ? 'btn-p' : 'btn-s'}`} disabled={busy || !plan.isPurchasable} onClick={() => void buy(plan)}><CreditCard className="ic" />{actionOf(plan).label}</button>
-                {!plan.isPurchasable && plan.lockedReason && <p className="notice warn plan-locked">{plan.lockedReason}</p>}
-              </div>
-              <ul className="plan-list">{BENEFITS[plan.planType]?.(plan).map((b) => <li key={b}><Check className="ic" />{b}</li>)}</ul>
-            </article>;
-          })}
-        </div>
-      </div>)}
-      {planGroups.length > 0 && <p className="sub">Chia sẻ truyện lên cộng đồng: tạo tranh và giọng đọc cho bản chia sẻ dùng 1 lượt AI.</p>}
-    </>)}
+    {audience === 'parent' && <ParentPlans quota={quota} showQuota={canQuota} plans={plans} hint={exhaustedHint} busy={busy}
+      isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={(p) => void buy(p)} />}
 
     <div className="pay-history">
       <h4 className="display"><Receipt className="ic" aria-hidden />Lịch sử giao dịch</h4>
