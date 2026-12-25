@@ -110,6 +110,7 @@ vi.mock('@/app/lib/motion', () => ({
 // PlanArt dùng Frog (có hook riêng) nên chỉ kiểm loại hình ở đây; hình thật kiểm trong planArt.test.
 vi.mock('@/app/features/account/PlanArt', () => ({ default: ({ kind }: { kind: string }) => `[hình ${kind}]` }));
 
+import AddOnCard from '@/app/features/account/AddOnCard';
 import PaymentSection from '@/app/features/account/PaymentSection';
 
 function allText(tree: ReactNode): string {
@@ -844,7 +845,7 @@ describe('PaymentSection monthly plans and add-ons', () => {
       expect(text).toContain('Dùng trong 90 ngày từ lúc thanh toán');
       expect(text).not.toContain('Bạn đã hết lượt tạo truyện AI');
       findRenewButton(next, 'Mua thêm · 39.000 đ')?.();
-      expect(host.create).toHaveBeenCalledExactlyOnceWith(4);
+      expect(host.create).toHaveBeenCalledExactlyOnceWith(4, 1);
       expect(confirmBox()).toBeUndefined();
     });
 
@@ -966,6 +967,133 @@ describe('PaymentSection monthly plans and add-ons', () => {
         await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
         expect(render(late)).toBe(`Thanh toán thành công${props.paidNote}`);
       } finally { vi.unstubAllGlobals(); }
+    });
+  });
+
+  describe('mua nhiều một lần', () => {
+    const aiMany: SubscriptionPlanDto = {
+      ...aiAddOn, priceVnd: 45000, aiCreditsValidDays: 90, maxQuantity: 20,
+      quantityDiscounts: [{ minQuantity: 3, discountPercent: 5 }, { minQuantity: 5, discountPercent: 8 }, { minQuantity: 10, discountPercent: 10 }],
+    };
+    const readsMany: SubscriptionPlanDto = {
+      ...readsAddOn, maxQuantity: 10, quantityDiscounts: [{ minQuantity: 3, discountPercent: 5 }, { minQuantity: 5, discountPercent: 10 }],
+    };
+    type Button = ReactElement<{ onClick: () => void; disabled?: boolean; 'aria-label'?: string; 'aria-pressed'?: boolean }>;
+    /** Thẻ đứng riêng, vì thẻ tự giữ số lượng đang chọn. */
+    function card(plan: SubscriptionPlanDto, reason: string | null = null) {
+      host.reset();
+      const onBuy = vi.fn();
+      const tree = () => { host.begin(); return AddOnCard({ plan, reason, busy: false, label: 'Mua thêm', onBuy }); };
+      const buttons = () => elements(tree(), 'button') as unknown as Button[];
+      return {
+        onBuy,
+        text: () => allText(tree()),
+        press: (find: string) => buttons().find((b) => allText(b).startsWith(find) || b.props['aria-label'] === find)!.props.onClick(),
+        button: (find: string) => buttons().find((b) => allText(b).startsWith(find) || b.props['aria-label'] === find),
+        pressed: () => buttons().filter((b) => b.props['aria-pressed']).map((b) => allText(b)),
+        count: () => buttons().length,
+      };
+    }
+    const buyMany = async (plan: SubscriptionPlanDto, quantity: number, quota = using('Reading', 'Gói Đọc')) => {
+      const tree = await show([plan], quota);
+      byName<{ onBuy: (p: SubscriptionPlanDto, n: number) => void }>(tree, 'ParentPlans')!.props.onBuy(plan, quantity);
+      return confirmBox()!;
+    };
+
+    it('chọn sẵn một truyện, chưa giảm giá', () => {
+      const ai = card(aiMany);
+      expect(allText(ai.button('Mua 1'))).toBe('Mua 1 truyện AI · 45.000 đ');
+      expect(ai.text()).toContain('Dùng trong 90 ngày từ lúc thanh toán');
+      expect(ai.text()).not.toContain('Tiết kiệm');
+      expect(ai.pressed()).toEqual([]);
+    });
+
+    it('bấm mức gợi ý thì đổi tổng tiền và ghi số tiền tiết kiệm', () => {
+      const ai = card(aiMany);
+      ai.press('5 truyện');
+      expect(allText(ai.button('Mua 5'))).toBe('Mua 5 truyện AI · 207.000 đ');
+      expect(ai.text()).toContain('225.000 đ');
+      expect(ai.text()).toContain('Tiết kiệm 18.000 đ');
+      expect(ai.pressed()).toEqual(['5 truyệnGiảm 8%']);
+      ai.press('Thêm truyện AI');
+      expect(allText(ai.button('Mua 6'))).toBe('Mua 6 truyện AI · 248.000 đ');
+      expect(ai.pressed()).toEqual([]);
+      ai.press('Mua 6');
+      expect(ai.onBuy).toHaveBeenCalledExactlyOnceWith(aiMany, 6);
+    });
+
+    it('nút cộng trừ khóa ở hai đầu', () => {
+      const ai = card(aiMany);
+      expect([ai.button('Bớt truyện AI')?.props.disabled, ai.button('Thêm truyện AI')?.props.disabled]).toEqual([true, false]);
+      ai.press('10 truyện');
+      for (let i = 0; i < 10; i++) ai.press('Thêm truyện AI');
+      expect(allText(ai.button('Mua 20'))).toBe('Mua 20 truyện AI · 810.000 đ');
+      expect([ai.button('Bớt truyện AI')?.props.disabled, ai.button('Thêm truyện AI')?.props.disabled]).toEqual([false, true]);
+    });
+
+    it('lượt đọc cộng mỗi lần 20 lượt', () => {
+      const reads = card(readsMany);
+      expect(reads.text()).toContain('Dùng đến hết gói tháng hiện tại');
+      expect(reads.pressed()).toEqual(['20 lượt19.000 đ']);
+      reads.press('Thêm lượt đọc');
+      expect(allText(reads.button('Mua 40'))).toBe('Mua 40 lượt đọc · 38.000 đ');
+      expect(allText(reads.button('60 lượt'))).toBe('60 lượtGiảm 5%');
+    });
+
+    it('bị khóa thì chỉ ghi lý do; Backend cũ thì như trước', () => {
+      const locked = card(aiMany, 'Chu kỳ hiện tại sắp kết thúc.');
+      expect(locked.text()).toContain('Chu kỳ hiện tại sắp kết thúc.');
+      expect(locked.count()).toBe(0);
+      const old = card(aiAddOn);
+      expect(old.text()).toBe('[hình add-ai]Thêm 1 truyện AI39.000 đMua thêm');
+      old.press('Mua thêm');
+      expect(old.onBuy).toHaveBeenCalledExactlyOnceWith(aiAddOn, 1);
+    });
+
+    it('phần Gói bổ sung nói mua nhiều được giảm giá', async () => {
+      expect(allText(await show([aiMany, readsMany], using('Reading', 'Gói Đọc')))).toContain('Chọn đúng số lượt nhà mình cần. Mua nhiều được giảm giá.');
+    });
+
+    it('hộp xác nhận ghi đúng số lượt, giá và gửi đúng số lượng', async () => {
+      host.create.mockResolvedValue({ success: false, data: null, message: 'x' });
+      const box = await buyMany(aiMany, 5);
+      const text = allText(box);
+      expect(text).toContain('Thêm 5 lượt tạo truyện AI');
+      expect(text).toContain('Đã giảm 8%, tiết kiệm 18.000 đ');
+      expect(host.create).not.toHaveBeenCalled();
+      findRenewButton(box, 'Mua thêm · 207.000 đ')?.();
+      expect(host.create).toHaveBeenCalledExactlyOnceWith(4, 5);
+    });
+
+    it('mua một đơn vị thì không nhắc giảm giá', async () => {
+      const text = allText(await buyMany(aiMany, 1));
+      expect(text).toContain('Mua thêm · 45.000 đ');
+      expect(text).not.toContain('Đã giảm');
+    });
+
+    it.each([[200_000, true], [207_000, false]])('Backend trả %i đ thì báo giá đổi: %s', async (amount, changed) => {
+      const tx: PaymentTransactionDto = {
+        id: 9, planId: 4, planName: aiMany.name, planType: 'AddOn', amount, quantity: 5, transactionCode: 'TT9', qrCodeUrl: 'qr',
+        status: 'Pending', createdAt: '2026-12-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z', paidAt: null, sepayTransactionId: null,
+      };
+      host.create.mockResolvedValue({ success: true, data: tx });
+      findRenewButton(await buyMany(aiMany, 5), 'Mua thêm · 207.000 đ')?.();
+      await vi.waitFor(() => expect(host.create).toHaveBeenCalledOnce());
+      await Promise.resolve();
+      host.begin();
+      const dialog = byName<{ priceChanged: boolean }>(PaymentSection({}), 'PayDialog')!;
+      expect(dialog.props.priceChanged).toBe(changed);
+      host.reset();
+      host.begin();
+      const text = allText(dialog);
+      expect(text.includes('Giá vừa thay đổi. Số tiền cần trả là 200.000 đ.')).toBe(changed);
+    });
+
+    it('lịch sử ghi số lượng khi mua nhiều', async () => {
+      const row = { id: 1, planId: 4, planName: 'Thêm truyện AI', planType: 'AddOn', amount: 207000, transactionCode: 'A', qrCodeUrl: null, status: 'Paid', createdAt: '2026-12-01T00:00:00Z', expiresAt: '2026-12-01T00:00:00Z', paidAt: null, sepayTransactionId: null };
+      host.myTransactions.mockResolvedValue({ success: true, data: { items: [{ ...row, quantity: 5 }, { ...row, id: 2 }] } });
+      const cells = elements(await show([aiMany], baseQuota), 'td').filter((cell) => (cell.props as { 'data-label'?: string })['data-label'] === 'Gói').map(allText);
+      expect(cells).toEqual(['Thêm truyện AI × 5', 'Thêm truyện AI']);
     });
   });
 

@@ -4,9 +4,9 @@ import Dialog from '@/app/components/Dialog';
 import Lotus from '@/app/components/brand/Lotus';
 import { keepFocus } from '@/app/lib/keepFocus';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
-import { addOnKind, lookOf } from './ParentPlans';
+import { lookOf } from './ParentPlans';
 import PlanArt from './PlanArt';
-import { addOnParts } from './addOnText';
+import { addOnKind, addOnParts } from './addOnText';
 import type { PlanAction } from './planAction';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
@@ -15,7 +15,7 @@ type Perk = { icon: LucideIcon; text: string; note?: string };
 
 /** Con số chính xác của gói, nêu trước khi trả tiền; chỉ ghi phần Backend xác nhận gói có. */
 function perks(plan: SubscriptionPlanDto): Perk[] {
-  if (plan.planType === 'AddOn') return addOnParts(plan).map((text) => ({ icon: Plus, text }));
+  if (plan.planType === 'AddOn') return addOnParts(plan).map((text) => ({ icon: Plus, text: `Thêm ${text}` }));
   const { benefits, aiCredits } = plan;
   if (!benefits) return [];
   const limit = benefits.weeklyNewLibraryStories;
@@ -44,7 +44,10 @@ const Decor = () => <svg className="pc-decor" viewBox="0 0 236 600" preserveAspe
 </svg>;
 
 type Props = {
+  /** Gói đã nhân số lượng (xem `withQuantity`). */
   plan: SubscriptionPlanDto;
+  /** Giảm giá khi mua nhiều. */
+  discount?: { percent: number; saved: number };
   action: PlanAction;
   /** Gói bổ sung lượt AI mua được ngay, gợi ý khi đã hết lượt. */
   aiAddOn?: SubscriptionPlanDto;
@@ -53,11 +56,11 @@ type Props = {
   onClose: () => void;
   /** Xem hộp xác nhận của gói khác; chưa tạo giao dịch. */
   onSwitch: (plan: SubscriptionPlanDto) => void;
-  onPay: (plan: SubscriptionPlanDto) => void;
+  onPay: () => void;
 };
 
 /** Hộp xác nhận trước khi phụ huynh trả tiền cho một gói: hình của gói, ngày bắt đầu, quyền lợi, cảnh báo. */
-export default function PlanConfirm({ plan, action, aiAddOn, warnings, onClose, onSwitch, onPay }: Props) {
+export default function PlanConfirm({ plan, discount, action, aiAddOn, warnings, onClose, onSwitch, onPay }: Props) {
   const payRef = useRef<HTMLButtonElement>(null);
   // Không dùng autoFocus: trên điện thoại hộp dài, trình duyệt sẽ cuộn xuống đáy và che tên gói.
   useEffect(() => {
@@ -81,6 +84,7 @@ export default function PlanConfirm({ plan, action, aiAddOn, warnings, onClose, 
         <span>{label}</span>
         <b className="display">{plan.name}</b>
         <p><b className="display">{money(plan.priceVnd)}</b>{!addOn && ' / tháng'}</p>
+        {discount && <p className="pc-saved">Đã giảm {discount.percent}%, tiết kiệm {money(discount.saved)}</p>}
       </div>
       {when && <div className="pc-when"><WhenIcon className="ic" aria-hidden /><div><b>{when.title}</b>{when.note && <small>{when.note}</small>}</div></div>}
       <ul className="pc-perks">
@@ -95,7 +99,7 @@ export default function PlanConfirm({ plan, action, aiAddOn, warnings, onClose, 
     </div>
     <div className="pc-actions">
       <button type="button" className="btn btn-g" onClick={onClose}>Để sau</button>
-      <button ref={payRef} type="button" className="btn btn-p btn-c" onClick={() => onPay(plan)}>{label} · {money(plan.priceVnd)}</button>
+      <button ref={payRef} type="button" className="btn btn-p btn-c" onClick={onPay}>{label} · {money(plan.priceVnd)}</button>
     </div>
   </Dialog>;
 }

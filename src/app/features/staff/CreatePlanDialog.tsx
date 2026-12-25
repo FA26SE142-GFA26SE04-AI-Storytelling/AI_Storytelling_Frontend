@@ -14,14 +14,18 @@ import type {
 } from "@/app/types/planSettings";
 import CreatePlanBenefitsSection from "./plan-settings/CreatePlanBenefitsSection";
 import AddOnBenefitsSection from "./plan-settings/AddOnBenefitsSection";
+import QuantityDiscountSection from "./plan-settings/QuantityDiscountSection";
+import type { QuantityDiscount } from "@/app/types/backendContracts";
 import {
   PLAN_CAPS,
   ZERO_ADD_ON,
   addOnError,
   buildAddOnPayload,
+  canSellMany,
   creatorPackError,
   cycleBenefitsError,
   isDuplicateNameError,
+  quantityError,
 } from "./planBenefits";
 import "@/app/styles/features/staff/plan-settings/plan-dialogs.css";
 
@@ -46,6 +50,9 @@ const CREATOR_PLAN_TYPES: SelectOption<CreatablePlanType>[] = [
   { value: "CreatorMonthly", label: "Gói tháng nhà sáng tạo" },
   { value: "AddOn", label: "Gói bổ sung" },
 ];
+
+/** Mặc định chỉ bán từng phần, không giảm giá. */
+const SINGLE_UNIT: { maxQuantity: number; discounts: QuantityDiscount[] } = { maxQuantity: 1, discounts: [] };
 
 export default function CreatePlanDialog({
   open,
@@ -72,6 +79,7 @@ export default function CreatePlanDialog({
 
   // Phần cộng thêm (cho Gói bổ sung)
   const [addOn, setAddOn] = useState<AddOnBenefits>(ZERO_ADD_ON);
+  const [many, setMany] = useState(SINGLE_UNIT);
   const [nameError, setNameError] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
@@ -94,6 +102,7 @@ export default function CreatePlanDialog({
       setReadAloudStories(0);
       setWritingAssistPerDay(0);
       setAddOn(ZERO_ADD_ON);
+      setMany(SINGLE_UNIT);
       setNameError(null);
       setSaving(false);
     }
@@ -126,6 +135,8 @@ export default function CreatePlanDialog({
   const isSubmitValid = !isCreator || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
   const addOnProblem = isAddOn && isAiValid && isSubmitValid
     ? addOnError(numAi, isCreator ? ZERO_ADD_ON : addOn, isCreator ? numSubmit : 0) : null;
+  const sellsMany = hasAddOnBenefits && isAiValid && canSellMany(numAi, addOn);
+  const quantityProblem = sellsMany && isPriceValid ? quantityError({ priceVnd: numPrice, aiCredits: numAi, addOn, ...many }) : null;
   const creatorProblem = planType === "CreatorMonthly" && isAiValid && isSubmitValid ? creatorPackError(numAi, numSubmit) : null;
 
   let isBenefitsValid = true;
@@ -161,7 +172,7 @@ export default function CreatePlanDialog({
   }) : null;
 
   const isValid = isNameValid && isPriceValid && isAiValid && isSubmitValid && isBenefitsValid
-    && !addOnProblem && !creatorProblem && !cycleProblem;
+    && !addOnProblem && !quantityProblem && !creatorProblem && !cycleProblem;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,6 +203,10 @@ export default function CreatePlanDialog({
       };
       const addOnPayload = isCreator ? undefined : buildAddOnPayload(planType, addOn);
       if (addOnPayload) body.addOnBenefits = addOnPayload;
+      if (sellsMany && many.maxQuantity > 1) {
+        body.maxQuantity = many.maxQuantity;
+        body.quantityDiscounts = many.discounts;
+      }
 
       setNameError(null);
       const r = await adminPaymentService.createPlan(body);
@@ -338,6 +353,7 @@ export default function CreatePlanDialog({
 
         {/* 9. Phần cộng thêm (chỉ hiện khi là Gói bổ sung của phụ huynh) */}
         {hasAddOnBenefits && <AddOnBenefitsSection value={addOn} onChange={setAddOn} error={addOnProblem} />}
+        {sellsMany && <QuantityDiscountSection priceVnd={numPrice} {...many} onChange={setMany} error={quantityProblem} />}
 
         {/* Nút hành động */}
         <div className="cp-actions">
