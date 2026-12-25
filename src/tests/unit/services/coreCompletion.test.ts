@@ -45,6 +45,7 @@ describe('Remaining Core contracts',()=>{
   await payments.plans();expect(fetcher).toHaveBeenCalledTimes(1);expect(fetcher.mock.calls[0][1].method).toBe('GET');
   fetcher.mockResolvedValueOnce(new Response(JSON.stringify({success:false,message:'try later',data:null}),{status:503}));
   const r=await payments.create(4);expect(r.success).toBe(false);expect(r.status).toBe(503);expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({planId:4});
+  await payments.create(4,5);expect(JSON.parse(fetcher.mock.lastCall![1].body)).toEqual({planId:4,quantity:5});
  });
  it('keeps Story metadata and its parent-only CRUD route distinct from version authoring',async()=>{
   const body={title:'Truyen',content:'Noi dung',description:null,coverImageUrl:null,genre:null,moralLesson:null,ageBand:'6-8',language:'vi',isAiGenerated:false};

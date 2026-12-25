@@ -299,12 +299,34 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 
 .pp-addons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px 18px; }
 .pp-panel .pp-addons { margin-top: 14px; }
-.pp-addon { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px 14px 14px; border-radius: 22px; background: color-mix(in srgb, var(--gold) 22%, var(--panel)); }
+.pp-addon { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 10px 14px; padding: 14px 18px 14px 14px; border-radius: 22px; background: color-mix(in srgb, var(--gold) 22%, var(--panel)); }
 .pp-thumb { flex: none; width: 72px; height: 72px; padding: 6px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 45%, var(--panel)); }
 .pp-addon > div:nth-child(2) { flex: 1 1 130px; display: flex; flex-direction: column; }
 .pp-addon h5 { font-size: var(--fs-lg); }
 .pp-addon-price { white-space: nowrap; }
 .pp-addon .btn { flex: none; }
+
+/* Gói bổ sung cho mua nhiều: mức gợi ý, tự chọn số lượng, tổng tiền. */
+.ppa-card { padding: 16px; }
+.ppa-unit { font-weight: 700; }
+.ppa-picks { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.ppa-picks button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 58px; padding: 8px 4px; border: 2px solid transparent; border-radius: 16px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.ppa-picks button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--gold-deep) 45%, transparent); }
+.ppa-picks button[aria-pressed="true"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 32%, var(--panel)); }
+.ppa-picks b { font-size: var(--fs-md); white-space: nowrap; }
+.ppa-picks small { white-space: nowrap; }
+.ppa-custom { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ppa-step { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: var(--panel); }
+.ppa-step b { min-width: 84px; text-align: center; white-space: nowrap; }
+.ppa-step button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--gold) 45%, var(--panel)); color: var(--text); cursor: pointer; }
+.ppa-step button:disabled { opacity: .45; cursor: not-allowed; }
+.ppa-step svg { width: 20px; height: 20px; }
+.ppa-total { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 58px; align-content: center; margin: 0; }
+.ppa-total > span:first-child { flex: 1 1 100%; font-size: var(--fs-sm); color: var(--muted); }
+.ppa-total b { font-size: var(--fs-2xl); white-space: nowrap; }
+.ppa-total s { color: var(--muted); white-space: nowrap; }
+.ppa-save { color: var(--ok-ink); font-weight: 700; white-space: nowrap; }
+.pp-addon.ppa-card > .btn { flex: 1 1 100%; justify-content: center; min-height: 44px; }
 @media (max-width: 900px) {
   .pp-now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-now-plan { grid-column: 1 / -1; }
@@ -346,6 +368,7 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .pc-head > span { font-size: var(--fs-sm); font-weight: 700; color: var(--link); }
 .pc-head > b { font-size: var(--fs-2xl); line-height: 1.2; }
 .pc-head p { color: var(--muted); }
+.pc-head .pc-saved { font-weight: 700; color: var(--ok-ink); }
 .pc-head p b { font-size: var(--fs-xl); line-height: 1.3; color: var(--text); }
 .pc-when { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--surface); }
 .pc-when .ic { flex: none; width: 22px; height: 22px; color: var(--link); }

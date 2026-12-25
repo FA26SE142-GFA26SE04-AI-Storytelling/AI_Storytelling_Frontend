@@ -16,6 +16,8 @@ import CreatePlanDialog from "./CreatePlanDialog";
 import ParentPicker, { parentLabel } from "./ParentPicker";
 import PlanBenefitChips from "./PlanBenefitChips";
 import AddOnBenefitsSection from "./plan-settings/AddOnBenefitsSection";
+import QuantityDiscountSection from "./plan-settings/QuantityDiscountSection";
+import { planLabel } from "@/app/features/account/addOnPrice";
 import PlanSettingsDialog from "./PlanSettingsDialog";
 import QuotaAdjustDialog from "./QuotaAdjustDialog";
 import QuotaSummary from "./QuotaSummary";
@@ -130,7 +132,7 @@ function TransactionsTab() {
         <tbody>
           {list?.items.map((t) => (
             <tr key={t.id}><td data-label="Mã giao dịch"><code>{t.transactionCode}</code></td><td data-label="Người mua"><Payer t={t} /></td>
-              <td data-label="Gói">{t.planName}{planEffect(t).note && <small className="pay-paid">{planEffect(t).note}</small>}</td><td data-label="Số tiền">{money(t.amount)}</td>
+              <td data-label="Gói">{planLabel(t)}{planEffect(t).note && <small className="pay-paid">{planEffect(t).note}</small>}</td><td data-label="Số tiền">{money(t.amount)}</td>
               <td data-label="Trạng thái"><PayPill status={t.status} />{t.paidAt && <small className="pay-paid">{fmt(t.paidAt)}</small>}</td><td data-label="Tạo lúc">{fmt(t.createdAt)}</td>
               <td data-label=""><span className="row" style={{ gap: 6 }}>
                 <IconButton icon={Eye} label="Chi tiết" onClick={() => setDetail(t)} />
@@ -170,7 +172,7 @@ function ReconciliationTab() {
         <tbody>
           {list?.items.map((x) => (
             <tr key={x.id}><td data-label="Mã giao dịch"><code>{x.transaction.transactionCode}</code></td><td data-label="Người mua"><Payer t={x.transaction} /></td>
-              <td data-label="Gói">{x.transaction.planName}</td><td data-label="Số tiền">{money(x.transaction.amount)}</td>
+              <td data-label="Gói">{planLabel(x.transaction)}</td><td data-label="Số tiền">{money(x.transaction.amount)}</td>
               <td data-label="Vấn đề"><span className="pill flag" title={x.reason === "NotApplied" ? undefined : x.reason}>{reasonText(x.reason)}</span></td>
               <td data-label="Ghi nhận lúc">{fmt(x.createdAt)}{x.resolvedAt && <small className="pay-paid">Xử lý {fmt(x.resolvedAt)}{x.resolvedByName ? ` · ${x.resolvedByName}` : ""}</small>}</td>
               <td data-label="">{x.status === "Open" && <button className="btn btn-s" disabled={busy} onClick={async () => {
@@ -278,6 +280,8 @@ export function AdminPlans() {
             value={{ childProfiles: form.addOnChildProfiles, libraryStories: form.addOnLibraryStories, writingAssistPerDay: form.addOnWritingAssist }}
             onChange={(a) => setForm({ ...form, addOnChildProfiles: a.childProfiles, addOnLibraryStories: a.libraryStories, addOnWritingAssist: a.writingAssistPerDay })}
             error={draft.error} />}
+          {draft?.quantityEditable && <QuantityDiscountSection priceVnd={form.priceVnd} maxQuantity={form.maxQuantity} discounts={form.discounts}
+            onChange={(next) => setForm({ ...form, ...next })} error={draft.quantityProblem} />}
           {draft?.error && !draft.addOnEditable && <p className="notice warn" data-inline-notice>{draft.error}</p>}
           <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.isActive} disabled={edit.planType === "Legacy" || (edit.planType === "CreatorPack" && !edit.isActive)} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} style={{ accentColor: "var(--primary)" }} />Đang bán</label>
           {edit.planType === "Legacy" && <p className="notice warn">Gói cũ chỉ còn trong lịch sử giao dịch, không bật bán lại được.</p>}

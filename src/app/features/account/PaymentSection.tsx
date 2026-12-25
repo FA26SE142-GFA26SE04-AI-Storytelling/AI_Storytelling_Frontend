@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import CreatorQuotaPanel from './CreatorQuotaPanel';
 import ParentPlans from './ParentPlans';
 import PlanConfirm from './PlanConfirm';
+import { planLabel, quote, withQuantity } from './addOnPrice';
 import { addOnBenefitLines } from './addOnText';
 import { action, changeOf, libraryDropNote, profileDropNote, type CurrentPlan } from './planAction';
 import { CircleCheck, Clock, Copy, Receipt } from 'lucide-react';
@@ -53,7 +54,7 @@ function useCountdown(iso: string | null) {
 }
 
 /** Popup thanh toán: mã QR, nội dung chuyển khoản, đếm ngược; nghe PaymentConfirmed qua hub để báo ngay, dự phòng hỏi lại mỗi 30 giây tới khi Paid / hết hạn. */
-function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDto; paidNote: string; onClose: () => void; onPaid: () => void }) {
+function PayDialog({ tx, paidNote, priceChanged, onClose, onPaid }: { tx: PaymentTransactionDto; paidNote: string; /** Số tiền Backend chốt khác giá vừa xem. */ priceChanged: boolean; onClose: () => void; onPaid: () => void }) {
   const [cur, setCur] = useState(tx);
   // Chốt câu ngay lúc mở: quota tải lại về trước hay sau khi báo đã trả tiền đều có thể đã gồm chu kỳ vừa mua, làm ngày tính ra lùi thêm một kỳ.
   const [doneNote] = useState(paidNote);
@@ -78,11 +79,12 @@ function PayDialog({ tx, paidNote, onClose, onPaid }: { tx: PaymentTransactionDt
   }, [pending, cur.id, onPaid]);
   const copy = () => void navigator.clipboard?.writeText(cur.transactionCode).then(() => showToast('Đã chép nội dung chuyển khoản.'), () => showToast('Chưa chép được, bạn hãy gõ lại mã.', 'warn'));
   return (
-    <Dialog title={cur.planName} onClose={onClose}>
+    <Dialog title={planLabel(cur)} onClose={onClose}>
       {cur.status === 'Paid' ? (
         <div className="pay-done" role="status"><CircleCheck aria-hidden /><b className="display">Thanh toán thành công</b><span>{doneNote}</span></div>
       ) : pending && left > 0 ? (
         <div className="pay-box">
+          {priceChanged && <p className="notice warn">Giá vừa thay đổi. Số tiền cần trả là {money(cur.amount)}.</p>}
           {cur.qrCodeUrl && !qrBroken ? <SafeImage className="pay-qr" src={cur.qrCodeUrl} alt={`Mã QR chuyển khoản ${money(cur.amount)}`} onError={() => setQrBroken(true)} />
             : <p className="notice warn pay-qr-missing">Chưa hiện được mã QR. Hãy thử lại sau hoặc liên hệ hỗ trợ.</p>}
           <div className="pay-facts">
@@ -111,9 +113,10 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const [history, setHistory] = useState<PagedResult<PaymentTransactionDto> | null>(null);
   const [page, setPage] = useState(1);
   const [tx, setTx] = useState<PaymentTransactionDto | null>(null);
+  const [priceChanged, setPriceChanged] = useState(false);
   const [busy, setBusy] = useState(false);
-  /** Gói phụ huynh đang xem hộp xác nhận. */
-  const [confirming, setConfirming] = useState<SubscriptionPlanDto | null>(null);
+  /** Gói gốc và số lượng phụ huynh đang xem hộp xác nhận. */
+  const [confirming, setConfirming] = useState<{ plan: SubscriptionPlanDto; quantity: number } | null>(null);
   const [rev, setRev] = useState(0);
   const reload = useCallback(() => setRev((n) => n + 1), []);
 
@@ -152,17 +155,20 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const txPlan = tx && plans?.find((plan) => plan.id === tx.planId);
   const paidNote = (txPlan && actionOf(txPlan).paid) || APPLIED_NOTE;
 
-  const pay = async (plan: SubscriptionPlanDto) => {
+  const pay = async (plan: SubscriptionPlanDto, quantity = 1) => {
     if (busy) return;
     setConfirming(null);
     setBusy(true);
-    const r = await paymentService.create(plan.id);
+    const r = await paymentService.create(plan.id, quantity);
     setBusy(false);
-    if (r.success && r.data) { setTx(r.data); reload(); } else showToast(r.message, 'err');
+    if (r.success && r.data) { setPriceChanged(r.data.amount !== quote(plan, quantity).total); setTx(r.data); reload(); } else showToast(r.message, 'err');
   };
   const buyAsCreator = async (plan: SubscriptionPlanDto) => {
     if (!busy && await confirmDialog(actionOf(plan).confirm)) await pay(plan);
   };
+  const review = (plan: SubscriptionPlanDto, quantity = 1) => setConfirming({ plan, quantity });
+  const reviewed = confirming && withQuantity(confirming.plan, confirming.quantity);
+  const offer = confirming && quote(confirming.plan, confirming.quantity);
 
   const benefits = quota?.benefits;
   const libraryUsed = quota?.newLibraryStoriesUsed;
@@ -192,7 +198,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
       benefitsOf={(p) => CREATOR_BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buyAsCreator(p)} />}
 
     {audience === 'parent' && <ParentPlans quota={quota} showQuota={canQuota} plans={plans} hint={exhaustedHint} busy={busy}
-      isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={setConfirming} />}
+      isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={review} />}
 
     <div className="pay-history">
       <h4 className="display"><Receipt className="ic" aria-hidden />Lịch sử giao dịch</h4>
@@ -202,12 +208,12 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
           <tbody>{history.items.map((t) => {
             const [tone, label] = STATUS[t.status] ?? ['draft', t.status];
             return <tr key={t.id}>
-              <td data-label="Gói">{t.planName}{t.planType === 'Legacy' && <small className="pay-paid">Gói cũ, chỉ cộng lượt</small>}</td>
+              <td data-label="Gói">{planLabel(t)}{t.planType === 'Legacy' && <small className="pay-paid">Gói cũ, chỉ cộng lượt</small>}</td>
               <td data-label="Số tiền">{money(t.amount)}</td>
               <td data-label="Mã giao dịch"><code>{t.transactionCode}</code></td>
               <td data-label="Tạo lúc">{time(t.createdAt)}</td>
               <td data-label="Trạng thái"><span className={`pill ${tone}`}>{label}</span>{t.status === 'Paid' && t.paidAt && <small className="pay-paid">{time(t.paidAt)}</small>}{t.status === 'MismatchAmount' && <small className="pay-paid">Đang chờ quản trị viên xử lý</small>}</td>
-              <td data-label="">{t.status === 'Pending' && t.qrCodeUrl && <button className="btn btn-s" onClick={() => setTx(t)}>Tiếp tục thanh toán</button>}</td>
+              <td data-label="">{t.status === 'Pending' && t.qrCodeUrl && <button className="btn btn-s" onClick={() => { setPriceChanged(false); setTx(t); }}>Tiếp tục thanh toán</button>}</td>
             </tr>;
           })}</tbody>
         </table>
@@ -215,9 +221,10 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
       {history && <Pager page={history.pageIndex} totalPages={history.totalPages} hasPrev={history.hasPreviousPage} hasNext={history.hasNextPage} onPage={setPage} />}
     </div>
 
-    {confirming && <PlanConfirm key={confirming.id} plan={confirming} action={actionOf(confirming)} aiAddOn={aiAddOn}
-      warnings={[profileDropNote(confirming, quota), libraryDropNote(confirming, quota)].filter(Boolean)}
-      onClose={() => setConfirming(null)} onSwitch={setConfirming} onPay={(p) => void pay(p)} />}
-    {tx && <PayDialog key={tx.id} tx={tx} paidNote={paidNote} onClose={() => { setTx(null); reload(); }} onPaid={reload} />}
+    {confirming && reviewed && offer && <PlanConfirm key={reviewed.id} plan={reviewed} action={actionOf(reviewed)} aiAddOn={aiAddOn}
+      discount={offer.percent > 0 ? { percent: offer.percent, saved: offer.full - offer.total } : undefined}
+      warnings={[profileDropNote(reviewed, quota), libraryDropNote(reviewed, quota)].filter(Boolean)}
+      onClose={() => setConfirming(null)} onSwitch={(p) => review(p)} onPay={() => void pay(confirming.plan, confirming.quantity)} />}
+    {tx && <PayDialog key={tx.id} tx={tx} paidNote={paidNote} priceChanged={priceChanged} onClose={() => { setTx(null); reload(); }} onPaid={reload} />}
   </section>;
 }

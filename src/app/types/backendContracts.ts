@@ -1625,6 +1625,10 @@ export interface PaymentTransactionDto {
   'planName': string;
   'planType': PlanType;
   'amount': number;
+  /** Số đơn vị đã mua; bỏ trống khi Backend cũ. */
+  'quantity'?: number;
+  /** Phần trăm đã giảm theo số lượng; bỏ trống khi Backend cũ. */
+  'discountPercent'?: number;
   'transactionCode': string;
   /** Chỉ có khi giao dịch Pending còn hạn. */
   'qrCodeUrl': string | null;
@@ -2498,6 +2502,11 @@ export interface SubmitPublicStoryRequestDto {
 
 /** Loại gói (Luồng 2). `CreatorMonthly` là gói tháng của Creator; `CreatorPack` (mua một lần) và `Legacy` chỉ còn trong lịch sử. */
 export type PlanType = 'Reading' | 'Creative' | 'AddOn' | 'Legacy' | 'CreatorPack' | 'CreatorMonthly';
+/** Mua từ `minQuantity` đơn vị thì giảm `discountPercent` phần trăm. */
+export interface QuantityDiscount {
+  'minQuantity': number;
+  'discountPercent': number;
+}
 export interface SubscriptionPlanDto {
   'id': number;
   'name': string;
@@ -2519,6 +2528,10 @@ export interface SubscriptionPlanDto {
   'aiCreditsValidDays'?: number | null;
   /** Mua gói tháng này là gì so với gói đang dùng; null với gói mua thêm, bỏ trống khi Backend cũ. */
   'changeType'?: 'New' | 'Renew' | 'Upgrade' | 'Switch' | null;
+  /** Số đơn vị tối đa mỗi lần mua, một đơn vị là toàn bộ lượt ghi trên gói; bỏ trống khi Backend cũ (coi như 1). */
+  'maxQuantity'?: number;
+  /** Bậc giảm giá tăng dần; rỗng là không giảm. */
+  'quantityDiscounts'?: QuantityDiscount[];
 }
 
 /** `GET /TokenQuota/creator/me` (chỉ role ContentCreator): lượt tạo truyện AI và lượt gửi duyệt. */
@@ -2556,6 +2569,9 @@ export interface AdminSubscriptionPlanDto {
   'benefits'?: PlanBenefitsInput | null;
   /** Phần cộng thêm (chỉ Gói bổ sung); null với gói khác. */
   'addOnBenefits'?: AddOnBenefits | null;
+  /** Số đơn vị tối đa mỗi lần mua; bỏ trống khi Backend cũ. */
+  'maxQuantity'?: number;
+  'quantityDiscounts'?: QuantityDiscount[];
 }
 
 export interface UpdateSubscriptionPlanRequestDto {
@@ -2566,6 +2582,9 @@ export interface UpdateSubscriptionPlanRequestDto {
   'benefits'?: PlanBenefitsInput;
   /** Phần cộng thêm (chỉ Gói bổ sung); bỏ trống thì Backend giữ nguyên. */
   'addOnBenefits'?: AddOnBenefits;
+  /** Hai trường mua nhiều; bỏ trống thì Backend giữ nguyên, danh sách rỗng là xóa hết bậc giảm. */
+  'maxQuantity'?: number;
+  'quantityDiscounts'?: QuantityDiscount[];
 }
 
 export interface QuotaPlanDto {

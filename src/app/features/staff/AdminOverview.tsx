@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Award, ChevronRight, MailWarning, ReceiptText, TriangleAlert, UserRoundCheck, Wallet, type LucideIcon } from "lucide-react";
+import { planLabel } from "@/app/features/account/addOnPrice";
 import type { AdminPaymentTransactionDto } from "@/app/types/backendContracts";
 import { adminPaymentService } from "@/app/services/paymentService";
 import StatCard from "@/app/components/stats/StatCard";
@@ -111,7 +112,7 @@ export default function AdminOverview({ go }: CreatorPageProps) {
                       <tr key={t.id}>
                         <td data-label="Mã giao dịch"><b>{t.transactionCode}</b></td>
                         <td data-label="Người mua"><Payer t={t} /></td>
-                        <td data-label="Gói">{t.planName}</td>
+                        <td data-label="Gói">{planLabel(t)}</td>
                         <td data-label="Số tiền" className="num">{money(t.amount)}</td>
                         <td data-label="Tạo lúc">{fmt(t.createdAt)}</td>
                         <td data-label="Trạng thái"><PayPill status={t.status} /></td>

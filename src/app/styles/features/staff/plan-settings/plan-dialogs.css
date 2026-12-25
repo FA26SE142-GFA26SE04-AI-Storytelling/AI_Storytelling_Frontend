@@ -99,6 +99,15 @@
   }
 }
 
+/* Bậc giảm giá của Gói bổ sung cho mua nhiều. */
+.cp-tier { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 8px; }
+.cp-tier-add { align-self: flex-start; }
+.cp-preview { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.cp-preview caption { padding-bottom: 4px; text-align: left; font-weight: 700; }
+.cp-preview th, .cp-preview td { padding: 4px 0; text-align: right; }
+.cp-preview th { color: var(--muted); font-weight: 600; }
+.cp-preview th:first-child, .cp-preview td:first-child { text-align: left; }
+
 .cp-check-row {
   display: flex;
   align-items: center;

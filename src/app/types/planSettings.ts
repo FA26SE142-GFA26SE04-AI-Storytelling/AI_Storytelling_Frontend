@@ -1,3 +1,5 @@
+import type { QuantityDiscount } from './backendContracts';
+
 /** Đối tượng áp dụng gói đăng ký */
 export type PlanAudience = 'User' | 'Creator';
 
@@ -48,6 +50,10 @@ export interface CreateSubscriptionPlanRequest {
   benefits?: PlanBenefitsInput | null;
   /** Phần cộng thêm, chỉ gửi với Gói bổ sung của phụ huynh */
   addOnBenefits?: AddOnBenefits;
+  /** Số đơn vị tối đa mỗi lần mua; bỏ trống là 1 */
+  maxQuantity?: number;
+  /** Bậc giảm giá theo số lượng; bỏ trống là không giảm */
+  quantityDiscounts?: QuantityDiscount[];
 }
 
 /** Cài đặt toàn hệ thống cho các gói dịch vụ và lượt dùng */

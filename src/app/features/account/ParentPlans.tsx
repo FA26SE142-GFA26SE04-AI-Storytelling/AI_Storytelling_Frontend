@@ -1,7 +1,9 @@
 import { Check, Minus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import AddOnCard from './AddOnCard';
 import CurrentPlanBand, { ADD_ONS_ID } from './CurrentPlanBand';
 import PlanArt from './PlanArt';
+import { addOnKind } from './addOnText';
 import type { MyQuotaDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
@@ -29,24 +31,6 @@ export function lookOf({ benefits, aiCredits }: SubscriptionPlanDto): { kind: 'c
   return { kind: 'read', suits: 'Nhà đọc đều mỗi ngày' };
 }
 
-/** Loại gói bổ sung, quyết định hình và thứ tự; gói chỉ thêm hồ sơ hoặc trợ lý viết là 'other'. */
-export function addOnKind(plan: SubscriptionPlanDto): 'ai' | 'reads' | 'other' {
-  if (plan.aiCredits > 0) return 'ai';
-  return (plan.addOnBenefits?.libraryStories ?? 0) > 0 ? 'reads' : 'other';
-}
-
-/** Phần gói bổ sung cộng thêm, viết gọn cho thẻ; hộp xác nhận vẫn dùng câu đầy đủ trong addOnText. */
-function addOnTitle(plan: SubscriptionPlanDto): string {
-  const a = plan.addOnBenefits;
-  const parts = [
-    plan.aiCredits > 0 && `${plan.aiCredits} truyện AI`,
-    a && a.libraryStories > 0 && `${a.libraryStories} lượt đọc`,
-    a && a.childProfiles > 0 && `${a.childProfiles} hồ sơ bé`,
-    a && a.writingAssistPerDay > 0 && `${a.writingAssistPerDay} lượt trợ lý viết mỗi ngày`,
-  ].filter(Boolean);
-  return parts.length > 0 ? `Thêm ${parts.join(', ')}` : plan.name;
-}
-
 /** Lý do chưa mua được gói bổ sung, hiện thay cho nút; null = mua được. */
 function blockedReason(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string | null {
   const a = plan.addOnBenefits;
@@ -67,7 +51,8 @@ type Props = {
   busy: boolean;
   isCurrent: (plan: SubscriptionPlanDto) => boolean;
   labelOf: (plan: SubscriptionPlanDto) => string;
-  onBuy: (plan: SubscriptionPlanDto) => void;
+  /** Số lượng chỉ có với gói bổ sung cho mua nhiều; bỏ trống là 1. */
+  onBuy: (plan: SubscriptionPlanDto, quantity?: number) => void;
 };
 
 /** Khung chọn gói của phụ huynh: gói đang dùng, gói tháng, gói bổ sung. Không giữ state. */
@@ -78,6 +63,7 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
   const addOns = (quota?.plan ? plans?.filter((plan) => plan.planType === 'AddOn') ?? [] : []).sort((a, b) => order[addOnKind(a)] - order[addOnKind(b)]);
   const buyable = addOns.filter((plan) => !blockedReason(plan, quota));
   const aiHasOwnExpiry = addOns.some((plan) => plan.aiCreditsValidDays);
+  const hasDiscount = buyable.some((plan) => (plan.maxQuantity ?? 1) > 1 && (plan.quantityDiscounts?.length ?? 0) > 0);
   const currentPlan = monthly.find(isCurrent);
   const currentKind = currentPlan ? lookOf(currentPlan).kind : quota?.plan?.planType === 'Creative' ? 'create' : 'read';
   const unlimitedNow = quota?.benefits?.weeklyNewLibraryStories === null;
@@ -117,24 +103,11 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
 
     {addOns.length > 0 && <section>
       <h4 id={ADD_ONS_ID} tabIndex={-1}>Gói bổ sung</h4>
-      <p className="pp-sub">{aiHasOwnExpiry
+      <p className="pp-sub">{hasDiscount ? 'Chọn đúng số lượt nhà mình cần. Mua nhiều được giảm giá.' : aiHasOwnExpiry
         ? 'Mua lẻ khi thiếu lượt. Lượt đọc dùng đến hết gói tháng hiện tại; lượt truyện AI có hạn riêng.'
         : 'Mua lẻ khi thiếu lượt. Dùng đến hết gói tháng hiện tại.'}</p>
       <ul className="pp-addons">
-        {addOns.map((plan) => {
-          const reason = blockedReason(plan, quota);
-          const title = addOnTitle(plan);
-          return <li key={plan.id} className="pp-addon">
-            <div className="pp-thumb"><PlanArt kind={`add-${addOnKind(plan)}`} /></div>
-            <div>
-              <h5>{title}</h5>
-              <b className="pp-addon-price">{money(plan.priceVnd)}</b>
-              {plan.aiCreditsValidDays ? <small>Lượt AI dùng trong {plan.aiCreditsValidDays} ngày</small> : null}
-              {reason && <span className="pp-reason">{reason}</span>}
-            </div>
-            {!reason && <button type="button" className="btn btn-gold" aria-label={`${labelOf(plan)}: ${title}, ${money(plan.priceVnd)}`} disabled={busy} onClick={() => onBuy(plan)}>{labelOf(plan)}</button>}
-          </li>;
-        })}
+        {addOns.map((plan) => <AddOnCard key={plan.id} plan={plan} reason={blockedReason(plan, quota)} busy={busy} label={labelOf(plan)} onBuy={onBuy} />)}
       </ul>
     </section>}
 

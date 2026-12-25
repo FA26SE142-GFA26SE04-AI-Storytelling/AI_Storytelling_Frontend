@@ -6,7 +6,8 @@ import { apiRequest, apiQuery } from './apiClient';
 /** Luồng 2: gói, giao dịch SePay và lượt tạo truyện AI của người đang đăng nhập. */
 export const paymentService = {
   plans: (signal?: AbortSignal) => apiRequest<B.SubscriptionPlanDto[]>('/Payment/plans', 'Không tải được danh sách gói.', { signal }),
-  create: (planId: number) => apiRequest<B.PaymentTransactionDto>('/Payment/transactions', 'Không tạo được giao dịch.', { method: 'POST', body: { planId } }),
+  /** `quantity` chỉ gửi khi mua nhiều, để dùng được với Backend chưa có trường này. */
+  create: (planId: number, quantity = 1) => apiRequest<B.PaymentTransactionDto>('/Payment/transactions', 'Không tạo được giao dịch.', { method: 'POST', body: quantity > 1 ? { planId, quantity } : { planId } }),
   /** Giao dịch của chính mình, mới nhất trước (tối đa 50 mỗi trang). Màn QR gọi lại để biết đã Paid chưa. */
   myTransactions: (pageIndex = 1, pageSize = 10, signal?: AbortSignal) =>
     apiRequest<B.PagedResult<B.PaymentTransactionDto>>(`/Payment/transactions/me${apiQuery({ pageIndex, pageSize })}`, 'Không tải được lịch sử giao dịch.', { signal }),

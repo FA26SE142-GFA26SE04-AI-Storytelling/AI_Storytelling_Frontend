@@ -3,6 +3,24 @@ import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
+/** Loại gói bổ sung, quyết định hình và thứ tự; gói chỉ thêm hồ sơ hoặc trợ lý viết là 'other'. */
+export function addOnKind(plan: SubscriptionPlanDto): 'ai' | 'reads' | 'other' {
+  if (plan.aiCredits > 0) return 'ai';
+  return (plan.addOnBenefits?.libraryStories ?? 0) > 0 ? 'reads' : 'other';
+}
+
+/** Phần gói bổ sung cộng thêm, viết gọn cho thẻ; hộp xác nhận vẫn dùng câu đầy đủ. */
+export function addOnTitle(plan: SubscriptionPlanDto): string {
+  const a = plan.addOnBenefits;
+  const parts = [
+    plan.aiCredits > 0 && `${plan.aiCredits} truyện AI`,
+    a && a.libraryStories > 0 && `${a.libraryStories} lượt đọc`,
+    a && a.childProfiles > 0 && `${a.childProfiles} hồ sơ bé`,
+    a && a.writingAssistPerDay > 0 && `${a.writingAssistPerDay} lượt trợ lý viết mỗi ngày`,
+  ].filter(Boolean);
+  return parts.length > 0 ? `Thêm ${parts.join(', ')}` : plan.name;
+}
+
 /** Các phần Gói bổ sung cộng thêm (chỉ phần > 0), theo thứ tự hiện trên thẻ gói. */
 export function addOnParts(plan: SubscriptionPlanDto): string[] {
   const a = plan.addOnBenefits;
