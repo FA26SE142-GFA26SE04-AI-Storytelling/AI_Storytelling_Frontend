@@ -4,7 +4,7 @@ import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 /** Các phần Gói bổ sung cộng thêm (chỉ phần > 0), theo thứ tự hiện trên thẻ gói. */
-function parts(plan: SubscriptionPlanDto): string[] {
+export function addOnParts(plan: SubscriptionPlanDto): string[] {
   const a = plan.addOnBenefits;
   const items: string[] = [];
   if (a && a.childProfiles > 0) items.push(`${a.childProfiles} hồ sơ trẻ`);
@@ -20,7 +20,7 @@ export function addOnBenefitLines(plan: SubscriptionPlanDto): string[] {
   const expiry = plan.addOnExpiresAt
     ? `Hết hạn cùng chu kỳ gói hiện tại (ngày ${formatVnDate(plan.addOnExpiresAt)})`
     : 'Hết hạn cùng chu kỳ gói hiện tại';
-  return [...parts(plan).map((p) => `Thêm ${p}`), 'Chỉ mua khi đang có gói', expiry];
+  return [...addOnParts(plan).map((p) => `Thêm ${p}`), 'Chỉ mua khi đang có gói', expiry];
 }
 
 /**
@@ -31,5 +31,5 @@ export function addOnConfirm(plan: SubscriptionPlanDto, currentEndAt: string | n
   const until = plan.addOnExpiresAt
     ? `, hết hạn cùng gói ngày ${formatVnDate(plan.addOnExpiresAt)}`
     : currentEndAt ? `, hết hạn cùng gói ngày ${new Date(currentEndAt).toLocaleDateString('vi-VN')}` : '';
-  return `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${parts(plan).join(', ')}${until}.`;
+  return `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${addOnParts(plan).join(', ')}${until}.`;
 }
