@@ -1,4 +1,3 @@
-import RankedBars from '@/app/components/stats/RankedBars';
 import RevenueTransactionsChart from '@/app/components/stats/RevenueTransactionsChart';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import { count, money } from '@/app/components/stats/statFormat';
@@ -91,10 +90,6 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
             ? 'Doanh thu trừ quỹ tác giả của các gói đang lọc. Chưa trừ chi phí vận hành.'
             : 'Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.',
       } : undefined}
-      side={data && (
-        <RankedBars rows={data.byPlanType} title="Theo loại gói" format={money}
-          labelOf={(key, label) => PLAN_TYPE_LABEL[key] ?? label} />
-      )}
     >
       {data && (
         <>

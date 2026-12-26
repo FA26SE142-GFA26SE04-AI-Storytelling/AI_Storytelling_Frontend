@@ -38,6 +38,7 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
   )).toEqual([["kpi-card kpi-card--hero","Truyện AI được người duyệt"],["kpi-card","Tỉ lệ duyệt"],["kpi-card","Thời gian duyệt TB"],["kpi-card","Yêu cầu bị chặn tự động"]]);
   expect(html).toContain('Quy trình an toàn');
   expect(html).toContain('trên 140 truyện AI tạo ra');
+  expect(html).toContain('Gồm cả truyện phụ huynh tải lên');
 });
 
 it('vẫn hiện báo cáo nội dung khi cả bốn KPI bằng 0', () => {

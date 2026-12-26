@@ -181,19 +181,19 @@ function expectQuery(fields: Partial<CreatorsStatsQuery>) {
 }
 
 describe('CreatorsStatsTab', () => {
-  it('hiện bốn KPI theo thứ tự, với xu hướng cho các chỉ số có chuỗi thời gian', async () => {
+  it('hiện ba KPI theo thứ tự, với xu hướng cho các chỉ số có chuỗi thời gian', async () => {
     const render = await mountTab();
     const tree = render();
     const cards = elements(tree).filter((node) => node.type === 'article' && node.props.className?.includes('kpi-card'));
     expect(cards.map((card) => elements(card).find((node) => node.props.className === 'kpi-card-label')).map(textOf))
-      .toEqual(['Lượt đọc hợp lệ', 'Truyện đã xuất bản', 'Quỹ tác giả', 'Lượt AI đã dùng']);
-    expect(cards.map((card) => textOf(card).includes('Toàn hệ thống, không theo bộ lọc tác giả'))).toEqual([false, false, true, true]);
+      .toEqual(['Lượt đọc hợp lệ', 'Truyện đang công khai', 'Quỹ tác giả']);
+    expect(cards.map((card) => textOf(card).includes('Toàn hệ thống, không theo bộ lọc tác giả'))).toEqual([false, false, true]);
+    expect(textOf(cards[1])).toContain('Tính tại thời điểm xem');
     expect(cards[0].props.className).toContain('kpi-card--hero');
     expect(textOf(cards[0])).toContain('7 nhà sáng tạo · 2 đối tác');
     expect(cards.map((card) => elements(card).some((node) => node.type === 'svg' && node.props.className === 'kpi-sparkline')))
-      .toEqual([true, false, false, true]);
-    expect(textOf(tree)).toContain('Theo cấp');
-    expect(textOf(tree)).toContain('Cấp dùng thử (tài khoản mới)');
+      .toEqual([true, false, false]);
+    for (const text of ['Theo cấp', 'Lượt AI đã dùng', 'Cấp dùng thử (tài khoản mới)']) expect(textOf(tree)).not.toContain(text);
     const detail = elements(tree).find((node) => node.props.className?.includes('admin-stats-creators-table'));
     const detailElements = elements(detail);
     const tableIndex = detailElements.findIndex((node) => node.type === 'table');
@@ -202,8 +202,8 @@ describe('CreatorsStatsTab', () => {
     expect(searchIndex).toBeGreaterThan(0);
     expect(paginationIndex).toBeGreaterThan(searchIndex);
     expect(tableIndex).toBeGreaterThan(paginationIndex);
-    button(tree, 'Lượt AI đã dùng').onClick!();
-    expect(button(render(), 'Lượt AI đã dùng')['aria-pressed']).toBe(true);
+    button(tree, 'Truyện được tạo').onClick!();
+    expect(button(render(), 'Truyện được tạo')['aria-pressed']).toBe(true);
     expect(host.creators).toHaveBeenCalledTimes(1);
   });
 
@@ -246,7 +246,7 @@ describe('CreatorsStatsTab', () => {
     expectQuery({ authorRoles: [], pageIndex: 1 });
   });
 
-  it('hiện trạng thái rỗng khi cả bốn KPI bằng 0', async () => {
+  it('hiện trạng thái rỗng khi cả ba KPI bằng 0', async () => {
     const render = await mountTab();
     host.creators.mockResolvedValueOnce({
       success: true, data: {

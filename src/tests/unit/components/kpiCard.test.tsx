@@ -87,3 +87,11 @@ it('hides the change pill and comparison when showChange is false', () => {
   expect(html).not.toContain('so với');
   expect(html).toContain('aria-label="Doanh thu 128.000 đồng"');
 });
+
+it('"Mới" của chỉ số càng tăng càng xấu hiện màu xấu', () => {
+  const metric = { value: 1, previous: 0, changePercent: null };
+  expect(renderToStaticMarkup(<KpiCard {...props} metric={metric} invert />)).toContain('kpi-card-change--new is-bad');
+  expect(renderToStaticMarkup(<KpiCard {...props} metric={metric} />)).not.toContain('is-bad');
+  const css = readFileSync(new URL('../../../app/styles/components/stats/KpiCard.css', import.meta.url), 'utf8');
+  expect(css).toMatch(/\.kpi-card-change--new\.is-bad\s*\{[^}]*color:\s*var\(--danger\)/);
+});

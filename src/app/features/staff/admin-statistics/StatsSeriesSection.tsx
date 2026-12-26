@@ -19,6 +19,7 @@ export default function StatsSeriesSection<K extends string>({
   format,
   labels,
   renderSeries,
+  wide = false,
 }: {
   series: StatSeriesPoint[];
   previousSeries?: StatSeriesPoint[] | null;
@@ -29,9 +30,11 @@ export default function StatsSeriesSection<K extends string>({
   format: (key: K) => (value: number) => string;
   labels?: Partial<Record<K, string>>;
   renderSeries?: (metric: K) => ReactNode;
+  /** Không có khối bên cạnh thì biểu đồ chiếm trọn hàng. */
+  wide?: boolean;
 }): JSX.Element {
   return (
-    <section className="pane admin-stats-section admin-stats-series">
+    <section className={`pane admin-stats-section admin-stats-series${wide ? ' admin-stats-full' : ''}`}>
       <h3 className="sec-h">Biểu đồ theo thời gian</h3>
       <div className="seg" role="group" aria-label="Chỉ số biểu đồ">
         {metrics.map((key) => (
@@ -102,7 +105,8 @@ export function StatsTabResults({
   keys: readonly string[];
   metrics: readonly [string, ...string[]];
   subtitles?: Record<string, string>;
-  side: ReactNode;
+  /** Khối bên cạnh biểu đồ; không truyền thì biểu đồ chiếm trọn hàng. */
+  side?: ReactNode;
   children?: ReactNode;
   gridClassName?: string;
   renderSeries?: (metric: string, data: AdminStatsBase) => ReactNode;
@@ -146,6 +150,7 @@ export function StatsTabResults({
                   metric={data.summary[key]}
                   format={(value) => formatMetric(key, value)}
                   previousLabel={comparison}
+                  showChange={data.summary[key].previous !== null}
                   series={metricSeries(data.series, key)}
                   previousSeries={metricSeries(data.previousSeries, key)}
                   hero={index === 0}
@@ -165,8 +170,9 @@ export function StatsTabResults({
                 format={(key) => (value) => formatMetric(key, value)}
                 renderSeries={renderSeries ? (key) => renderSeries(key, data) : undefined}
                 labels={metricLabels}
+                wide={side === undefined}
               />
-              <section className="pane admin-stats-section admin-stats-side">{side}</section>
+              {side !== undefined && <section className="pane admin-stats-section admin-stats-side">{side}</section>}
               {children}
             </>
           )}

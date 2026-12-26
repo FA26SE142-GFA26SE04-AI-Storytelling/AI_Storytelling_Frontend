@@ -174,17 +174,24 @@ describe('RevenueStatsTab', () => {
     expect(textOf(cards[0])).toContain('▲');
     expect(tree.some((node) => node.props.className === 'rev-donut-card')).toBe(false);
     const content = textOf(tree[0]);
-    for (const label of ['Theo loại gói', '99.000 đ', '87.000 đ', '12.000 đ', 'từ 3 giao dịch đã thanh toán']) {
+    for (const label of ['99.000 đ', '87.000 đ', '12.000 đ', 'từ 3 giao dịch đã thanh toán']) {
       expect(content).toContain(label);
     }
     expect(content).toContain('Phần trích từ các gói của phụ huynh, chia theo ngày dùng. Ngày đã chốt lấy đúng quỹ lúc chốt.');
     expect(tree.some((node) => node.type === 'h3' && textOf(node) === 'Theo gói')).toBe(false);
+    expect(tree.some((node) => node.type === 'h3' && textOf(node) === 'Theo loại gói')).toBe(false);
     expect(content).toContain('Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.');
     expect(content).not.toContain('Giao dịch chờ thanh toán');
     expect(button(tree, 'Doanh thu & giao dịch')['aria-pressed']).toBe(true);
     expect(button(tree, 'Lợi nhuận nền tảng')['aria-pressed']).toBe(false);
     expect(() => button(tree, 'Giao dịch đã thanh toán')).toThrow();
     expect(host.revenue).toHaveBeenCalledTimes(1);
+  });
+
+  it('biểu đồ chiếm trọn hàng, không để khung bên trống', async () => {
+    const tree = await loadFixture();
+    expect(tree.some((node) => node.props.className?.includes('admin-stats-side'))).toBe(false);
+    expect(tree.find((node) => node.props.className?.includes('admin-stats-series'))!.props.className).toContain('admin-stats-full');
   });
 
   it('hiện lợi nhuận âm với dấu trừ và lớp màu đỏ', async () => {

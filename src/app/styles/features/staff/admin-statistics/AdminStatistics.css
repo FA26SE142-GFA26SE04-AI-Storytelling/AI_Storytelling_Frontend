@@ -156,7 +156,8 @@
   grid-column: span 3;
 }
 
-.admin-stats-revenue-grid > .kpi-card {
+.admin-stats-revenue-grid > .kpi-card,
+.admin-stats-three-cards > .kpi-card {
   grid-column: span 4;
 }
 
@@ -221,6 +222,10 @@
 
   .admin-stats-grid > .kpi-card {
     grid-column: span 6;
+  }
+
+  .admin-stats-three-cards > .kpi-card:first-child {
+    grid-column: 1 / -1;
   }
 
   .admin-stats-grid > .admin-stats-detail {

@@ -81,6 +81,25 @@ function StoryCostSection({ storyCost }: { storyCost: NonNullable<AiCostStats['s
   );
 }
 
+/** Chi phí theo việc kèm token. Chưa nhập đơn giá thì chi phí toàn 0 đ nên hiện token thay thế. */
+function OperationSection({ data }: { data: AiCostStats }) {
+  const tokens = new Map(data.byOperationTokens.map(({ key, value }) => [key, value]));
+  const operationLabel = (key: string, label: string) => AI_OPERATION_LABEL[key] ?? AI_MEDIA_OPERATION_LABEL[key] ?? label;
+  return (
+    <section className="pane admin-stats-section admin-stats-detail">
+      {data.byOperationCost.some(({ value }) => value !== 0) ? (
+        <RankedBars rows={data.byOperationCost} title="Chi phí theo việc" format={money} max={14}
+          labelOf={(key, label) => {
+            const used = tokens.get(key) ?? 0;
+            return used > 0 ? `${operationLabel(key, label)} · ${count(used)} token` : operationLabel(key, label);
+          }} />
+      ) : (
+        <RankedBars rows={data.byOperationTokens} title="Token theo việc" format={count} labelOf={operationLabel} />
+      )}
+    </section>
+  );
+}
+
 export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters: AiCostFilters }) {
   const result = useAdminStats(adminStatisticsService.getAiCost, { ...toCommonQuery(props.filter), ...filters }, props.filter.range.preset);
   const canEdit = useAccess('payment.manage').state !== 'Hidden';
@@ -120,15 +139,8 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
       {data && (
         <>
           {storyCost && <StoryCostSection storyCost={storyCost} />}
-          <section className="pane admin-stats-section admin-stats-detail">
-            <RankedBars rows={data.byOperationTokens} title="Token theo việc" format={count}
-              labelOf={(key, label) => AI_OPERATION_LABEL[key] ?? label} />
-          </section>
-          <section className="pane admin-stats-section admin-stats-detail">
-            <RankedBars rows={data.byOperationCost} title="Chi phí theo việc" format={money} max={14}
-              labelOf={(key, label) => AI_OPERATION_LABEL[key] ?? AI_MEDIA_OPERATION_LABEL[key] ?? label} />
-          </section>
-          <section className="pane admin-stats-section admin-stats-detail">
+          <OperationSection data={data} />
+          <section className={`pane admin-stats-section ${storyCost ? 'admin-stats-full' : 'admin-stats-detail'}`}>
             <RankedBars rows={data.byScope} title="Chi phí theo phạm vi" format={money}
               labelOf={(key, label) => STORY_SCOPE_LABEL[key] ?? label} />
           </section>

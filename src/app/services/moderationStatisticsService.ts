@@ -13,7 +13,7 @@ export const moderationStatisticsService = {
   /** Thống kê bé đọc (tổng hợp, ẩn danh), cùng dữ liệu tab Học tập của Administrator. */
   getLearning: (q: LearningStatsQuery, signal?: AbortSignal) =>
     apiRequest<LearningStats>(
-      `/ModerationQueue/statistics/learning${apiQuery({ ...q, compare: true })}`,
+      `/ModerationQueue/statistics/learning${apiQuery(q)}`,
       'Không tải được thống kê bé đọc.',
       { signal },
     ),

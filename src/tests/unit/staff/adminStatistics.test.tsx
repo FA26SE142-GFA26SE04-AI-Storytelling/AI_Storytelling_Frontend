@@ -254,7 +254,7 @@ it('chuyển sang Toàn thời gian từ trạng thái trống và chỉ tải l
   button(renderPage(), 'Xem toàn thời gian').onClick!();
   expect(button(renderPage(), 'Toàn thời gian')['aria-checked']).toBe(true);
   expect(host.getOverview).toHaveBeenCalledTimes(2);
-  expect(host.getOverview).toHaveBeenLastCalledWith({ ...period, compare: true }, expect.any(AbortSignal));
+  expect(host.getOverview).toHaveBeenLastCalledWith({ ...period, compare: false }, expect.any(AbortSignal));
 });
 
 it('mỗi thay đổi bộ lọc tải một lần và giữ lựa chọn riêng của từng tab', () => {

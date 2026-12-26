@@ -4,7 +4,7 @@ import { count, money } from '@/app/components/stats/statFormat';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { CommonStatsQuery, CreatorsStatsQuery } from '@/app/types/adminStatistics';
 import { CreatorStatsTable } from './CreatorStatsTable';
-import { ACCOUNT_STATUS_LABEL, AUTHOR_ROLE_LABEL, CREATOR_TIER_LABEL, CREDIT_SOURCE_LABEL, optionsOf } from './statLabels';
+import { ACCOUNT_STATUS_LABEL, AUTHOR_ROLE_LABEL, CREATOR_TIER_LABEL, optionsOf } from './statLabels';
 import StatsMultiSelect from './StatsMultiSelect';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
@@ -15,10 +15,10 @@ export const DEFAULT_CREATORS_FILTERS: CreatorsFilters = {
   authorRoles: [], tiers: [], statuses: [], search: '', sortBy: 'ValidReads', sortDir: 'Desc', pageIndex: 1, pageSize: 20,
 };
 
-/** Quỹ và lượt AI tính cho cả hệ thống nên không đổi khi lọc tác giả. */
+/** Quỹ tính cho cả hệ thống nên không đổi khi lọc tác giả. */
 const SYSTEM_WIDE = 'Toàn hệ thống, không theo bộ lọc tác giả';
-const keys = ['validReads', 'publishedStories', 'creatorFund', 'aiCreditsUsed'];
-const metrics = ['validReads', 'storiesCreated', 'aiCreditsUsed'] as const;
+const keys = ['validReads', 'publishedStories', 'creatorFund'];
+const metrics = ['validReads', 'storiesCreated'] as const;
 
 type FilterProps = { filters: CreatorsFilters; onFilters: (next: CreatorsFilters) => void };
 
@@ -93,23 +93,20 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
         {...result}
         keys={keys}
         metrics={metrics}
+        gridClassName="admin-stats-three-cards"
         subtitles={{
           creatorFund: SYSTEM_WIDE,
-          aiCreditsUsed: SYSTEM_WIDE,
+          publishedStories: 'Tính tại thời điểm xem',
           ...(totalCreators && partnerCreators && { validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác${data.parentAuthors ? ` · ${count(data.parentAuthors)} phụ huynh` : ''}` }),
         }}
-        side={data && (
+        side={data && (data.earningsByRole || data.validReadsByRole) ? (
           <>
             {data.earningsByRole && <RankedBars rows={data.earningsByRole} title="Thu nhập theo loại tác giả" format={money}
               sort={false} labelOf={(key, label) => AUTHOR_ROLE_LABEL[key] ?? label} />}
             {data.validReadsByRole && <RankedBars rows={data.validReadsByRole} title="Lượt đọc hợp lệ theo loại tác giả" format={count}
               sort={false} labelOf={(key, label) => AUTHOR_ROLE_LABEL[key] ?? label} />}
-            <RankedBars rows={data.byTier} title="Theo cấp" format={count}
-              labelOf={(key, label) => CREATOR_TIER_LABEL[key] ?? label} />
-            <RankedBars rows={data.creditsUsedBySource} title="Lượt AI đã dùng theo nguồn" format={count}
-              labelOf={(key, label) => CREDIT_SOURCE_LABEL[key] ?? label} />
           </>
-        )}
+        ) : undefined}
       />
       {page && (
         <section className="pane admin-stats-section admin-stats-creators-table" aria-busy={loading}>
