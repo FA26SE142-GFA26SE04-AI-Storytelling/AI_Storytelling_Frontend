@@ -8,7 +8,7 @@ import Frog from "@/app/components/brand/Frog";
 import Lotus from "@/app/components/brand/Lotus";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import { useTheme } from "@/app/context/ThemeContext";
-import { circleReveal, useDrawIn, useRiseIn } from "@/app/lib/motion";
+import { circleReveal, useDrawIn, useRiseIn, useScrollRise } from "@/app/lib/motion";
 import LandingReel from "./LandingReel";
 import KidQrScanner from "@/app/features/kid/KidQrScanner";
 
@@ -20,6 +20,7 @@ export default function Landing({ onStart, onKidCode }: {
   const [scan, setScan] = useState(false);
   const heroRef = useRiseIn<HTMLElement>(".ld-rise", [], { delay: 70, distance: 12 });
   const ctaRef = useDrawIn<HTMLDivElement>(".ld-draw", [], 1300);
+  const mainRef = useScrollRise<HTMLElement>(".ld-editorial > *", "ld-below");
   const flipTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme);
@@ -46,7 +47,7 @@ export default function Landing({ onStart, onKidCode }: {
         </nav>
       </header>
       {scan && <KidQrScanner onCode={(code) => { setScan(false); onKidCode(code); }} onClose={() => setScan(false)} />}
-      <main id="top">
+      <main ref={mainRef} id="top">
         <section ref={heroRef} className="ld-hero ld-hero-reel" aria-labelledby="ld-title">
           <span className="ld-chip ld-rise">Truyện cho bé 6–10 tuổi</span>
           <h1 id="ld-title" className="display ld-rise">Mỗi câu chuyện,<br />một khoảnh khắc <em>bên con.</em></h1>

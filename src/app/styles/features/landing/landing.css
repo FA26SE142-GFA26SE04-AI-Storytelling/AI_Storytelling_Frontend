@@ -86,11 +86,8 @@
   .ld-actions .ld-text-action { font-size: var(--fs-xs); gap: 4px; }
   .ld-actions .ld-kid-scan svg, .ld-actions .ld-register svg { display: none; }
 }
-/* Lăn tới đâu, tranh và chữ của từng mục nổi lên tới đó; trình duyệt chưa hỗ trợ thì hiện sẵn như thường. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .ld-editorial > * { animation: ld-float-up linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
-  }
-}
-@keyframes ld-float-up { from { opacity: 0; transform: translateY(90px) scale(.92); } to { opacity: 1; transform: none; } }
+/* Lăn tới mục nào thì tranh rồi chữ của mục đó nổi lên (useScrollRise gắn / gỡ .ld-below). */
+.ld-editorial > * { transition: opacity .6s ease-out, transform .95s cubic-bezier(.2, 1.35, .4, 1); }
+.ld-editorial > .ld-editorial-text { transition-delay: .18s; }
+.ld-editorial > .ld-below { opacity: 0; transform: translateY(120px) scale(.86); transition: none; }
 @media (prefers-reduced-motion: reduce) { .ld { scroll-behavior: auto; } .ld-reel-cover, .ld-reel-info, .ld .ld-cta { transition: none; } }
