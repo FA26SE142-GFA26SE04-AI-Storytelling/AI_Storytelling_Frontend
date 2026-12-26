@@ -7,7 +7,7 @@ import { useRiseIn } from '@/app/lib/motion';
 import { previousLabel } from '@/app/lib/statPeriods';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { formatMetric, INVERT_KEYS, isAllZero, SUMMARY_LABEL } from './statLabels';
+import { formatMetric, INVERT_KEYS, isAllZero, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
@@ -92,6 +92,8 @@ export function StatsTabResults({
   summaryLabels,
   cardClassName,
   notice,
+  hasOtherData = false,
+  footer,
 }: StatsTabProps & {
   data: AdminStatsBase | null;
   loading: boolean;
@@ -109,9 +111,13 @@ export function StatsTabResults({
   cardClassName?: (key: string, metric: AdminStatsBase['summary'][string]) => string | undefined;
   /** Ghi chú đặt trên lưới số liệu (ví dụ cảnh báo dữ liệu chưa đủ); không truyền thì không hiện gì. */
   notice?: ReactNode;
+  /** Mọi KPI bằng 0 nhưng khối phụ vẫn có số cần xem (báo cáo nội dung, tiền còn nợ): không hiện trạng thái trống. */
+  hasOtherData?: boolean;
+  /** Khối đặt dưới lưới số liệu, hiện cả khi lưới ở trạng thái trống. */
+  footer?: ReactNode;
 }) {
   const [metric, setMetric] = useState(metrics[0]);
-  const empty = data && isAllZero(data.summary, keys);
+  const empty = data && !hasOtherData && isAllZero(data.summary, keys);
   const animRef = useRiseIn<HTMLDivElement>('.kpi-card', [Boolean(data), empty]);
   const comparison = data?.previousPeriod ? previousLabel(filter.range.preset, data.previousPeriod) : '';
 
@@ -144,6 +150,7 @@ export function StatsTabResults({
                   previousSeries={metricSeries(data.previousSeries, key)}
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
+                  points={POINT_KEYS.has(key)}
                   sub={subtitles?.[key]}
                   className={cardClassName?.(key, data.summary[key])}
                 />
@@ -165,6 +172,7 @@ export function StatsTabResults({
           )}
         </div>
       )}
+      {footer}
     </div>
   );
 }

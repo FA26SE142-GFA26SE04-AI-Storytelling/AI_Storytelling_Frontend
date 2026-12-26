@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { AccountFacts, RevenueFacts } from '@/app/features/staff/admin-statistics/FinanceFacts';
+import { AccountFacts, AiCreditFacts } from '@/app/features/staff/admin-statistics/FinanceFacts';
 import type { RevenueStatisticsDto, UserAccountStatisticsDto } from '@/app/types/backendContracts';
 
 vi.mock('@/app/lib/motion', () => ({
@@ -21,26 +21,17 @@ const revenue: RevenueStatisticsDto = {
   creditsUsed: 45, readingFundRate: 0.125, creativeFundRate: 0.2, creatorFundVnd: 12000,
 };
 
-it('hiện giao dịch theo trạng thái, lượt AI theo nguồn, mua lại và tỷ lệ trích quỹ', () => {
-  const html = renderToStaticMarkup(<RevenueFacts revenue={revenue} />);
-  for (const text of ['Giao dịch', 'Chờ thanh toán', 'Hết hạn', '33.000 đ', 'Lượt tạo truyện AI',
-    'Tổng lượt AI đã cấp', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng', 'Gồm cả lượt cấp từ trước kỳ', 'Lượt đã cấp theo nguồn',
-    'Chu kỳ gói tháng', 'Mua Gói bổ sung',
+it('khối lượt AI hiện số đã cấp, đã dùng và nguồn, không lặp số của tab Doanh thu', () => {
+  const html = renderToStaticMarkup(<AiCreditFacts revenue={revenue} />);
+  for (const text of ['Lượt tạo truyện AI', 'Tổng lượt AI đã cấp', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng',
+    'Gồm cả lượt cấp từ trước kỳ', 'Lượt đã cấp theo nguồn', 'Chu kỳ gói tháng', 'Mua Gói bổ sung',
     'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)', 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
-    'Phụ huynh mua lại', '12,5%', '20%']) {
+    'Không áp dụng bộ lọc phạm vi.']) {
     expect(html).toContain(text);
   }
-  expect(html).not.toContain('stat-card-gold');
-  expect(html).not.toContain('Tổng doanh thu');
-});
-
-it('Sai số tiền lớn hơn 0 dùng tông vàng, totals thêm nhóm Tổng quan', () => {
-  const html = renderToStaticMarkup(
-    <RevenueFacts revenue={{ ...revenue, transactionsByStatus: { ...revenue.transactionsByStatus, mismatchAmount: 2 } }} totals />,
-  );
-  expect(html).toContain('stat-card-gold');
-  expect(html).toContain('Tổng quan');
-  expect(html).toContain('99.000 đ');
+  for (const text of ['Giao dịch', 'Admin đánh dấu tay', 'Phụ huynh mua lại', 'Trích quỹ Gói Đọc']) {
+    expect(html).not.toContain(text);
+  }
 });
 
 const accounts: UserAccountStatisticsDto = {
@@ -48,10 +39,9 @@ const accounts: UserAccountStatisticsDto = {
   activeAccounts: 30, lockedOrDisabledAccounts: 0, childProfiles: 77,
 };
 
-it('khối Tài khoản hiện hồ sơ bé và ẩn số hoạt động khi skipActive', () => {
-  const html = renderToStaticMarkup(<AccountFacts accounts={accounts} skipActive />);
-  expect(html).toContain('Hồ sơ bé');
-  expect(html).toContain('77');
+it('khối Tài khoản không lặp số đăng ký mới và số hoạt động đã có ở trên trang', () => {
+  const html = renderToStaticMarkup(<AccountFacts accounts={accounts} />);
+  for (const text of ['Tổng phụ huynh', 'Bị khoá', 'Hồ sơ bé', '77']) expect(html).toContain(text);
+  expect(html).not.toContain('Đăng ký mới');
   expect(html).not.toContain('Đang hoạt động');
-  expect(renderToStaticMarkup(<AccountFacts accounts={accounts} />)).toContain('Đang hoạt động');
 });

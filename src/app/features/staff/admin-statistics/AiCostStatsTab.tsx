@@ -4,6 +4,7 @@ import { useAccess } from '@/app/features/staff/staffAccess';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { AiCostStats, AiCostStatsQuery } from '@/app/types/adminStatistics';
 import AiCostBudgetPanel from './AiCostBudgetPanel';
+import { AiCreditFactsBlock } from './FinanceFacts';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
 import { AI_MEDIA_OPERATION_LABEL, AI_OPERATION_LABEL, formatMetric, optionsOf, STORY_SCOPE_LABEL } from './statLabels';
@@ -113,6 +114,7 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
         p90TokensPerStory: `trung vị ${count(metric('medianTokensPerStory'))} · gồm cả học liệu`,
       } : undefined}
       notice={data && <UncostedNotice data={data} canEdit={canEdit} onEdit={openSettings} />}
+      footer={<AiCreditFactsBlock range={props.filter.range} />}
       side={data && <AiCostBudgetPanel data={data} canEdit={canEdit} onEdit={openSettings} />}
     >
       {data && (

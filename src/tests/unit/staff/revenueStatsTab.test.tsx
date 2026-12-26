@@ -64,7 +64,7 @@ vi.mock('@/app/lib/urlQuery', () => ({
 }));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/features/staff/admin-statistics/OverviewStatsTab', () => ({ OverviewStatsTab: () => null }));
-vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ RevenueFactsBlock: () => null }));
+vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ AccountFactsBlock: () => null, AiCreditFactsBlock: () => null }));
 vi.mock('@/app/services/adminStatisticsService', () => ({
   adminStatisticsService: { getRevenue: host.revenue, getMeta: vi.fn() },
 }));
@@ -174,10 +174,11 @@ describe('RevenueStatsTab', () => {
     expect(textOf(cards[0])).toContain('▲');
     expect(tree.some((node) => node.props.className === 'rev-donut-card')).toBe(false);
     const content = textOf(tree[0]);
-    for (const label of ['Theo loại gói', 'Theo gói', '99.000 đ', '87.000 đ', '12.000 đ', 'từ 3 giao dịch đã thanh toán']) {
+    for (const label of ['Theo loại gói', '99.000 đ', '87.000 đ', '12.000 đ', 'từ 3 giao dịch đã thanh toán']) {
       expect(content).toContain(label);
     }
-    expect(content).toContain('Phần trích từ Gói Đọc và Gói Sáng tạo, chia đều theo những ngày gói còn hạn trong kỳ.');
+    expect(content).toContain('Phần trích từ các gói của phụ huynh, chia theo ngày dùng. Ngày đã chốt lấy đúng quỹ lúc chốt.');
+    expect(tree.some((node) => node.type === 'h3' && textOf(node) === 'Theo gói')).toBe(false);
     expect(content).toContain('Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.');
     expect(content).not.toContain('Giao dịch chờ thanh toán');
     expect(button(tree, 'Doanh thu & giao dịch')['aria-pressed']).toBe(true);
@@ -280,6 +281,61 @@ describe('RevenueStatsTab', () => {
     button(tree, 'Thử lại').onClick!();
     render();
     expect(host.revenue).toHaveBeenCalledTimes(2);
+  });
+
+  it('vẫn hiện chi trả khi mọi chỉ số bằng 0 nhưng còn nợ tác giả', async () => {
+    const tree = await loadFixture({
+      ...fixture,
+      summary: { revenue: metric(0), buyingParents: metric(0), averageOrderValue: metric(0), repeatRate: metric(0), creatorFund: metric(0), platformProfit: metric(0) },
+      creatorPayouts: {
+        closedEarningsVnd: 0, closedFundVnd: 0, retainedFundVnd: 0, paidOutVnd: 0, payoutCount: 0, creatorsPaid: 0,
+        outstandingBalanceVnd: 80000, creatorsWithBalance: 1,
+      },
+    });
+    expect(textOf(tree[0])).toContain('Số dư còn nợ80.000 đ');
+    expect(textOf(tree[0])).not.toContain('Chưa có dữ liệu trong kỳ này');
+  });
+
+  it('khối tình trạng và chi trả toàn số 0 thì vẫn là trạng thái trống', async () => {
+    const tree = await loadFixture({
+      ...fixture,
+      summary: { revenue: metric(0), buyingParents: metric(0), averageOrderValue: metric(0), repeatRate: metric(0), creatorFund: metric(0), platformProfit: metric(0) },
+      transactionHealth: {
+        paid: 0, pending: 0, expired: 0, mismatchAmount: 0, mismatchAmountVnd: 0,
+        manuallyMarkedPaid: 0, manuallyMarkedPaidVnd: 0, paymentSuccessRate: null,
+      },
+    });
+    expect(textOf(tree[0])).toContain('Chưa có dữ liệu trong kỳ này');
+  });
+
+  it('thẻ tỉ lệ mua lại ghi số phụ huynh mua từ 2 lần', async () => {
+    const tree = await loadFixture({
+      ...fixture,
+      summary: { ...fixture.summary, buyingParents: metric(11), repeatBuyingParents: metric(6) },
+    });
+    expect(textOf(tree[0])).toContain('6 trên 11 phụ huynh đã mua từ 2 lần');
+  });
+
+  it('khi lọc gói thì không nói quỹ lấy theo lúc chốt', async () => {
+    await loadFixture();
+    selectFilterOption('Gói Đọc');
+    const content = textOf(render()[0]);
+    expect(content).toContain('Phần trích từ các gói của phụ huynh, chia theo ngày dùng.');
+    expect(content).not.toContain('Ngày đã chốt lấy đúng quỹ lúc chốt.');
+  });
+
+  it('bảng theo gói đứng trước tình trạng giao dịch và nói rõ quỹ là ước tính', async () => {
+    const tree = await loadFixture({
+      ...fixture,
+      planDetails: [{ planId: 1, planName: 'Gói Đọc', planType: 'Reading', paidTransactions: 2, revenueVnd: 100000, creatorFundVnd: 30000, profitVnd: 70000, marginPercent: 70 }],
+      transactionHealth: {
+        paid: 2, pending: 0, expired: 0, mismatchAmount: 0, mismatchAmountVnd: 0,
+        manuallyMarkedPaid: 0, manuallyMarkedPaidVnd: 0, paymentSuccessRate: 100,
+      },
+    });
+    const text = textOf(tree[0]);
+    expect(text.indexOf('Chi tiết theo gói')).toBeLessThan(text.indexOf('Tình trạng giao dịch'));
+    expect(text).toContain('Quỹ trích của từng gói là số ước tính, không gồm quỹ chưa phân phối. Tổng có thể khác thẻ Quỹ tác giả và Lợi nhuận.');
   });
 
   it('hiện bảng chi tiết theo gói với đủ cột, số âm, tỉ suất rỗng và trạng thái không có dòng', async () => {

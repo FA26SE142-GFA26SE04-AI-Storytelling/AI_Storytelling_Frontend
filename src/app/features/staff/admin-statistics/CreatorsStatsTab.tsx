@@ -15,6 +15,8 @@ export const DEFAULT_CREATORS_FILTERS: CreatorsFilters = {
   authorRoles: [], tiers: [], statuses: [], search: '', sortBy: 'ValidReads', sortDir: 'Desc', pageIndex: 1, pageSize: 20,
 };
 
+/** Quỹ và lượt AI tính cho cả hệ thống nên không đổi khi lọc tác giả. */
+const SYSTEM_WIDE = 'Toàn hệ thống, không theo bộ lọc tác giả';
 const keys = ['validReads', 'publishedStories', 'creatorFund', 'aiCreditsUsed'];
 const metrics = ['validReads', 'storiesCreated', 'aiCreditsUsed'] as const;
 
@@ -91,8 +93,10 @@ export function CreatorsStatsTab({ filters, onFilters, ...props }: StatsTabProps
         {...result}
         keys={keys}
         metrics={metrics}
-        subtitles={totalCreators && partnerCreators && {
-          validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác${data.parentAuthors ? ` · ${count(data.parentAuthors)} phụ huynh` : ''}`,
+        subtitles={{
+          creatorFund: SYSTEM_WIDE,
+          aiCreditsUsed: SYSTEM_WIDE,
+          ...(totalCreators && partnerCreators && { validReads: `${count(totalCreators.value)} nhà sáng tạo · ${count(partnerCreators.value)} đối tác${data.parentAuthors ? ` · ${count(data.parentAuthors)} phụ huynh` : ''}` }),
         }}
         side={data && (
           <>

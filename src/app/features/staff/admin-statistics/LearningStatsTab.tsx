@@ -2,7 +2,7 @@ import RankedBars from '@/app/components/stats/RankedBars';
 import { count } from '@/app/components/stats/statFormat';
 import { AGE_LABEL } from '@/app/lib/storyView';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
-import type { LearningStatsQuery } from '@/app/types/adminStatistics';
+import type { LearningStatsQuery, TopStory } from '@/app/types/adminStatistics';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
 import { AGE_BAND_CHIP, FEELING_LABEL, QUIZ_BAND_LABEL, STORY_SOURCE_LABEL, optionsOf } from './statLabels';
@@ -36,6 +36,12 @@ export function LearningStatsFilters({ filters, onFilters }: {
   );
 }
 
+/** Nhiều truyện trùng tên nên thêm tác giả; truyện gia đình không nêu tên phụ huynh. */
+function topStoryLabel({ title, scope, authorName }: TopStory) {
+  const author = authorName?.trim() || (scope === 'Parent' ? 'Truyện gia đình' : '');
+  return author ? `${title} · ${author}` : title;
+}
+
 export function LearningStatsTab({ filters, load = adminStatisticsService.getLearning, ...props }: StatsTabProps & {
   filters: LearningFilters;
   /** Moderator dùng API riêng của hàng đợi kiểm duyệt; mặc định là API thống kê của Administrator. */
@@ -52,8 +58,12 @@ export function LearningStatsTab({ filters, load = adminStatisticsService.getLea
       metrics={metrics}
       subtitles={activeChildren && { avgMinutesPerChild: `trên ${count(activeChildren.value)} bé` }}
       side={data && (
-        <RankedBars rows={data.quizScoreBands} title="Điểm quiz mỗi lượt đọc" format={count} sort={false}
-          labelOf={(key, label) => QUIZ_BAND_LABEL[key] ?? label} />
+        <>
+          <RankedBars rows={data.quizScoreBands} title="Điểm quiz mỗi lượt đọc" format={count} sort={false}
+            labelOf={(key, label) => QUIZ_BAND_LABEL[key] ?? label} />
+          <RankedBars rows={data.byAgeBand} title="Lượt đọc hoàn thành theo độ tuổi" format={count} sort={false}
+            labelOf={(_, label) => AGE_BAND_CHIP(label)} />
+        </>
       )}
     >
       {data && (
@@ -63,20 +73,15 @@ export function LearningStatsTab({ filters, load = adminStatisticsService.getLea
               title="Truyện được đọc nhiều nhất"
               max={10}
               format={count}
-              rows={data.topStories.map(({ storyId, title, completedReadings }) => ({
-                key: String(storyId), label: title, value: completedReadings, share: null,
+              shareTotal={data.summary.completedReadings?.value}
+              rows={data.topStories.map((story) => ({
+                key: String(story.storyId), label: topStoryLabel(story), value: story.completedReadings, share: null,
               }))}
             />
           </section>
           <section className="pane admin-stats-section admin-stats-detail">
             <RankedBars rows={data.byFeeling} title="Bé cảm thấy thế nào" format={count}
               labelOf={(key, label) => FEELING_LABEL[key] ?? label} />
-          </section>
-          <section className="pane admin-stats-section admin-stats-full">
-            <h3 className="sec-h">Lượt đọc hoàn thành theo độ tuổi</h3>
-            <ul className="admin-stats-age-bands">
-              {data.byAgeBand.map(({ key, label, value }) => <li key={key}>{AGE_BAND_CHIP(label)} · {count(value)}</li>)}
-            </ul>
           </section>
         </>
       )}

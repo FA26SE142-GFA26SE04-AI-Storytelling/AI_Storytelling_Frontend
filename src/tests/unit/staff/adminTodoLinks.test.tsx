@@ -1,6 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
-import AttentionList from "@/app/components/stats/AttentionList";
 import AdminOverview from "@/app/features/staff/AdminOverview";
 
 const todo = { pendingApplications: 1, mismatchedPayments: 1, openReconciliations: 1, payoutsDue: 1, pendingInvites: 1, pendingBadges: 1 };
@@ -41,7 +40,6 @@ const click = (tree: ReactNode, label: string) => {
 const go = vi.fn();
 const screens: [string, () => ReactNode][] = [
   ["Tổng quan", () => AdminOverview({ go, target: null })],
-  ["Thống kê", () => AttentionList({ todo, go, canOpen: () => true })],
 ];
 
 beforeEach(() => go.mockClear());
