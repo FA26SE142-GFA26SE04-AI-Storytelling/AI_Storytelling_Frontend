@@ -3,9 +3,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Pause, Play, RotateCcw, Save, Volume2, X } from "lucide-react";
 import { showToast } from "@/app/lib/toast";
+import { wordAt } from "@/app/features/kid/scenePictures";
 import { useNarrator } from "@/app/features/kid/useNarrator";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
-import type { StoryReviewDto } from "@/app/types/aiStory";
+import type { DraftNarrationDto, StoryReviewDto } from "@/app/types/aiStory";
 import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
 import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
@@ -24,6 +25,8 @@ type ViewProps = {
   notes?: SafetyHighlightRange[];
   /** Đoạn đang được đọc to (tính từ 0). */
   readingIndex?: number | null;
+  /** Vị trí chữ đang đọc trong đoạn đó. */
+  readingChar?: number | null;
   onSelect: (s: StorySelection | null) => void;
 };
 
@@ -37,20 +40,20 @@ export function listeningParts(story: Pick<StoryReviewDto, "title" | "content" |
  * và giữ lại, nên lần đầu phải chờ còn nghe lại thì có ngay. `active` tắt thì tự dừng.
  */
 export function useStoryListening(storyId: number, parts: string[], versionId: number | undefined, active: boolean) {
-  const { speak, stop: stopVoice, speaking } = useNarrator();
+  const { speak, stop: stopVoice, speaking, charIndex } = useNarrator();
   const [at, setAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
-  const clips = useRef(new Map<number, Promise<string>>());
+  const clips = useRef(new Map<number, Promise<DraftNarrationDto>>());
   // Mỗi lần bấm nghe hoặc dừng là một lượt mới; giọng về trễ của lượt cũ bị bỏ qua.
   const turn = useRef(0);
   const stop = useCallback(() => { turn.current += 1; setLoading(false); stopVoice(); }, [stopVoice]);
 
-  function load(i: number): Promise<string> {
+  function load(i: number): Promise<DraftNarrationDto> {
     const saved = clips.current.get(i);
     if (saved) return saved;
     const clip = api.getDraftNarration(storyId, versionId ?? 0, i).then((r) => {
       if (!r.success || !r.data?.audioUrl) throw new Error(r.message);
-      return r.data.audioUrl;
+      return r.data;
     });
     const cache = clips.current;
     cache.set(i, clip);
@@ -68,11 +71,12 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
     setAt(i);
     setLoading(true);
     try {
-      const audioUrl = await load(i);
+      const { audioUrl, wordTimings } = await load(i);
       if (mine !== turn.current) return;
       setLoading(false);
       speak(parts[i], {
         audioUrl,
+        followJson: wordTimings ?? null,
         onEnd: () => { if (mine === turn.current) void play(i + 1); },
         onError: () => { clips.current.delete(i); showToast("Không phát được đoạn này. Hãy kiểm tra mạng rồi bấm Nghe tiếp.", "warn"); },
       });
@@ -91,7 +95,7 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
   useEffect(() => { stop(); setAt(null); clips.current = new Map(); }, [storyId, versionId, script, stop]);
   // Rời trang thì bỏ giọng đang chờ, không để phát lên sau đó.
   useEffect(() => () => { turn.current += 1; }, []);
-  return { at, speaking, loading, toggle: () => { if (speaking || loading) stop(); else void play(at ?? 0); }, restart: () => { void play(0); } };
+  return { at, charIndex, speaking, loading, toggle: () => { if (speaking || loading) stop(); else void play(at ?? 0); }, restart: () => { void play(0); } };
 }
 
 export function ListenButtons({ at, speaking, loading, toggle, restart }: { at: number | null; speaking: boolean; loading: boolean; toggle: () => void; restart: () => void }) {
@@ -105,6 +109,15 @@ export function ListenButtons({ at, speaking, loading, toggle, restart }: { at: 
   );
 }
 
+/** Một mẩu chữ có tô chữ đang được đọc; `word` là khoảng [start, end) tính trong mẩu này. */
+function withSpoken(text: string, word: { start: number; end: number } | null) {
+  const from = Math.max(0, word?.start ?? 0), to = Math.min(text.length, word?.end ?? 0);
+  return to > from ? <>{text.slice(0, from)}<span className="spoken">{text.slice(from, to)}</span>{text.slice(to)}</> : text;
+}
+
+/** Tiêu đề hoặc bài học, tô chữ ở vị trí `at` khi đang đọc. */
+export const SpokenText = ({ text, at }: { text: string; at?: number | null }) => <>{withSpoken(text, at == null ? null : wordAt(text, at))}</>;
+
 /** Vị trí ký tự trong nội dung gốc của một điểm DOM nằm trong đoạn văn p[data-start]. */
 function offsetOf(node: Node | null, offset: number): number | null {
   const el = node?.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element | null);
@@ -117,7 +130,10 @@ function offsetOf(node: Node | null, offset: number): number | null {
 }
 
 /** Bản thảo để đọc và chọn đoạn: bôi đen để chọn một phần, chạm vào đoạn để chọn cả đoạn. */
-export function StoryView({ story, selection, selectable, showSafetyWarnings = true, notes, readingIndex, onSelect }: ViewProps) {
+export function StoryView({ story, selection, selectable, showSafetyWarnings = true, notes, readingIndex, readingChar, onSelect }: ViewProps) {
+  // Đang kéo chuột bôi đen thì tạm không tô chữ: đổi chữ dưới con trỏ làm mất vùng đang bôi.
+  const [dragging, setDragging] = useState(false);
+  const hold = () => { setDragging(true); window.addEventListener("mouseup", () => setDragging(false), { once: true }); };
   const paragraphs = useMemo(() => paragraphsWithOffsets(story.content), [story.content]);
   const safetyRanges = useMemo(
     () => [...(showSafetyWarnings ? safetyHighlightRanges(story.content, story.safetyWarnings) : []), ...(notes ?? [])],
@@ -143,23 +159,27 @@ export function StoryView({ story, selection, selectable, showSafetyWarnings = t
   };
 
   return (
-    <div className={`story-text${selectable ? " selectable" : ""}`} onMouseUp={pick}>
+    <div className={`story-text${selectable ? " selectable" : ""}`} onMouseDown={selectable ? hold : undefined} onMouseUp={pick}>
       {paragraphs.map((p, i) => {
         const hit = overlapInParagraph(p, selection);
         const segments = splitParagraphHighlights(p, selection, safetyRanges);
+        const word = readingIndex === i && readingChar != null && !dragging ? wordAt(p.text, readingChar) : null;
+        let from = 0;
         return (
           <p key={`${p.start}-${i}`} data-i={i} data-start={p.start} className={`${hit ? "picked" : ""}${readingIndex === i ? " reading" : ""}`.trim()}>
             {segments.map((seg, j) => {
+              const text = withSpoken(seg.text, word && { start: word.start - from, end: word.end - from });
+              from += seg.text.length;
               if (seg.picked && seg.warningReasons.length > 0) {
-                return <mark key={j} className="safety-hl picked" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{seg.text}</mark>;
+                return <mark key={j} className="safety-hl picked" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{text}</mark>;
               }
               if (seg.picked) {
-                return <mark key={j}>{seg.text}</mark>;
+                return <mark key={j}>{text}</mark>;
               }
               if (seg.warningReasons.length > 0) {
-                return <mark key={j} className="safety-hl" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{seg.text}</mark>;
+                return <mark key={j} className="safety-hl" data-safety-warning="true" title={seg.warningReasons.join(" • ")}>{text}</mark>;
               }
-              return <Fragment key={j}>{seg.text}</Fragment>;
+              return <Fragment key={j}>{text}</Fragment>;
             })}
           </p>
         );
@@ -173,14 +193,14 @@ const TITLE_MAX = 200;
 const LESSON_MESSAGE_MAX = 600;
 
 /** Bài học của truyện, đúng đoạn bé sẽ nghe sau khi đọc xong. Truyện cũ không có đoạn này thì chỉ hiện câu bài học ngắn. */
-export function LessonCard({ message, lesson, reading = false }: { message?: string | null; lesson?: string | null; reading?: boolean }) {
-  if (message === null || message === undefined) return <p className={reading ? "reading" : undefined} style={{ margin: 0 }}><b>Bài học:</b> {lesson || "—"}</p>;
+export function LessonCard({ message, lesson, reading = false, readingChar }: { message?: string | null; lesson?: string | null; reading?: boolean; readingChar?: number | null }) {
+  if (message === null || message === undefined) return <p className={reading ? "reading" : undefined} style={{ margin: 0 }}><b>Bài học:</b> <SpokenText text={lesson || "—"} at={reading ? readingChar : null} /></p>;
   return (
     <section className="lesson-message" aria-label="Bài học cho bé">
       <b>Bài học cho bé</b>
       <p className="sub">Bé nghe đoạn này ngay sau khi đọc xong, trước phần cảm xúc và câu đố.</p>
       {message.trim()
-        ? <p className={`lesson-message-text${reading ? " reading" : ""}`}>{message}</p>
+        ? <p className={`lesson-message-text${reading ? " reading" : ""}`}><SpokenText text={message.trim()} at={reading ? readingChar : null} /></p>
         : <div className="notice warn" role="status">Truyện chưa có bài học cho bé. Hãy bấm “Tự sửa truyện” và viết vài câu trước khi duyệt.</div>}
     </section>
   );

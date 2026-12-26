@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WordTiming } from "@/app/types/reading";
+import { charInSegment, parseWordTimings } from "./scenePictures";
 
 /**
  * Đọc to một đoạn văn (Luồng 3 Bước 3.2.2).
  * - Có file âm thanh + mốc thời gian từng chữ → phát file và tô sáng theo mốc thời gian.
  * - Có file âm thanh, không có mốc → chỉ phát, không tô sáng.
+ * - Có `followJson` (kể cả null) → luôn tô chữ đang đọc: theo mốc Backend trả, thiếu mốc thì ước theo nhịp đọc như màn đọc của bé.
  * - Có `clips` (nhiều file ngắn, vd câu hỏi rồi từng đáp án) → phát lần lượt; file nào lỗi thì đọc lại cả câu bằng giọng trình duyệt.
  * - Chưa có file âm thanh (backend chưa trả media) → dùng giọng tiếng Việt của trình duyệt;
  *   tô sáng theo sự kiện ranh giới chữ do trình duyệt báo, không tự giả lập.
@@ -42,7 +44,7 @@ export function useNarrator() {
 
   useEffect(() => stop, [stop]);
 
-  const speak = useCallback((text: string, opts: { audioUrl?: string | null; /** Các file phát nối nhau, dùng thay audioUrl. */ clips?: string[] | null; timings?: WordTiming[] | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt hoặc file audioUrl lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
+  const speak = useCallback((text: string, opts: { audioUrl?: string | null; /** Các file phát nối nhau, dùng thay audioUrl. */ clips?: string[] | null; timings?: WordTiming[] | null; followJson?: string | null; rate?: number; onEnd?: () => void; /** Giọng trình duyệt hoặc file audioUrl lỗi; không truyền thì coi như đọc xong. */ onError?: () => void } = {}) => {
     stop();
     const turn = turnRef.current;
     const done = () => { if (turn !== turnRef.current) return; setSpeaking(false); setCharIndex(null); opts.onEnd?.(); };
@@ -93,16 +95,17 @@ export function useNarrator() {
         offsets.push({ start: t.startMs, end: t.endMs, at });
         cursor = at + t.word.length;
       }
+      const follow = opts.followJson === undefined ? null : parseWordTimings(opts.followJson);
       const tick = () => {
         const ms = audio.currentTime * 1000;
         const hit = offsets.find((o) => ms >= o.start && ms < o.end);
-        setCharIndex(hit ? hit.at : null);
+        setCharIndex(follow ? charInSegment(text, follow, audio.currentTime, audio.duration) : hit ? hit.at : null);
         timerRef.current = requestAnimationFrame(tick);
       };
       audio.onended = () => { if (timerRef.current) cancelAnimationFrame(timerRef.current); done(); };
       audio.onerror = fail;
       setSpeaking(true);
-      void audio.play().then(() => { if (offsets.length) tick(); }).catch(fail);
+      void audio.play().then(() => { if (turn === turnRef.current && (follow || offsets.length)) tick(); }).catch(fail);
       return;
     }
 

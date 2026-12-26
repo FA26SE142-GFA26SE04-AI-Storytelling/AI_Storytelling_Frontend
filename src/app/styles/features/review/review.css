@@ -38,6 +38,7 @@
 .sheet-h.stick { position: sticky; top: 0; z-index: 1; margin: 0 -12px; padding: 6px 12px; background: var(--paper); box-shadow: 0 -24px 0 var(--paper); }
 /* Phần đang được đọc to */
 .sheet .reading { border-radius: 10px; background: color-mix(in srgb, var(--primary) 16%, transparent); box-shadow: -3px 0 0 var(--primary); }
+.sheet .spoken { border-radius: 4px; background: color-mix(in srgb, var(--primary) 50%, transparent); }
 .story-text mark { background: color-mix(in srgb, var(--gold) 45%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .story-text mark.safety-hl { background: color-mix(in srgb, var(--gold) 24%, transparent); border-bottom: 2px solid var(--gold-deep); border-radius: 4px; padding: 0 2px; }
 .story-text mark.safety-hl.picked { background: color-mix(in srgb, var(--gold) 48%, transparent); }

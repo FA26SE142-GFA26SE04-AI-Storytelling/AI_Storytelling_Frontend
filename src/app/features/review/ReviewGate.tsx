@@ -21,7 +21,7 @@ import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
-import { LessonCard, ListenButtons, listeningParts, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
+import { LessonCard, ListenButtons, listeningParts, SpokenText, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
@@ -177,7 +177,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
               ) : (
                 <>
                   <div className={`row sheet-h${listen.at !== null ? " stick" : ""}`}>
-                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}>{story.title}</h2>
+                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}><SpokenText text={story.title} at={readingPart === 0 ? listen.charIndex : null} /></h2>
                     <ListenButtons {...listen} />
                     {!locked && summary.canEdit && (
                       <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
@@ -210,8 +210,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                       </ul>
                     </aside>
                   )}
-                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} onSelect={setSelection} />
-                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} />
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} readingChar={listen.charIndex} onSelect={setSelection} />
+                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} readingChar={listen.charIndex} />
                 </>
               )}
             </article>

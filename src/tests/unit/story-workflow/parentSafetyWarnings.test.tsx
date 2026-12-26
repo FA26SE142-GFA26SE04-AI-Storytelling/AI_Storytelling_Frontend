@@ -281,6 +281,22 @@ describe('nghe truyện ở bước duyệt', () => {
     mockUseStoryReview.mockReturnValue(makeReviewState());
     expect(renderToStaticMarkup(<ReviewGate storyId={10} ageBand="6-8" locked onApproved={() => {}} />)).toContain('Nghe truyện');
   });
+
+  it('tô đúng chữ đang đọc trong đoạn đang đọc, kể cả trong phần có lưu ý an toàn', () => {
+    const view = (readingChar: number | null, warnings?: StorySafetyWarningDto[]) => renderToStaticMarkup(
+      <StoryView story={makeStory(warnings)} selection={null} selectable={false} readingIndex={1} readingChar={readingChar} onSelect={() => {}} />);
+    expect(view(3)).toContain('Bé <span class="spoken">lạc</span> vào');
+    expect(view(3).match(/class="spoken"/g)).toHaveLength(1);
+    expect(view(null)).not.toContain('spoken');
+    const all = 'Bé lạc vào khu rừng tối.', start = sampleContent.indexOf(all);
+    const warned = view(3, [{ ...sampleWarnings[0], startOffset: start, endOffset: start + all.length }]);
+    expect(warned).toMatch(/<mark class="safety-hl"[^>]*>Bé <span class="spoken">lạc<\/span> vào/);
+  });
+
+  it('tô chữ đang đọc trong bài học', () => {
+    const html = renderToStaticMarkup(<LessonCard message="Cáo nhỏ đã chia bánh." reading readingChar={4} />);
+    expect(html).toContain('Cáo <span class="spoken">nhỏ</span> đã');
+  });
 });
 
 describe('Bài học cho bé ở bước duyệt', () => {
