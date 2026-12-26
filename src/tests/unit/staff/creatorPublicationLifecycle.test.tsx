@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import FindingImageFixCard from '@/app/features/staff/FindingImageFix';
 import { FindingResponseSummary } from '@/app/features/staff/FindingVerdictsSection';
 import type { CreatorPublicationStatus } from '@/app/types/backendContracts';
@@ -50,11 +51,12 @@ vi.mock('@/app/services/creatorPublicationService', () => ({ creatorPublicationS
 vi.mock('@/app/services/creatorService', () => ({ creatorService: { get: async () => ({ ok: true, data: { coverImageUrl: host.cover } }), versions: host.versions } }));
 vi.mock('@/app/services/staffService', () => ({ staffService: { categories: async () => ({ success: true, data: [] }) } }));
 vi.mock('@/app/features/created/CoverPickerDialog', () => ({ default: () => null, CoverPickerPanel: () => null, prefetchCoverPictures: () => {} }));
+vi.mock('@/app/services/storyHistoryService', () => ({ storyHistoryService: { list: async () => ({ success: true, data: [] }), compare: async () => ({ success: false }) } }));
 vi.mock('@/app/features/staff/CreatorSafetyPanel', () => ({ default: () => null }));
 import CreatorPublication from '@/app/features/staff/CreatorPublication';
 import CreatorFindingsPanel, { RevisionBaseDialog } from '@/app/features/staff/CreatorFindingsPanel';
 import ContentReportReviewPanel from '@/app/features/staff/ContentReportReviewPanel';
-import ChangePartsEditor from '@/app/features/staff/ChangePartsEditor';
+import ReportedContentSection from '@/app/features/staff/ReportedContentSection';
 import ModerationStoryOutcomeFields from '@/app/features/staff/ModerationStoryOutcomeFields';
 import Select from '@/app/components/Select';
 import { newPartDraft, type ChangePartDraft } from '@/app/features/staff/changeRequestOptions';
@@ -356,7 +358,7 @@ describe('Creator findings panel', () => {
     await save.props.onClick(); await flush();
     expect(host.respondFinding).toHaveBeenCalledExactlyOnceWith(44, 1, { response: 'Explained', text: 'Giữ ảnh bìa' });
     expect(host.toast).toHaveBeenCalledWith('Đã lưu phản hồi.', 'ok');
-    expect(text(render())).toContain('Đã phản hồi 1/1 mục.');
+    expect(text(render())).toContain('Đã xác nhận 1/1 mục.');
   });
 
   it('áp dụng gợi ý xong thì chọn "Đã sửa" và kéo tới nút lưu của đúng mục đó', async () => {
@@ -526,7 +528,7 @@ describe('Creator findings panel', () => {
     const render = mount({ locked: true });
     render(); await flush();
     const tree = render();
-    expect(text(tree)).toContain('Đã phản hồi 1/1 mục.');
+    expect(text(tree)).toContain('Đã xác nhận 1/1 mục.');
     expect(text(tree)).toContain('Truyện đã được gửi duyệt lại nên phản hồi không sửa được nữa.');
     expect(text(tree)).not.toContain('Đủ mọi mục mới gửi duyệt lại');
     expect(deepNodes(tree).some(el => el.props.role === 'radiogroup')).toBe(false);
@@ -580,10 +582,9 @@ describe('ContentReportReviewPanel request-edit payload', () => {
     };
     fields().onOutcomeChange('RequestEditAndResubmit');
     fields().onReasonChange('Cần sửa lời thoại');
-    const rows = deepNodes(render()).find(el => el.type === ChangePartsEditor)!.props.rows as ChangePartDraft[];
-    (deepNodes(render()).find(el => el.type === ChangePartsEditor)!.props.onChange as (rows: ChangePartDraft[]) => void)([
-      { ...newPartDraft('scene_text', '31'), quote: 'Cảnh một', note: 'Tránh chi tiết đáng sợ' },
-      { ...rows[0], note: 'Tên truyện chưa phù hợp' },
+    (deepNodes(render()).find(el => el.type === ReportedContentSection)!.props.onMarksChange as (rows: ChangePartDraft[]) => void)([
+      { ...newPartDraft('scene_text', '31'), note: 'Tránh chi tiết đáng sợ', severity: 'Safety', safetyReasons: ['psychological_impact'] },
+      { ...newPartDraft('metadata'), note: 'Tên truyện chưa phù hợp' },
     ]);
     await buttonLabeled(render(), 'Yêu cầu sửa & gửi lại')!.props.onClick(); await flush();
     expect(host.decision).toHaveBeenCalledOnce();
@@ -592,11 +593,52 @@ describe('ContentReportReviewPanel request-edit payload', () => {
     expect(body).toMatchObject({
       outcome: 'RequestEditAndResubmit', reason: 'Cần sửa lời thoại', targetVersionId: 101,
       parts: [
-        { partType: 'scene_text', partId: 31, quote: 'Cảnh một', note: 'Tránh chi tiết đáng sợ' },
+        { partType: 'scene_text', partId: 31, note: 'Tránh chi tiết đáng sợ', severity: 'Safety', safetyReasons: ['psychological_impact'] },
         { partType: 'metadata', partId: null, note: 'Tên truyện chưa phù hợp' },
       ],
     });
     expect(body).not.toHaveProperty('violatedParts');
     expect(onDecision).toHaveBeenCalledWith('ChangesRequested', { keptPublic: true, revisionDueAt: '2026-12-30T12:00:00Z' });
+  });
+
+  it('đánh dấu lỗi ngay ở cảnh thì chuyển sang Yêu cầu chỉnh sửa, phần Quyết định chỉ tóm tắt', () => {
+    host.reviewItem.item = {
+      kind: 'ContentReport',
+      data: {
+        itemId: 28, reportId: 8, reason: 'WrongAgeBand', description: null, attachmentUrl: null, isReviewItem: false, requestedByUserId: null, requestedByName: null,
+        itemStatus: 'Claimed', createdAt: '2026-12-20T00:00:00Z', story: { title: 'Mái nhà', scope: 'Public' }, version: { versionId: 101, versionNo: 3 },
+        scenes: [{ sceneId: 31, sceneIndex: 0, text: 'Cảnh một', imageUrls: [], audioUrls: [] }], vocabulary: [], quizzes: [], listening: [],
+      } as unknown as ContentReportDetailDto,
+    };
+    const render = () => { host.begin(); const tree = ContentReportReviewPanel({ id: 28, onDecision: vi.fn() }); host.commit(); return tree; };
+    render();
+    type Section = { marks: ChangePartDraft[]; onMarksChange: (next: ChangePartDraft[]) => void };
+    const section = () => deepNodes(render()).find(el => el.type === ReportedContentSection)!.props as unknown as Section;
+    const fields = () => deepNodes(render()).find(el => el.type === ModerationStoryOutcomeFields)!.props as { outcome: string; onOutcomeChange: (o: string) => void };
+    expect(fields().outcome).toBe('RemoveAndLock');
+    expect(buttonLabeled(render(), 'Bỏ tất cả đánh dấu')).toBeUndefined();
+
+    const mark = newPartDraft('scene_text', '31');
+    section().onMarksChange([...section().marks, mark]);
+    expect(fields().outcome).toBe('RequestEditAndResubmit');
+    expect(section().marks).toEqual([mark]);
+    const parts = () => renderToStaticMarkup(<>{(deepNodes(render()).find(el => el.type === ModerationStoryOutcomeFields)!.props as { partsSlot: ReactNode }).partsSlot}</>);
+    expect(parts()).toContain('Cảnh 1 (chữ) · thiếu ghi chú');
+    expect(parts()).not.toContain('<textarea');
+    // An toàn mà chưa chọn lý do thì chưa gửi được.
+    section().onMarksChange([{ ...mark, note: 'Đáng sợ', severity: 'Safety', safetyReasons: [] }]);
+    expect(parts()).toContain('Cảnh 1 (chữ) · An toàn · thiếu lý do an toàn');
+    expect(buttonLabeled(render(), 'Bỏ qua báo cáo')!.props.disabled).toBe(true);
+
+    // Đã tự chọn Gỡ & khóa thì sửa ghi chú không đổi lại hướng xử lý.
+    fields().onOutcomeChange('RemoveAndLock');
+    section().onMarksChange([{ ...mark, note: 'Câu quá dài' }]);
+    expect(fields().outcome).toBe('RemoveAndLock');
+
+    (buttonLabeled(render(), 'Bỏ tất cả đánh dấu')!.props.onClick as () => void)();
+    expect(section().marks).toEqual([]);
+    fields().onOutcomeChange('RequestEditAndResubmit');
+    expect(parts()).toContain('Chưa đánh dấu vị trí nào');
+    expect(buttonLabeled(render(), 'Bỏ tất cả đánh dấu')).toBeUndefined();
   });
 });

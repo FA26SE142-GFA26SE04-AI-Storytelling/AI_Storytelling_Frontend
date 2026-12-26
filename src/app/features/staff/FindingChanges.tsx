@@ -16,6 +16,20 @@ export function pickCompareTargets(findings: Findings, versions: readonly Pick<S
 type View = { state: 'loading' } | { state: 'error'; message: string } | { state: 'missing' }
   | { state: 'ready'; comparison: B.PublicVersionComparisonDto };
 
+/** So sánh bản hiện tại với bản bị yêu cầu sửa; null = đã huỷ. */
+export async function compareWithReviewed(storyId: number, findings: Findings, signal: AbortSignal): Promise<Exclude<View, { state: 'loading' }> | null> {
+  const history = await storyHistoryService.list('creator', storyId, signal);
+  if (signal.aborted) return null;
+  if (!history.success || !history.data) return { state: 'error', message: history.message || 'Không tải được lịch sử phiên bản.' };
+  const targets = pickCompareTargets(findings, history.data);
+  if (!targets) return { state: 'missing' };
+  const result = await storyHistoryService.compare('creator', storyId, targets.from, targets.to, signal);
+  if (signal.aborted) return null;
+  return result.success && result.data
+    ? { state: 'ready', comparison: result.data }
+    : { state: 'error', message: result.message || 'Không so sánh được phiên bản.' };
+}
+
 /** So sánh bản đang sửa với bản bị yêu cầu sửa. `view` null = chưa mở. */
 export function useFindingChanges(storyId: number) {
   const [view, setView] = useState<View | null>(null);
@@ -26,21 +40,9 @@ export function useFindingChanges(storyId: number) {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
-    const { signal } = controller;
     setView({ state: 'loading' });
-    const history = await storyHistoryService.list('creator', storyId, signal);
-    if (signal.aborted) return;
-    if (!history.success || !history.data) {
-      setView({ state: 'error', message: history.message || 'Không tải được lịch sử phiên bản.' });
-      return;
-    }
-    const targets = pickCompareTargets(findings, history.data);
-    if (!targets) return setView({ state: 'missing' });
-    const result = await storyHistoryService.compare('creator', storyId, targets.from, targets.to, signal);
-    if (signal.aborted) return;
-    setView(result.success && result.data
-      ? { state: 'ready', comparison: result.data }
-      : { state: 'error', message: result.message || 'Không so sánh được phiên bản.' });
+    const next = await compareWithReviewed(storyId, findings, controller.signal);
+    if (next) setView(next);
   };
 
   const close = () => { pending.current?.abort(); setView(null); };

@@ -3,16 +3,16 @@ import { dueSummaryLine } from './findingSeverity';
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Headphones, Pencil, RefreshCw } from 'lucide-react';
 import { confirmDialog } from '@/app/lib/confirm';
-import { useRiseIn } from '@/app/lib/motion';
+import { prefersReducedMotion, useRiseIn } from '@/app/lib/motion';
 import { moderationService } from '@/app/services/moderationService';
+import type * as B from '@/app/types/backendContracts';
 import type { QueueItem } from '@/app/types/staff';
-import ChangePartsEditor from './ChangePartsEditor';
+import { markAnchorId } from './ChangePartsEditor';
 import ModerationStoryOutcomeFields, {
   validateRejection,
   type ModerationStoryDecisionOutcome,
 } from './ModerationStoryOutcomeFields';
 import {
-  newPartDraft,
   reportedPartConfigs,
   reportedTargetOptions,
   validateChangeParts,
@@ -47,6 +47,34 @@ export function safeHttpUrl(raw?: string | null): string | null {
   }
 }
 
+/** Tên ngắn của một vị trí đã đánh dấu, ví dụ "Cảnh 4 (chữ)". */
+function markLabel(row: ChangePartDraft, d: B.ContentReportDetailDto): string {
+  if (row.partType === 'metadata') return 'Thông tin chung';
+  if (row.partType === 'cover') return 'Ảnh bìa';
+  const options = reportedTargetOptions(d, row.partType);
+  const index = options.findIndex(o => o.value === row.targetId);
+  const title = options[index]?.previewTitle ?? 'Vị trí';
+  switch (row.partType) {
+    case 'scene_text': return `${title} (chữ)`;
+    case 'scene_image': return `${title} (tranh)`;
+    case 'vocabulary': return `Từ “${title}”`;
+    case 'listening': return `Tương tác ${index + 1}`;
+    default: return title;
+  }
+}
+
+/** Phần còn thiếu của một vị trí trước khi gửi được; null là đủ. */
+const markMissing = (row: ChangePartDraft): string | null =>
+  !row.note.trim() ? 'thiếu ghi chú' : row.severity === 'Safety' && !row.safetyReasons?.length ? 'thiếu lý do an toàn' : null;
+
+function jumpToMark(row: ChangePartDraft) {
+  const el = document.getElementById(markAnchorId(row.partType, row.targetId));
+  const folded = el?.closest('details');
+  if (folded) folded.open = true;
+  el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  el?.querySelector('textarea')?.focus({ preventScroll: true });
+}
+
 /** Kết quả quyết định "yêu cầu sửa": truyện còn công khai không và hạn sửa (nếu có). */
 export type DecisionInfo = { keptPublic?: boolean; revisionDueAt?: string | null };
 
@@ -68,7 +96,7 @@ export default function ContentReportReviewPanel({
   const riseRef = useRiseIn<HTMLDivElement>('.st-group', [id, item ? 1 : 0], { delay: 40, distance: 10 });
   const [reason, setReason] = useState('');
   const [outcome, setOutcome] = useState<ModerationStoryDecisionOutcome>('RemoveAndLock');
-  const [partRows, setPartRows] = useState<ChangePartDraft[]>(() => [newPartDraft('metadata')]);
+  const [partRows, setPartRows] = useState<ChangePartDraft[]>([]);
   const [scopeVerified, setScopeVerified] = useState(false);
   const [targetVersionId, setTargetVersionId] = useState<number | null>(null);
   const [rejectReasons, setRejectReasons] = useState<string[]>([]);
@@ -81,7 +109,7 @@ export default function ContentReportReviewPanel({
   useEffect(() => {
     setReason('');
     setOutcome('RemoveAndLock');
-    setPartRows([newPartDraft('metadata')]);
+    setPartRows([]);
     setScopeVerified(false);
     setTargetVersionId(null);
     setRejectReasons([]);
@@ -108,6 +136,14 @@ export default function ContentReportReviewPanel({
   }
 
   const d = item.data;
+  const markedCount = partRows.length;
+  const applyMarks = (next: ChangePartDraft[]) => {
+    setPartRows(next);
+    // Vừa đánh dấu thêm: chuyển sang hướng Yêu cầu chỉnh sửa. Sửa ghi chú hay bỏ đánh dấu thì giữ hướng đang chọn.
+    if (next.length > markedCount) setOutcome('RequestEditAndResubmit');
+    setValidationError('');
+    setScopeVerified(false);
+  };
   const story = d.story;
   const safeAttachment = safeHttpUrl(d.attachmentUrl);
   const usableReason = !!reason.trim();
@@ -120,10 +156,7 @@ export default function ContentReportReviewPanel({
   });
   const consequence = summary && !hasSafety
     ? summary + '. Nếu tác giả bắt đầu sửa trước hạn, truyện sẽ được ẩn ngay lúc đó.' : summary;
-  const partsComplete = partRows.length > 0 && partRows.every(row => {
-    const cfg = partConfigs.find(c => c.value === row.partType);
-    return !!cfg && (row.severity !== 'Safety' || !!row.safetyReasons?.length) && !!row.note.trim() && (!cfg.requiresTarget || !!row.targetId);
-  });
+  const partsComplete = markedCount > 0 && partRows.every(row => !markMissing(row));
   const canSubmitStoryOutcome = usableReason
     && (isRemove ? rejectReasons.length > 0 : partsComplete)
     && (!d.readingMediaOnly || scopeVerified);
@@ -140,7 +173,7 @@ export default function ContentReportReviewPanel({
     : [];
 
   const submitDismiss = async () => {
-    if (!usableReason || !readComplete) return;
+    if (!usableReason || !readComplete || markedCount > 0) return;
     if (!(await confirmDialog('Bác báo cáo này? Truyện giữ nguyên trạng thái hiện tại và hồ sơ chuyển sang Đã bác báo cáo.'))) return;
     const trimmed = reason.trim();
     const ok = await act(
@@ -192,17 +225,18 @@ export default function ContentReportReviewPanel({
   return (
     <EditorialReviewSplit
       innerRef={riseRef}
+      railMode="stacked"
       header={
-        <ReviewPanelHeader item={item} queueItem={queueItem} message={message} sourceTag="Báo cáo nội dung" />
+        <ReviewPanelHeader item={item} queueItem={queueItem} message={message} sourceTag={`Báo cáo nội dung · ${REPORT_REASON[d.reason] ?? d.reason}`} />
       }
       left={<ReportedContentSection key={d.reportId} detail={d} disabled={claimBlocked} onAllViewedChange={onAllViewedChange}
+        marks={partRows} onMarksChange={applyMarks} coverUrl={queueItem?.storyCoverUrl}
         heard={heard} onHeard={k => setHeard(prev => new Set(prev).add(k))} />}
       right={
         <>
           <div id="cr-sec-report" className="st-group mod-anchor-target">
             <b className="st-group-title">Báo cáo &amp; minh chứng</b>
             <div className="st-facts">
-              <div><small>Mã báo cáo</small><b>#{d.reportId}</b></div>
               <div><small>Lý do báo cáo</small><b>{REPORT_REASON[d.reason] ?? d.reason}</b></div>
               <div><small>Nguồn ghi nhận</small><b>{d.isReviewItem ? 'Rà soát nội bộ (ẩn danh)' : 'Báo cáo cộng đồng (ẩn danh)'}</b></div>
               {d.requestedByName?.trim() ? (
@@ -252,17 +286,27 @@ export default function ContentReportReviewPanel({
               onViolatedPartsChange={() => undefined}
               partsSlot={(
                 <>
-                  <ChangePartsEditor
-                    rows={partRows}
-                    onChange={(rows) => { setPartRows(rows); setValidationError(''); setScopeVerified(false); }}
-                    configs={partConfigs}
-                    targetsFor={(partType) => reportedTargetOptions(d, partType)}
-                    disabled={locked}
-                  />
-                  {consequence && <p className="notice warn" data-inline-notice role="status">{consequence}</p>}
+                  <div className="field" role="group" aria-label="Vị trí cần sửa">
+                    <span className="lbl">Vị trí cần sửa ({markedCount})</span>
+                    {markedCount === 0 ? (
+                      <p className="sub">Chưa đánh dấu vị trí nào. Bấm “Đánh dấu lỗi” ở phần nội dung phía trên để chỉ ra chỗ cần sửa.</p>
+                    ) : (
+                      <div className="row st-wrap">
+                        {partRows.map(row => {
+                          const missing = markMissing(row);
+                          return (
+                            <button key={row.key} type="button" className="btn btn-s" title="Tới chỗ đã đánh dấu" onClick={() => jumpToMark(row)}>
+                              {markLabel(row, d)}{row.severity === 'Safety' && ' · An toàn'}{missing && ` · ${missing}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  {markedCount > 0 && consequence && <p className="notice warn" data-inline-notice role="status">{consequence}</p>}
                   {lacksTargetIds && (
                     <p className="notice warn" role="status" data-inline-notice>
-                      Gói báo cáo chưa kèm mã cảnh và học liệu nên tạm thời chỉ chỉ ra được vị trí Thông tin chung và Ảnh bìa.
+                      Gói báo cáo chưa kèm mã cảnh và học liệu nên tạm thời chỉ đánh dấu được Thông tin chung và Ảnh bìa.
                     </p>
                   )}
                 </>
@@ -277,6 +321,15 @@ export default function ContentReportReviewPanel({
               disabled={locked}
               readingMediaOnlyVerification={d.readingMediaOnly ? { verified: scopeVerified, onChange: setScopeVerified } : undefined}
             />
+            {markedCount > 0 && (
+              <div className="notice row st-wrap" role="status" data-inline-notice>
+                <span>
+                  Đã đánh dấu {markedCount} vị trí cần sửa nên không bỏ qua báo cáo được.
+                  {isRemove && ' Gỡ & khóa truyện sẽ không gửi kèm các vị trí này.'}
+                </span>
+                <button type="button" className="btn btn-s" disabled={locked} onClick={() => applyMarks([])}>Bỏ tất cả đánh dấu</button>
+              </div>
+            )}
             {validationError && <div className="notice err" role="alert" data-inline-notice>{validationError}</div>}
             {audioLeft > 0 && (
               <div className="notice warn" role="status" data-inline-notice>
@@ -284,10 +337,10 @@ export default function ContentReportReviewPanel({
               </div>
             )}
             {!readComplete && (
-              <p className="sub">Bấm Xác nhận đã xem ở từng cảnh bên trái để mở nút Bỏ qua báo cáo.</p>
+              <p className="sub">Bấm Xác nhận đã xem ở từng cảnh phía trên để mở nút Bỏ qua báo cáo.</p>
             )}
             <div className="row st-wrap">
-              <button type="button" className="btn btn-ok" disabled={decideLocked || !usableReason || !readComplete} onClick={() => void submitDismiss()}>
+              <button type="button" className="btn btn-ok" disabled={decideLocked || !usableReason || !readComplete || markedCount > 0} onClick={() => void submitDismiss()}>
                 <Check className="ic" />Bỏ qua báo cáo
               </button>
               <button

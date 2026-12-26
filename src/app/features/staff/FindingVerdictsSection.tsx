@@ -147,6 +147,22 @@ function TextChange({ before, after }: { before: string; after: string }) {
   );
 }
 
+/** Cho người viết: chỗ bị đánh dấu nay là gì. Chữ của cảnh chỉ hiện bản mới vì khung phía trên đã có đủ bản cũ. */
+export function FindingNow({ mark }: { mark: B.FindingChangeMarkDto }) {
+  if (!mark.after || mark.before === mark.after) return null;
+  const before = mark.before?.split('\n') ?? [], after = mark.after.split('\n');
+  // Thông tin chung: mỗi dòng là "Tên phần · nội dung", hai bên cùng thứ tự. Nội dung có xuống dòng thì không tách được, hiện nguyên khối.
+  const split = mark.partType === 'metadata' && before.length === after.length && [...before, ...after].every(line => line.includes(' · '));
+  const rows = split ? after.map((line, i) => { const at = line.indexOf(' · '); return { label: line.slice(0, at), from: before[i].slice(at + 3), to: line.slice(at + 3) }; })
+    : [{ label: '', from: mark.partType === 'scene_text' ? '' : mark.before ?? '', to: mark.after }];
+  return <>
+    <small className="st-finding-caption">{mark.partType === 'scene_text' ? 'Nội dung hiện tại' : 'Phần đã đổi'}</small>
+    <div className="st-quote st-finding-preview vh-compare">
+      {rows.map((row, i) => <p className="mod-pre" key={i}>{row.label && <b>{row.label}: </b>}{row.from && <><del>{row.from}</del> → </>}{row.from ? <ins>{row.to}</ins> : row.to}</p>)}
+    </div>
+  </>;
+}
+
 /** Đổi link đã ký (phần sau dấu "?") không phải là đổi bìa; chỉ so tệp ảnh và vùng cắt. */
 const coverKey = (url: string) => {
   const { src, crop } = splitCover(url);

@@ -347,9 +347,9 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
           lesson: 'Luôn bình tĩnh khi đi lạc.',
         },
         scenes: [
-          { sceneIndex: 0, text: 'Cảnh một trong rừng', imageUrls: [], audioUrls: [] },
+          { sceneId: 31, sceneIndex: 0, text: 'Cảnh một trong rừng', imageUrls: ['https://signed.test/tranh.png'], audioUrls: [] },
         ],
-        vocabulary: [{ term: 'can đảm', definition: 'không sợ hãi' }],
+        vocabulary: [{ id: 41, term: 'can đảm', definition: 'không sợ hãi' }],
         quizzes: [],
       },
     };
@@ -367,6 +367,12 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(modPanelHtml).toContain('Quyết định');
     expect(modPanelHtml).toContain('Cảnh một trong rừng');
     expect(modPanelHtml).toContain('can đảm');
+    // Giống Duyệt truyện: đánh dấu lỗi tại chỗ, phần xử lý xếp dưới nội dung, không hiện mã số nội bộ.
+    for (const label of ['chữ', 'tranh', 'từ “can đảm”', 'thông tin chung', 'ảnh bìa']) expect(modPanelHtml).toContain(`Đánh dấu lỗi ${label}`);
+    expect(modPanelHtml).toContain('Lỗi ở tên, mô tả, nhãn hoặc bài học?');
+    expect(modPanelHtml).toContain('mod-desk-split stacked');
+    expect(modPanelHtml).not.toContain('Mã báo cáo');
+    expect(modPanelHtml).not.toContain('Mã truyện');
     // Backend đã bỏ discussionQuestions khỏi gói report (thay bằng listening); thiếu trường này không được làm crash panel.
     expect(modPanelHtml).toContain('Bỏ qua báo cáo');
     expect(modPanelHtml).toContain('Gỡ truyện vi phạm');

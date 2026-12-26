@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Check, CircleAlert, Flag, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { Check, CircleAlert, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import InfoTip from '@/app/components/InfoTip';
 import Select from '@/app/components/Select';
@@ -11,7 +11,8 @@ import type * as B from '@/app/types/backendContracts';
 import type { ApiResponse } from '@/app/types/auth';
 import type { QueueItem } from '@/app/types/staff';
 import ChangeRequestDialog from './ChangeRequestDialog';
-import { MAX_PART_NOTE, newPartDraft, type ChangePartDraft } from './changeRequestOptions';
+import { PartMarker } from './ChangePartsEditor';
+import type { ChangePartDraft } from './changeRequestOptions';
 import FindingVerdictsSection, {
   FindingsReadOnlyList,
   allVerdictsChosen,
@@ -137,74 +138,6 @@ function buildPublicMetrics(d: B.PublicReviewPackageDto): SnapshotMetric[] {
       targetId: 'creator-sec-decision',
     },
   ];
-}
-
-/** Ghi chú mẫu theo loại phần: bấm để điền nhanh, vẫn sửa thêm được. AI dùng ghi chú này làm chỉ dẫn khi sửa. */
-const NOTE_TEMPLATES = {
-  scene_text: ['Sai chính tả hoặc ngữ pháp', 'Từ ngữ chưa phù hợp độ tuổi', 'Câu quá dài, khó hiểu', 'Nội dung chưa phù hợp với trẻ'],
-  scene_image: ['Tranh không khớp nội dung cảnh', 'Nhân vật không giống các cảnh khác', 'Tranh bị lỗi hình (méo, thừa chi tiết)', 'Hình ảnh gây sợ hoặc không phù hợp'],
-  quiz: ['Đáp án đúng bị sai', 'Câu hỏi khó hiểu hoặc mơ hồ', 'Có nhiều lựa chọn cùng đúng', 'Câu hỏi không có trong nội dung truyện'],
-  vocabulary: ['Nghĩa của từ chưa đúng', 'Giải thích khó hiểu với độ tuổi', 'Từ quá dễ hoặc quá khó', 'Từ chưa phù hợp với trẻ'],
-  listening: ['Câu hỏi khó hiểu', 'Đáp án hoặc lời phản hồi chưa đúng', 'Tranh đáp án không khớp', 'Không khớp nội dung đoạn truyện'],
-} as const;
-
-const addTemplate = (note: string, text: string) =>
-  note.includes(text) ? note : [note.trim(), text].filter(Boolean).join('; ').slice(0, MAX_PART_NOTE);
-
-/** Đánh dấu lỗi ngay lúc đang xem / nghe; các mục này được điền sẵn vào hộp thoại Yêu cầu sửa. */
-export function PartMarker({ partType, targetId: partId, label, marks, onChange, disabled }: {
-  partType: keyof typeof NOTE_TEMPLATES;
-  targetId: number;
-  label: string;
-  marks: ChangePartDraft[];
-  onChange: (next: ChangePartDraft[]) => void;
-  disabled: boolean;
-}) {
-  const targetId = String(partId);
-  const same = (m: ChangePartDraft) => m.partType === partType && m.targetId === targetId;
-  const mine = marks.filter(same);
-  return (
-    <div className="st-mark">
-      <button
-        type="button"
-        className="btn btn-g st-mark-btn"
-        aria-pressed={mine.length > 0}
-        disabled={disabled}
-        onClick={() => onChange(mine.length > 0 ? marks.filter(m => !same(m)) : [...marks, newPartDraft(partType, targetId)])}
-      >
-        <Flag className="ic" aria-hidden="true" />
-        {mine.length > 0 ? `Bỏ đánh dấu ${label}` : `Đánh dấu lỗi ${label}`}
-      </button>
-      {mine.map(mark => (
-        <div key={mark.key} className="st-mark-note">
-          <div className="row st-wrap" role="group" aria-label={`Ghi chú mẫu cho ${label}`}>
-            {NOTE_TEMPLATES[partType].map(text => (
-              <button
-                key={text}
-                type="button"
-                className="btn btn-s"
-                aria-pressed={mark.note.includes(text)}
-                disabled={disabled}
-                onClick={() => onChange(marks.map(m => (m.key === mark.key ? { ...m, note: addTemplate(m.note, text) } : m)))}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-          <textarea
-            className="inp"
-            rows={2}
-            maxLength={MAX_PART_NOTE}
-            disabled={disabled}
-            aria-label={`Nội dung cần sửa của ${label}`}
-            placeholder="Chọn ghi chú mẫu hoặc tự ghi chỗ cần sửa…"
-            value={mark.note}
-            onChange={e => onChange(marks.map(m => (m.key === mark.key ? { ...m, note: e.target.value } : m)))}
-          />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 export default function PublicStoryReviewPanel({

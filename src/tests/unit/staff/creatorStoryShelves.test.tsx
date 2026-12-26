@@ -274,7 +274,10 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(noticeHtml).toContain('Phiên bản áp dụng: <b>V4</b>');
     expect(noticeHtml).toContain('Ảnh bìa');
     expect(noticeHtml).toContain('Giọng đọc');
-    expect(noticeHtml).toContain('Phê duyệt công khai phiên bản V3');
+    // Khung nhắc chỉ hiện sẵn mốc mới nhất (lần gỡ V4); lần duyệt V3 nằm sau nút Xem thêm.
+    expect(noticeHtml).toContain('Báo cáo nội dung · Phiên bản V4');
+    expect(noticeHtml).toContain('Xem thêm 1 mốc cũ hơn');
+    expect(noticeHtml).not.toContain('Phê duyệt công khai');
   });
 
   it('loại bỏ truyện đang ở trong thùng rác khỏi mọi kệ hoạt động', () => {

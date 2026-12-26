@@ -27,7 +27,8 @@ import FindingVerdictsSection, {
   notPassedCount,
 } from '@/app/features/staff/FindingVerdictsSection';
 import { CreatorFindingsEntry, CreatorRevisionGuide, canSaveFindingResponse, canMarkFixed, keepsOldMediaNotice, confirmReminder, firstOpenFindingId, findingHighlightRanges, openFindingTabs } from '@/app/features/staff/CreatorFindingsPanel';
-import PublicStoryReviewPanel, { PartMarker } from '@/app/features/staff/PublicStoryReviewPanel';
+import { PartMarker } from '@/app/features/staff/ChangePartsEditor';
+import PublicStoryReviewPanel from '@/app/features/staff/PublicStoryReviewPanel';
 
 const mockReviewItem = {
   item: null as ReviewPackage | null,
@@ -290,15 +291,15 @@ describe('Findings UI', () => {
   it('shows the creator answered x/y summary only when the latest round has findings', () => {
     expect(renderToStaticMarkup(<CreatorFindingsEntry storyId={9} findingCount={0} />)).toBe('');
     const html = renderToStaticMarkup(<CreatorFindingsEntry storyId={9} findingCount={4} answeredFindingCount={1} />);
-    expect(html).toContain('Đã phản hồi 1/4');
+    expect(html).toContain('Đã xác nhận 1/4');
     expect(html).toContain('Xem và phản hồi');
   });
 
   it('tells the creator responses are locked once the story was resubmitted', () => {
     const html = renderToStaticMarkup(<CreatorFindingsEntry storyId={9} findingCount={4} answeredFindingCount={1} locked />);
-    expect(html).toContain('Đã phản hồi 1/4');
+    expect(html).toContain('Đã xác nhận 1/4');
     expect(html).toContain('Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.');
-    expect(html).not.toContain('Cần phản hồi đủ mọi mục');
+    expect(html).not.toContain('Cần xác nhận đủ mọi mục');
     expect(html).toContain('Xem phản hồi');
   });
 });
@@ -337,11 +338,17 @@ describe('Đánh dấu lỗi câu đố, từ vựng, tương tác khi nghe', ()
     };
 
     press(html => html.includes('Đánh dấu lỗi mục'));
-    press(html => !html.includes('đánh dấu')); // ghi chú mẫu đầu tiên
+    press(html => !/đánh dấu/i.test(html)); // ghi chú mẫu đầu tiên
     const built = buildPublicChangeRequest(data({ listeningInteractions: [listening] }), { generalNote: 'Sửa giúp', parts: marks });
     expect(built).toMatchObject({ ok: true, body: { parts: [{ partType, partId: targetId, note: marks[0].note }] } });
     expect(marks[0].note).not.toBe('');
-    press(html => html.includes('Bỏ đánh dấu mục'));
+    // Mức độ lỗi chọn ngay tại chỗ đánh dấu.
+    const marker = () => renderToStaticMarkup(<PartMarker partType={partType} targetId={targetId} label="mục" marks={marks} onChange={() => undefined} disabled={false} />);
+    expect(marker()).toContain('Mức độ lỗi');
+    expect(marker()).not.toContain('Chọn ít nhất một lý do an toàn');
+    marks = [{ ...marks[0], severity: 'Safety', safetyReasons: [] }];
+    expect(marker()).toContain('Chọn ít nhất một lý do an toàn');
+    press(html => html.includes('Bấm để bỏ'));
     expect(marks).toEqual([]);
   });
 });
@@ -409,7 +416,7 @@ describe('findingSeverity helpers', () => {
   });
   it('summary line: only Minor on a published story => stays public with due date', () => {
     expect(dueSummaryLine({ hasSafety: false, storyPublished: true, deadlineDays: 14, now: new Date('2026-12-20T12:00:00Z') }))
-      .toBe('Truyện vẫn công khai, hạn sửa đến 03/01');
+      .toBe('Truyện vẫn công khai, hạn sửa đến 03/01/2027');
   });
   it('summary line: unpublished story => no extra sentence', () => {
     expect(dueSummaryLine({ hasSafety: false, storyPublished: false, deadlineDays: 14, now: new Date() })).toBeNull();
@@ -417,7 +424,7 @@ describe('findingSeverity helpers', () => {
   it('banner shows due date and days left only while the story is public', () => {
     const now = new Date('2026-12-20T12:00:00Z');
     const html = renderToStaticMarkup(<RevisionDueBanner revisionDueAt="2026-12-30T12:00:00Z" isPublished now={now} />);
-    expect(html).toContain('Truyện vẫn đang công khai, cần gửi lại trước 30/12 (còn 10 ngày)');
+    expect(html).toContain('Truyện vẫn đang công khai, cần gửi lại trước 30/12/2026 (còn 10 ngày)');
     expect(html).toContain('creator-report-callout wait');
     expect(renderToStaticMarkup(<RevisionDueBanner revisionDueAt="2026-12-30T12:00:00Z" isPublished={false} now={now} />))
       .not.toContain('còn');
@@ -432,13 +439,13 @@ describe('findingSeverity helpers', () => {
   it('formats the due date in the viewer\'s local calendar day, like the notification text', () => {
     const iso = '2026-12-30T20:30:00Z';
     const d = new Date(iso);
-    expect(formatDueDate(iso)).toBe(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
+    expect(formatDueDate(iso)).toBe(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`);
     expect(formatDueDate(d)).toBe(formatDueDate(iso));
   });
   it('moderator banner: kept public shows the due date, otherwise the removed wording', () => {
     const due = new Date(2026, 11, 28, 9, 0).toISOString();
     expect(changesRequestedBannerText({ keptPublic: true, revisionDueAt: due }))
-      .toBe('Truyện vẫn công khai, hạn sửa đến 28/12. Đã yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.');
+      .toBe('Truyện vẫn công khai, hạn sửa đến 28/12/2026. Đã yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.');
     expect(changesRequestedBannerText({ keptPublic: false, revisionDueAt: null }))
       .toBe('Đã tạm gỡ công khai (nếu có) và yêu cầu nhà sáng tạo chỉnh sửa & gửi lại.');
     expect(changesRequestedBannerText({})).toContain('Đã tạm gỡ công khai');

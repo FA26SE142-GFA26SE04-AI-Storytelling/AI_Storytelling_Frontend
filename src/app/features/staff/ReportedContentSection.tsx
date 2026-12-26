@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
+import { PartMarker } from './ChangePartsEditor';
+import type { ChangePartDraft } from './changeRequestOptions';
 import LearningMaterials from './LearningMaterials';
 import { ManuscriptCard, SceneCardShell, countWords } from './ModerationInspectionPrimitives';
 import ReviewPicture, { ZoomLightbox } from './ReviewPicture';
@@ -26,6 +28,9 @@ export default function ReportedContentSection({
   onAllViewedChange,
   heard,
   onHeard,
+  marks,
+  onMarksChange,
+  coverUrl,
 }: {
   detail: B.ContentReportDetailDto;
   disabled?: boolean;
@@ -34,6 +39,11 @@ export default function ReportedContentSection({
   onHeard: (key: string) => void;
   /** Báo cho panel quyết định khi mọi cảnh (hoặc toàn văn nếu không chia cảnh) đã được xác nhận đã xem. */
   onAllViewedChange: (allViewed: boolean) => void;
+  /** Các vị trí cần sửa đã đánh dấu; phần Quyết định chỉ tóm tắt lại. */
+  marks: ChangePartDraft[];
+  onMarksChange: (next: ChangePartDraft[]) => void;
+  /** Ảnh bìa lấy từ hàng đợi (gói báo cáo không kèm ảnh bìa). */
+  coverUrl?: string | null;
 }) {
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const [viewed, setViewed] = useState<ReadonlySet<number>>(() => new Set());
@@ -44,6 +54,10 @@ export default function ReportedContentSection({
   const allViewed = requiredKeys.every(k => viewed.has(k));
   const markViewed = (key: number) => setViewed(prev => new Set(prev).add(key));
 
+  const markProps = { marks, onChange: onMarksChange, disabled: !!disabled };
+  // Truyện chỉ đọc/nghe: học liệu không thuộc phạm vi duyệt nên không đánh dấu.
+  const markLearning = !d.readingMediaOnly;
+
   useEffect(() => {
     onAllViewedChange(allViewed);
   }, [allViewed, onAllViewedChange]);
@@ -52,7 +66,6 @@ export default function ReportedContentSection({
     <div id="cr-sec-content" className="st-group mod-anchor-target">
       <b className="st-group-title">Nội dung bị báo cáo</b>
       <div className="st-facts">
-        <div><small>Mã truyện</small><b>#{d.story.storyId}</b></div>
         <div><small>Phiên bản báo cáo</small><b>{d.version ? `Bản ${d.version.versionNo}` : 'Không gắn phiên bản cụ thể'}</b></div>
         <div><small>Độ tuổi</small><b>{AGE_LABELS[d.story.ageBand] ?? d.story.ageBand}</b></div>
         <div><small>Mức đọc</small><b>{d.story.readingLevel ?? '—'}</b></div>
@@ -74,6 +87,19 @@ export default function ReportedContentSection({
           {d.version?.lessonMessage && <ManuscriptCard variant="brief" label="Bài học cho bé" text={d.version.lessonMessage} />}
         </div>
       )}
+
+      <div className="st-scene-part">
+        <b className="st-scene-label">Lỗi ở tên, mô tả, nhãn hoặc bài học?</b>
+        <PartMarker partType="metadata" label="thông tin chung" {...markProps} />
+      </div>
+
+      <div className="st-scene-part">
+        <b className="st-scene-label">Ảnh bìa</b>
+        {coverUrl
+          ? <div className="st-pics"><ReviewPicture url={coverUrl} alt="Ảnh bìa truyện" onZoom={(u, alt) => setZoom({ url: u, alt })} /></div>
+          : <p className="sub">Không có ảnh bìa để xem trong hồ sơ này.</p>}
+        <PartMarker partType="cover" label="ảnh bìa" {...markProps} />
+      </div>
 
       {sortedScenes.length > 0 && d.version?.content?.trim() && (
         <details className="mod-fulltext-acc">
@@ -99,6 +125,7 @@ export default function ReportedContentSection({
                   </button>
                 }
                 prose={sc.text}
+                proseExtra={sc.sceneId != null && <PartMarker partType="scene_text" targetId={sc.sceneId} label="chữ" {...markProps} />}
                 hasMedia={hasMedia}
                 mediaSlot={
                   <>
@@ -124,6 +151,7 @@ export default function ReportedContentSection({
                     )}
                   </>
                 }
+                mediaExtra={sc.sceneId != null && sc.imageUrls.length > 0 && <PartMarker partType="scene_image" targetId={sc.sceneId} label="tranh" {...markProps} />}
               />
             );
           })}
@@ -142,11 +170,19 @@ export default function ReportedContentSection({
         <p className="sub">Phiên bản bị báo cáo chưa có nội dung cảnh hoặc văn bản.</p>
       )}
 
-      <ListeningList items={d.listening ?? []} />
+      <ListeningList
+        items={d.listening ?? []}
+        itemExtra={markLearning ? (itemId, no) => <PartMarker partType="listening" targetId={itemId} label={`tương tác ${no}`} {...markProps} /> : undefined}
+      />
 
       <details open={d.vocabulary.length > 0 || d.quizzes.length > 0}>
         <summary>Học liệu đi kèm</summary>
-        <LearningMaterials vocabulary={d.vocabulary} quizzes={d.quizzes} />
+        <LearningMaterials
+          vocabulary={d.vocabulary}
+          quizzes={d.quizzes}
+          vocabularyExtra={markLearning ? (wordId, term) => <PartMarker partType="vocabulary" targetId={wordId} label={`từ “${term}”`} {...markProps} /> : undefined}
+          quizExtra={markLearning ? (quizId, no) => <PartMarker partType="quiz" targetId={quizId} label={`câu đố ${no}`} {...markProps} /> : undefined}
+        />
       </details>
 
       <ZoomLightbox zoom={zoom} onClose={() => setZoom(null)} />

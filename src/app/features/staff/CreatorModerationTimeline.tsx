@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Lock, Pencil, type LucideIcon } from 'lucide-react';
 import { archivedReasonLabel } from '@/app/lib/notifications';
 import type { CreatorApprovalHistoryItemDto, CreatorModerationDecisionHistoryItemDto } from '@/app/types/backendContracts';
 import { moderationOutcomeLabel, violatedPartLabel } from './ModerationStoryOutcomeFields';
@@ -28,17 +30,22 @@ const DECISION_TYPE_LABELS: Record<string, string> = {
   PublicStoryRemoval: 'Yêu cầu gỡ truyện',
 };
 
-function decisionTitle(item: CreatorModerationDecisionHistoryItemDto): string {
-  const source = DECISION_TYPE_LABELS[item.decisionType] ?? item.decisionType;
+type EntryView = { title: string; tone: 'ok' | 'wait' | 'flag'; icon: LucideIcon };
+
+function decisionView(item: CreatorModerationDecisionHistoryItemDto): EntryView {
   if (item.outcome === 'RemoveAndLock' || item.status === 'Archived' || item.status === 'Rejected') {
-    return `${source}: ${moderationOutcomeLabel('RemoveAndLock')}`;
+    return { title: moderationOutcomeLabel('RemoveAndLock'), tone: 'flag', icon: Lock };
   }
   if (item.outcome === 'RequestEditAndResubmit' || item.status === 'ChangesRequested') {
-    return `${source}: ${moderationOutcomeLabel('RequestEditAndResubmit')}`;
+    return { title: moderationOutcomeLabel('RequestEditAndResubmit'), tone: 'wait', icon: Pencil };
   }
-  return `${source}: ${moderationOutcomeLabel(item.outcome)}`;
+  return { title: moderationOutcomeLabel(item.outcome), tone: 'ok', icon: Check };
 }
 
+/**
+ * Các mốc duyệt, yêu cầu sửa và gỡ của một truyện, mới nhất ở trên. Lịch sử dài thì chỉ hiện sẵn vài mốc đầu
+ * (3 trong hộp chi tiết, 1 trong khung nhắc sửa), phần cũ hơn mở bằng nút Xem thêm.
+ */
 export default function CreatorModerationTimeline({
   priorApprovals = [],
   removalHistory = [],
@@ -48,6 +55,7 @@ export default function CreatorModerationTimeline({
   removalHistory?: CreatorModerationDecisionHistoryItemDto[] | null;
   compact?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const approvals = priorApprovals ?? [];
   const removals = removalHistory ?? [];
   if (approvals.length === 0 && removals.length === 0) return null;
@@ -68,51 +76,57 @@ export default function CreatorModerationTimeline({
       atMs: Date.parse(r.decidedAt) || 0,
       item: r,
     })),
-  ].sort((a, b) => a.atMs - b.atMs);
+  ].sort((a, b) => b.atMs - a.atMs);
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 10, marginTop: compact ? 6 : 0 }}>
-      <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8 }}>
-        {entries.map((entry) => {
-          if (entry.kind === 'approval') {
-            return (
-              <li key={entry.key}>
-                <div>
-                  <b>Phê duyệt công khai phiên bản V{entry.versionNo}</b>
-                  {entry.decidedByName ? ` · ${entry.decidedByName}` : ''}
-                </div>
-                <small style={{ opacity: 0.8 }}>{fmt(entry.at)}</small>
-              </li>
-            );
-          }
-          const { item } = entry;
-          const groupLabel = archivedReasonLabel(item.archivedReason);
-          const parts = item.violatedParts ?? [];
-          return (
-            <li key={entry.key}>
-              <div>
-                <b>{decisionTitle(item)}</b>
-                {item.targetVersionNo != null ? ` (V${item.targetVersionNo})` : ''}
-                {item.decidedByName ? ` · ${item.decidedByName}` : ''}
+  const visibleCount = compact ? 1 : 3;
+  const olderCount = entries.length - visibleCount;
+
+  return (<>
+    <ol className={`mod-log${compact ? ' compact' : ''}`}>
+      {(expanded ? entries : entries.slice(0, visibleCount)).map((entry, index) => {
+        const item = entry.kind === 'decision' ? entry.item : null;
+        const view: EntryView = item ? decisionView(item) : { title: 'Phê duyệt công khai', tone: 'ok', icon: Check };
+        const Icon = view.icon;
+        const versionNo = entry.kind === 'approval' ? entry.versionNo : entry.item.targetVersionNo;
+        const decidedBy = entry.kind === 'approval' ? entry.decidedByName : entry.item.decidedByName;
+        const meta = [
+          item && (DECISION_TYPE_LABELS[item.decisionType] ?? item.decisionType),
+          versionNo != null && `Phiên bản V${versionNo}`,
+          decidedBy && `Kiểm duyệt viên ${decidedBy}`,
+        ].filter(Boolean).join(' · ');
+        const groupLabel = item ? archivedReasonLabel(item.archivedReason) : null;
+        const parts = item?.violatedParts ?? [];
+        const reason = item?.reason?.trim();
+        return (
+          <li key={entry.key} className={`mod-log-item ${view.tone}`}>
+            <span className="mod-log-dot"><Icon className="ic" aria-hidden="true" /></span>
+            <div className="mod-log-body">
+              <div className="mod-log-head">
+                <b>{view.title}</b>
+                {index === 0 && entries.length > 1 && <span className="pill draft">Mới nhất</span>}
+                <time dateTime={entry.at}>{fmt(entry.at)}</time>
               </div>
+              {meta && <div className="mod-log-meta">{meta}</div>}
               {groupLabel && (
-                <div>
-                  <small>Nhóm vi phạm: <b>{groupLabel}</b></small>
-                </div>
+                <div className="mod-log-tags"><span>Nhóm vi phạm:</span><span className="pill flag">{groupLabel}</span></div>
               )}
               {parts.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                  {parts.map((part) => (
-                    <span key={part} className="pill flag">{violatedPartLabel(part)}</span>
-                  ))}
+                <div className="mod-log-tags">
+                  <span>{view.tone === 'flag' ? 'Phần vi phạm:' : 'Phần cần sửa:'}</span>
+                  {parts.map((part) => <span key={part} className={`pill ${view.tone === 'flag' ? 'flag' : 'wait'}`}>{violatedPartLabel(part)}</span>)}
                 </div>
               )}
-              {item.reason?.trim() && <div><span>Lý do: {item.reason.trim()}</span></div>}
-              <small style={{ opacity: 0.8 }}>{fmt(entry.at)}</small>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+              {reason && <p className="mod-log-reason"><span>Lý do:</span> {reason}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+    {olderCount > 0 && (
+      <button type="button" className="btn btn-g mod-log-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? <ChevronUp className="ic" aria-hidden="true" /> : <ChevronDown className="ic" aria-hidden="true" />}
+        {expanded ? 'Thu gọn' : `Xem thêm ${olderCount} mốc cũ hơn`}
+      </button>
+    )}
+  </>);
 }

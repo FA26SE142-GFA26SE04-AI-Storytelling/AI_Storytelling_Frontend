@@ -183,6 +183,7 @@
 
 /* Gói duyệt: mỗi cảnh/cờ là một thẻ riêng, checklist xếp thành thẻ có căn cứ rõ. */
 .st-review .st-group { gap: 14px; padding: 24px 0; }
+.st-scenes { display: flex; flex-direction: column; gap: 16px; }
 .st-scene { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--panel); }
 .st-scene > b { font-size: var(--fs-md); }
 .st-scene-part { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
@@ -238,6 +239,34 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-quote { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; border-left: 3px solid var(--primary); border-radius: 0 14px 14px 0; background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .st-quote small { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .st-quote p { margin: 0; line-height: 1.65; }
+/* Lịch sử duyệt, yêu cầu sửa và gỡ truyện: dòng thời gian dọc, mới nhất ở trên. */
+.mod-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mod-log-item { --log: var(--ok-ink); position: relative; display: flex; gap: 14px; padding-bottom: 22px; }
+.mod-log-item.wait { --log: var(--warn-ink); }
+.mod-log-item.flag { --log: var(--danger); }
+.mod-log-item:last-child { padding-bottom: 0; }
+.mod-log-item:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 36px; bottom: 4px; width: 2px; background: var(--line-2); }
+.mod-log-dot { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--log) 16%, transparent); color: var(--log); }
+.mod-log-dot .ic { width: 16px; height: 16px; }
+.mod-log-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 3px; }
+.mod-log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mod-log-head b { color: var(--log); font-size: var(--fs-md); }
+.mod-log-head time { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.mod-log-meta { color: var(--muted); font-size: var(--fs-sm); }
+.mod-log-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.mod-log-reason { margin: 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.mod-log-tags > span:first-child, .mod-log-reason > span { color: var(--muted); }
+@media (max-width: 560px) { .mod-log-head time { flex-basis: 100%; margin-left: 0; } }
+.mod-log-more { align-self: flex-start; }
+.mod-log.compact { margin-top: 8px; }
+.mod-log.compact .mod-log-item { gap: 10px; padding-bottom: 14px; }
+.mod-log.compact .mod-log-item:last-child { padding-bottom: 0; }
+.mod-log.compact .mod-log-item:not(:last-child)::before { left: 11px; top: 28px; }
+.mod-log.compact .mod-log-dot { width: 24px; height: 24px; }
+.mod-log.compact .mod-log-dot .ic { width: 13px; height: 13px; }
+.mod-log.compact .mod-log-body { gap: 4px; padding-top: 0; }
+.mod-log.compact .mod-log-head b { font-size: inherit; }
+
 .st-review .lbl small { font-weight: 600; color: var(--muted); }
 
 /* Học liệu: lưới từ vựng, câu đố rõ đáp án đúng, mục trống ghi rõ. */
@@ -536,6 +565,8 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-review .st-mark .st-mark-note .row .btn { flex: 1 1 150px; max-width: max-content; justify-content: center; padding-inline: 12px; }
 .st-mark-note, .st-mark-note > .st-wrap { display: contents; }
 .st-mark textarea { flex: 1 0 100%; width: 100%; }
+.st-mark fieldset { flex: 1 0 100%; }
+.st-mark fieldset .field label.row { flex-wrap: nowrap; }
 .st-mark-note .btn[aria-pressed="true"] { color: var(--warn-ink); }
 .st-mark-btn[aria-pressed="true"] { color: var(--warn-ink); }
 /* Mục lỗi theo vị trí: danh sách cho Moderator (kết luận Đạt / Chưa đạt) và cho Creator (phản hồi). */
@@ -550,6 +581,10 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .st-finding-todo { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
 .st-finding .field { align-self: stretch; }
 .st-finding-preview { align-self: stretch; }
+.st-finding-caption { color: var(--muted); font-size: var(--fs-xs); font-weight: 800; }
+.st-finding-ai { align-self: stretch; }
+.st-finding-confirm { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.st-finding-confirm > span { flex: 1 1 240px; }
 .st-ai-fix { align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
 .st-ai-fix-compare { display: flex; flex-direction: column; gap: 14px; }
 .st-ai-fix-why { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 16%, transparent); line-height: 1.6; }
