@@ -111,6 +111,15 @@
   min-width: 0;
 }
 
+.revenue-transactions-readout {
+  min-height: 2.8em;
+  margin: 6px 0 0;
+  color: var(--ink-warm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .revenue-transactions-legend-bar {
   width: 1em;
   height: .65em;

@@ -59,12 +59,12 @@ export function CreatorStatsTable(props: TableProps) {
             <td data-label="Lượt xem">{count(c.views)}</td>
             <td data-label="Yêu thích">{count(c.favorites)}</td>
             <td data-label="Đọc hợp lệ">{count(c.validReads)}</td>
-            <td
-              data-label="Thu nhập"
-              title={c.closedEarningsVnd !== undefined && c.unclosedEstimatedEarningsVnd !== undefined
-                ? `Đã chốt ${money(c.closedEarningsVnd)} · Ước tính chưa chốt ${money(c.unclosedEstimatedEarningsVnd)}`
-                : undefined}
-            ><b>{money(c.estimatedEarningsVnd)}</b></td>
+            <td data-label="Thu nhập">
+              <b>{money(c.estimatedEarningsVnd)}</b>
+              {c.closedEarningsVnd !== undefined && c.unclosedEstimatedEarningsVnd !== undefined && (
+                <><br /><small className="sub">{`Đã chốt ${money(c.closedEarningsVnd)} · Ước tính ${money(c.unclosedEstimatedEarningsVnd)}`}</small></>
+              )}
+            </td>
           </tr>
         ))}
       </tbody>

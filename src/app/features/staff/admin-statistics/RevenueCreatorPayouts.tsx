@@ -21,7 +21,9 @@ export default function RevenueCreatorPayouts({ data }: { data: Payouts }) {
           <dt>{label}</dt><dd>{value}</dd>{detail && <small>{detail}</small>}
         </div>
       ))}</dl>
-      <small className="admin-revenue-note">Không áp dụng bộ lọc gói.</small>
+      <small className="admin-revenue-note">
+        Thu nhập đã chốt và quỹ chưa phân phối tính theo ngày chốt kỳ. Không áp dụng bộ lọc gói.
+      </small>
     </section>
   );
 }

@@ -8,6 +8,7 @@ vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) 
   ...await original<typeof import('@/app/features/staff/admin-statistics/useAdminStats')>(),
   useAdminStats: () => state.result,
 }));
+vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ AiCreditFactsBlock: () => <div>Khối lượt AI</div> }));
 vi.mock('@/app/features/staff/staffAccess', () => ({
   useAccess: () => ({ state: state.access, reason: null }),
 }));
@@ -84,19 +85,18 @@ it('có token chưa có giá thì hiện ghi chú; không có thì không', () =
   expect(render()).not.toContain('chưa có giá');
 });
 
-it('chưa nhập giá thì nhắc nhập giá và hiện "Chưa nhập giá", không hiện 0 đ', () => {
+it('chưa nhập giá thì nhắc nhập giá, không hiện 0 đ', () => {
   const html = render({ uncostedTokenShare: 1 }, { inputPricePerMillionVnd: 0, outputPricePerMillionVnd: 0 });
   expect(html).toContain('Nhập đơn giá trong Cài đặt tạo truyện AI');
-  expect(html.match(/Chưa nhập giá/g)).toHaveLength(2);
+  expect(html).toContain('Còn đơn giá chưa nhập');
   expect(html).not.toContain('0 đ / 1 triệu token');
 });
 
-it('hiện cấu hình hiện tại', () => {
+it('cấu hình hiện tại chỉ ghi ngân sách khi đã đủ đơn giá', () => {
   const html = render();
-  expect(html).toContain('7.500 đ / 1 triệu token');
-  expect(html).toContain('62.500 đ / 1 triệu token');
-  expect(html).toContain('250.000 token / lượt');
-  expect(html).toContain('chỉ khi hệ thống lỗi hoặc AI chưa tạo gì');
+  expect(html).toContain('Ngân sách: 250.000 token / lượt');
+  expect(html).not.toContain('đ / 1 triệu token');
+  expect(html).not.toContain('Còn đơn giá chưa nhập');
 });
 
 it('không còn khối lỗi theo nguồn vì đã có tab Lỗi AI', () => {
@@ -133,6 +133,7 @@ it('bốn KPI bằng 0 thì hiện trạng thái chưa có dữ liệu', () => {
   const html = render({ totalCostVnd: 0, totalTokens: 0 });
   expect(html).toContain('Chưa có dữ liệu trong kỳ này');
   expect(html).not.toContain('kpi-card');
+  expect(html).toContain('Khối lượt AI');
 });
 
 type StoryCost = Record<string, number>;
@@ -177,11 +178,10 @@ it('có lần tạo ảnh, giọng đọc chưa có giá thì cảnh báo; thi�
   expect(renderMedia(fullCost)).not.toContain('chưa có giá');
 });
 
-it('cấu hình hiện tại có thêm 3 giá media, giá nghe lại tính theo phút', () => {
+it('nhắc khi còn thiếu một giá media', () => {
   const html = renderMedia(fullCost, { ...mediaPrices, imageOutputPricePerMillionVnd: 0 });
-  expect(html).toContain('234.000 đ / 1 triệu token');
-  expect(html).toContain('416 đ / phút');
-  expect(html.match(/Chưa nhập giá/g)).toHaveLength(1);
+  expect(html).toContain('Còn đơn giá chưa nhập');
+  expect(renderMedia(fullCost)).not.toContain('Còn đơn giá chưa nhập');
 });
 
 it('nhãn các việc làm media bằng tiếng Việt', () => {

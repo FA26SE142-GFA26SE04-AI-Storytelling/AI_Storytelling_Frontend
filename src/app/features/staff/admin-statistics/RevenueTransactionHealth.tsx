@@ -15,7 +15,7 @@ export default function RevenueTransactionHealth({ data }: { data: Health }) {
     { label: 'Tỉ lệ thanh toán thành công', value: rate(data.paymentSuccessRate) },
   ];
   return (
-    <section className="pane admin-stats-section admin-stats-detail admin-revenue-detail">
+    <section className="pane admin-stats-section admin-stats-full admin-revenue-detail">
       <h3 className="sec-h">Tình trạng giao dịch</h3>
       <dl className="admin-revenue-metrics">{cells.map(({ label, value, detail }) => (
         <div key={label} className="admin-revenue-metric">

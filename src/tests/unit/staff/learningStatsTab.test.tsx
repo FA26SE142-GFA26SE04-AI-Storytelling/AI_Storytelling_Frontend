@@ -75,8 +75,29 @@ it('hiện đủ mười truyện được đọc nhiều nhất', () => {
       storyId: i + 1, title: `Truyện ${i + 1}`, source: 'Ai', scope: 'Parent', completedReadings: 100 - i,
     })),
   });
-  expect(html.match(/<span>Truyện \d+<\/span>/g)).toHaveLength(10);
+  expect(html.match(/<span>Truyện \d+ · Truyện gia đình<\/span>/g)).toHaveLength(10);
   expect(html).not.toContain('>Khác<');
+});
+
+it.each([
+  [{ scope: 'Creator', authorName: 'Lan Anh' }, 'Ếch con · Lan Anh'],
+  [{ scope: 'Creator', authorName: 'Phụ huynh' }, 'Ếch con · Phụ huynh'],
+  [{ scope: 'Parent', authorName: null }, 'Ếch con · Truyện gia đình'],
+  [{ scope: 'Creator', authorName: null }, 'Ếch con'],
+  [{ scope: 'Creator', authorName: ' ' }, 'Ếch con'],
+  [{ scope: 'Creator' }, 'Ếch con'],
+])('truyện đọc nhiều %j có nhãn %s', (author, label) => {
+  const html = render(1, false, {
+    topStories: [{ storyId: 1, title: 'Ếch con', source: 'Ai', completedReadings: 5, ...author }],
+  });
+  expect(html).toContain(`<span>${label}</span>`);
+});
+
+it('phần trăm của truyện tính trên tổng lượt đọc trong kỳ, không phải tổng danh sách', () => {
+  const html = render(200, false, {
+    topStories: [{ storyId: 1, title: 'Ếch con', source: 'Ai', scope: 'Parent', completedReadings: 50 }],
+  });
+  expect(html).toContain('25,0 %');
 });
 
 it('dịch cảm xúc chưa chọn', () => {
@@ -85,7 +106,11 @@ it('dịch cảm xúc chưa chọn', () => {
   expect(html).not.toContain('>None<');
 });
 
-it('hiện số lượt đọc đã định dạng trên chip độ tuổi', () => {
-  const html = render(1, false, { byAgeBand: [{ key: 'Age_6_8', label: '6-8', value: 1158, share: null }] });
-  expect(html).toContain('>6-8 tuổi · 1.158<');
+it('hiện số lượt đọc theo độ tuổi, giữ thứ tự độ tuổi', () => {
+  const html = render(1, false, { byAgeBand: [
+    { key: 'Age_6_8', label: '6-8', value: 1158, share: null }, { key: 'Age_9_12', label: '9-12', value: 2000, share: null },
+  ] });
+  expect(html).toContain('1.158');
+  expect(html.indexOf('6-8 tuổi')).toBeGreaterThan(-1);
+  expect(html.indexOf('6-8 tuổi')).toBeLessThan(html.indexOf('9-12 tuổi'));
 });

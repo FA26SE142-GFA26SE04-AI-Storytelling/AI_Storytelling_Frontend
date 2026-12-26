@@ -126,7 +126,11 @@ export type RevenueTransactionHealth = {
   paymentSuccessRate: number | null;
 };
 
-export type TopStory = { storyId: number; title: string; source: string; scope: string; completedReadings: number };
+export type TopStory = {
+  storyId: number; title: string; source: string; scope: string; completedReadings: number;
+  /** "Phụ huynh" với truyện phụ huynh chia sẻ; null với truyện gia đình; backend cũ không trả. */
+  authorName?: string | null;
+};
 
 export type CreatorsStats = AdminStatsBase & {
   creators: PagedResult<AdminCreatorStatisticsRow>;
