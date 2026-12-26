@@ -12,7 +12,7 @@ import { useMouseDragScroll } from "./useMouseDragScroll";
 import { FEATURE_OFF_MESSAGE, isFeatureDisabledError, KID_FEATURE, useKidFeature, useKidFeaturesReady } from "./kidFeatures";
 
 /** Số từ hiện trong khung, còn lại xem trong Sổ tay. */
-const WORDS_SHOWN = 6;
+const WORDS_SHOWN = 2;
 
 /** Cột phải của sảnh: dải "Truyện gia đình" và khung "Từ vựng của bé" (các từ bé lưu vào Sổ tay, mới nhất trước). */
 export default function KidLobbySide({

@@ -115,7 +115,8 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   // Truyện không có câu đố (API trả danh sách câu rỗng) thì bỏ trang câu đố ở cuối.
   const [hasQuiz, setHasQuiz] = useState(true);
   const [askParents, setAskParents] = useState(false);
-  const tale = taleListens(content, voiceOn);
+  const [taleClosed, setTaleClosed] = useState(false);
+  const tale = taleListens(content, voiceOn) && !taleClosed;
   const lesson = lessonMessage?.trim() || null;
   // `page` là vị trí trong danh sách trang đang bật, `cur` là tên trang.
   const visible = afterPages({ lesson: !!lesson, voice: voiceOn, reflection: reflectionOn, quiz: quizOn && hasQuiz });
@@ -190,13 +191,13 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
       {voiceOn && <div hidden={cur !== 'retell'}>
         <AskTitle text={afterTitle('retell', tale)} onSay={say} speaking={speaking} />
         {tale
-          ? <KidTaleRetell token={token} sessionId={completed.sessionId} active={cur === 'retell' && !quiz} say={say} hush={stop} />
+          ? <KidTaleRetell token={token} sessionId={completed.sessionId} active={cur === 'retell' && !quiz} say={say} hush={stop} onClosed={() => setTaleClosed(true)} />
           : <KidSummary part="voice" token={token} sessionId={completed.sessionId} scenes={scenes} />}
       </div>}
       <div hidden={cur !== 'ask'}>
         {tale && content && <>
           <AskTitle text={afterTitle('ask', tale)} onSay={say} speaking={speaking} />
-          <KidTaleAsk token={token} content={content} active={cur === 'ask' && !quiz} say={say} hush={stop} />
+          <KidTaleAsk token={token} content={content} active={cur === 'ask' && !quiz} say={say} hush={stop} onClosed={() => setTaleClosed(true)} />
           {scenes.length > 0 && <button type="button" className="kid-btn3d is-sky" aria-expanded={askParents} onClick={() => setAskParents(v => !v)}><HelpCircle aria-hidden="true" />Hỏi bố mẹ</button>}
         </>}
         {(!tale || askParents) && <KidSummary part="questions" token={token} sessionId={completed.sessionId} scenes={scenes} onSay={say} saying={speaking} />}

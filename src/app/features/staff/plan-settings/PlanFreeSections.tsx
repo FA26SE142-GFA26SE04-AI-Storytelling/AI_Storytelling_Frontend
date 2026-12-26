@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, Gift, Share2 } from "lucide-react";
-import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import type { DraftState } from "./planSettingsDraft";
 import PlanNumberField from "./PlanNumberField";
 
 export interface PlanFreeSectionsProps {

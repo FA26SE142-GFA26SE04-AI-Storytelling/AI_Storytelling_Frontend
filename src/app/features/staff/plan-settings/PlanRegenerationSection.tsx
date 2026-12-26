@@ -1,7 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
+import type { DraftState } from "./planSettingsDraft";
 import PlanNumberField from "./PlanNumberField";
 
 /** Trần của giới hạn sinh lại, khớp backend (PlanSettingsService.MaxRegenerationLimit). */

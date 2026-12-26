@@ -43,6 +43,8 @@ export function createAskedPlaces<T>() {
 export type WakeProblem = 'offline' | 'refused';
 /** Không có phản hồi hoặc máy chủ đang hỏng, không phải bị từ chối. */
 export const isOffline = (status: number | undefined) => !status || status >= 500;
+/** Trợ lý kể chuyện chưa mở hoặc Admin vừa tắt trên cả hệ thống (mã lỗi của Backend). */
+export const isTaleClosed = (r: { status?: number; errors?: readonly string[] | null }) => r.status === 403 && !!r.errors?.includes('STORYTELLING_UNAVAILABLE');
 
 /** Báo chưa nghe ra tên gọi (hoặc lỗi mạng) trong bấy lâu rồi trở lại dòng chỉ dẫn thường. */
 const MISSED_HINT_MS = 6000;
@@ -111,14 +113,13 @@ export type TaleStatus = { state: TaleState; text: string };
  */
 export function taleStatus(now: {
   /** Bé không tắt micro của Tale. */
-  on: boolean; listenOnly: boolean; bedtime: boolean; conversationOff: boolean;
+  on: boolean; listenOnly: boolean; bedtime: boolean;
   /** Đang có hoạt động khác (câu đố, đọc to, nghỉ mắt…). */
   blocked: boolean; hasNarration: boolean; phase: StorytellingPhase;
   micFailed: boolean; ready: boolean; hearing: boolean; checking: boolean; missed: boolean; problem: WakeProblem | null;
 }, phrase: string | undefined): TaleStatus {
   if (now.bedtime) return { state: 'resting', text: 'Đến giờ ngủ rồi nên Tale chỉ kể chuyện thôi nhé' };
   if (now.listenOnly) return { state: 'resting', text: 'Em đang bật Chỉ nghe nên Tale nghỉ. Tắt Chỉ nghe để gọi Tale nhé' };
-  if (now.conversationOff) return { state: 'resting', text: 'Em đang tắt hội thoại nên Tale nghỉ. Bật hội thoại để gọi Tale nhé' };
   if (now.phase === 'inviting' || now.phase === 'responding') return { state: 'talking', text: 'Tale đang nói với em…' };
   if (now.phase === 'resolving') return { state: 'thinking', text: 'Tale đang nghĩ câu trả lời…' };
   if (now.phase === 'listening') return { state: 'hearing', text: 'Đến lượt em, Tale đang đợi em đây' };

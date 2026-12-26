@@ -17,13 +17,15 @@ const props = {
   onShowAll: vi.fn(),
   filters: { scopes: [] },
 };
-function render(value: number, loading = false) {
+function render(value: number, loading = false, { created = 140, reports = 2, ...rows }: {
+  created?: number; reports?: number;
+} & Partial<Pick<AiSafetyStats, 'byReportReason' | 'byReviewOutcome'>> = {}) {
   const data: AiSafetyStats = {
     period, previousPeriod: null, groupBy: 'day', series: [], previousSeries: null,
     summary: { ...Object.fromEntries(keys.map((key) => [key, metric(value)])),
-      aiStoriesCreated: metric(140), contentReports: metric(2),
+      aiStoriesCreated: metric(created), contentReports: metric(reports),
     },
-    pipeline: [], byReviewOutcome: [], byReportReason: [], byAgeBand: [],
+    pipeline: [], byReviewOutcome: [], byReportReason: [], byAgeBand: [], ...rows,
   };
   state.result = { data, loading, error: false, retry: vi.fn() };
   return renderToStaticMarkup(<AiSafetyStatsTab {...props} />);
@@ -36,10 +38,27 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
   )).toEqual([["kpi-card kpi-card--hero","Truyện AI được người duyệt"],["kpi-card","Tỉ lệ duyệt"],["kpi-card","Thời gian duyệt TB"],["kpi-card","Yêu cầu bị chặn tự động"]]);
   expect(html).toContain('Quy trình an toàn');
   expect(html).toContain('trên 140 truyện AI tạo ra');
+  expect(html).toContain('Gồm cả truyện phụ huynh tải lên');
 });
 
-it('hiện trạng thái trống khi cả bốn KPI bằng 0', () => {
-  const html = render(0);
+it('vẫn hiện báo cáo nội dung khi cả bốn KPI bằng 0', () => {
+  const html = render(0, false, {
+    created: 0, reports: 1, byReportReason: [{ key: 'Copyright', label: 'Copyright', value: 1, share: null }],
+  });
+  expect(html).toContain('Lý do báo cáo nội dung');
+  expect(html).toContain('Vi phạm bản quyền');
+  expect(html).not.toContain('Chưa có dữ liệu trong kỳ này');
+});
+
+it('phân biệt kết quả kiểm tra vùng xám với kết quả duyệt', () => {
+  const html = render(1, false, {
+    byReviewOutcome: ['Approved', 'Cleared', 'Blocked'].map((key) => ({ key, label: key, value: 1, share: null })),
+  });
+  for (const text of ['Đã duyệt', 'Cho qua sau kiểm tra', 'Chặn sau kiểm tra']) expect(html).toContain(text);
+});
+
+it('hiện trạng thái trống khi không có KPI, truyện AI hay báo cáo', () => {
+  const html = render(0, false, { created: 0, reports: 0 });
   expect(html).toContain('Chưa có dữ liệu trong kỳ này');
   expect(html).toContain('Xem toàn thời gian');
   expect(html).not.toContain('kpi-card');

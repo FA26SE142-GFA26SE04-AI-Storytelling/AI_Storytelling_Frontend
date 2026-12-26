@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Frog, { type FrogMood } from '@/app/components/brand/Frog';
 import Lotus from '@/app/components/brand/Lotus';
 
-export type PlanArtKind = 'create' | 'family' | 'read' | 'add-ai' | 'add-reads' | 'add-other';
+export type PlanArtKind = 'create' | 'family' | 'read' | 'add-ai' | 'add-reads' | 'add-submits' | 'add-other';
 
 /** Ếch đứng yên; `children` (sách, đũa phép) vẽ theo khung 405x460 của Frog để nằm đúng tay. */
 function Character({ x, y, scale, mood, children }: { x: number; y: number; scale: number; mood: FrogMood; children?: ReactNode }) {
@@ -69,6 +69,10 @@ const SCENES: Record<PlanArtKind, { box: string; art: ReactNode }> = {
     art: <><Wand /><Spark x={232} y={136} scale={3.2} fill="#fff" /><Spark x={352} y={244} scale={2.6} fill="#fff" /></>,
   },
   'add-reads': { box: '73 141 260 260', art: <Book cover="#38a0d8" /> },
+  'add-submits': {
+    box: '73 111 290 290',
+    art: <><Book cover="#3aa56a" /><Spark x={318} y={168} scale={4.4} /><Spark x={104} y={164} scale={2.4} fill="#fff" /></>,
+  },
   'add-other': { box: '0 0 100 100', art: <g transform="translate(6 14)"><Lotus size={88} /></g> },
 };
 

@@ -6,8 +6,10 @@ import type { CommonStatsQuery } from '@/app/types/adminStatistics';
 import type { ApiResponse } from '@/app/types/auth';
 
 export function toCommonQuery({ range, groupBy }: StatsFilterValue): CommonStatsQuery {
-  const { from, to } = range;
-  return groupBy === 'auto' ? { from, to, compare: true } : { from, to, groupBy, compare: true };
+  const { from, to, preset } = range;
+  // Toàn thời gian không có kỳ trước để so.
+  const compare = preset !== 'all';
+  return groupBy === 'auto' ? { from, to, compare } : { from, to, groupBy, compare };
 }
 
 export function useAdminStats<Q, T>(

@@ -21,6 +21,7 @@ vi.mock('@/app/components/stats/MonthBars', () => ({ default: () => null }));
 vi.mock('@/app/components/stats/StatsEmpty', () => ({ default: () => <p>chưa có số liệu</p> }));
 vi.mock('@/app/components/stats/KpiCard', () => ({ default: ({ label, metric }: { label: string; metric: { value: number } }) => <p>{label}: {metric.value}</p> }));
 vi.mock('@/app/services/creatorStatisticsService', () => ({ creatorStatisticsService: { reading: api.reading, content: api.content } }));
+vi.mock('@/app/services/parentIncomeService', () => ({ parentIncomeService: { enrollment: async () => ({ success: true, status: 200, message: '', data: { status: 'Approved', showPayouts: true } }) } }));
 vi.mock('@/app/services/notificationRealtime', () => ({ subscribeActivity: () => () => {} }));
 
 const row = { storyId: 70, title: 'Ếch con', ageBand: 'Age6To8', genre: 'Ngụ ngôn', isPublished: true, views: 9, favorites: 2, completedReadings: 6, validReads: 4, completionRate: 0.67 };

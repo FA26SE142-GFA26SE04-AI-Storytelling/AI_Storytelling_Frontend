@@ -9,9 +9,10 @@ import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ChildProfile } from "@/app/types/childProfile";
 import { AGE_BANDS, AVATARS, CHILD_AGES, ageBandOfAge, avatarOf, birthMatchesAge, childStatus } from "@/app/lib/guardian";
+import { aiConsentNeedsRenewal } from "@/app/features/safety/storytellingSettings";
 import BirthMonthYearField from "./BirthMonthYearField";
 
-type Checks = { learning: boolean; policy: boolean; consent: boolean; outdated: boolean };
+type Checks = { learning: boolean; policy: boolean; consent: boolean; outdated: boolean; aiRenewal: boolean };
 type Note = { ok: boolean; text: string } | null;
 
 /** Bước 1.2 (sửa thông tin, avatar), 1.8 (kích hoạt), 1.8b và Mục 7 (tạm dừng, tiếp tục, lưu trữ). */
@@ -39,7 +40,7 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
   useEffect(() => {
     let alive = true;
     void Promise.all([childProfileService.getLearningProfile(child.id), childProfileService.getSafetyPolicy(child.id)]).then(([lp, sp]) => {
-      if (alive) setChecks({ learning: lp.success && !!lp.data, policy: sp.success && !!sp.data, consent: !!sp.data?.consentRecorded && !sp.data.consentOutdated, outdated: !!sp.data?.consentOutdated });
+      if (alive) setChecks({ learning: lp.success && !!lp.data, policy: sp.success && !!sp.data, consent: !!sp.data?.consentRecorded && !sp.data.consentOutdated, outdated: !!sp.data?.consentOutdated, aiRenewal: aiConsentNeedsRenewal(sp.data) });
     });
     return () => { alive = false; };
   }, [child.id, child.status]);
@@ -143,6 +144,13 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
           )}
         </div>
       </div>
+
+      {checks?.aiRenewal && (
+        <div className="notice warn row" role="status" style={{ flexWrap: "wrap", marginBottom: 10 }}>
+          <span className="grow">Tale đang tạm không dùng AI để trả lời bé, cần {isOwner ? "bạn" : "người quản lý chính"} đồng ý lại nội dung xin phép mới.</span>
+          <button type="button" className="btn btn-s" onClick={() => onTab("safety")}>Xem ở Cài đặt an toàn</button>
+        </div>
+      )}
 
       <div className="prof-grid">
         <div className="prof-col">

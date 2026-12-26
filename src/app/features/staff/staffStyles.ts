@@ -46,7 +46,6 @@ import "@/app/styles/features/staff/CreatorEarningsDialog.css";
 import "@/app/styles/features/staff/PlanBenefitChips.css";
 import "@/app/styles/features/staff/AdminAuditLog.css";
 import "@/app/styles/features/staff/permissions.css";
-import "@/app/styles/components/stats/AttentionList.css";
 import "@/app/styles/features/staff/AdminDashboard.css";
 import "@/app/styles/features/staff/ModeratorOverview.css";
 import "@/app/styles/features/staff/AdminSystemSettings.css";

@@ -2218,6 +2218,7 @@ export interface SafetyPolicyDto {
   'aiIntentUnderstandingEnabled': boolean;
   'effectiveAiIntentUnderstandingEnabled': boolean;
   'aiIntentConsentAt': string | null;
+  'storytellingAvailable'?: boolean;
   'storytellingConversationEnabled'?: boolean;
   'storytellingVoiceInputMode'?: string;
   'storytellingBedtimeMode'?: boolean;
@@ -2527,10 +2528,12 @@ export interface SubscriptionPlanDto {
   'benefits'?: PlanBenefitsInput | null;
   /** Phần cộng thêm của Gói bổ sung; null với gói khác. */
   'addOnBenefits'?: AddOnBenefits | null;
-  /** Ngày các phần mua thêm hết hạn cùng chu kỳ; lượt AI của phụ huynh theo `aiCreditsValidDays`. Null khi chưa mua được. */
+  /** Ngày các phần mua thêm hết hạn cùng chu kỳ; lượt AI và lượt gửi duyệt của phụ huynh theo số ngày riêng bên dưới. Null khi chưa mua được. */
   'addOnExpiresAt'?: string | null;
   /** Số ngày dùng được của lượt AI mua thêm, tính từ lúc thanh toán; null khi hết hạn cùng chu kỳ, bỏ trống khi Backend cũ. */
   'aiCreditsValidDays'?: number | null;
+  /** Như trên, cho lượt gửi duyệt mua thêm. */
+  'submitCreditsValidDays'?: number | null;
   /** Mua gói tháng này là gì so với gói đang dùng; null với gói mua thêm, bỏ trống khi Backend cũ. */
   'changeType'?: 'New' | 'Renew' | 'Upgrade' | 'Switch' | null;
   /** Số đơn vị tối đa mỗi lần mua, một đơn vị là toàn bộ lượt ghi trên gói; bỏ trống khi Backend cũ (coi như 1). */

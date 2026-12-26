@@ -10,24 +10,31 @@ import '@/app/styles/components/stats/KpiCard.css';
 
 type ChangeKind = 'up' | 'down' | 'flat' | 'new' | 'none';
 
-export function changeState({ value, previous, changePercent }: StatMetric): {
+const directionOf = (change: number): ChangeKind => (change === 0 ? 'flat' : change > 0 ? 'up' : 'down');
+
+// Dùng một chữ số thập phân như StatCard. pct làm tròn tỷ lệ về phần trăm nguyên.
+const oneDecimal = (change: number) => Math.abs(change).toLocaleString('vi-VN', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** `points`: chỉ số là tỉ lệ phần trăm, hiện hiệu số theo điểm phần trăm thay vì phần trăm của phần trăm. */
+export function changeState({ value, previous, changePercent }: StatMetric, points = false): {
   kind: ChangeKind;
   text: string;
 } {
   if (previous === null) return { kind: 'none', text: '—' };
+  if (points && previous !== 0) {
+    const diff = Math.round((value - previous) * 10) / 10;
+    return { kind: directionOf(diff), text: `${oneDecimal(diff)} điểm` };
+  }
   if (changePercent === null || !Number.isFinite(changePercent)) {
     return previous === 0 && value > 0
       ? { kind: 'new', text: 'Mới' }
       : { kind: 'none', text: '—' };
   }
 
-  const kind = changePercent === 0 ? 'flat' : changePercent > 0 ? 'up' : 'down';
-  // Dùng một chữ số thập phân như StatCard. pct làm tròn tỷ lệ về phần trăm nguyên.
-  const percent = Math.abs(changePercent).toLocaleString('vi-VN', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return { kind, text: `${percent} %` };
+  return { kind: directionOf(changePercent), text: `${oneDecimal(changePercent)} %` };
 }
 
 const changeDescriptions: Record<ChangeKind, string> = {
@@ -81,6 +88,8 @@ type KpiCardProps = {
   previousSeries?: number[] | null;
   hero?: boolean;
   invert?: boolean;
+  /** Chỉ số là tỉ lệ phần trăm: hiện mức thay đổi theo điểm phần trăm. */
+  points?: boolean;
   sub?: string;
   unit?: string;
   showChange?: boolean;
@@ -97,6 +106,7 @@ export default function KpiCard({
   previousSeries,
   hero = false,
   invert = false,
+  points = false,
   sub,
   unit,
   showChange = true,
@@ -106,14 +116,16 @@ export default function KpiCard({
   const displayValue = useCountUp(metric.value);
   const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
   const spokenValue = valueText.replace(/ đ$/, ' đồng');
-  const change = changeState(metric);
+  const change = changeState(metric, points);
   const directional = change.kind === 'up' || change.kind === 'down';
-  const color = directional ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad') : '';
+  const color = directional
+    ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad')
+    : change.kind === 'new' && invert ? 'is-bad' : '';
   const period = showChange && previousLabel && `so với ${previousLabel}`;
   const comparison = change.kind === 'new'
     ? changeDescriptions.new
     : change.kind !== 'none'
-      ? `${changeDescriptions[change.kind]} ${change.text.replace(' %', '%')}`
+      ? `${changeDescriptions[change.kind]} ${change.text.replace(' %', '%').replace('điểm', 'điểm phần trăm')}`
       : '';
   const description = period && comparison ? `${comparison} ${period}` : showChange ? comparison : "";
 

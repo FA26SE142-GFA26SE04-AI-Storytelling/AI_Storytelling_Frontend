@@ -10,13 +10,6 @@ vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) 
   useAdminStats: () => state.result,
 }));
 
-vi.mock('@/app/features/staff/adminTodo', () => ({
-  useAdminTodo: () => ({
-    pendingApplications: 1, mismatchedPayments: 0, openReconciliations: null,
-    payoutsDue: 0, pendingInvites: 0,
-  }),
-}));
-
 const period = { from: '2026-11-01', to: '2026-11-30' };
 const metric = (value: number) => ({ value, previous: 0, changePercent: null });
 const keys = ["activeParents","activeChildren","completedReadings","revenue"];
@@ -43,16 +36,15 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
     [cls, label?.replace(/ \d.*$/, '')],
   )).toEqual([["kpi-card kpi-card--hero","Phụ huynh hoạt động"],["kpi-card","Bé đọc truyện"],["kpi-card","Lượt đọc hoàn thành"],["kpi-card","Doanh thu"]]);
   expect(html).toContain('Hành trình phụ huynh mới');
-  expect(html).toContain('Cần xử lý');
+  expect(html).not.toContain('Cần xử lý');
 });
 
 it('hiện trạng thái trống khi cả bốn KPI bằng 0', () => {
   const html = render(0);
   expect(html).toContain('Chưa có dữ liệu trong kỳ này');
   expect(html).toContain('Xem toàn thời gian');
-  expect(html).toContain('Đơn đăng ký Creator chờ duyệt');
   expect(html).not.toContain('kpi-card');
-  expect(html).toContain('Cần xử lý');
+  expect(html).not.toContain('Cần xử lý');
 });
 
 it('giữ dữ liệu trong lúc tải lại', () => {
@@ -66,4 +58,17 @@ it('hiện lỗi và nút thử lại trong tab', () => {
   const html = renderToStaticMarkup(<OverviewStatsTab {...props} />);
   expect(html).toContain('role="alert"');
   expect(html).toContain('Thử lại');
+});
+
+it('chỉ hiện so sánh ở thẻ có số kỳ trước', () => {
+  render(5);
+  const { data } = state.result as { data: OverviewStats };
+  data.previousPeriod = { from: '2026-10-02', to: '2026-10-31' };
+  data.summary.activeChildren = { value: 5, previous: null, changePercent: null };
+  const cards = renderToStaticMarkup(<OverviewStatsTab {...props} />).match(/<article[\s\S]*?<\/article>/g)!;
+  expect(cards[0]).toContain('Mới');
+  expect(cards[0]).toContain('so với');
+  expect(cards[1]).toContain('Bé đọc truyện');
+  expect(cards[1]).not.toContain('kpi-card-change');
+  expect(cards[1]).not.toContain('so với');
 });

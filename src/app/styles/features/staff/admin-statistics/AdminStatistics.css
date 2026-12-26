@@ -80,6 +80,12 @@
   }
 }
 
+/* .pane-tools ghim cao 42px; thanh này xuống dòng trên màn hẹp nên phải cao theo nội dung. */
+.pane-tools.admin-stats-table-tools {
+  height: auto;
+  min-height: 42px;
+}
+
 .admin-stats-table-tools .admin-stats-search {
   flex: 0 1 16rem;
   min-width: 0;
@@ -150,7 +156,8 @@
   grid-column: span 3;
 }
 
-.admin-stats-revenue-grid > .kpi-card {
+.admin-stats-revenue-grid > .kpi-card,
+.admin-stats-three-cards > .kpi-card {
   grid-column: span 4;
 }
 
@@ -195,24 +202,6 @@
   gap: 8px;
 }
 
-.admin-stats-age-bands {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.admin-stats-age-bands li {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-
 @media (width < 1100px) {
   .admin-stats-grid > .admin-stats-series,
   .admin-stats-grid > .admin-stats-side {
@@ -233,6 +222,10 @@
 
   .admin-stats-grid > .kpi-card {
     grid-column: span 6;
+  }
+
+  .admin-stats-three-cards > .kpi-card:first-child {
+    grid-column: 1 / -1;
   }
 
   .admin-stats-grid > .admin-stats-detail {
@@ -369,6 +362,15 @@
   gap: 14px 28px;
 }
 
+.admin-stats-fact-metrics > .admin-revenue-note {
+  flex: 1 1 100%;
+}
+
+/* Dòng phụ nằm dưới số, không rơi vào cột biểu tượng làm cột này giãn rộng. */
+.admin-stats-fact-metrics .ce-stat-sub {
+  grid-column: 2;
+}
+
 .admin-stats-fact-metrics .ranked-bars {
   flex: 1 1 100%;
 }
@@ -385,9 +387,6 @@
 /* Tab Chi phí AI: khối mức dùng ngân sách và cấu hình hiện tại */
 .admin-ai-budget { display: flex; flex-direction: column; gap: 12px; }
 .admin-ai-budget-settings { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.admin-ai-budget-settings dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
-.admin-ai-budget-settings dt { color: var(--muted); }
-.admin-ai-budget-settings dd { margin: 0; font-weight: 700; }
 /* Tab Lỗi AI: mã gốc dài, phải xuống dòng được trong ô hẹp */
 .admin-ai-error-name { display: grid; gap: 2px; min-width: 0; }
 .admin-ai-error-name .sub { overflow-wrap: anywhere; }

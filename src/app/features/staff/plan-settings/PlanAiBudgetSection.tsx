@@ -1,9 +1,8 @@
 "use client";
 
 import { Gauge } from "lucide-react";
-import type { DraftState } from "@/app/features/staff/PlanSettingsDialog";
 import PlanNumberField from "./PlanNumberField";
-import { AI_MEDIA_PRICE_KEYS, MAX_AI_TOKEN_BUDGET, MAX_AI_TOKEN_PRICE_VND, MIN_AI_TOKEN_BUDGET } from "./planSettingsDraft";
+import { AI_MEDIA_PRICE_KEYS, MAX_AI_TOKEN_BUDGET, MAX_AI_TOKEN_PRICE_VND, MIN_AI_TOKEN_BUDGET, type DraftState } from "./planSettingsDraft";
 
 type AiBudgetKey =
   | "aiTokenBudgetPerCredit"

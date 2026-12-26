@@ -27,6 +27,9 @@ export default function RevenuePlanTable({ rows }: { rows: RevenuePlanDetail[] }
               </tr>
             ))}</tbody>
           </table>
+          <small className="admin-revenue-note">
+            Quỹ trích của từng gói là số ước tính, không gồm quỹ chưa phân phối. Tổng có thể khác thẻ Quỹ tác giả và Lợi nhuận.
+          </small>
         </div>
       )}
     </section>

@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import StorytellingSettingsSection from "@/app/features/safety/StorytellingSettingsSection";
+import StorytellingSettingsSection, { AiConsentRenewal } from "@/app/features/safety/StorytellingSettingsSection";
 import {
   AI_INTENT_CONSENT,
+  AI_INTENT_CONSENT_VERSION,
   AI_INTENT_LABEL,
+  aiConsentNeedsRenewal,
   childPreferenceSummary,
   readStorytellingSettings,
   storytellingRequest,
@@ -44,6 +46,31 @@ describe("storytelling settings", () => {
   });
 });
 
+describe("asking parents to accept the AI text again", () => {
+  const old = {
+    aiIntentUnderstandingEnabled: true, effectiveAiIntentUnderstandingEnabled: false,
+    effectiveVoiceAnswersEnabled: true, voiceConsentAt: "2026-12-01T00:00:00Z", consentOutdated: false,
+  };
+
+  it("asks only parents who had allowed AI and whose consent no longer counts", () => {
+    expect(AI_INTENT_CONSENT_VERSION).toBe(3);
+    expect(aiConsentNeedsRenewal(old as never)).toBe(true);
+    for (const change of [{ aiIntentUnderstandingEnabled: false }, { effectiveAiIntentUnderstandingEnabled: true },
+      { effectiveVoiceAnswersEnabled: false }, { voiceConsentAt: null }, { consentOutdated: true }])
+      expect(aiConsentNeedsRenewal({ ...old, ...change } as never), JSON.stringify(change)).toBe(false);
+    expect(aiConsentNeedsRenewal(null)).toBe(false);
+  });
+
+  it("lets the owner accept or decline, and tells others who has to", () => {
+    const show = (isOwner: boolean) => renderToStaticMarkup(<AiConsentRenewal isOwner={isOwner} disabled={false} onReview={() => {}} onDecline={() => {}} />);
+    expect(show(true)).toContain("lời xin phép đã được viết lại");
+    expect(show(true)).toContain("Xem và đồng ý");
+    expect(show(true)).toContain("Không dùng AI");
+    expect(show(false)).not.toContain("<button");
+    expect(show(false)).toContain("Người quản lý chính cần đồng ý lại");
+  });
+});
+
 describe("StorytellingSettingsSection", () => {
   const base = {
     value: { conversationEnabled: true, voiceInputMode: "WindowAndPushToTalk" as const, bedtimeMode: false },
@@ -57,18 +84,33 @@ describe("StorytellingSettingsSection", () => {
     expect(off).toContain("Bật trả lời bằng giọng nói để chọn");
   });
 
+  it("locks every choice but keeps showing it while Tale is off for the whole system", () => {
+    const html = renderToStaticMarkup(<StorytellingSettingsSection {...base} available={false} />);
+    expect(html).toContain("Trợ lý kể chuyện đang tạm chưa hoạt động trên hệ thống");
+    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Cho bé nói chuyện với người kể"/);
+    const controls = html.match(/<(button|select)[^>]*>/g) ?? [];
+    expect(controls.length).toBeGreaterThan(2);
+    for (const control of controls) expect(control).toContain("disabled");
+    for (const available of [true, undefined])
+      expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} available={available} />)).not.toContain("tạm chưa hoạt động");
+  });
+
   it("shows the child's choices with a reset button, or the pending reset", () => {
     expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} />)).toContain("Bé đang chọn: tốc độ kể 0,85x");
     expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} resetPending />)).toContain("Sẽ đặt lại");
     expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} childSummary={null} />)).not.toContain("Đặt lại");
   });
 
-  it("discloses Vertex AI processing, automated verification, 2-turn session memory, and zero-log deletion", () => {
+  it("discloses Vertex AI processing, automated verification, 10-turn session memory, and what Taletale and Google keep", () => {
     expect(AI_INTENT_LABEL).toBe("Cho phép AI giúp hiểu câu hỏi của bé");
     expect(AI_INTENT_CONSENT).toContain("Google Vertex AI");
     expect(AI_INTENT_CONSENT).toContain("kiểm tra tự động");
-    expect(AI_INTENT_CONSENT).toContain("2 lượt");
-    expect(AI_INTENT_CONSENT).toContain("không lưu nhật ký");
+    expect(AI_INTENT_CONSENT).toContain("tối đa 10 lượt");
+    expect(AI_INTENT_CONSENT).toContain("Một lượt là một câu bé hỏi và câu Tale trả lời");
+    expect(AI_INTENT_CONSENT).toContain("Taletale không lưu câu bé hỏi Tale");
+    // Không được hứa thay Google: Google giữ tạm và có thể lưu khi nghi có vi phạm.
+    expect(AI_INTENT_CONSENT).toContain("Google có thể giữ tạm dữ liệu tối đa 24 giờ");
+    expect(AI_INTENT_CONSENT).toContain("có thể lưu câu hỏi lâu hơn để kiểm tra");
     expect(AI_INTENT_CONSENT).toContain("tự xóa khi kết thúc phiên");
   });
 });

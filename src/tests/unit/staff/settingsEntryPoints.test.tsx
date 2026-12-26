@@ -1,10 +1,12 @@
 import { isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { GoTo } from '@/app/features/staff/adminTodo';
+import type { StaffRole } from '@/app/types/auth';
 
 /**
  * Hai cách dựng: render tĩnh (React thật) để xem nút có hiện theo quyền; và gọi màn như hàm
- * (hook giả trong `host`) để bấm nút rồi đọc prop `open` của hộp cài đặt.
+ * (hook giả trong `host`) để bấm nút rồi xem `go` được gọi tới nhóm nào của trang Cấu hình hệ thống.
  */
 const host = vi.hoisted(() => {
   const state: unknown[] = [];
@@ -34,6 +36,7 @@ vi.mock('react', async (importOriginal) => {
     ...actual,
     useState: pick(actual.useState, host.useState as Fn),
     useEffect: pick(actual.useEffect, () => undefined),
+    useRef: pick(actual.useRef, (current) => ({ current })),
     useCallback: pick(actual.useCallback, (fn) => fn),
     useReducer: pick(actual.useReducer, () => [0, () => undefined]),
     useContext: pick(actual.useContext, () => host.access),
@@ -43,17 +46,19 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams()
 vi.mock('@/app/services/adminCreatorService', () => ({
   adminCreatorService: { applications: vi.fn(() => new Promise(() => {})) },
 }));
-vi.mock('@/app/features/staff/CreatorSettingsDialog', () => ({
-  default: ({ open }: { open: boolean }) => <i data-dialog="creator-settings" data-open={String(open)} />,
+const guide = vi.hoisted(() => ({ overview: null as unknown }));
+vi.mock('@/app/features/story-workflow/useGuideManagement', () => ({
+  useGuideManagement: () => ({ ...guide, busy: false, blocked: false, errorKind: null, note: '', setNote: vi.fn(), load: vi.fn(), write: vi.fn() }),
 }));
-vi.mock('@/app/features/staff/StoryAiSettingsDialog', () => ({
-  default: ({ open }: { open: boolean }) => <i data-dialog="story-ai-settings" data-open={String(open)} />,
-}));
+const confirm = vi.hoisted(() => vi.fn());
+vi.mock('@/app/lib/confirm', () => ({ confirmDialog: confirm }));
 
 const { StaffAccessProvider, toAccessMap } = await import('@/app/features/staff/staffAccess');
 const { AdminCreators } = await import('@/app/features/staff/AdminCreators');
 const { default: AuthoringGuideManagement } = await import('@/app/features/staff/AuthoringGuideManagement');
-const { default: CreatorSettingsDialog } = await import('@/app/features/staff/CreatorSettingsDialog');
+const { AdminPlans } = await import('@/app/features/staff/AdminSystem');
+const { default: GuideItemEditor } = await import('@/app/features/staff/GuideItemEditor');
+const { default: GuideList } = await import('@/app/features/staff/GuideList');
 
 const map = (entries: Record<string, 'Allowed' | 'Limited' | 'Blocked'>) =>
   toAccessMap(Object.entries(entries).map(([code, state]) => ({ code, state, reason: null })));
@@ -84,36 +89,56 @@ function find(tree: unknown, match: (type: unknown, props: Props) => boolean): P
   return undefined;
 }
 
-describe('nút mở hộp cài đặt theo ngữ cảnh', () => {
+const press = (tree: unknown, label: string) => find(tree, (_, props) => props.label === label)?.onClick?.();
+
+describe('nút cài đặt ở các trang dẫn tới trang Cấu hình hệ thống', () => {
   afterEach(() => {
     host.active = false;
     host.reset();
+    guide.overview = null;
+    confirm.mockReset();
   });
 
-  it('có payment.manage thì màn Nhà sáng tạo có nút Cài đặt nhà sáng tạo', () => {
+  it('màn Nhà sáng tạo: chỉ có nút khi có payment.manage', () => {
     expect(render(<AdminCreators />, map(WITH_PAYMENT))).toContain(CREATOR_BUTTON);
-  });
-
-  it('có payment.manage thì màn Hướng dẫn sáng tác có nút Cài đặt tạo truyện AI', () => {
-    expect(render(<AuthoringGuideManagement />, map(WITH_PAYMENT))).toContain(STORY_AI_BUTTON);
-  });
-
-  it('không có payment.manage thì không có nút ở cả hai màn (E2)', () => {
     expect(render(<AdminCreators />, map(WITHOUT_PAYMENT))).not.toContain(CREATOR_BUTTON);
-    expect(render(<AuthoringGuideManagement />, map(WITHOUT_PAYMENT))).not.toContain(STORY_AI_BUTTON);
   });
 
-  it('bấm nút Cài đặt nhà sáng tạo thì mở hộp', () => {
+  it('màn Hướng dẫn sáng tác: chỉ Administrator có payment.manage mới có nút', () => {
+    const show = (role: StaffRole, access: ReturnType<typeof map>) => render(<AuthoringGuideManagement role={role} />, access);
+    expect(show('Administrator', map(WITH_PAYMENT))).toContain(STORY_AI_BUTTON);
+    expect(show('Administrator', map(WITHOUT_PAYMENT))).not.toContain(STORY_AI_BUTTON);
+    expect(show('Moderator', map(WITH_PAYMENT))).not.toContain(STORY_AI_BUTTON);
+  });
+
+  it.each([
+    ['Cài đặt nhà sáng tạo', 'author-income', (go: GoTo) => AdminCreators({ go })],
+    ['Cài đặt gói', 'free-benefits', (go: GoTo) => AdminPlans({ go })],
+    ['Cài đặt tạo truyện AI', 'regeneration', (go: GoTo) => AuthoringGuideManagement({ go, role: 'Administrator' })],
+  ])('nút %s dẫn tới nhóm %s', async (label, group, view) => {
+    const go = vi.fn();
     host.active = true;
     host.access = map(WITH_PAYMENT);
     host.begin();
-    let tree: unknown = AdminCreators();
-    expect(find(tree, (type) => type === CreatorSettingsDialog)?.open).toBe(false);
-    const button = find(tree, (_, props) => props.label === 'Cài đặt nhà sáng tạo');
-    expect(button?.onClick).toBeDefined();
-    button?.onClick?.();
-    host.begin();
-    tree = AdminCreators();
-    expect(find(tree, (type) => type === CreatorSettingsDialog)?.open).toBe(true);
+    press(view(go), label);
+    // Màn Hướng dẫn sáng tác hỏi bỏ bản nháp trước nên gọi `go` trễ vài nhịp.
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('system-settings', null, { group }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each([[false, 0], [true, 1]])('hướng dẫn đang sửa dở, đồng ý bỏ = %s thì rời trang %i lần', async (accept, times) => {
+    const go = vi.fn();
+    guide.overview = { locale: 'vi', audienceRole: 'Parent', revisionToken: 't', published: null, draft: { version: { catalogVersion: '2' }, items: [] } };
+    host.active = true;
+    host.access = map(WITH_PAYMENT);
+    const view = () => { host.begin(); return AuthoringGuideManagement({ go, role: 'Administrator' }); };
+    (find(view(), (type) => type === GuideList)?.onAdd as (key: string) => void)('Idea');
+    await vi.waitFor(() => expect(find(view(), (type) => type === GuideItemEditor)).toBeDefined());
+    (find(view(), (type) => type === GuideItemEditor)?.onDirty as () => void)();
+    confirm.mockResolvedValue(accept);
+    press(view(), 'Cài đặt tạo truyện AI');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(times);
   });
 });

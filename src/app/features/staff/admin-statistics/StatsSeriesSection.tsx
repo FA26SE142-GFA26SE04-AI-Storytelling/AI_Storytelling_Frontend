@@ -7,7 +7,7 @@ import { useRiseIn } from '@/app/lib/motion';
 import { previousLabel } from '@/app/lib/statPeriods';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { formatMetric, INVERT_KEYS, isAllZero, SUMMARY_LABEL } from './statLabels';
+import { formatMetric, INVERT_KEYS, isAllZero, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
@@ -19,6 +19,7 @@ export default function StatsSeriesSection<K extends string>({
   format,
   labels,
   renderSeries,
+  wide = false,
 }: {
   series: StatSeriesPoint[];
   previousSeries?: StatSeriesPoint[] | null;
@@ -29,9 +30,11 @@ export default function StatsSeriesSection<K extends string>({
   format: (key: K) => (value: number) => string;
   labels?: Partial<Record<K, string>>;
   renderSeries?: (metric: K) => ReactNode;
+  /** Không có khối bên cạnh thì biểu đồ chiếm trọn hàng. */
+  wide?: boolean;
 }): JSX.Element {
   return (
-    <section className="pane admin-stats-section admin-stats-series">
+    <section className={`pane admin-stats-section admin-stats-series${wide ? ' admin-stats-full' : ''}`}>
       <h3 className="sec-h">Biểu đồ theo thời gian</h3>
       <div className="seg" role="group" aria-label="Chỉ số biểu đồ">
         {metrics.map((key) => (
@@ -92,6 +95,8 @@ export function StatsTabResults({
   summaryLabels,
   cardClassName,
   notice,
+  hasOtherData = false,
+  footer,
 }: StatsTabProps & {
   data: AdminStatsBase | null;
   loading: boolean;
@@ -100,7 +105,8 @@ export function StatsTabResults({
   keys: readonly string[];
   metrics: readonly [string, ...string[]];
   subtitles?: Record<string, string>;
-  side: ReactNode;
+  /** Khối bên cạnh biểu đồ; không truyền thì biểu đồ chiếm trọn hàng. */
+  side?: ReactNode;
   children?: ReactNode;
   gridClassName?: string;
   renderSeries?: (metric: string, data: AdminStatsBase) => ReactNode;
@@ -109,9 +115,13 @@ export function StatsTabResults({
   cardClassName?: (key: string, metric: AdminStatsBase['summary'][string]) => string | undefined;
   /** Ghi chú đặt trên lưới số liệu (ví dụ cảnh báo dữ liệu chưa đủ); không truyền thì không hiện gì. */
   notice?: ReactNode;
+  /** Mọi KPI bằng 0 nhưng khối phụ vẫn có số cần xem (báo cáo nội dung, tiền còn nợ): không hiện trạng thái trống. */
+  hasOtherData?: boolean;
+  /** Khối đặt dưới lưới số liệu, hiện cả khi lưới ở trạng thái trống. */
+  footer?: ReactNode;
 }) {
   const [metric, setMetric] = useState(metrics[0]);
-  const empty = data && isAllZero(data.summary, keys);
+  const empty = data && !hasOtherData && isAllZero(data.summary, keys);
   const animRef = useRiseIn<HTMLDivElement>('.kpi-card', [Boolean(data), empty]);
   const comparison = data?.previousPeriod ? previousLabel(filter.range.preset, data.previousPeriod) : '';
 
@@ -140,10 +150,12 @@ export function StatsTabResults({
                   metric={data.summary[key]}
                   format={(value) => formatMetric(key, value)}
                   previousLabel={comparison}
+                  showChange={data.summary[key].previous !== null}
                   series={metricSeries(data.series, key)}
                   previousSeries={metricSeries(data.previousSeries, key)}
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
+                  points={POINT_KEYS.has(key)}
                   sub={subtitles?.[key]}
                   className={cardClassName?.(key, data.summary[key])}
                 />
@@ -158,13 +170,15 @@ export function StatsTabResults({
                 format={(key) => (value) => formatMetric(key, value)}
                 renderSeries={renderSeries ? (key) => renderSeries(key, data) : undefined}
                 labels={metricLabels}
+                wide={side === undefined}
               />
-              <section className="pane admin-stats-section admin-stats-side">{side}</section>
+              {side !== undefined && <section className="pane admin-stats-section admin-stats-side">{side}</section>}
               {children}
             </>
           )}
         </div>
       )}
+      {footer}
     </div>
   );
 }

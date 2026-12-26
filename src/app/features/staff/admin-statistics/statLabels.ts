@@ -18,14 +18,13 @@ export const SUMMARY_LABEL: Record<string, string> = {
   paidTransactions: 'Giao dịch đã thanh toán',
   averageOrderValue: 'Giá trị TB / giao dịch',
   buyingParents: 'Phụ huynh trả phí',
-  creatorFund: 'Quỹ chi trả',
+  creatorFund: 'Quỹ tác giả',
   platformProfit: 'Lợi nhuận nền tảng',
   storiesCreated: 'Truyện được tạo',
   approvalRate: 'Tỉ lệ duyệt',
-  publishedStories: 'Truyện đã xuất bản',
+  publishedStories: 'Truyện đang công khai',
   validReads: 'Lượt đọc hợp lệ',
   repeatRate: 'Tỉ lệ mua lại',
-  aiCreditsUsed: 'Lượt AI đã dùng',
   totalCostVnd: 'Chi phí AI',
   totalTokens: 'Token đã dùng',
   costPerCompletedStoryVnd: 'Chi phí / truyện hoàn thành',
@@ -138,8 +137,8 @@ export const REVIEW_OUTCOME_LABEL: Record<string, string> = {
   Approved: 'Đã duyệt',
   ChangesRequested: 'Yêu cầu chỉnh sửa',
   Rejected: 'Bị từ chối',
-  Cleared: 'Đã thông qua',
-  Blocked: 'Đã chặn',
+  Cleared: 'Cho qua sau kiểm tra',
+  Blocked: 'Chặn sau kiểm tra',
   Dismissed: 'Đã bác bỏ',
   Archived: 'Đã lưu trữ',
   Escalated: 'Đã chuyển cấp',
@@ -214,6 +213,9 @@ export const AI_MEDIA_OPERATION_LABEL: Record<string, string> = {
   mediaPlanning: 'Chuẩn bị ảnh và giọng đọc',
   storytelling: 'Soạn hỏi đáp cùng bé',
 };
+
+/** Chỉ số là tỉ lệ 0–100: mức thay đổi hiện theo điểm phần trăm. */
+export const POINT_KEYS = new Set(['repeatRate', 'approvalRate', 'quizAccuracy']);
 
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);

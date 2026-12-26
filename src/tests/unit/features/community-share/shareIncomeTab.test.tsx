@@ -18,6 +18,7 @@ vi.mock('@/app/components/stats/StatsEmpty', () => ({ default: () => <p>chưa c�
 vi.mock('@/app/components/stats/KpiCard', () => ({ default: ({ label, info }: { label: string; info?: string }) => <p>{label} {info}</p> }));
 vi.mock('@/app/services/creatorStatisticsService', () => ({ creatorStatisticsService: { revenue: api.revenue, content: api.content } }));
 vi.mock('@/app/services/creatorAdminService', async (original) => ({ ...(await original<object>()), creatorSelfService: { payouts: api.payouts } }));
+vi.mock('@/app/services/parentIncomeService', () => ({ parentIncomeService: { enrollment: async () => ({ success: true, status: 200, message: '', data: { status: 'Approved', showPayouts: true } }) } }));
 vi.mock('@/app/services/notificationRealtime', () => ({ subscribeActivity: () => () => {} }));
 
 const revenue = (reads: number, vnd: number) => ok({ periodStart: '2026-12-01', periodEnd: '2026-12-24', readingFundRate: 0.4, creativeFundRate: 0.1, minimumReadSeconds: 60,
@@ -39,6 +40,18 @@ it('hiện thu nhập và nơi nhập thông tin nhận tiền, không có chữ
   expect(host.button('Nhập thông tin')).toBeDefined();
   expect(host.text()).not.toMatch(/Creator|Đối tác|nhà sáng tạo/i);
   expect(api.content).not.toHaveBeenCalled();
+});
+
+it('phụ huynh thấy phần nhận tiền trước, bảng chi tiết thu gọn sẵn', async () => {
+  host = createHost(() => <ShareIncomeTab />);
+  await settle();
+  const headings = host.nodes().filter((n) => n.type === 'h3').map((n) => n.props.children);
+  expect(headings.indexOf('Nhận tiền')).toBeGreaterThanOrEqual(0);
+  expect(headings.indexOf('Thu nhập từ truyện chia sẻ')).toBeGreaterThan(headings.indexOf('Nhận tiền'));
+  const details = host.find((type) => type === 'details');
+  expect(details).toBeDefined();
+  expect(details?.open).toBeFalsy();
+  expect(host.text()).toContain('Lịch sử nhận tiền và các kỳ đã chốt');
 });
 
 it('chưa có lượt đọc thì không báo lỗi', async () => {

@@ -24,6 +24,22 @@ describe('changeState', () => {
   });
 });
 
+it.each([
+  [54.5, 27, 101.9, 'up', '27,5 điểm'],
+  [40, 50, -20, 'down', '10,0 điểm'],
+  [50, 50, 0, 'flat', '0,0 điểm'],
+  [50.04, 50, 0.1, 'flat', '0,0 điểm'],
+  [40, 0, null, 'new', 'Mới'],
+  [40, null, null, 'none', '—'],
+])('tỉ lệ %s so với %s hiện điểm phần trăm', (value, previous, changePercent, kind, text) => {
+  expect(changeState({ value, previous, changePercent }, true)).toEqual({ kind, text });
+});
+
+it('đọc mức thay đổi của tỉ lệ theo điểm phần trăm', () => {
+  const html = renderToStaticMarkup(<KpiCard {...props} points metric={{ value: 54.5, previous: 27, changePercent: 101.9 }} />);
+  expect(html).toContain('tăng 27,5 điểm phần trăm so với');
+});
+
 describe('KpiCard', () => {
   it.each([
     [28, '▲', 'is-good', 'is-bad'],
@@ -70,4 +86,12 @@ it('hides the change pill and comparison when showChange is false', () => {
   expect(html).not.toContain('kpi-card-change');
   expect(html).not.toContain('so với');
   expect(html).toContain('aria-label="Doanh thu 128.000 đồng"');
+});
+
+it('"Mới" của chỉ số càng tăng càng xấu hiện màu xấu', () => {
+  const metric = { value: 1, previous: 0, changePercent: null };
+  expect(renderToStaticMarkup(<KpiCard {...props} metric={metric} invert />)).toContain('kpi-card-change--new is-bad');
+  expect(renderToStaticMarkup(<KpiCard {...props} metric={metric} />)).not.toContain('is-bad');
+  const css = readFileSync(new URL('../../../app/styles/components/stats/KpiCard.css', import.meta.url), 'utf8');
+  expect(css).toMatch(/\.kpi-card-change--new\.is-bad\s*\{[^}]*color:\s*var\(--danger\)/);
 });

@@ -2,7 +2,7 @@
 
 import { MessageCircle, Mic, MicOff, SkipForward, Sparkles, X } from 'lucide-react';
 import type { StorytellingIntent, StorytellingInteractResponse } from '@/app/types/childReading';
-import { isOffline, LISTENING_CLIP, OFFLINE_CLIP } from './wakeCalls';
+import { isOffline, isTaleClosed, LISTENING_CLIP, OFFLINE_CLIP } from './wakeCalls';
 import type { RecorderState } from './useRecorder';
 import type { StorytellingPhase, StorytellingResponse, StorytellingTurnInitiator } from './useStorytellingTurn';
 
@@ -14,8 +14,9 @@ export function toStorytellingTurnResponse(
   return { ...response, ...(data?.listenAgain && { listenAgain: true }), ...(data?.heardText && { heardText: data.heardText }) };
 }
 
-/** Lượt hỏi không gửi được: lỗi mạng thì Tale nói rõ, bị từ chối thì kể tiếp. */
-export function failedTurnResponse(status: number | undefined): StorytellingResponse {
+/** Lượt hỏi không gửi được: lỗi mạng thì Tale nói rõ, bị từ chối thì kể tiếp, Tale vừa bị tắt thì kể tiếp rồi ẩn Tale. */
+export function failedTurnResponse(status: number | undefined, errors?: readonly string[] | null): StorytellingResponse {
+  if (isTaleClosed({ status, errors })) return { action: 'resume', taleClosed: true };
   return isOffline(status) ? { action: 'resume', text: OFFLINE_CLIP.text, clip: OFFLINE_CLIP } : turnResponseOf(null);
 }
 

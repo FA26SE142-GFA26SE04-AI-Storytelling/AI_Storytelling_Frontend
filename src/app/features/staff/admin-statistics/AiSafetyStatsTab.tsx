@@ -33,13 +33,20 @@ export function AiSafetyStatsTab({ filters, ...props }: StatsTabProps & { filter
   const { data } = result;
   const created = data?.summary.aiStoriesCreated;
   const reports = data?.summary.contentReports;
+  // Báo cáo nội dung và truyện AI không nằm trong bốn thẻ, nhưng có thì Admin phải thấy.
+  const hasOtherData = !!data && ((reports?.value ?? 0) > 0 || (created?.value ?? 0) > 0
+    || [...data.pipeline, ...data.byReviewOutcome].some(({ value }) => value > 0));
   return (
     <StatsTabResults
       {...props}
       {...result}
       keys={keys}
       metrics={metrics}
-      subtitles={created && { humanApproved: `trên ${count(created.value)} truyện AI tạo ra` }}
+      hasOtherData={hasOtherData}
+      subtitles={{
+        guardrailBlocked: 'Gồm cả truyện phụ huynh tải lên',
+        ...(created && { humanApproved: `trên ${count(created.value)} truyện AI tạo ra` }),
+      }}
       side={data && <FunnelChart steps={data.pipeline} title="Quy trình an toàn" />}
     >
       {data && (

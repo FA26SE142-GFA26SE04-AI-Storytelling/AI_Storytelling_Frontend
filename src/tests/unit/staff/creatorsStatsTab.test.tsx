@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminStatistics } from '@/app/features/staff/admin-statistics/AdminStatistics';
@@ -180,18 +181,19 @@ function expectQuery(fields: Partial<CreatorsStatsQuery>) {
 }
 
 describe('CreatorsStatsTab', () => {
-  it('hiện bốn KPI theo thứ tự, với xu hướng cho các chỉ số có chuỗi thời gian', async () => {
+  it('hiện ba KPI theo thứ tự, với xu hướng cho các chỉ số có chuỗi thời gian', async () => {
     const render = await mountTab();
     const tree = render();
     const cards = elements(tree).filter((node) => node.type === 'article' && node.props.className?.includes('kpi-card'));
     expect(cards.map((card) => elements(card).find((node) => node.props.className === 'kpi-card-label')).map(textOf))
-      .toEqual(['Lượt đọc hợp lệ', 'Truyện đã xuất bản', 'Quỹ chi trả', 'Lượt AI đã dùng']);
+      .toEqual(['Lượt đọc hợp lệ', 'Truyện đang công khai', 'Quỹ tác giả']);
+    expect(cards.map((card) => textOf(card).includes('Toàn hệ thống, không theo bộ lọc tác giả'))).toEqual([false, false, true]);
+    expect(textOf(cards[1])).toContain('Tính tại thời điểm xem');
     expect(cards[0].props.className).toContain('kpi-card--hero');
     expect(textOf(cards[0])).toContain('7 nhà sáng tạo · 2 đối tác');
     expect(cards.map((card) => elements(card).some((node) => node.type === 'svg' && node.props.className === 'kpi-sparkline')))
-      .toEqual([true, false, false, true]);
-    expect(textOf(tree)).toContain('Theo cấp');
-    expect(textOf(tree)).toContain('Cấp dùng thử (tài khoản mới)');
+      .toEqual([true, false, false]);
+    for (const text of ['Theo cấp', 'Lượt AI đã dùng', 'Cấp dùng thử (tài khoản mới)']) expect(textOf(tree)).not.toContain(text);
     const detail = elements(tree).find((node) => node.props.className?.includes('admin-stats-creators-table'));
     const detailElements = elements(detail);
     const tableIndex = detailElements.findIndex((node) => node.type === 'table');
@@ -200,8 +202,8 @@ describe('CreatorsStatsTab', () => {
     expect(searchIndex).toBeGreaterThan(0);
     expect(paginationIndex).toBeGreaterThan(searchIndex);
     expect(tableIndex).toBeGreaterThan(paginationIndex);
-    button(tree, 'Lượt AI đã dùng').onClick!();
-    expect(button(render(), 'Lượt AI đã dùng')['aria-pressed']).toBe(true);
+    button(tree, 'Truyện được tạo').onClick!();
+    expect(button(render(), 'Truyện được tạo')['aria-pressed']).toBe(true);
     expect(host.creators).toHaveBeenCalledTimes(1);
   });
 
@@ -244,7 +246,7 @@ describe('CreatorsStatsTab', () => {
     expectQuery({ authorRoles: [], pageIndex: 1 });
   });
 
-  it('hiện trạng thái rỗng khi cả bốn KPI bằng 0', async () => {
+  it('hiện trạng thái rỗng khi cả ba KPI bằng 0', async () => {
     const render = await mountTab();
     host.creators.mockResolvedValueOnce({
       success: true, data: {
@@ -326,7 +328,7 @@ describe('CreatorsStatsTab', () => {
     expect(textOf(table)).toContain('ech · Đang hoạt động');
   });
 
-  it('hiện thu nhập đã chốt và ước tính chưa chốt trong tooltip khi có số liệu', async () => {
+  it('hiện thu nhập đã chốt và ước tính ngay trong ô khi có số liệu', async () => {
     const { CreatorStatsTable } = await import('@/app/features/staff/admin-statistics/CreatorStatsTable');
     const table = renderTree(<CreatorStatsTable rows={[{
       ...creator, estimatedEarningsVnd: 250000, closedEarningsVnd: 200000,
@@ -335,17 +337,17 @@ describe('CreatorsStatsTab', () => {
     const cells = elements(table).filter((node) => node.type === 'td');
 
     expect(elements(table).filter((node) => node.type === 'th').map(textOf).at(-1)).toBe('Thu nhập');
-    expect(cells.find((node) => node.props['data-label'] === 'Thu nhập')?.props.title)
-      .toBe(`Đã chốt ${money(200000)} · Ước tính chưa chốt ${money(50000)}`);
-    expect(textOf(cells.find((node) => node.props['data-label'] === 'Thu nhập'))).toContain(money(250000));
+    const earningsCell = cells.find((node) => node.props['data-label'] === 'Thu nhập');
+    expect(earningsCell?.props.title).toBeUndefined();
+    expect(textOf(earningsCell)).toBe(`${money(250000)}Đã chốt ${money(200000)} · Ước tính ${money(50000)}`);
   });
 
-  it('không hiện tooltip thu nhập khi thiếu số liệu đã chốt hoặc chưa chốt', async () => {
+  it('không hiện dòng thu nhập đã chốt khi thiếu số liệu đã chốt hoặc chưa chốt', async () => {
     const { CreatorStatsTable } = await import('@/app/features/staff/admin-statistics/CreatorStatsTable');
     const table = renderTree(<CreatorStatsTable rows={[creator]} />);
     const earningsCell = elements(table).find((node) => node.type === 'td' && node.props['data-label'] === 'Thu nhập');
 
-    expect(earningsCell?.props.title).toBeUndefined();
+    expect(textOf(earningsCell)).not.toContain('Đã chốt');
   });
 
   it('hiện Trang 1 / 1 và vô hiệu hóa nút Sau khi không có nhà sáng tạo', async () => {
@@ -390,4 +392,11 @@ describe('CreatorsStatsTab', () => {
     const { from, to } = presetRange('last7');
     expectQuery({ from, to, pageIndex: 1 });
   });
+});
+
+it('thanh công cụ của bảng tác giả cao theo nội dung để phân trang không đè lên bảng khi xuống dòng', () => {
+  const css = readFileSync(new URL('../../../app/styles/features/staff/admin-statistics/AdminStatistics.css', import.meta.url), 'utf8');
+  const rule = /\.pane-tools\.admin-stats-table-tools\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  expect(rule).toMatch(/(^|[\s;])height:\s*auto/);
+  expect(rule).toMatch(/min-height:\s*42px/);
 });

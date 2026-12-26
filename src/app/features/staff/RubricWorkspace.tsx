@@ -234,9 +234,8 @@ export default function RubricWorkspace() {
                         <Trash2 className="ic" />Xóa bản nháp
                       </button>
                     )}
-                    {/* Luồng 5: cả Moderator và Administrator đều kích hoạt được, kể cả khi Admin đang ở chế độ chỉ xem. */}
                     {current.status === 'Draft' && (
-                      <button type="button" className="btn btn-ok" disabled={busy || conflictBlocked || dirty} onClick={async () => { if (!(await confirmDialog('Kích hoạt bộ tiêu chí này? Bộ đang áp dụng sẽ bị thay thế.'))) return; void act(() => service.activate(current.id, current.revision), current.id).then(r => { if (r?.success && r.data) select(r.data); }); }}>
+                      <button type="button" className="btn btn-ok" disabled={busy || conflictBlocked || dirty || locked} onClick={async () => { if (!(await confirmDialog('Kích hoạt bộ tiêu chí này? Bộ đang áp dụng sẽ bị thay thế.'))) return; void act(() => service.activate(current.id, current.revision), current.id).then(r => { if (r?.success && r.data) select(r.data); }); }}>
                         <Power className="ic" />Kích hoạt
                       </button>
                     )}

@@ -9,13 +9,21 @@
 .sys-nav button:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); color: var(--text); }
 .sys-nav button.on { background: var(--surface-2); color: var(--text); }
 .sys-nav button.on .ic { color: var(--primary); }
+.sys-nav button:disabled { opacity: .55; cursor: default; }
+.sys-nav-title { margin: 0; padding: 0 12px 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.sys-nav button + .sys-nav-title { padding-top: 14px; }
 .sys-nav .ic { flex: none; width: 17px; height: 17px; }
 .sys-nav span { flex: 1; }
+.sys-nav .ps-tab-dot { flex: none; }
 .sys-nav small { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .sys-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .sys-panel { padding: 18px 24px 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
 .sys-panel h3 { margin: 0; font-size: var(--fs-lg); font-weight: 800; }
+.sys-panel-form { display: flex; flex-direction: column; gap: 14px; padding: 14px 0 12px; }
+.sys-panel .ps-hint { margin-top: 4px; }
+.sys-found-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sys-found { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; padding-left: 18px; list-style: disc; font-size: var(--fs-sm); }
 .sys-empty { padding: 24px 0; }
 
 .sys-list { list-style: none; margin: 0; padding: 0; }
@@ -54,6 +62,8 @@
   .sys-aside { position: static; }
   .sys-nav { flex-direction: row; overflow-x: auto; padding-bottom: 10px; }
   .sys-nav button { flex: none; }
+  /* Tiêu đề phần chỉ còn cho trình đọc màn hình: hai phần nằm chung một hàng cuộn. */
+  .sys-nav .sys-nav-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 720px) {
   .sys-panel { padding: 16px 16px 4px; }

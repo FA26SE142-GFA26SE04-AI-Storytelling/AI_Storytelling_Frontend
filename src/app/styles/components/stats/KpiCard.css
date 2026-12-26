@@ -62,6 +62,10 @@
   color: var(--primary);
 }
 
+.kpi-card-change--new.is-bad {
+  color: var(--danger);
+}
+
 .kpi-card-trend {
   height: 36px;
   margin-top: auto;

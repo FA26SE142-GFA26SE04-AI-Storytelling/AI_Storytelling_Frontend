@@ -195,7 +195,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "List",
-    "controllerLine": 15,
+    "controllerLine": 14,
     "evidence": [
       {
         "key": "GET /api/v1/admin/badges",
@@ -217,7 +217,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Get",
-    "controllerLine": 19,
+    "controllerLine": 18,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -227,7 +227,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Decide",
-    "controllerLine": 23,
+    "controllerLine": 22,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/decision",
@@ -248,7 +248,7 @@
     "authorization": "Permission = Permissions.Admin.BadgeApprove",
     "controller": "AdminBadgesController.cs",
     "action": "Retire",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/admin/badges/{}/retire",
@@ -522,7 +522,7 @@
     "authorization": "Permission = Permissions.Admin.SystemSettingManage",
     "controller": "AdminSystemSettingsController.cs",
     "action": "List",
-    "controllerLine": 16,
+    "controllerLine": 15,
     "evidence": [
       {
         "key": "GET /api/v1/admin/system-settings",
@@ -543,7 +543,7 @@
     "authorization": "Permission = Permissions.Admin.SystemSettingManage",
     "controller": "AdminSystemSettingsController.cs",
     "action": "Update",
-    "controllerLine": 22,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "PUT /api/v1/admin/system-settings/{}",
@@ -564,7 +564,7 @@
     "authorization": "Permission = Permissions.Admin.SystemSettingManage",
     "controller": "AdminSystemSettingsController.cs",
     "action": "History",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "GET /api/v1/admin/system-settings/{}/history",
@@ -574,6 +574,27 @@
         "line": 44,
         "callers": [
           "app/features/staff/SystemSettingDialogs.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/tale-operations",
+    "authorization": "Permission = Permissions.Admin.SystemSettingManage",
+    "controller": "AdminTaleOperationsController.cs",
+    "action": "Get",
+    "controllerLine": 16,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/tale-operations",
+        "service": "taleOperationsService",
+        "operation": "get",
+        "file": "app/services/taleOperationsService.ts",
+        "line": 29,
+        "callers": [
+          "app/features/staff/TaleSettingsPanel.tsx"
         ]
       }
     ],
@@ -1818,7 +1839,7 @@
     "authorization": "Policy = ServiceExtensions.ChildSessionPolicy",
     "controller": "ChildPackageAssetsController.cs",
     "action": "Get",
-    "controllerLine": 13,
+    "controllerLine": 17,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -4963,7 +4984,8 @@
         "line": 13,
         "callers": [
           "app/features/staff/creator-statistics/CreatorOverviewTab.tsx",
-          "app/features/staff/CreatorIncomeTab.tsx"
+          "app/features/staff/CreatorIncomeTab.tsx",
+          "app/features/staff/PayoutSummary.tsx"
         ]
       }
     ],
@@ -7227,7 +7249,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "List",
-    "controllerLine": 18,
+    "controllerLine": 17,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges",
@@ -7248,7 +7270,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "CriteriaTypes",
-    "controllerLine": 22,
+    "controllerLine": 21,
     "evidence": [
       {
         "key": "GET /api/v1/moderation/badges/criteria-types",
@@ -7269,7 +7291,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Get",
-    "controllerLine": 26,
+    "controllerLine": 25,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -7279,7 +7301,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Create",
-    "controllerLine": 30,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges",
@@ -7300,7 +7322,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Update",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "PUT /api/v1/moderation/badges/{}",
@@ -7321,7 +7343,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Delete",
-    "controllerLine": 41,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "DELETE /api/v1/moderation/badges/{}",
@@ -7342,7 +7364,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "UploadIcon",
-    "controllerLine": 50,
+    "controllerLine": 49,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/icon",
@@ -7363,7 +7385,7 @@
     "authorization": "Permission = Permissions.Moderation.BadgeManage",
     "controller": "ModerationBadgesController.cs",
     "action": "Submit",
-    "controllerLine": 63,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "POST /api/v1/moderation/badges/{}/submit-approval",
@@ -7816,7 +7838,7 @@
     "authorization": "Policy = \"ChildSession\"",
     "controller": "MyRoadmapController.cs",
     "action": "Get",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "GET /api/v1/MyRoadmap",
@@ -9012,12 +9034,182 @@
     "disposition": "CONNECTED_SOURCE"
   },
   {
+    "method": "GET",
+    "route": "/api/v1/parent/income-enrollment",
+    "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
+    "controller": "ParentIncomeController.cs",
+    "action": "GetMine",
+    "controllerLine": 20,
+    "evidence": [
+      {
+        "key": "GET /api/v1/parent/income-enrollment",
+        "service": "parentIncomeService",
+        "operation": "enrollment",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 9,
+        "callers": [
+          "app/features/community-share/useIncomeEnrollment.ts"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/parent/income-enrollment",
+    "authorization": "Authenticated; Permission = Permissions.Parent.CommunityPublish",
+    "controller": "ParentIncomeController.cs",
+    "action": "Submit",
+    "controllerLine": 26,
+    "evidence": [
+      {
+        "key": "POST /api/v1/parent/income-enrollment",
+        "service": "parentIncomeService",
+        "operation": "submit",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 11,
+        "callers": [
+          "app/features/community-share/IncomeEnrollmentDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/parent-income-applications",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "List",
+    "controllerLine": 37,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/parent-income-applications",
+        "service": "parentIncomeAdminService",
+        "operation": "applications",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 20,
+        "callers": [
+          "app/features/staff/AdminCreators.tsx",
+          "app/features/staff/adminTodo.ts",
+          "app/features/staff/ParentIncomeApplicationsTab.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
+    "route": "/api/v1/admin/parent-income-applications/{id}",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "Get",
+    "controllerLine": 45,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/parent-income-applications/{}",
+        "service": "parentIncomeAdminService",
+        "operation": "application",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 21,
+        "callers": [
+          "app/features/staff/ParentIncomeApplicationDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parent-income-applications/{id}/approve",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "Approve",
+    "controllerLine": 51,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parent-income-applications/{}/approve",
+        "service": "parentIncomeAdminService",
+        "operation": "approve",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 22,
+        "callers": [
+          "app/features/staff/ParentIncomeApplicationDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parent-income-applications/{id}/reject",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "Reject",
+    "controllerLine": 57,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parent-income-applications/{}/reject",
+        "service": "parentIncomeAdminService",
+        "operation": "reject",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 24,
+        "callers": [
+          "app/features/staff/ParentIncomeApplicationDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parent-income-accounts/{userId}/suspend",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "Suspend",
+    "controllerLine": 64,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parent-income-accounts/{}/suspend",
+        "service": "parentIncomeAdminService",
+        "operation": "suspend",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 26,
+        "callers": [
+          "app/features/staff/ParentIncomeApplicationDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "POST",
+    "route": "/api/v1/admin/parent-income-accounts/{userId}/resume",
+    "authorization": "Authenticated; Permission = Permissions.Admin.CreatorApplicationReview",
+    "controller": "ParentIncomeController.cs",
+    "action": "Resume",
+    "controllerLine": 71,
+    "evidence": [
+      {
+        "key": "POST /api/v1/admin/parent-income-accounts/{}/resume",
+        "service": "parentIncomeAdminService",
+        "operation": "resume",
+        "file": "app/services/parentIncomeService.ts",
+        "line": 28,
+        "callers": [
+          "app/features/staff/ParentIncomeApplicationDialog.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
     "method": "POST",
     "route": "/api/v1/parent/stories/{storyId}/outline-expansions",
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Create",
-    "controllerLine": 24,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions",
@@ -9038,7 +9230,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Draft",
-    "controllerLine": 28,
+    "controllerLine": 27,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/draft",
@@ -9059,7 +9251,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Get",
-    "controllerLine": 37,
+    "controllerLine": 36,
     "evidence": [
       {
         "key": "GET /api/v1/parent/stories/{}/outline-expansions/{}",
@@ -9080,7 +9272,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Cancel",
-    "controllerLine": 41,
+    "controllerLine": 40,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/cancel",
@@ -9101,7 +9293,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "ParentOutlineExpansionController.cs",
     "action": "Close",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/outline-expansions/{}/close",
@@ -9130,7 +9322,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Badges",
-    "controllerLine": 30,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/badges",
@@ -9151,7 +9343,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "List",
-    "controllerLine": 36,
+    "controllerLine": 35,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}",
@@ -9172,7 +9364,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Quiz",
-    "controllerLine": 46,
+    "controllerLine": 45,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/quiz",
@@ -9193,7 +9385,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Overview",
-    "controllerLine": 55,
+    "controllerLine": 54,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/overview",
@@ -9224,7 +9416,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "ReadAloudRecordings",
-    "controllerLine": 63,
+    "controllerLine": 62,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud",
@@ -9245,7 +9437,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReadAloudRecording",
-    "controllerLine": 72,
+    "controllerLine": 71,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/read-aloud/{}",
@@ -9266,7 +9458,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "Reflection",
-    "controllerLine": 80,
+    "controllerLine": 79,
     "evidence": [
       {
         "key": "GET /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection",
@@ -9287,7 +9479,7 @@
     "authorization": "Permission = Permissions.Parent.FeedbackManage",
     "controller": "ParentReadingFeedbackController.cs",
     "action": "DeleteReflectionNote",
-    "controllerLine": 89,
+    "controllerLine": 88,
     "evidence": [
       {
         "key": "DELETE /api/v1/ParentReadingFeedback/{}/sessions/{}/reflection/note",
@@ -9797,7 +9989,7 @@
         "service": "paymentService",
         "operation": "myTransactions",
         "file": "app/services/paymentService.ts",
-        "line": 12,
+        "line": 13,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -9818,7 +10010,7 @@
         "service": "paymentService",
         "operation": "create",
         "file": "app/services/paymentService.ts",
-        "line": 9,
+        "line": 10,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -9859,7 +10051,7 @@
         "service": "adminPaymentService",
         "operation": "markPaid",
         "file": "app/services/paymentService.ts",
-        "line": 24,
+        "line": 25,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -9880,7 +10072,7 @@
         "service": "adminPaymentService",
         "operation": "transactions",
         "file": "app/services/paymentService.ts",
-        "line": 22,
+        "line": 23,
         "callers": [
           "app/features/staff/AdminOverview.tsx",
           "app/features/staff/AdminSystem.tsx",
@@ -9903,7 +10095,7 @@
         "service": "adminPaymentService",
         "operation": "plans",
         "file": "app/services/paymentService.ts",
-        "line": 28,
+        "line": 29,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -9924,7 +10116,7 @@
         "service": "adminPaymentService",
         "operation": "createPlan",
         "file": "app/services/paymentService.ts",
-        "line": 30,
+        "line": 31,
         "callers": [
           "app/features/staff/CreatePlanDialog.tsx"
         ]
@@ -9945,7 +10137,7 @@
         "service": "adminPaymentService",
         "operation": "updatePlan",
         "file": "app/services/paymentService.ts",
-        "line": 29,
+        "line": 30,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -9966,7 +10158,7 @@
         "service": "adminPaymentService",
         "operation": "settings",
         "file": "app/services/paymentService.ts",
-        "line": 31,
+        "line": 32,
         "callers": [
           "app/features/staff/plan-settings/usePlanSettingsDraft.ts"
         ]
@@ -9987,7 +10179,7 @@
         "service": "adminPaymentService",
         "operation": "updateSettings",
         "file": "app/services/paymentService.ts",
-        "line": 32,
+        "line": 33,
         "callers": [
           "app/features/staff/plan-settings/usePlanSettingsDraft.ts"
         ]
@@ -10008,7 +10200,7 @@
         "service": "adminPaymentService",
         "operation": "reconciliation",
         "file": "app/services/paymentService.ts",
-        "line": 26,
+        "line": 27,
         "callers": [
           "app/features/staff/AdminSystem.tsx",
           "app/features/staff/adminTodo.ts"
@@ -10030,7 +10222,7 @@
         "service": "adminPaymentService",
         "operation": "resolve",
         "file": "app/services/paymentService.ts",
-        "line": 27,
+        "line": 28,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -10344,7 +10536,7 @@
     "authorization": "Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetReadingSchedule",
-    "controllerLine": 25,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/{}",
@@ -10362,10 +10554,10 @@
   {
     "method": "GET",
     "route": "/api/v1/ReadingSchedule/suggestion",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "GetSuggestion",
-    "controllerLine": 35,
+    "controllerLine": 34,
     "evidence": [
       {
         "key": "GET /api/v1/ReadingSchedule/suggestion",
@@ -10383,10 +10575,10 @@
   {
     "method": "PUT",
     "route": "/api/v1/ReadingSchedule/{childProfileId}",
-    "authorization": "Permission = Permissions.Parent.ChildProfileManage",
+    "authorization": "Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage; Permission = Permissions.Parent.ChildProfileManage",
     "controller": "ReadingScheduleController.cs",
     "action": "SetReadingSchedule",
-    "controllerLine": 44,
+    "controllerLine": 43,
     "evidence": [
       {
         "key": "PUT /api/v1/ReadingSchedule/{}",
@@ -12102,7 +12294,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Get",
-    "controllerLine": 14,
+    "controllerLine": 13,
     "evidence": [
       {
         "key": "GET /api/v1/story-outline-templates",
@@ -12123,7 +12315,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "GetById",
-    "controllerLine": 17,
+    "controllerLine": 16,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12133,7 +12325,7 @@
     "authorization": "Permission = Permissions.Parent.StoryAuthor",
     "controller": "StoryOutlineTemplatesController.cs",
     "action": "Render",
-    "controllerLine": 21,
+    "controllerLine": 20,
     "evidence": [
       {
         "key": "POST /api/v1/story-outline-templates/{}/render",
@@ -12260,7 +12452,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "GetDetail",
-    "controllerLine": 25,
+    "controllerLine": 24,
     "evidence": [
       {
         "key": "GET /api/v1/StoryRatingModeration/{}",
@@ -12281,7 +12473,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Approve",
-    "controllerLine": 34,
+    "controllerLine": 33,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/approve",
@@ -12302,7 +12494,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Hide",
-    "controllerLine": 43,
+    "controllerLine": 42,
     "evidence": [
       {
         "key": "POST /api/v1/StoryRatingModeration/{}/hide",
@@ -12323,7 +12515,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "ListPublished",
-    "controllerLine": 52,
+    "controllerLine": 51,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12333,7 +12525,7 @@
     "authorization": "Permission = Permissions.Moderation.RatingModerate",
     "controller": "StoryRatingModerationController.cs",
     "action": "Remove",
-    "controllerLine": 61,
+    "controllerLine": 60,
     "evidence": [],
     "disposition": "MISSING"
   },
@@ -12350,7 +12542,7 @@
         "service": "paymentService",
         "operation": "myQuota",
         "file": "app/services/paymentService.ts",
-        "line": 14,
+        "line": 15,
         "callers": [
           "app/features/account/PaymentSection.tsx"
         ]
@@ -12371,7 +12563,7 @@
         "service": "paymentService",
         "operation": "creatorQuota",
         "file": "app/services/paymentService.ts",
-        "line": 16,
+        "line": 17,
         "callers": [
           "app/features/account/PaymentSection.tsx",
           "app/features/staff/CreatorQuotaChip.tsx"
@@ -12414,7 +12606,7 @@
         "service": "adminPaymentService",
         "operation": "adjust",
         "file": "app/services/paymentService.ts",
-        "line": 34,
+        "line": 35,
         "callers": [
           "app/features/staff/QuotaAdjustDialog.tsx"
         ]
@@ -12435,7 +12627,7 @@
         "service": "adminPaymentService",
         "operation": "adjustments",
         "file": "app/services/paymentService.ts",
-        "line": 36,
+        "line": 37,
         "callers": [
           "app/features/staff/AdminSystem.tsx"
         ]
@@ -12456,7 +12648,7 @@
         "service": "adminPaymentService",
         "operation": "userQuota",
         "file": "app/services/paymentService.ts",
-        "line": 33,
+        "line": 34,
         "callers": [
           "app/features/staff/AdminSystem.tsx",
           "app/features/staff/ParentQuotaDialog.tsx"

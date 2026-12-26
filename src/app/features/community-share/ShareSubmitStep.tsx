@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImageIcon, Send, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/app/context/AuthContext';
@@ -17,6 +18,7 @@ import type { ContentCategory } from '@/app/types/childProfile';
 import type { CreatorDraft } from '@/app/types/creator';
 import type { ParentSubmitQuota, PersonalInfoReport } from '@/app/types/parentCommunity';
 import PersonalInfoNotice from './PersonalInfoNotice';
+import { outOfSubmitsText, submitQuotaText } from './shareState';
 
 const CONSENT = 'Tôi đồng ý công khai truyện này cho mọi người trong thư viện cộng đồng';
 const NAMES_OK = 'Tôi đã xem các tên trên và vẫn muốn công khai';
@@ -67,6 +69,7 @@ export default function ShareSubmitStep({ draft, publication, quota, unsaved = f
 
   const report = info?.storyVersionId === versionId ? info : null;
   const free = isFreeResubmit(publication);
+  const outOfSubmits = !free && quota?.remaining === 0 ? quota : null;
   const { labelsOnly, labelsChanged } = creatorLabelSubmission(publication, true, labels.selectedIds);
   const safe = canSubmitWithSafety(publication.safetyCheck);
   const unanswered = (publication.findingCount ?? 0) > (publication.answeredFindingCount ?? 0);
@@ -79,7 +82,7 @@ export default function ShareSubmitStep({ draft, publication, quota, unsaved = f
     : !report ? infoError || 'Đang kiểm tra thông tin riêng trong truyện…'
     : report.hasContactInfo ? 'Truyện còn email hoặc số điện thoại nên chưa gửi được.'
     : publication.allowedActions?.canSubmitReview === false ? 'Bản này chưa gửi duyệt được. Hãy tải lại trang hoặc tạo bản sửa mới.'
-    : !free && quota?.remaining === 0 ? 'Bạn đã hết lượt gửi duyệt của tháng này. Hãy chờ hạn mức tháng sau.'
+    : outOfSubmits ? outOfSubmitsText(outOfSubmits)
     : report.warnings.length > 0 && !namesOk ? 'Hãy xác nhận các tên còn trong truyện.'
     : !consent ? 'Hãy tích ô đồng ý công khai.'
     : null;
@@ -117,7 +120,7 @@ export default function ShareSubmitStep({ draft, publication, quota, unsaved = f
     </section>
     <section className="pa-card" aria-label="Gửi duyệt">
       <div className="pa-head"><h3><span className="pa-num">4</span>Gửi duyệt</h3>
-        {free ? <span className="pill ok">Gửi lại không tốn lượt</span> : quota && <span className="pill draft">Còn {quota.remaining} lượt gửi duyệt tháng này</span>}</div>
+        {free ? <span className="pill ok">Gửi lại không tốn lượt</span> : quota && <span className="pill draft">{submitQuotaText(quota)}</span>}</div>
       <p className="notice" data-inline-notice>Truyện chỉ xuất hiện trong thư viện sau khi kiểm duyệt viên duyệt.</p>
       {publication.safetyCheck?.required && !safe && <div className="pa-actions"><button type="button" className="btn btn-s" disabled={busy} onClick={() => void check()}><ShieldCheck className="ic" />Kiểm tra an toàn</button></div>}
       {report && <PersonalInfoNotice report={report} texts={{ title: draft.title, description: draft.description }} />}
@@ -126,6 +129,7 @@ export default function ShareSubmitStep({ draft, publication, quota, unsaved = f
       <label className="pa-check"><input type="checkbox" aria-label={CONSENT} checked={consent} disabled={busy} onChange={(e) => agree({ consent: e.target.checked })} />{CONSENT}</label>
       <div className="pa-actions bar">
         {blocker && <span className="sub grow" role="status">{blocker}</span>}
+        {outOfSubmits && <Link className="btn btn-s" href="/app/account-payment">Xem gói bổ sung</Link>}
         <button type="button" className="btn btn-p push" disabled={busy || !!blocker} onClick={() => void submit()}><Send className="ic" />{busy ? 'Đang gửi…' : 'Gửi duyệt'}</button>
       </div>
     </section>
