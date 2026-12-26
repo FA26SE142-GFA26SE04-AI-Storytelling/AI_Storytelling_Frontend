@@ -29,7 +29,7 @@ const TEXT: Record<string, string> = {
   roadmap_story_added: "Có truyện mới trong lộ trình của con",
   roadmap_story_removed: "Một truyện đã được gỡ khỏi lộ trình",
   roadmap_completed: "Con đã đọc hết truyện trong lộ trình",
-  content_reported: "Báo cáo nội dung đã được gửi",
+  content_reported: "Có báo cáo nội dung mới chờ bạn xử lý",
   content_report_resolved: "Báo cáo nội dung đã được xử lý",
   badge_approval_requested: "Có huy hiệu mới chờ bạn duyệt",
   badge_approval_decided: "Huy hiệu bạn gửi đã được xử lý",
@@ -273,6 +273,8 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
       }
       return storyTitle ? `Truyện${titleQuoted} đã có kết quả kiểm duyệt` : null;
     }
+    case "content_reported":
+      return storyTitle ? `Truyện${titleQuoted} vừa bị báo cáo, đang chờ bạn xử lý` : null;
     case "creator_content_reported":
       return `Truyện${titleQuoted || " của bạn"} vừa bị báo cáo và đang chờ kiểm duyệt viên xem xét`;
     case "creator_content_flagged":
@@ -350,7 +352,11 @@ export function staffNotificationAction(
   }
   if (role === "Moderator") {
     if (key === "moderation_sla_warning" || key === "public_story_review_requested") return slaQueue;
-    if (key.startsWith("content_report")) return { page: "content-reports" };
+    if (key.startsWith("content_report")) {
+      // Mở thẳng hồ sơ của báo cáo; thiếu mã hồ sơ thì chỉ mở trang.
+      const reportItemId = payloadId(n, "moderationItemId");
+      return reportItemId ? { page: "content-reports", query: { itemId: reportItemId } } : { page: "content-reports" };
+    }
   }
   if (role === "ContentCreator") {
     // Mọi thông báo liên quan báo cáo nội dung mở tab Báo cáo nội dung của Creator.

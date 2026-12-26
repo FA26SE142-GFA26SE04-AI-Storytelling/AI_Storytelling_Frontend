@@ -13,6 +13,8 @@ const host = vi.hoisted(() => {
   return {
     queue: vi.fn(),
     claim: vi.fn(),
+    /** ?itemId= trên URL giả. */
+    linkedId: null as number | null,
     begin() { cursor = 0; effects = []; },
     commit() { effects.forEach(effect => effect()); },
     reset() {
@@ -56,8 +58,8 @@ vi.mock('react', () => ({
   useEffect: host.useEffect,
 }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 5 } }) }));
-// Host React giả không có context của Next: URL trống, ghi URL bỏ qua.
-vi.mock('@/app/lib/urlQuery', () => ({ useUrlQuery: () => [new URLSearchParams(), () => {}], queryId: () => null }));
+// Host React giả không có context của Next: itemId lấy từ host.linkedId, ghi URL bỏ qua.
+vi.mock('@/app/lib/urlQuery', () => ({ useUrlQuery: () => [new URLSearchParams(), () => {}], queryId: () => host.linkedId }));
 vi.mock('@/app/services/staffService', () => ({ staffService: { queue: host.queue, claim: host.claim } }));
 
 import {
@@ -93,6 +95,7 @@ const claimSuccess = { success: true, message: 'OK' } as ApiResponse<QueueItemDe
 
 afterEach(() => {
   host.reset();
+  host.linkedId = null;
   vi.clearAllMocks();
 });
 
@@ -303,6 +306,33 @@ describe('moderation queue lifecycle', () => {
       await flush();
       expect(render().items).toEqual([]);
       expect(calls('Pending').filter(c => !c.priority).map(c => c.pageIndex)).toEqual([1]);
+    });
+
+    it('opens the linked item on its page when the URL changes after mount', async () => {
+      serve({ Claimed: 0, Pending: 25 });
+      let q = await open();
+      expect(q.selectedId).toBeNull();
+      host.linkedId = 14;
+      // Hook này mặc định lọc Pending; link đưa về bộ lọc mặc định nên giữ Open bằng initialStatus.
+      const renderOpen = () => {
+        host.begin();
+        // eslint-disable-next-line react-hooks/rules-of-hooks -- the isolated host runs this hook's lifecycle in Node
+        const value = useModerationSectionQueue({ itemType: 'PublicStoryReview', initialStatus: 'Open' });
+        host.commit();
+        return value;
+      };
+      for (let i = 0; i < 4; i++) { renderOpen(); await flush(); }
+      q = renderOpen();
+      expect(q).toMatchObject({ pageIndex: 2, selectedId: 14, loading: false, actionNote: null });
+      expect(q.items.map(i => i.id)).toContain(14);
+
+      // Hồ sơ đã xử lý xong: không chọn gì, báo cho người dùng.
+      host.linkedId = 999;
+      for (let i = 0; i < 4; i++) { renderOpen(); await flush(); }
+      q = renderOpen();
+      expect(q.selectedId).toBeNull();
+      expect(q.actionNote?.text).toContain('không còn trong danh sách chờ xử lý');
+      expect(q.items).toHaveLength(10);
     });
 
     it('falls back to the last existing page after the list shrinks', async () => {
