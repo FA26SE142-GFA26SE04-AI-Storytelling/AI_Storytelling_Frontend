@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addOnBenefitLines, addOnConfirm, addOnValidity } from '@/app/features/account/addOnText';
+import { addOnBenefitLines, addOnConfirm, addOnKind, addOnTitle, addOnValidity } from '@/app/features/account/addOnText';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const base: SubscriptionPlanDto = {
@@ -66,5 +66,54 @@ describe('addOnValidity', () => {
       .toEqual({ title: 'Lượt truyện AI dùng trong 90 ngày từ lúc thanh toán', note: 'Phần còn lại hết hạn cùng gói ngày 05/01/2027' });
     expect(addOnValidity(withProfile, null)).toEqual({ title: 'Hết hạn cùng gói ngày 05/01/2027' });
     expect(addOnValidity(base, null)).toEqual({ title: 'Hết hạn cùng gói hiện tại' });
+  });
+});
+
+describe('lượt gửi duyệt của phụ huynh', () => {
+  const zero = { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 };
+  const submits: SubscriptionPlanDto = {
+    ...base, id: 12, name: 'Thêm lượt gửi duyệt truyện', priceVnd: 19000, aiCredits: 0, submitCredits: 5, submitCreditsValidDays: 90,
+    addOnBenefits: zero, addOnExpiresAt: '2027-01-05T00:00:00Z',
+  };
+  const withAi = { ...submits, aiCredits: 2, aiCreditsValidDays: 90 };
+  const oneProfile = { ...zero, childProfiles: 1 };
+  const rest = 'hần còn lại hết hạn cùng gói ngày 05/01/2027';
+
+  it('loại và tên suy từ quyền lợi', () => {
+    expect([addOnKind(submits), addOnTitle(submits)]).toEqual(['submits', 'Thêm 5 lượt gửi duyệt']);
+    expect(addOnKind(withAi)).toBe('ai');
+    expect(addOnKind({ ...submits, addOnBenefits: { ...zero, libraryStories: 20 } })).toBe('reads');
+    expect(addOnKind({ ...submits, addOnBenefits: oneProfile })).toBe('other');
+    expect(addOnKind({ ...submits, addOnBenefits: { ...zero, writingAssistPerDay: 1 } })).toBe('other');
+    expect(addOnTitle(withAi)).toBe('Thêm 2 truyện AI, 5 lượt gửi duyệt');
+  });
+
+  it('chỉ có lượt gửi duyệt thì ghi hạn 90 ngày', () => {
+    expect(addOnConfirm(submits, null)).toBe('Mua Thêm lượt gửi duyệt truyện (19.000 đ): thêm 5 lượt gửi duyệt, dùng trong 90 ngày từ lúc thanh toán.');
+    expect(addOnValidity(submits, null)).toEqual({ title: 'Dùng trong 90 ngày từ lúc thanh toán' });
+  });
+
+  it('kèm lượt AI cùng hạn thì gộp một câu', () => {
+    expect(addOnValidity(withAi, null)).toEqual({ title: 'Dùng trong 90 ngày từ lúc thanh toán' });
+    expect(addOnConfirm(withAi, null)).toMatch(/thêm 2 lượt tạo truyện AI, 5 lượt gửi duyệt, dùng trong 90 ngày từ lúc thanh toán\.$/);
+  });
+
+  it('kèm phần hết hạn cùng gói thì tách hai câu', () => {
+    const own = 'dùng trong 90 ngày từ lúc thanh toán';
+    const profile = { ...submits, addOnBenefits: oneProfile };
+    expect(addOnValidity(profile, null)).toEqual({ title: `Lượt gửi duyệt ${own}`, note: `P${rest}` });
+    expect(addOnConfirm(profile, null)).toContain(`5 lượt gửi duyệt. Lượt gửi duyệt ${own}; p${rest}.`);
+    expect(addOnValidity({ ...withAi, addOnBenefits: oneProfile }, null)).toEqual({ title: `Lượt truyện AI và lượt gửi duyệt ${own}`, note: `P${rest}` });
+  });
+
+  it('hai phần khác số ngày thì ghi riêng từng phần', () => {
+    expect(addOnValidity({ ...withAi, aiCreditsValidDays: 60 }, null))
+      .toEqual({ title: 'Lượt truyện AI dùng trong 60 ngày từ lúc thanh toán; lượt gửi duyệt dùng trong 90 ngày từ lúc thanh toán' });
+  });
+
+  it('Backend cũ không trả số ngày thì ghi hết hạn cùng gói', () => {
+    expect(addOnValidity({ ...submits, submitCreditsValidDays: undefined }, null)).toEqual({ title: 'Hết hạn cùng gói ngày 05/01/2027' });
+    expect(addOnValidity({ ...withAi, submitCreditsValidDays: undefined }, null))
+      .toEqual({ title: 'Lượt truyện AI dùng trong 90 ngày từ lúc thanh toán', note: `P${rest}` });
   });
 });
