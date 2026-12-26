@@ -3,7 +3,7 @@
 import { Coins } from "lucide-react";
 import {
   MAX_CREATOR_PERIOD_CLOSE_DAY, MAX_MINIMUM_PAYOUT_VND, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS,
-} from "@/app/features/staff/PlanSettingsDialog";
+} from "./planSettingsDraft";
 import type { PlanQuotaSectionsProps } from "./PlanQuotaSections";
 import PlanNumberField from "./PlanNumberField";
 

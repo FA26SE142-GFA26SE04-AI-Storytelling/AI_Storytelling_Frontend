@@ -3,7 +3,7 @@ import { MAX_REGENERATION_LIMIT } from "./PlanRegenerationSection";
 import { validReadLimitFields } from "./PlanValidReadSection";
 import { partnerCriteriaFields } from "./PlanPartnerCriteriaSection";
 
-/** Phần thuần của nháp cài đặt, dùng chung cho mọi hộp cài đặt. */
+/** Phần thuần của nháp cài đặt, dùng chung cho mọi nhóm cài đặt. */
 export interface DraftState {
   readingFundPercent: number | string;
   creativeFundPercent: number | string;

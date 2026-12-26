@@ -5,6 +5,7 @@ import { useUrlQuery } from '@/app/lib/urlQuery';
 import { authoringGuideManagementService as api } from '@/app/services/authoringGuideManagementService';
 import { useGuideManagement } from '@/app/features/story-workflow/useGuideManagement';
 import type { GuideDraftPreview, GuideVersionDetail, GuideVersionSummary } from '@/app/types/authoringGuideManagement';
+import type { StaffRole } from '@/app/types/auth';
 import type { AuthoringGuide, PagedResult } from '@/app/types/backendContracts';
 import Dialog from '@/app/components/Dialog';
 import Frog from '@/app/components/brand/Frog';
@@ -14,7 +15,7 @@ import GuideHistorySection from './GuideHistorySection';
 import GuideItemEditor from './GuideItemEditor';
 import GuideList from './GuideList';
 import GuidePreviewSection from './GuidePreviewSection';
-import StoryAiSettingsDialog from './StoryAiSettingsDialog';
+import type { GoTo } from './adminTodo';
 import { diffGuides, nextGuideId, swapWithNeighbour } from './guideDiff';
 import { AccessNotice, useAccess } from './staffAccess';
 import { Page } from './ui';
@@ -23,7 +24,7 @@ type Tab = 'published' | 'draft' | 'history';
 const itemBody = ({ id: _id, audienceRole: _audience, ...rest }: AuthoringGuide) => { void _id; void _audience; return rest; };
 
 /** Tài liệu 10 — Trang Hướng dẫn sáng tác (catalog mẫu do kiểm duyệt viên quản lý; 3 tab Đang dùng / Bản nháp / Lịch sử, chặn mất form khi đang lưu / lỗi 409). */
-export default function AuthoringGuideManagement() {
+export default function AuthoringGuideManagement({ go, role }: { go?: GoTo; role?: StaffRole } = {}) {
   const h = useGuideManagement();
   const model = h.overview;
   const { setNote } = h;
@@ -138,9 +139,10 @@ export default function AuthoringGuideManagement() {
 
   const disabled = h.busy || h.blocked || reading || !model;
   const access = useAccess('guide.manage');
-  // Giới hạn sinh lại nằm trong cấu hình thanh toán chung nên theo quyền payment.manage.
-  const canAiSettings = useAccess('payment.manage').state !== 'Hidden';
-  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  // Giới hạn sinh lại theo quyền payment.manage; Moderator không có trang Cấu hình hệ thống nên không hiện nút.
+  const canPay = useAccess('payment.manage').state !== 'Hidden';
+  const canAiSettings = role === 'Administrator' && canPay;
+  const openAiSettings = async () => { if (await discardEdits()) go?.('system-settings', null, { group: 'regeneration' }); };
   // Chỉ xem: đọc, xem thử và mở lịch sử vẫn dùng được, mọi nút ghi bị khoá.
   const writeDisabled = disabled || access.state === 'Blocked';
   const previewValid = preview?.revisionToken === model?.revisionToken && !!preview && !dirty;
@@ -178,7 +180,7 @@ export default function AuthoringGuideManagement() {
   return (
     <Page
       title="Hướng dẫn sáng tác cho phụ huynh"
-      actions={canAiSettings && <IconButton icon={Settings} label="Cài đặt tạo truyện AI" className="btn btn-s" onClick={() => setAiSettingsOpen(true)} />}
+      actions={canAiSettings && <IconButton icon={Settings} label="Cài đặt tạo truyện AI" className="btn btn-s" onClick={() => void openAiSettings()} />}
     >
       <AccessNotice access={access} />
       {h.note && (
@@ -339,7 +341,6 @@ export default function AuthoringGuideManagement() {
           onCreateDraftFrom={versionId => void write(() => api.createDraft(versionId))}
         />
       )}
-      {canAiSettings && <StoryAiSettingsDialog open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />}
     </Page>
   );
 }
