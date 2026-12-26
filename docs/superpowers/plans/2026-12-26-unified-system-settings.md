@@ -1,6 +1,6 @@
 # Gom cài đặt Admin vào trang Cấu hình hệ thống — Kế hoạch Frontend
 
-> **Thực thi:** theo `D:\University\Term9\SEP490\CLAUDE.md`. Làm lần lượt Task 1 → 6, không song song. Sau mỗi Task: người review xem diff và tự chạy lại test. Các bước dùng ô `- [ ]` để theo dõi.
+> **Thực thi:** làm lần lượt Task 1 → 6, không song song. Sau mỗi Task: người review xem diff và tự chạy lại test. Các bước dùng ô `- [ ]` để theo dõi.
 
 **Goal:** Admin xem, tìm và sửa cả 59 số ở một trang Cấu hình hệ thống, thay cho ba hộp cài đặt rải ở các màn khác.
 
