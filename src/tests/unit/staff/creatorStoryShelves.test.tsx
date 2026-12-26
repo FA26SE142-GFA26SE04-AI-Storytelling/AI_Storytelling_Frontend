@@ -208,6 +208,9 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(changesHtml).toContain('Kiểm duyệt viên yêu cầu chỉnh sửa');
     expect(changesHtml).toContain('Sửa lời thoại ngắn gọn hơn');
     expect(changesHtml).toContain('Cảnh 1 hơi dài');
+    // Từng góp ý được đánh số, kèm tổng số mục cần sửa.
+    expect(changesHtml).toContain('Góp ý chi tiết (1 mục)');
+    expect(changesHtml).toMatch(/<ol class="ce-todo"[^>]*><li>/);
 
     // Các loại vị trí mới của yêu cầu chỉnh sửa theo từng mục lỗi (tranh, giọng đọc, bìa) hiện bằng tên tiếng Việt, không lộ mã.
     const pointedHtml = renderToStaticMarkup(
