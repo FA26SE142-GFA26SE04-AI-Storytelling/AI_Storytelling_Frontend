@@ -1,6 +1,6 @@
 "use client";
-import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
-import type { ValidationResultDto } from "@/app/types/aiStory";
+import { ArrowRight, CircleCheck, CircleX, TriangleAlert } from "lucide-react";
+import { LISTENING_TYPE_LABELS, type ListeningReviewDto, type ValidationResultDto } from "@/app/types/aiStory";
 import type { FindingTab } from "@/app/features/staff/CreatorFindingsPanel";
 
 /** Lý do chưa duyệt được do backend trả về bằng tiếng Anh, nối bằng " • ": dịch các câu đã biết, câu lạ giữ nguyên. */
@@ -72,6 +72,33 @@ export function tabProblems(validation: ValidationResultDto | null, outdated: { 
     };
   }
   return tabs;
+}
+
+export type OutdatedPart = { tab: FindingTab; label: string };
+
+/** Các phần không còn khớp sau khi truyện bị sửa, để dẫn người duyệt tới đúng tab. */
+export function outdatedParts(listening: ListeningReviewDto | null | undefined, outdated: { vocabulary: number; quiz: number }): OutdatedPart[] {
+  const stale = [...(listening?.items ?? []), ...(listening?.ageSets ?? []).flatMap((set) => set.items)].filter((item) => item.isStale);
+  const types = [...new Set(stale.map((item) => LISTENING_TYPE_LABELS[item.type] ?? item.type))];
+  return [
+    ...(types.length > 0 ? [{ tab: "listening" as const, label: `Khi nghe: ${types.join(", ")}` }] : []),
+    ...(outdated.vocabulary > 0 ? [{ tab: "vocabulary" as const, label: `Từ vựng: ${outdated.vocabulary} mục` }] : []),
+    ...(outdated.quiz > 0 ? [{ tab: "quiz" as const, label: `Câu hỏi đọc hiểu: ${outdated.quiz} mục` }] : []),
+  ];
+}
+
+/** Cảnh báo sau khi sửa truyện, mỗi phần một nút đi thẳng tới chỗ cần làm lại. Tab đang mở tự báo rồi nên không nhắc nữa. */
+export function OutdatedNotice({ parts, tab, onGo }: { parts: OutdatedPart[]; tab: string; onGo: (tab: FindingTab) => void }) {
+  const others = parts.filter((part) => part.tab !== tab);
+  if (others.length === 0) return null;
+  return (
+    <div className="notice warn li-issues gate-outdated" role="status" data-inline-notice>
+      <span className="li-issue-msg"><TriangleAlert className="ic" aria-hidden />Truyện đã được sửa nên phần dưới đây không còn khớp. Bấm vào để sửa hoặc sinh lại, xong mới xác nhận nội dung được.</span>
+      <div className="row li-fixes">
+        {others.map((part) => <button key={part.tab} type="button" className="btn btn-s" onClick={() => onGo(part.tab)}>{part.label}<ArrowRight className="ic" aria-hidden /></button>)}
+      </div>
+    </div>
+  );
 }
 
 /** Khung "Kiểm tra nội dung": mỗi mục một dòng có biểu tượng đạt / chưa đạt / cảnh báo, kèm lý do khi chưa đạt. */

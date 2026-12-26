@@ -161,7 +161,8 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   }, [flow.id, flow.stage, refresh]);
   const media = useStoryProgressPolling(flow.stage === 'media' ? flow.id : null, api.getMediaProgress, continueMedia, 600_000, 15_000);
   const refreshFlow = flow.refresh;
-  const refreshState = useCallback(() => { refreshFlow(); setRefresh(v => v + 1); }, [refreshFlow]);
+  // Đọc lại cả trạng thái kiểm duyệt, nếu không số "Đã phản hồi x/y" vẫn là số cũ sau khi lưu phản hồi.
+  const refreshState = useCallback(() => { refreshFlow(); setRefresh(v => v + 1); setFindingsTick(n => n + 1); }, [refreshFlow]);
   const creative = (): B.AIStoryCreativeInputDto => {
     // Mỗi nhân vật một dòng; để trống thì AI tự nghĩ (giống form của phụ huynh).
     const characters = characterList(charactersText);

@@ -156,6 +156,13 @@ export function bounce(el: HTMLElement | null) {
   animate(el, { scale: [1, 1.06, 1], duration: 480, ease: "outBack(3)", onComplete: () => clear([el], ["transform"]) });
 }
 
+/** Nháy sáng phần tử để chỉ chỗ cần nhìn. Chỉ đổi màu, không di chuyển, nên vẫn chạy khi bật "giảm chuyển động". */
+export function spotlight(el: HTMLElement) {
+  const off = { backgroundColor: "transparent", boxShadow: "0 0 0 0 transparent", borderRadius: "12px" };
+  const on = { backgroundColor: "color-mix(in srgb, var(--gold) 38%, transparent)", boxShadow: "0 0 0 6px var(--gold)", borderRadius: "12px" };
+  el.animate([off, { ...on, offset: 0.12 }, { ...on, offset: 0.65 }, off], { duration: 1800, easing: "ease-out" });
+}
+
 /** Rung kiểu thạch khi bấm (nút mở / đóng): bóp ngang rồi bật lại, nảy vài nhịp. */
 export function jelly(el: HTMLElement | null) {
   if (!el || prefersReducedMotion()) return;
