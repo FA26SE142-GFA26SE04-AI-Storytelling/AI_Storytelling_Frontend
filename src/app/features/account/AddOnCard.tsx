@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
+import type { creatorAddOnKind } from './creatorPlanText';
 import PlanArt from './PlanArt';
 import { quote, suggestedQuantities } from './addOnPrice';
 import { addOnKind, addOnTitle } from './addOnText';
@@ -14,12 +15,10 @@ const SOLD = {
   submits: { unit: 'lượt', what: 'lượt gửi duyệt', size: (plan: SubscriptionPlanDto) => plan.submitCredits ?? 0 },
 };
 
-/** Hết lượt AI thì vẫn chưa chia sẻ được truyện mới, nên phải nói trước khi mua. */
-const SUBMITS_NOTE = 'Mỗi lượt gửi một truyện cho kiểm duyệt viên. Tranh và giọng đọc tính riêng 1 lượt AI.';
-const SUBMITS_NO_PROMISE = 'Mua thêm lượt không giúp truyện hoặc đơn nhận thu nhập được duyệt.';
-
 type Props = {
   plan: SubscriptionPlanDto;
+  /** Loại gói; bỏ trống thì suy như trang phụ huynh. */
+  kind?: ReturnType<typeof creatorAddOnKind>;
   /** Lý do chưa mua được, hiện thay cho phần chọn và nút; null = mua được. */
   reason: string | null;
   busy: boolean;
@@ -29,9 +28,8 @@ type Props = {
 };
 
 /** Thẻ một gói bổ sung. Gói cho mua nhiều thì có mức gợi ý, nút cộng trừ và tổng tiền. */
-export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
+export default function AddOnCard({ plan, kind = addOnKind(plan), reason, busy, label, onBuy }: Props) {
   const [picked, setPicked] = useState(1);
-  const kind = addOnKind(plan);
   const max = plan.maxQuantity ?? 1;
   const thumb = <div className="pp-thumb"><PlanArt kind={`add-${kind}`} /></div>;
 
@@ -43,8 +41,6 @@ export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
         <h5>{title}</h5>
         <b className="pp-addon-price">{money(plan.priceVnd)}</b>
         {plan.aiCreditsValidDays ? <small>Lượt AI dùng trong {plan.aiCreditsValidDays} ngày</small> : null}
-        {plan.submitCreditsValidDays ? <small>Lượt gửi duyệt dùng trong {plan.submitCreditsValidDays} ngày</small> : null}
-        {!reason && kind === 'submits' && <small>{SUBMITS_NOTE}</small>}
         {reason && <span className="pp-reason">{reason}</span>}
       </div>
       {!reason && <button type="button" className="btn btn-gold" aria-label={`${label}: ${title}, ${money(plan.priceVnd)}`} disabled={busy} onClick={() => onBuy(plan, 1)}>{label}</button>}
@@ -55,7 +51,7 @@ export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
   const quantity = Math.min(picked, max);
   const { unit, what } = SOLD[kind];
   const size = SOLD[kind].size(plan);
-  const validDays = plan.aiCreditsValidDays ?? plan.submitCreditsValidDays;
+  const validDays = plan.aiCreditsValidDays;
   const { total, full, percent } = quote(plan, quantity);
 
   return <li className="pp-addon ppa-card">
@@ -64,7 +60,6 @@ export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
       <h5>Thêm {what}</h5>
       <span className="ppa-unit">{money(plan.priceVnd)} mỗi {size === 1 ? unit : `${size} ${unit}`}</span>
       <small>{validDays ? `Dùng trong ${validDays} ngày từ lúc thanh toán` : 'Dùng đến hết gói tháng hiện tại'}</small>
-      {kind === 'submits' && <><small>{SUBMITS_NOTE}</small><small>{SUBMITS_NO_PROMISE}</small></>}
     </div>
     <div className="ppa-picks" role="group" aria-label={`Số ${what} gợi ý`}>
       {suggestedQuantities(plan).map((n) => {

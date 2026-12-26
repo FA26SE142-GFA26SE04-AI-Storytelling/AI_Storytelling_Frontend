@@ -4,7 +4,6 @@
 // Màn mới có file CSS riêng thì thêm vào cuối.
 import "@/app/styles/features/review/review-tools.css";
 import "@/app/styles/components/PartnerBadge.css";
-import "@/app/styles/features/account/CreatorQuotaPanel.css";
 import "@/app/styles/features/studio/studio.css";
 import "@/app/styles/components/shell/aside.css";
 import "@/app/styles/features/created/created.css";
@@ -26,14 +25,5 @@ import "@/app/styles/features/children/children.css";
 import "@/app/styles/features/safety/safety.css";
 import "@/app/styles/features/learning/learning.css";
 import "@/app/styles/components/roadmap/LilyPondRoadmap.css";
-import "@/app/styles/components/stats/PeriodPicker.css";
-import "@/app/styles/components/stats/StatTabs.css";
-import "@/app/styles/components/stats/Sparkline.css";
-import "@/app/styles/components/stats/KpiCard.css";
-import "@/app/styles/components/stats/MonthBars.css";
-import "@/app/styles/components/stats/RankedBars.css";
-import "@/app/styles/components/stats/StatsEmpty.css";
 import "@/app/styles/features/staff/creator-statistics/CreatorStatistics.css";
-import "@/app/styles/features/community-share/community-share.css";
-import "@/app/styles/components/stats/FunnelChart.css";
-import "@/app/styles/features/staff/CreatorReadingTab.css";
+import "@/app/styles/features/account/parent-balance.css";

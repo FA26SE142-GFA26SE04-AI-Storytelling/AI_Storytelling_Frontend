@@ -40,7 +40,7 @@ describe("AdminSidebar", () => {
   it("groups admin pages by task, in order", () => {
     expect(adminGroups(adminNavSource().nav)).toEqual([
       { label: "Kiểm duyệt", items: ["queue", "published", "rubrics"] },
-      { label: "Nội dung cho bé", items: ["authoring-guides", "templates", "events", "badges"] },
+      { label: "Nội dung cho bé", items: ["authoring-guides", "templates", "badges"] },
       { label: "Khách hàng", items: ["parents", "creators"] },
       { label: "Tài chính", items: ["payments", "plans"] },
       { label: "Báo cáo & thống kê", items: ["business", "saved-reports"] },
@@ -48,12 +48,13 @@ describe("AdminSidebar", () => {
     ]);
   });
 
-  it("lists every admin page exactly once, with 2 to 4 pages per group", () => {
+  it("lists every admin page except the hidden events page exactly once, with 2 to 4 pages per group", () => {
     const { pages, nav } = adminNavSource();
     const pageIds = [...pages.matchAll(/\{ id: "([^"]+)"/g)].map(([, id]) => id);
     const entries = adminEntries(nav);
     const navIds = entries.flatMap((e) => (typeof e === "string" ? [e] : e.items));
-    expect([...navIds].sort()).toEqual([...pageIds].sort());
+    expect(pageIds).toContain("events");
+    expect([...navIds].sort()).toEqual(pageIds.filter((id) => id !== "events").sort());
     expect(new Set(navIds).size).toBe(navIds.length);
     for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeGreaterThanOrEqual(2);
     for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeLessThanOrEqual(4);

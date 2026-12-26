@@ -1,24 +1,24 @@
 import {
-  BookOpen, Inbox, Lock, NotebookPen, Route, ShieldCheck, Star,
+  BookOpen, Heart, NotebookPen, Route, ShieldCheck, Sprout, Star,
   FileUp, PenLine, WandSparkles, type LucideIcon,
 } from "lucide-react";
 
 /** Nội dung trang giới thiệu. Chỉ ghi điều sản phẩm thật sự làm (xem PRODUCT.md), không số liệu hay lời khen bịa. */
 
-export type Step = { id: string; label: string; title: string; text: string };
+export type StepId = "idea" | "approve" | "media" | "read" | "results";
 
-export const STEPS: Step[] = [
-  { id: "idea", label: "Ý tưởng", title: "Bạn kể một ý tưởng", text: "Chủ đề, nhân vật và bài học muốn gửi tới con. Để trống phần nào thì AI tự nghĩ phần đó. Độ tuổi và mức đọc lấy từ hồ sơ của bé." },
-  { id: "safety", label: "Kiểm tra an toàn", title: "Ý tưởng được kiểm tra trước khi viết", text: "Ý tưởng được đối chiếu với cài đặt an toàn của bé: chủ đề bị chặn, thông tin cá nhân, nhân vật có bản quyền. Có nghi ngờ thì hệ thống dừng lại và hỏi bạn." },
-  { id: "outline", label: "Duyệt dàn ý", title: "Bạn duyệt dàn ý", text: "AI đề xuất mở đầu, diễn biến và kết thúc. Bạn sửa từng đoạn hoặc nhờ viết lại, rồi mới cho AI viết truyện." },
-  { id: "story", label: "Duyệt truyện", title: "Bạn đọc và duyệt truyện", text: "Đọc bản thảo kèm từ vựng và câu đố. Sửa tay, hoặc nhờ AI sửa đúng đoạn bạn chọn." },
-  { id: "media", label: "Tranh và giọng đọc", title: "Tranh, giọng đọc, rồi mới tới tay bé", text: "Bạn duyệt xong, hệ thống vẽ tranh và tạo giọng đọc. Lúc này truyện mới xuất hiện trong góc đọc của bé." },
+export const STEPS: { id: StepId; title: string; text: string }[] = [
+  { id: "idea", title: "Bố mẹ kể một ý tưởng", text: "Chọn chủ đề, nhân vật và bài học muốn gửi tới con rồi để AI viết giúp. Bố mẹ cũng có thể tự viết hoặc nhập truyện có sẵn." },
+  { id: "approve", title: "Bố mẹ duyệt từng bước", text: "Ý tưởng được kiểm tra an toàn trước khi viết. Bố mẹ sửa và duyệt dàn ý, rồi đọc và duyệt cả truyện." },
+  { id: "media", title: "Truyện có tranh và giọng đọc", text: "Duyệt xong, trang truyện có tranh minh hoạ và giọng kể. Lúc này truyện mới tới góc đọc của con." },
+  { id: "read", title: "Con nghe, đọc và chơi", text: "Con nghe kể, hỏi ếch Tale về câu chuyện, giải câu đố và lưu từ mới vào sổ tay." },
+  { id: "results", title: "Bố mẹ thấy con tiến bộ", text: "Xem con đã đọc những gì, hiểu truyện tới đâu và nghe lại phần con tự kể." },
 ];
 
 export const BENEFITS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: ShieldCheck, title: "Cài đặt riêng cho từng bé", text: "Chủ đề cho phép, hạn chế hay chặn, độ dài tối đa và cách duyệt, đặt theo từng con." },
-  { icon: Inbox, title: "Chưa duyệt thì chưa tới tay bé", text: "Bản nháp không bao giờ hiện trong góc đọc của bé. Bé chỉ thấy truyện bạn đã đồng ý." },
-  { icon: Lock, title: "Cổng phụ huynh", text: "Bé không tự thoát khỏi góc đọc hay mở phần cài đặt. Không có trò chuyện tự do với AI." },
+  { icon: ShieldCheck, title: "An toàn cho từng bé", text: "Bố mẹ chọn chủ đề con được đọc. Truyện chưa duyệt không hiện trong góc đọc của con." },
+  { icon: Sprout, title: "Học mà vui", text: "Đọc xong con nhận điểm, huy hiệu và tưới cây tri thức lớn dần." },
+  { icon: Heart, title: "Thêm giờ bên con", text: "Một câu chuyện trước giờ ngủ, một tiếng cười khi cùng lật trang." },
 ];
 
 export const KID: { icon: LucideIcon; title: string; text: string }[] = [

@@ -18,7 +18,7 @@ const EMPTY: PayoutAccountInput = { bankName: '', accountNumber: '', accountHold
  * Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ Admin đặt (mặc định ngày 8); số dư đạt mức chi tối thiểu Admin đặt thì được chi.
  */
 export function CreatorPayoutsTab({ audience = 'creator' }: {
-  /** Phụ huynh: lịch sử thu gọn sẵn vì thu nhập chỉ là phần phụ. */
+  /** Phụ huynh (thẻ Số dư thu nhập): chỉ còn nhận số dư cũ, lịch sử thu gọn sẵn. */
   audience?: 'creator' | 'parent';
 } = {}) {
   const [data, setData] = useState<CreatorPayoutOverview | null>(null);
@@ -74,7 +74,7 @@ export function CreatorPayoutsTab({ audience = 'creator' }: {
       {current?.holdUntil != null && <div className="notice" data-inline-notice>
         Thông tin nhận tiền vừa được đổi. Để bảo vệ bạn, các lần chi được tạm giữ đến {fmt(current.holdUntil)}. Nếu không phải bạn đổi, hãy đổi mật khẩu và liên hệ quản trị viên ngay.
       </div>}
-      <PayoutSummary data={data} />
+      <PayoutSummary data={data} audience={audience} />
       <div className="st-card">
         <div className="row">
           <h3 className="grow"><Landmark className="ic" />Thông tin nhận tiền</h3>

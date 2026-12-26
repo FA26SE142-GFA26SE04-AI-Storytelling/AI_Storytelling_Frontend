@@ -34,7 +34,7 @@ export function lookOf({ benefits, aiCredits }: SubscriptionPlanDto): { kind: 'c
 /** Lý do chưa mua được gói bổ sung, hiện thay cho nút; null = mua được. */
 function blockedReason(plan: SubscriptionPlanDto, quota: MyQuotaDto | null): string | null {
   const a = plan.addOnBenefits;
-  const onlyReads = addOnKind(plan) === 'reads' && !a?.childProfiles && !a?.writingAssistPerDay && !plan.submitCredits;
+  const onlyReads = addOnKind(plan) === 'reads' && !a?.childProfiles && !a?.writingAssistPerDay;
   // Chu kỳ không giới hạn thì Backend không cộng thêm lượt đọc: mua là mất tiền.
   if (onlyReads && quota?.benefits?.weeklyNewLibraryStories === null) return 'Bạn đang đọc không giới hạn, chưa cần mua';
   return plan.isPurchasable ? null : plan.lockedReason || 'Chưa mua được lúc này';
@@ -58,12 +58,12 @@ type Props = {
 /** Khung chọn gói của phụ huynh: gói đang dùng, gói tháng, gói bổ sung. Không giữ state. */
 export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCurrent, labelOf, onBuy }: Props) {
   const monthly = plans?.filter((plan) => plan.planType !== 'AddOn') ?? [];
-  const order = { ai: 0, reads: 1, submits: 2, other: 3 };
+  const order = { ai: 0, reads: 1, other: 2 };
   // Gói bổ sung chỉ mua được khi đang có gói tháng, nên chưa có gói thì ẩn cả phần.
-  const addOns = (quota?.plan ? plans?.filter((plan) => plan.planType === 'AddOn') ?? [] : []).sort((a, b) => order[addOnKind(a)] - order[addOnKind(b)]);
+  // Phụ huynh không còn gửi truyện lên cộng đồng: gói có lượt gửi duyệt (backend cũ còn trả) thì không bán.
+  const addOns = (quota?.plan ? plans?.filter((plan) => plan.planType === 'AddOn' && !plan.submitCredits) ?? [] : []).sort((a, b) => order[addOnKind(a)] - order[addOnKind(b)]);
   const buyable = addOns.filter((plan) => !blockedReason(plan, quota));
   const aiHasOwnExpiry = addOns.some((plan) => plan.aiCreditsValidDays);
-  const submitHasOwnExpiry = addOns.some((plan) => plan.submitCreditsValidDays);
   const hasDiscount = buyable.some((plan) => (plan.maxQuantity ?? 1) > 1 && (plan.quantityDiscounts?.length ?? 0) > 0);
   const currentPlan = monthly.find(isCurrent);
   const currentKind = currentPlan ? lookOf(currentPlan).kind : quota?.plan?.planType === 'Creative' ? 'create' : 'read';
@@ -104,15 +104,12 @@ export default function ParentPlans({ quota, showQuota, plans, hint, busy, isCur
 
     {addOns.length > 0 && <section>
       <h4 id={ADD_ONS_ID} tabIndex={-1}>Gói bổ sung</h4>
-      <p className="pp-sub">{hasDiscount ? 'Chọn đúng số lượt nhà mình cần. Mua nhiều được giảm giá.' : submitHasOwnExpiry
-        ? 'Mua lẻ khi thiếu lượt. Hạn dùng ghi trên từng gói.' : aiHasOwnExpiry
+      <p className="pp-sub">{hasDiscount ? 'Chọn đúng số lượt nhà mình cần. Mua nhiều được giảm giá.' : aiHasOwnExpiry
         ? 'Mua lẻ khi thiếu lượt. Lượt đọc dùng đến hết gói tháng hiện tại; lượt truyện AI có hạn riêng.'
         : 'Mua lẻ khi thiếu lượt. Dùng đến hết gói tháng hiện tại.'}</p>
       <ul className="pp-addons">
         {addOns.map((plan) => <AddOnCard key={plan.id} plan={plan} reason={blockedReason(plan, quota)} busy={busy} label={labelOf(plan)} onBuy={onBuy} />)}
       </ul>
     </section>}
-
-    {(plans?.length ?? 0) > 0 && <p className="pp-foot">Chia sẻ truyện lên cộng đồng: tạo tranh và giọng đọc cho bản chia sẻ dùng 1 lượt AI.</p>}
   </div>;
 }

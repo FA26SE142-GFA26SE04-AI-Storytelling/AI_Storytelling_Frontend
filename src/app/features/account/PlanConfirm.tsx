@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Map as MapIcon, PenLine, Plus, TriangleAlert, WandSparkles, Zap, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Map as MapIcon, PenLine, Plus, Send, TriangleAlert, WandSparkles, Zap, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import Dialog from '@/app/components/Dialog';
 import Lotus from '@/app/components/brand/Lotus';
@@ -6,6 +6,7 @@ import { keepFocus } from '@/app/lib/keepFocus';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 import { lookOf } from './ParentPlans';
 import PlanArt from './PlanArt';
+import { creatorAddOnKind, creatorFeatures, creatorLook, isCreatorPlan } from './creatorPlanText';
 import { addOnKind, addOnParts } from './addOnText';
 import type { PlanAction } from './planAction';
 
@@ -13,9 +14,13 @@ const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 type Perk = { icon: LucideIcon; text: string; note?: string };
 
+const PERK_ICONS: Record<string, LucideIcon> = { ai: WandSparkles, submit: Send };
+
 /** Con số chính xác của gói, nêu trước khi trả tiền; chỉ ghi phần Backend xác nhận gói có. */
 function perks(plan: SubscriptionPlanDto): Perk[] {
   if (plan.planType === 'AddOn') return addOnParts(plan).map((text) => ({ icon: Plus, text: `Thêm ${text}` }));
+  if (isCreatorPlan(plan)) return creatorFeatures(plan).filter(({ none }) => !none)
+    .map(({ key, count, text }) => ({ icon: PERK_ICONS[key] ?? CalendarDays, text: count ? `${count} ${text}` : text }));
   const { benefits, aiCredits } = plan;
   if (!benefits) return [];
   const limit = benefits.weeklyNewLibraryStories;
@@ -59,7 +64,7 @@ type Props = {
   onPay: () => void;
 };
 
-/** Hộp xác nhận trước khi phụ huynh trả tiền cho một gói: hình của gói, ngày bắt đầu, quyền lợi, cảnh báo. */
+/** Hộp xác nhận trước khi phụ huynh hoặc Creator trả tiền cho một gói: hình của gói, ngày bắt đầu, quyền lợi, cảnh báo. */
 export default function PlanConfirm({ plan, discount, action, aiAddOn, warnings, onClose, onSwitch, onPay }: Props) {
   const payRef = useRef<HTMLButtonElement>(null);
   // Không dùng autoFocus: trên điện thoại hộp dài, trình duyệt sẽ cuộn xuống đáy và che tên gói.
@@ -68,7 +73,9 @@ export default function PlanConfirm({ plan, discount, action, aiAddOn, warnings,
     return box && payRef.current ? keepFocus(box, payRef.current) : undefined;
   }, []);
   const addOn = plan.planType === 'AddOn';
-  const look = addOn ? 'addon' : lookOf(plan).kind;
+  const main = isCreatorPlan(plan) ? creatorLook(plan).kind : lookOf(plan).kind;
+  const look = addOn ? 'addon' : main;
+  const extra = plan.audience === 'Creator' ? creatorAddOnKind(plan) : addOnKind(plan);
   const { label, when, aiWait } = action;
   const WhenIcon = when?.now ? Zap : CalendarDays;
 
@@ -77,13 +84,13 @@ export default function PlanConfirm({ plan, discount, action, aiAddOn, warnings,
       <Pond />
       <Decor />
       <div className="pc-lotus"><Lotus size={58} /></div>
-      <div className="pc-art"><PlanArt kind={addOn ? `add-${addOnKind(plan)}` : lookOf(plan).kind} /></div>
+      <div className="pc-art"><PlanArt kind={addOn ? `add-${extra}` : main} /></div>
     </div>
     <div className="pc-body">
       <div className="pc-head">
         <span>{label}</span>
         <b className="display">{plan.name}</b>
-        <p><b className="display">{money(plan.priceVnd)}</b>{!addOn && ' / tháng'}</p>
+        <p><b className="display">{money(plan.priceVnd)}</b>{!addOn && (plan.planType === 'CreatorPack' ? ' / lần mua' : ' / tháng')}</p>
         {discount && <p className="pc-saved">Đã giảm {discount.percent}%, tiết kiệm {money(discount.saved)}</p>}
       </div>
       {when && <div className="pc-when"><WhenIcon className="ic" aria-hidden /><div><b>{when.title}</b>{when.note && <small>{when.note}</small>}</div></div>}

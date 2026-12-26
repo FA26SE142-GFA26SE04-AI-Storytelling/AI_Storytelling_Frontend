@@ -10,9 +10,13 @@ import { payoutState, totalReceived, unclosedRange, type PayoutState } from './p
 import { fmt } from './ui';
 import '@/app/styles/features/staff/creator-statistics/CreatorStatistics.css';
 
-function describe(state: PayoutState, holdUntil?: string | null): { label: string; sentence: string } {
+type Audience = 'creator' | 'parent';
+
+function describe(state: PayoutState, audience: Audience, holdUntil?: string | null): { label: string; sentence: string } {
   switch (state.key) {
-    case 'empty': return { label: 'Chưa có số dư', sentence: 'Số dư tăng khi thu nhập của kỳ được chốt.' };
+    case 'empty': return audience === 'parent'
+      ? { label: 'Đã nhận hết', sentence: 'Không còn số dư chờ chuyển.' }
+      : { label: 'Chưa có số dư', sentence: 'Số dư tăng khi thu nhập của kỳ được chốt.' };
     case 'saving': return {
       label: 'Đang tích luỹ',
       sentence: `Còn ${formatVnd(state.missing)} nữa là đạt mức chi tối thiểu ${formatVnd(state.minimum)}.`,
@@ -28,11 +32,13 @@ function describe(state: PayoutState, holdUntil?: string | null): { label: strin
 
 /**
  * Thu nhập ước tính chưa vào số dư. undefined = đang tải, null = không tải được.
+ * `enabled` false (phụ huynh): không gọi API.
  * Tải lại mỗi khi có tổng quan mới: kỳ vừa chốt thì tiền đã sang số dư, không được hiện ở cả hai chỗ.
  */
-function useUnclosedEstimate(data: CreatorPayoutOverview): number | null | undefined {
+function useUnclosedEstimate(data: CreatorPayoutOverview, enabled: boolean): number | null | undefined {
   const [result, setResult] = useState<{ source: CreatorPayoutOverview; value: number | null } | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const ctrl = new AbortController();
     const { start, end } = unclosedRange(vnDate());
     creatorStatisticsService.revenue(start, end, ctrl.signal)
@@ -40,17 +46,21 @@ function useUnclosedEstimate(data: CreatorPayoutOverview): number | null | undef
       .catch(() => null)
       .then((value) => { if (!ctrl.signal.aborted) setResult({ source: data, value }); });
     return () => ctrl.abort();
-  }, [data]);
+  }, [data, enabled]);
   return result?.source === data ? result.value : undefined;
 }
 
-/** Tóm tắt phần Nhận tiền: đang có bao nhiêu, còn thiếu gì để được chi, đã nhận bao nhiêu. Dùng cho cả phụ huynh. */
-export function PayoutSummary({ data }: { data: CreatorPayoutOverview }) {
-  const unclosed = useUnclosedEstimate(data);
-  const state = payoutState(data);
-  const { label, sentence } = describe(state, data.payoutAccount?.holdUntil);
+/**
+ * Tóm tắt phần Nhận tiền: đang có bao nhiêu, còn thiếu gì để được chi, đã nhận bao nhiêu.
+ * Phụ huynh không kiếm thêm được nữa: không có mức chi tối thiểu, không có thu nhập ước tính.
+ */
+export function PayoutSummary({ data, audience = 'creator' }: { data: CreatorPayoutOverview; audience?: Audience }) {
+  const isCreator = audience === 'creator';
+  const unclosed = useUnclosedEstimate(data, isCreator);
+  const state = payoutState(isCreator ? data : { ...data, minimumPayoutVnd: 0 });
+  const { label, sentence } = describe(state, audience, data.payoutAccount?.holdUntil);
   const received = totalReceived(data.payouts);
-  const closeNote = data.periodCloseDay > 0
+  const closeNote = isCreator && data.periodCloseDay > 0
     ? `Thu nhập mỗi tháng được chốt vào số dư từ ngày ${data.periodCloseDay} của tháng sau. ` : '';
 
   return (
@@ -70,11 +80,11 @@ export function PayoutSummary({ data }: { data: CreatorPayoutOverview }) {
       )}
       <p>{sentence}</p>
       <dl className="payout-summary-facts">
-        <div>
+        {isCreator && <div>
           <dt>Chưa chốt (ước tính)</dt>
           <dd>{unclosed === undefined ? '…' : unclosed === null ? '—' : formatVnd(unclosed)}</dd>
           {unclosed === null && <dd className="sub">Chưa tải được</dd>}
-        </div>
+        </div>}
         <div>
           <dt>Đã nhận</dt>
           <dd>{received.times > 0 ? `${formatVnd(received.amount)} · ${received.times} lần` : 'Chưa nhận lần nào'}</dd>

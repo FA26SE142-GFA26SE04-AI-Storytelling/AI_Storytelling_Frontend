@@ -75,8 +75,6 @@ export interface PlanSettings {
   partnerMonthlyAiCredits: number;
   /** Số lượt gửi duyệt hàng tháng của Đối tác */
   partnerMonthlySubmitCredits: number;
-  /** Số lượt gửi duyệt truyện chia sẻ hàng tháng của phụ huynh; backend cũ không trả. */
-  parentMonthlySubmitCredits?: number;
   /** Thời gian đọc tối thiểu (giây) để ghi nhận hoàn thành */
   minimumReadSeconds: number;
   /** Số lượt đọc hợp lệ tối đa mỗi truyện của một trẻ trong ngày */

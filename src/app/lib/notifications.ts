@@ -53,7 +53,7 @@ const TEXT: Record<string, string> = {
   creator_payout_cancelled: "Một lần chi trả đã bị huỷ, số dư được cộng lại",
   creator_period_earning_credited: "Thu nhập kỳ vừa chốt đã được cộng vào số dư",
   creator_earning_period_closed: "Một kỳ thu nhập nhà sáng tạo vừa được chốt",
-  parent_income_enrollment_required: "Hãy đăng ký để tiếp tục nhận thu nhập từ truyện chia sẻ",
+  parent_income_enrollment_required: "Tính năng chia sẻ truyện lên cộng đồng đã ngừng, bạn không cần đăng ký nữa",
   parent_income_approved: "Bạn đã được duyệt nhận thu nhập",
   parent_income_rejected: "Đơn nhận thu nhập chưa được duyệt",
   parent_income_suspended: "Thu nhập từ truyện chia sẻ đang tạm dừng",
@@ -113,17 +113,22 @@ export const notificationEventId = (n: AppNotification) => payloadId(n, "eventId
 export const notificationChildId = (n: AppNotification) =>
   n.childProfileId && n.childProfileId > 0 ? n.childProfileId : payloadId(n, "childProfileId");
 
-/** Thông báo tiền của tác giả: chi trả, cộng số dư, nhắc thông tin nhận tiền, đơn nhận thu nhập của phụ huynh. */
+/** Thông báo tiền của tác giả: chi trả, cộng số dư, nhắc thông tin nhận tiền, đơn nhận thu nhập của phụ huynh (thông báo cũ). */
 const isEarningKey = (key: string) =>
   key.startsWith("creator_payout_") || key.startsWith("parent_income_") || key === "creator_period_earning_credited";
 
-/** Loại mục kiểm duyệt của truyện phụ huynh chia sẻ lên cộng đồng (khác truyện riêng của gia đình). */
 const SHARE_ITEM_TYPES = new Set(["PublicStoryReview", "PublicStoryRemoval", "ContentReport"]);
 
-/** Query mở đúng bé và đúng tab ở Hồ sơ bé / Học tập, tab Thu nhập ở Chia sẻ cộng đồng (khu phụ huynh); null = chỉ mở trang. */
+/** Thông báo cũ về bản phụ huynh từng chia sẻ lên cộng đồng (tính năng đã ngừng), khác truyện riêng của gia đình. */
+const isOldShareNotice = (n: AppNotification) => {
+  const key = notificationKey(n.type);
+  return key.startsWith("creator_content_") || key.startsWith("content_revision_")
+    || (key === "content_moderation_result" && SHARE_ITEM_TYPES.has(payloadString(n, "itemType") ?? ""));
+};
+
+/** Query mở đúng bé và đúng tab ở Hồ sơ bé / Học tập (khu phụ huynh); null = chỉ mở trang. */
 export function notificationQuery(n: AppNotification): Record<string, string> | null {
   const target = notificationTarget(n);
-  if (target === "community-share" && isEarningKey(notificationKey(n.type))) return { tab: "income" };
   const childId = notificationChildId(n);
   if (!childId || (target !== "children" && target !== "roadmap")) return null;
   const key = notificationKey(n.type);
@@ -383,12 +388,9 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   if (key.startsWith("event_")) return "events";
   // Huy hiệu của bé xem ở Học tập › Tổng quan.
   if (key.startsWith("roadmap_") || key === "story_summary_sent" || key === "child_badge_earned") return "roadmap";
-  if (key === "content_revision_due_soon" || key === "content_revision_expired_unpublished"
-    || key === "creator_content_reported" || key === "creator_content_flagged"
-    || isEarningKey(key)) return "community-share";
-  // Chỉ phát cho truyện riêng của gia đình; bản chia sẻ bị gỡ dùng creator_content_flagged.
-  if (key === "story_archived_by_moderation") return "created";
-  if (key === "content_moderation_result") return SHARE_ITEM_TYPES.has(payloadString(n, "itemType") ?? "") ? "community-share" : "created";
+  // Số dư còn lại xem ở thẻ Số dư thu nhập trong Thông tin cá nhân.
+  if (isEarningKey(key)) return "account";
+  if (key === "story_archived_by_moderation" || key === "content_moderation_result" || isOldShareNotice(n)) return "created";
   if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
   if (key.startsWith("child_")) return "children";
   if (key.startsWith("story_rating_") || key.startsWith("content_report")) return "library";
@@ -400,3 +402,7 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
     default: return null;
   }
 }
+
+/** Truyện cần chọn sẵn khi thông báo mở Truyện của tôi; null = chỉ mở trang. Bản từng chia sẻ không có trong danh sách đó. */
+export const createdStoryTarget = (n: AppNotification): number | null =>
+  notificationTarget(n) === "created" && !isOldShareNotice(n) ? notificationStoryId(n) : null;

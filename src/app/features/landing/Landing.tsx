@@ -5,11 +5,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Moon, ScanQrCode, Sun } from "lucide-react";
 import Frog from "@/app/components/brand/Frog";
-import Lotus from "@/app/components/brand/Lotus";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import { useTheme } from "@/app/context/ThemeContext";
-import { circleReveal, useDrawIn, useRiseIn } from "@/app/lib/motion";
+import { circleReveal, useDrawIn, useRiseIn, useScrollRise } from "@/app/lib/motion";
+import HowItWorks from "./HowItWorks";
 import LandingReel from "./LandingReel";
+import { BENEFITS } from "./landingContent";
 import KidQrScanner from "@/app/features/kid/KidQrScanner";
 
 export default function Landing({ onStart, onKidCode }: {
@@ -20,6 +21,7 @@ export default function Landing({ onStart, onKidCode }: {
   const [scan, setScan] = useState(false);
   const heroRef = useRiseIn<HTMLElement>(".ld-rise", [], { delay: 70, distance: 12 });
   const ctaRef = useDrawIn<HTMLDivElement>(".ld-draw", [], 1300);
+  const mainRef = useScrollRise<HTMLElement>(".ld-float", "ld-below");
   const flipTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     circleReveal(r.left + r.width / 2, r.top + r.height / 2, toggleTheme);
@@ -46,7 +48,7 @@ export default function Landing({ onStart, onKidCode }: {
         </nav>
       </header>
       {scan && <KidQrScanner onCode={(code) => { setScan(false); onKidCode(code); }} onClose={() => setScan(false)} />}
-      <main id="top">
+      <main ref={mainRef} id="top">
         <section ref={heroRef} className="ld-hero ld-hero-reel" aria-labelledby="ld-title">
           <span className="ld-chip ld-rise">Truyện cho bé 6–10 tuổi</span>
           <h1 id="ld-title" className="display ld-rise">Mỗi câu chuyện,<br />một khoảnh khắc <em>bên con.</em></h1>
@@ -62,25 +64,22 @@ export default function Landing({ onStart, onKidCode }: {
             </button>
           </div>
         </section>
-        <section id="tuong-tuong" className="ld-editorial" aria-labelledby="ld-imagine-title">
-          <div className="ld-flower-art" aria-hidden="true">
-            <span className="ld-water-ring" /><Lotus size={180} /><Lotus size={78} />
-          </div>
-          <div className="ld-editorial-text">
-            <h2 id="ld-imagine-title" className="display">Chuyện mỗi ngày,<br />bài học con hiểu.</h2>
-            <p>Con chưa muốn chia sẻ đồ chơi, lo lắng ngày đầu đến lớp hay vừa làm một người bạn buồn? Bố mẹ có thể kể lại tình huống ấy qua những nhân vật và lời kể phù hợp với con.</p>
-            <p className="ld-life-note">Tự viết bằng lời của bố mẹ hoặc nhờ AI hỗ trợ; bố mẹ xem lại và chọn câu chuyện muốn dành cho con.</p>
-          </div>
+        <section className="ld-section" aria-labelledby="ld-how-title">
+          <h2 id="ld-how-title" className="display ld-float">Từ ý tưởng của bố mẹ <em>đến giờ đọc của con</em></h2>
+          <HowItWorks />
         </section>
-        <section className="ld-editorial ld-editorial-reverse" aria-labelledby="ld-together-title">
-          <div className="ld-together-art" aria-hidden="true">
-            <Frog size={146} mood="happy" /><Lotus size={86} />
-            <span className="ld-together-pad" />
-          </div>
-          <div className="ld-editorial-text">
-            <h2 id="ld-together-title" className="display">Giữ lại những<br />phút giây bên nhau.</h2>
-            <p>Một câu chuyện trước giờ ngủ, một tiếng cười khi cùng lật trang. Đôi khi, điều con nhớ nhất là có bố mẹ ở bên.</p>
-          </div>
+        <section className="ld-section" aria-labelledby="ld-why-title">
+          <h2 id="ld-why-title" className="display ld-float">Vì sao bố mẹ chọn Taletale?</h2>
+          <ul className="ld-why">
+            {BENEFITS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="ld-card ld-float">
+                <Icon size={40} aria-hidden />
+                <h3 className="display">{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="ld-cta ld-float" onClick={() => onStart("register")}>Tạo tài khoản <ArrowUpRight size={20} aria-hidden /></button>
         </section>
       </main>
       <footer className="ld-foot">

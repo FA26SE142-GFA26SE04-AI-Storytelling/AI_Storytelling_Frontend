@@ -47,7 +47,6 @@ export const PLAN_SETTING_GROUPS: readonly PlanSettingGroup[] = [
       { key: "freeCanCopyRoadmapTemplates", label: "Cho phép sao chép lộ trình mẫu" },
       { key: "freeReadAloudPerMonth", label: "Đọc to mỗi tháng" },
       { key: "trialAiCredits", label: "Lượt AI dùng thử" },
-      { key: "parentMonthlySubmitCredits", label: "Lượt gửi duyệt mỗi tháng của phụ huynh" },
     ],
     render: (draft, onChange) => <PlanFreeSections draft={draft} onChange={onChange} />,
   },

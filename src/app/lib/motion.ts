@@ -39,6 +39,26 @@ export function useRiseIn<T extends HTMLElement = HTMLElement>(selector: string,
   return ref;
 }
 
+/**
+ * Gắn class `below` cho phần tử còn nằm dưới màn hình và gỡ ra khi đã lăn tới, để CSS cho nó nổi lên.
+ * Lăn ngược lên tới khi phần tử khuất hẳn bên dưới thì gắn lại, lần sau lăn tới sẽ nổi lên lần nữa.
+ */
+export function useScrollRise<T extends HTMLElement = HTMLElement>(selector: string, below: string): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || prefersReducedMotion()) return;
+    const els = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    const observer = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.intersectionRatio >= 0.3) e.target.classList.remove(below);
+      else if (!e.isIntersecting && e.boundingClientRect.top > 0) e.target.classList.add(below);
+    }), { threshold: [0, 0.3] });
+    els.forEach((el) => observer.observe(el));
+    return () => { observer.disconnect(); els.forEach((el) => el.classList.remove(below)); };
+  }, [selector, below]);
+  return ref;
+}
+
 /** Nhấc hình lên chậm rồi hạ về vị trí ban đầu mà không dịch bố cục. */
 export function useFloat<T extends HTMLElement>(selector: string): RefObject<T | null> {
   const ref = useRef<T | null>(null);

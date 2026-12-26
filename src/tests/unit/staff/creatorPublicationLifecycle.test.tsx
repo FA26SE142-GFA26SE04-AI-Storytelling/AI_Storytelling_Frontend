@@ -338,7 +338,7 @@ const finding = (over: Partial<ModerationFindingDto> = {}): ModerationFindingDto
 });
 
 describe('Creator findings panel', () => {
-  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean; allowAiSuggestions?: boolean } = {}) => {
+  const mount = (props: { locked?: boolean; hasDraft?: boolean; contentStep?: boolean } = {}) => {
     const render = () => { host.begin(); const tree = CreatorFindingsPanel({ storyId: 44, ...props }); host.commit(); return tree; };
     return render;
   };
@@ -411,25 +411,6 @@ describe('Creator findings panel', () => {
     click(choice(tree, 'Giải trình'));
     expect(text(render())).not.toContain('Hệ thống tự vẽ lại');
     expect(text(render())).toContain('là giữ tranh cũ');
-  });
-
-  it('phụ huynh chia sẻ truyện: không có phần sửa bằng AI và lời hướng dẫn không nhắc bước 6, bước 7', async () => {
-    host.findings.mockResolvedValue({ success: true, data: [picture({ id: 1 }), picture({ id: 2, partType: 'scene_audio' })] });
-    const render = mount({ contentStep: true, allowAiSuggestions: false });
-    render(); await flush();
-    expect(layout(render())[0]).toBe('# Để bước “Tranh và giọng đọc”, bây giờ chưa cần làm gì2 mục');
-    expect(text(render())).toContain('sau khi bạn chốt nội dung');
-    click(choice(render(), 'Giải trình'));
-    expect(text(render())).toContain('là giữ tranh cũ');
-    expect(text(render())).not.toMatch(/bước [67]/);
-  });
-
-  it('phụ huynh ở bước tranh: không hiện phần tạo lại ảnh bằng AI, vẫn chọn được Đã sửa', async () => {
-    host.findings.mockResolvedValue({ success: true, data: [picture()] });
-    const render = mount({ allowAiSuggestions: false });
-    render(); await flush();
-    expect(cards(render())).toHaveLength(0);
-    expect(choice(render(), 'Đã sửa').props.disabled).toBe(false);
   });
 
   it('khi máy chủ báo chưa có tranh thì mục chuyển nhóm, có tranh rồi thì trở lại; thẻ theo dõi tranh vẫn giữ', async () => {

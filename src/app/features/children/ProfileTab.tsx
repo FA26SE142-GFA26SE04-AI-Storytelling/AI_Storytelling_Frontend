@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useFlash } from "@/app/lib/useFlash";
 import ActivitySection from '@/app/features/account/ActivitySection';
 import { Archive, Check, CirclePause, CirclePlay, CircleAlert, Save, ShieldCheck, User } from "lucide-react";
-import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ChildProfile } from "@/app/types/childProfile";
 import { AGE_BANDS, AVATARS, CHILD_AGES, ageBandOfAge, avatarOf, birthMatchesAge, childStatus } from "@/app/lib/guardian";
@@ -23,7 +22,6 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
   onArchived: () => void;
   onTab: (tab: "learning" | "safety") => void;
 }) {
-  const canShare = useAccessLookup()("parent.community.publish").state !== "Hidden";
   const [nickname, setNickname] = useState(child.nickname);
   // Hồ sơ tạo trước khi có tuổi cụ thể: chưa có tuổi, chọn tuổi là cập nhật luôn nhóm tuổi.
   const [age, setAge] = useState<number | null>(child.age ?? null);
@@ -94,7 +92,7 @@ export default function ProfileTab({ child, isOwner, onChanged, onArchived, onTa
   };
 
   const archive = async () => {
-    if (!await confirmDialog(`Lưu trữ hồ sơ của ${child.nickname}? Hồ sơ bị ẩn khỏi danh sách, mọi phiên và mã QR của bé bị thu hồi.${canShare ? " Truyện bạn đã chia sẻ lên cộng đồng không bị gỡ; hãy kiểm tra ở mục Chia sẻ cộng đồng." : ""}`)) return;
+    if (!await confirmDialog(`Lưu trữ hồ sơ của ${child.nickname}? Hồ sơ bị ẩn khỏi danh sách, mọi phiên và mã QR của bé bị thu hồi.`)) return;
     if (await run(() => childProfileService.archiveChildProfile(child.id), "Đã lưu trữ hồ sơ.")) onArchived();
   };
 
