@@ -8,7 +8,7 @@ import { adminCreatorService as svc } from "@/app/services/adminCreatorService";
 import { CreatorAccountsTab } from "./CreatorAccountsTab";
 import { CreatorApplicationsTab } from "./CreatorApplicationsTab";
 import { AdminCreatorPayouts } from "./AdminCreatorPayouts";
-import CreatorSettingsDialog from "./CreatorSettingsDialog";
+import type { GoTo } from "./adminTodo";
 import { useAccessLookup } from "./staffAccess";
 import { Page } from "./ui";
 
@@ -20,7 +20,7 @@ const TABS: { id: Tab; label: string; permission: string }[] = [
 ];
 
 /** Luồng 5 — Content Creator: duyệt đơn đăng ký và quản lý tài khoản (M5), cấp đối tác (5g), chi trả (5h). Mỗi tab theo quyền của nó. */
-export function AdminCreators() {
+export function AdminCreators({ go }: { go?: GoTo } = {}) {
   const lookup = useAccessLookup();
   const tabs = TABS.filter((t) => lookup(t.permission).state !== "Hidden");
   const [query, setQuery] = useUrlQuery();
@@ -32,7 +32,6 @@ export function AdminCreators() {
   const [recount, setRecount] = useState(0);
   // Thu nhập, lượt đọc hợp lệ, tiêu chí đối tác lưu chung cấu hình thanh toán nên theo quyền payment.manage.
   const canSettings = lookup("payment.manage").state !== "Hidden";
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (!canReview) return;
@@ -44,7 +43,7 @@ export function AdminCreators() {
   return (
     <Page
       title="Nhà sáng tạo nội dung"
-      actions={canSettings && <IconButton icon={Settings} label="Cài đặt nhà sáng tạo" className="btn btn-s" onClick={() => setSettingsOpen(true)} />}
+      actions={canSettings && <IconButton icon={Settings} label="Cài đặt nhà sáng tạo" className="btn btn-s" onClick={() => go?.("system-settings", null, { group: "author-income" })} />}
     >
       <div className="seg" role="tablist" aria-label="Nhà sáng tạo nội dung" style={{ maxWidth: 360 }}>
         {tabs.map((t) => (
@@ -56,7 +55,6 @@ export function AdminCreators() {
       {tab === "apps" && <CreatorApplicationsTab onChanged={() => setRecount((n) => n + 1)} />}
       {tab === "accounts" && <CreatorAccountsTab />}
       {tab === "payouts" && <AdminCreatorPayouts />}
-      {canSettings && <CreatorSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
     </Page>
   );
 }

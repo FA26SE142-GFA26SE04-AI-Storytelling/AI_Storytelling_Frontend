@@ -18,7 +18,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     permissions: ['permission.manage'],
     creators: [['creator.account.manage', 'creator.application.review', 'creator.payout.manage']],
     parents: [['parent.account.manage']],
-    'system-settings': ['system.setting.manage'],
+    'system-settings': [['system.setting.manage', 'payment.manage']],
     audit: ['audit.view'],
     business: ['report.business.view'],
     'saved-reports': ['report.business.view'],

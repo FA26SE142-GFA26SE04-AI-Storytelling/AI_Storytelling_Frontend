@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingGroupNav, SettingList, filterSettings, groupSettings, splitDescription } from "@/app/features/staff/AdminSystemSettings";
+import { SettingList, filterSettings, operationalNav, splitDescription } from "@/app/features/staff/AdminSystemSettings";
 import { HistoryTable, SystemSettingEditDialog, settingDraft } from "@/app/features/staff/SystemSettingDialogs";
+import { SystemSettingsNav, resolveGroup } from "@/app/features/staff/SystemSettingsNav";
 import { canOpenPage } from "@/app/features/staff/staffPageAccess";
 import { auditActionLabel, auditEntityLabel } from "@/app/lib/auditLabels";
 import { systemSettingService, type SystemSetting } from "@/app/services/systemSettingService";
@@ -73,18 +74,32 @@ describe("SettingList", () => {
   });
 });
 
-describe("SettingGroupNav", () => {
+describe("SystemSettingsNav", () => {
   it("lists each group once with its count and marks the open one", () => {
-    const groups = groupSettings([claim, { ...claim, key: "Moderation_ReviewViewHours" }, appeal]);
-    expect(groups.map((g) => [g.label, g.items.length])).toEqual([["Hàng đợi kiểm duyệt", 2], ["Sự kiện", 1]]);
-    const html = renderToStaticMarkup(<SettingGroupNav groups={groups} active="Event" onPick={noop} />);
+    const groups = operationalNav([claim, { ...claim, key: "Moderation_ReviewViewHours" }, appeal]);
+    expect(groups.map((g) => [g.label, g.count])).toEqual([["Hàng đợi kiểm duyệt", 2], ["Sự kiện", 1]]);
+    const html = renderToStaticMarkup(<SystemSettingsNav sections={[{ label: "Vận hành", groups }, { label: "Gói", groups: [] }]} active="Event" onPick={noop} />);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-pressed="true"[^>]*>.*Sự kiện/);
+    expect(html.match(/sys-nav-title/g)).toHaveLength(1);
+  });
+
+  it("marks the group being edited", () => {
+    const groups = operationalNav([claim]).map((g) => ({ ...g, mark: "dirty" as const }));
+    const html = renderToStaticMarkup(<SystemSettingsNav sections={[{ label: "Vận hành", groups }]} active={null} onPick={noop} />);
+    expect(html).toContain('aria-label="có thay đổi chưa lưu"');
+  });
+
+  it.each([
+    ["b", ["a"], ["b"], "b"], ["a", ["a"], ["b"], "a"], [null, ["a"], ["b"], "a"], ["x", ["a"], ["b"], "a"],
+    ["a", null, ["b"], null], ["b", null, ["b"], "b"], [null, [], ["b"], "b"], [null, [], [], null],
+  ])("opens the right group for ?group=%s", (wanted, operational, plan, expected) => {
+    expect(resolveGroup(wanted, operational, plan)).toBe(expected);
   });
 
   it("gives the story and subscription groups their own icons", () => {
-    const groups = groupSettings([{ ...claim, group: "Story", groupLabel: "Truyện" }, { ...claim, group: "Subscription", groupLabel: "Gói dịch vụ" }]);
-    const html = renderToStaticMarkup(<SettingGroupNav groups={groups} active="Story" onPick={noop} />);
+    const groups = operationalNav([{ ...claim, group: "Story", groupLabel: "Truyện" }, { ...claim, group: "Subscription", groupLabel: "Gói dịch vụ" }]);
+    const html = renderToStaticMarkup(<SystemSettingsNav sections={[{ label: "Vận hành", groups }]} active="Story" onPick={noop} />);
     expect(html).toContain("lucide-book-open");
     expect(html).toContain("lucide-package");
     expect(html).not.toContain("lucide-sliders-horizontal");
@@ -147,8 +162,9 @@ describe("dialogs", () => {
 });
 
 describe("wiring", () => {
-  it("opens only with system.setting.manage", () => {
+  it("opens with either settings permission", () => {
     expect(canOpenPage("Administrator", "system-settings", new Set(["system.setting.manage"]))).toBe(true);
+    expect(canOpenPage("Administrator", "system-settings", new Set(["payment.manage"]))).toBe(true);
     expect(canOpenPage("Administrator", "system-settings", new Set(["permission.manage"]))).toBe(false);
   });
 

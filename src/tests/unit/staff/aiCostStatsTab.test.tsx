@@ -11,7 +11,6 @@ vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) 
 vi.mock('@/app/features/staff/staffAccess', () => ({
   useAccess: () => ({ state: state.access, reason: null }),
 }));
-vi.mock('@/app/features/staff/StoryAiSettingsDialog', () => ({ default: () => null }));
 
 const period = { from: '2026-11-14', to: '2026-12-14' };
 const metric = (value: number) => ({ value, previous: 0, changePercent: null });
@@ -47,6 +46,16 @@ function render(summary: Record<string, number> = {}, budget: Partial<AiCostStat
 }
 
 beforeEach(() => { state.access = 'Allowed'; });
+
+it('nút sửa giá và ngân sách dẫn tới nhóm Chi phí AI của trang Cấu hình hệ thống', () => {
+  render();
+  const go = vi.fn();
+  type Edit = { props: { onEdit: () => void } };
+  const view = AiCostStatsTab({ ...props(), go }) as { props: { side: Edit; notice: Edit } };
+  view.props.side.props.onEdit();
+  view.props.notice.props.onEdit();
+  expect(go.mock.calls).toEqual(Array(2).fill(['system-settings', null, { group: 'ai-cost' }]));
+});
 
 it('hiện đúng bốn KPI, thẻ đầu nổi bật', () => {
   const html = render();
