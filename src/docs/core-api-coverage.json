@@ -581,6 +581,27 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/admin/tale-operations",
+    "authorization": "Permission = Permissions.Admin.SystemSettingManage",
+    "controller": "AdminTaleOperationsController.cs",
+    "action": "Get",
+    "controllerLine": 16,
+    "evidence": [
+      {
+        "key": "GET /api/v1/admin/tale-operations",
+        "service": "taleOperationsService",
+        "operation": "get",
+        "file": "app/services/taleOperationsService.ts",
+        "line": 29,
+        "callers": [
+          "app/features/staff/TaleSettingsPanel.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/ai-generation/capacity",
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "AiGenerationCapacityController.cs",

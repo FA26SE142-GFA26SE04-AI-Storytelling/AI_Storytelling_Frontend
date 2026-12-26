@@ -2,11 +2,12 @@
 
 import "@/app/styles/features/staff/AdminSystemSettings.css";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, History, ListChecks, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, History, ListChecks, MessageCircle, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
 import IconButton from "@/app/components/IconButton";
 import { foldSearchText } from "@/app/lib/searchText";
 import { systemSettingService, type SystemSetting } from "@/app/services/systemSettingService";
 import { SystemSettingEditDialog, SystemSettingHistoryDialog } from "./SystemSettingDialogs";
+import TaleSettingsPanel, { TALE_GROUP, taleMatches } from "./TaleSettingsPanel";
 import { Notice, Page, fmt, useAction } from "./ui";
 
 /** Popup tự nhận giá trị mới nên không bảo người dùng tải lại trang như câu của Backend. */
@@ -36,10 +37,10 @@ export function splitDescription(text: string): [string, string] {
 
 const GROUP_ICON: Record<string, LucideIcon> = {
   Moderation: ListChecks, MinorRevision: PencilLine, AiFix: WandSparkles, Event: Trophy, Roadmap: Route, AiRetry: RotateCcw,
-  Story: BookOpen, Subscription: Package,
+  Story: BookOpen, Subscription: Package, Tale: MessageCircle,
 };
 
-export function SettingGroupNav({ groups, active, onPick }: { groups: SettingGroup[]; active: string | null; onPick: (id: string) => void }) {
+export function SettingGroupNav({ groups, active, onPick }: { groups: { id: string; label: string; items: readonly unknown[] }[]; active: string | null; onPick: (id: string) => void }) {
   return (
     <nav className="sys-nav" aria-label="Nhóm cấu hình">
       {groups.map(({ id, label, items }) => {
@@ -60,7 +61,14 @@ export function SettingList({ items, onEdit, onHistory }: {
   onHistory: (key: string) => void;
 }) {
   return (
-    <ul className="sys-list">
+    <ul className="sys-list"><SettingRows items={items} onEdit={onEdit} onHistory={onHistory} /></ul>
+  );
+}
+
+/** Các dòng cấu hình, không kèm thẻ danh sách để nhóm Trợ lý kể chuyện chèn vào danh sách của mình. */
+export function SettingRows({ items, onEdit, onHistory }: Parameters<typeof SettingList>[0]) {
+  return (
+    <>
       {items.map((x) => {
         const [lead, effect] = splitDescription(x.description);
         return (
@@ -90,7 +98,7 @@ export function SettingList({ items, onEdit, onHistory }: {
           </li>
         );
       })}
-    </ul>
+    </>
   );
 }
 
@@ -99,6 +107,7 @@ export default function AdminSystemSettings() {
   const [items, setItems] = useState<SystemSetting[] | null>(null);
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
   const [open, setOpen] = useState<{ key: string; mode: "edit" | "history" } | null>(null);
   const load = useCallback(async () => {
     const r = await systemSettingService.list();
@@ -107,6 +116,7 @@ export default function AdminSystemSettings() {
   }, []);
   const { note, setNote, busy, run } = useAction(load);
   const reload = useCallback(async () => {
+    setRefresh((n) => n + 1);
     const error = await load();
     setNote(error ? { ok: false, text: error } : null);
   }, [load, setNote]);
@@ -114,9 +124,13 @@ export default function AdminSystemSettings() {
 
   // Đang tìm thì hiện kết quả của mọi nhóm; không tìm thì chỉ hiện nhóm đang mở.
   const searching = search.trim() !== "";
-  const groups = items && groupSettings(items);
-  const active = searching || !groups ? null : (groups.find((g) => g.id === group) ?? groups[0])?.id ?? null;
-  const shown = items && groups && (searching ? groupSettings(filterSettings(items, search)) : groups.filter((g) => g.id === active));
+  const groups = items && groupSettings(items.filter((x) => x.group !== TALE_GROUP.id));
+  const taleSettings = items?.filter((x) => x.group === TALE_GROUP.id) ?? [];
+  const taleGroup = { ...TALE_GROUP, items: [...TALE_GROUP.items, ...taleSettings] };
+  // Trợ lý kể chuyện là công tắc bật/tắt kèm số liệu nên tự tải và tự vẽ các dòng của mình.
+  const active = searching || !groups ? null : group === TALE_GROUP.id ? group : (groups.find((g) => g.id === group) ?? groups[0])?.id ?? null;
+  const shown = items && groups && (searching ? groupSettings(filterSettings(items.filter((x) => x.group !== TALE_GROUP.id), search)) : groups.filter((g) => g.id === active));
+  const showTale = searching ? taleMatches(search) || filterSettings(taleSettings, search).length > 0 : active === TALE_GROUP.id;
   const current = open && items?.find((x) => x.key === open.key);
   const show = (key: string, mode: "edit" | "history") => { setNote(null); setOpen({ key, mode }); };
   // `run` luôn tải lại danh sách, nên khi trùng phiên bản popup nhận ngay giá trị và phiên bản mới.
@@ -138,7 +152,7 @@ export default function AdminSystemSettings() {
             <input className="inp" type="search" placeholder="Tìm cấu hình hoặc vai trò" aria-label="Tìm cấu hình" value={search} onChange={(e) => setSearch(e.target.value)} />
             <IconButton icon={RefreshCw} label="Tải lại" onClick={() => void reload()} />
           </div>
-          <SettingGroupNav groups={groups} active={active} onPick={(id) => { setSearch(""); setGroup(id); }} />
+          <SettingGroupNav groups={[...groups, taleGroup]} active={active} onPick={(id) => { setSearch(""); setGroup(id); }} />
         </div>
         <div className="sys-main">
           {shown.map((g) => (
@@ -147,7 +161,10 @@ export default function AdminSystemSettings() {
               <SettingList items={g.items} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
             </section>
           ))}
-          {shown.length === 0 && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
+          {showTale && <TaleSettingsPanel refresh={refresh}>
+            <SettingRows items={taleSettings} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
+          </TaleSettingsPanel>}
+          {shown.length === 0 && !showTale && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
         </div>
       </div>}
       {current && open.mode === "edit" && <SystemSettingEditDialog key={current.key} setting={current} note={note} busy={busy}
