@@ -1,17 +1,14 @@
-import { addOnConfirm, addOnValidity } from './addOnText';
+import { addOnValidity } from './addOnText';
 import type { MyQuotaDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
-const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 /** Phần của quota cần để biết gói mua lần này bắt đầu khi nào; Creator không có `benefits`. */
 export type CurrentPlan = Pick<MyQuotaDto, 'plan' | 'nextPlan' | 'benefits' | 'newLibraryStoriesUsed'> & Partial<Pick<MyQuotaDto, 'totalRemaining'>>;
 
 export type PlanAction = {
   label: string;
-  /** Câu xác nhận của Creator (hộp chữ chung). */
-  confirm: string;
-  /** Ô ngày trong hộp xác nhận của phụ huynh; không có = không biết nên không hứa. */
+  /** Ô ngày trong hộp xác nhận; không có = không biết nên không hứa. */
   when?: { title: string; note?: string; now?: boolean };
   /** Đã hết lượt AI mà gói mua lần này chưa bắt đầu ngay: báo khi nào mới có lượt. */
   aiWait?: string;
@@ -58,18 +55,17 @@ function startNote(plan: SubscriptionPlanDto, starts: string, moment: 'ngày' | 
   return `${starts}${plan.aiCredits > 0 ? `; ${plan.aiCredits} lượt truyện AI của gói dùng được từ ${moment} đó` : ''}.`;
 }
 
-/** Nút, câu xác nhận và ngày bắt đầu của một gói, tuỳ gói đang dùng. */
+/** Nút và ngày bắt đầu của một gói, tuỳ gói đang dùng. */
 export function action(plan: SubscriptionPlanDto, quota: CurrentPlan | null, quotaHidden = false): PlanAction {
-  if (plan.planType === 'CreatorPack') return { label: 'Mua gói', confirm: `Mua ${plan.name} (${money(plan.priceVnd)}): thêm ${plan.aiCredits} lượt tạo truyện AI và ${plan.submitCredits ?? 0} lượt gửi duyệt, không hết hạn.` };
+  if (plan.planType === 'CreatorPack') return { label: 'Mua gói', when: { title: 'Dùng ngay khi thanh toán xong', note: 'Lượt không hết hạn', now: true } };
   const cur = quota?.plan;
-  const price = money(plan.priceVnd);
-  if (plan.planType === 'AddOn') return { label: 'Mua thêm', confirm: addOnConfirm(plan, cur?.endAt ?? null), when: addOnValidity(plan, cur?.endAt ?? null) };
+  if (plan.planType === 'AddOn') return { label: 'Mua thêm', when: addOnValidity(plan, cur?.endAt ?? null) };
   const change = changeOf(plan, cur);
   // Không xem được gói hiện tại thì không biết là đăng ký mới hay gia hạn: không hứa ngày bắt đầu.
-  if (quotaHidden || (!cur && change !== 'New')) return { label: 'Mua gói', confirm: `Mua ${plan.name} (${price}).` };
-  if (!cur || change === 'New') return { label: 'Đăng ký', confirm: `Đăng ký ${plan.name} (${price}/tháng). Gói bắt đầu ngay khi thanh toán thành công.`,
+  if (quotaHidden || (!cur && change !== 'New')) return { label: 'Mua gói' };
+  if (!cur || change === 'New') return { label: 'Đăng ký',
     when: { title: 'Dùng ngay khi thanh toán xong', note: 'Không tự gia hạn, không tự trừ tiền', now: true } };
-  if (change === 'Upgrade') return { label: 'Nâng cấp', confirm: `Nâng lên ${plan.name} (${price}): bắt đầu ngay khi thanh toán xong. Số ngày còn lại của ${cur.planName} không được quy đổi.`,
+  if (change === 'Upgrade') return { label: 'Nâng cấp',
     when: { title: 'Dùng ngay khi thanh toán xong', note: `Số ngày còn lại của ${cur.planName} không được quy đổi`, now: true } };
 
   const end = day(quota?.nextPlan?.endAt ?? cur.endAt);
@@ -85,7 +81,7 @@ export function action(plan: SubscriptionPlanDto, quota: CurrentPlan | null, quo
   const nowWhen = { title: 'Bắt đầu ngay khi thanh toán xong', note: usedUpNote, now: true };
 
   if (change === 'Renew') {
-    const base = { label: 'Gia hạn', confirm: `Gia hạn ${plan.name} (${price}): chu kỳ mới bắt đầu sau ngày ${end}, lượt hiện tại giữ nguyên.` };
+    const base = { label: 'Gia hạn' };
     if (startsNow) return { ...base, when: nowWhen };
     if (readsUsedUp) return { ...base,
       when: { title: 'Bắt đầu khi bé mở truyện thư viện tiếp theo', note: usedUpNote },
@@ -96,7 +92,7 @@ export function action(plan: SubscriptionPlanDto, quota: CurrentPlan | null, quo
       aiWait: aiWait('Gia hạn', `đến ${end}`),
       paid: startNote(plan, `Chu kỳ mới bắt đầu từ ngày ${end}`, 'ngày') };
   }
-  const base = { label: 'Chuyển gói', confirm: `Chuyển sang ${plan.name} (${price}): bắt đầu sau khi gói hiện tại hết hạn ngày ${end}.` };
+  const base = { label: 'Chuyển gói' };
   if (startsNow) return { ...base, when: nowWhen };
   return { ...base,
     when: { title: `Bắt đầu từ ${end}`, note: 'Gói hiện tại vẫn dùng đến ngày đó' },

@@ -12,6 +12,12 @@ describe('PlanArt', () => {
     for (const html of all) expect(html).toMatch(/^<svg[^>]*aria-hidden="true"/);
   });
 
+  it('gói gửi duyệt của Creator có hình riêng', () => {
+    const others = (['create', 'family', 'read', 'add-ai', 'add-reads', 'add-other'] as const).map(draw);
+    for (const kind of ['submit', 'add-submits'] as const) expect(others).not.toContain(draw(kind));
+    expect(frogs(draw('submit'))).toBe(1);
+  });
+
   it('gói tháng dùng linh vật có sẵn, gói gia đình có ba ếch', () => {
     expect(['create', 'read', 'family'].map((kind) => frogs(draw(kind as 'create')))).toEqual([1, 1, 3]);
   });

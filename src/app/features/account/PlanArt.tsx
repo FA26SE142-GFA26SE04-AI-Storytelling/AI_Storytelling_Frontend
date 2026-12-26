@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Frog, { type FrogMood } from '@/app/components/brand/Frog';
 import Lotus from '@/app/components/brand/Lotus';
 
-export type PlanArtKind = 'create' | 'family' | 'read' | 'add-ai' | 'add-reads' | 'add-other';
+export type PlanArtKind = 'create' | 'family' | 'read' | 'submit' | 'add-ai' | 'add-reads' | 'add-submits' | 'add-other';
 
 /** Ếch đứng yên; `children` (sách, đũa phép) vẽ theo khung 405x460 của Frog để nằm đúng tay. */
 function Character({ x, y, scale, mood, children }: { x: number; y: number; scale: number; mood: FrogMood; children?: ReactNode }) {
@@ -22,6 +22,15 @@ const Book = ({ cover }: { cover: string }) => <>
 const Wand = () => <g transform="rotate(28 330 180)">
   <rect x="323" y="150" width="14" height="150" rx="7" fill="#a9714b" />
   <path d="M330 92L343 124L377 126L350 148L360 181L330 162L300 181L310 148L283 126L317 124Z" fill="#ffd166" stroke="#f0a93a" strokeWidth="5" strokeLinejoin="round" />
+</g>;
+
+/** Phong thư gửi truyện đi duyệt, nằm đúng chỗ cầm sách của ếch. */
+const Letter = () => <g strokeLinejoin="round" strokeLinecap="round">
+  <rect x="88" y="222" width="230" height="138" rx="16" fill="#fffaf0" stroke="#cdbf9c" strokeWidth="6" />
+  <path d="M94 350L176 288M312 350L230 288" fill="none" stroke="#cdbf9c" strokeWidth="6" />
+  <path d="M94 230L190 304Q203 313 216 304L312 230" fill="#fff" stroke="#cdbf9c" strokeWidth="6" />
+  <circle cx="203" cy="304" r="21" fill="#ee86ab" />
+  <path d="M193 304L201 312L214 297" fill="none" stroke="#fff" strokeWidth="6" />
 </g>;
 
 const Spark = ({ x, y, scale, fill = '#ffd166' }: { x: number; y: number; scale: number; fill?: string }) =>
@@ -64,15 +73,25 @@ const SCENES: Record<PlanArtKind, { box: string; art: ReactNode }> = {
       <Flower x={16} y={98} />
     </>,
   },
+  submit: {
+    box: '0 0 240 156',
+    art: <>
+      <Pad rx={84} />
+      <Character x={66} y={10} scale={0.268} mood="smile"><Letter /></Character>
+      <Spark x={44} y={46} scale={0.8} fill="#fff" /><Spark x={194} y={34} scale={1} />
+      <Flower x={178} y={100} />
+    </>,
+  },
   'add-ai': {
     box: '180 76 220 220',
     art: <><Wand /><Spark x={232} y={136} scale={3.2} fill="#fff" /><Spark x={352} y={244} scale={2.6} fill="#fff" /></>,
   },
   'add-reads': { box: '73 141 260 260', art: <Book cover="#38a0d8" /> },
+  'add-submits': { box: '73 161 260 260', art: <Letter /> },
   'add-other': { box: '0 0 100 100', art: <g transform="translate(6 14)"><Lotus size={88} /></g> },
 };
 
-/** Hình minh hoạ gói của phụ huynh, ghép từ linh vật và hoa sen có sẵn. Chỉ để trang trí. */
+/** Hình minh hoạ gói của phụ huynh và Creator, ghép từ linh vật và hoa sen có sẵn. Chỉ để trang trí. */
 export default function PlanArt({ kind }: { kind: PlanArtKind }) {
   const { box, art } = SCENES[kind];
   return <svg className="pp-art" viewBox={box} aria-hidden="true">{art}</svg>;
