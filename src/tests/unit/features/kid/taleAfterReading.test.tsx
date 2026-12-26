@@ -35,7 +35,7 @@ const testDocument = Object.assign(new EventTarget(), {
 });
 
 type Line = { text: string; audioUrl: string | null };
-type Reply = { success: boolean; status?: number; message: string; data: Line | null };
+type Reply = { success: boolean; status?: number; message: string; data: Line | null; errors?: string[] };
 let talk: ReturnType<typeof useTaleTalk<Line>>;
 let root: Root;
 const send = vi.fn<(audio: Blob, signal: AbortSignal) => Promise<Reply>>();
@@ -43,9 +43,10 @@ const say = vi.fn();
 const hush = vi.fn();
 const speechOf = (d: Line) => d;
 let followUp: ((d: Line) => (() => void) | null) | undefined;
+const onClosed = vi.fn();
 
 function Harness({ active }: { active: boolean }) {
-  const current = useTaleTalk<Line>({ active, maxBytes: 1000, maxSeconds: 5, send, speechOf, say, hush, followUp });
+  const current = useTaleTalk<Line>({ active, maxBytes: 1000, maxSeconds: 5, send, speechOf, say, hush, followUp, onClosed });
   useEffect(() => { talk = current; });
   return null;
 }
@@ -158,6 +159,16 @@ describe("useTaleTalk", () => {
     expect(taleErrorText(undefined, "Failed to fetch")).toBe("Mình chưa nghe được. Em thử lại nhé.");
     expect(taleErrorText(409, "STALE_STORYTELLING_PACKAGE")).toBe("Mình chưa nghe được. Em thử lại nhé.");
     expect(taleErrorText(403, "Bố mẹ chưa bật chức năng này.")).toBe("Bố mẹ chưa bật chức năng này.");
+  });
+
+  it("Admin vừa tắt Tale: báo nơi gọi đổi màn, không đọc lỗi cho bé", async () => {
+    send.mockResolvedValue({ success: false, status: 403, message: "Trợ lý chưa sẵn sàng.", data: null, errors: ["STORYTELLING_UNAVAILABLE"] });
+    recorded("ready", new Blob(["a"]));
+    await render();
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(say).not.toHaveBeenCalled();
+    expect(talk.speech).toBeNull();
+    expect(talk.busy).toBe(false);
   });
 
   it("câu định sẵn dùng bản thu ở máy; khoá lạ không thành đường dẫn", () => {

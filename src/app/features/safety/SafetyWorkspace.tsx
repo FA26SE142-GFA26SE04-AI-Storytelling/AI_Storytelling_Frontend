@@ -18,10 +18,10 @@ import { CategoryRules, ConsentBlock, keptPolicyFields, normalizeRule, rulesToRe
 import { useMyRole } from "@/app/features/children/useMyRole";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 import { CHILD_FEATURE_TOGGLES, readChildFeatures, type ChildFeatureFlags } from "./childFeatures";
-import StorytellingSettingsSection from "./StorytellingSettingsSection";
+import StorytellingSettingsSection, { AiConsentRenewal } from "./StorytellingSettingsSection";
 import { saveFailure } from "./autoSave";
 import { describeTopicChanges } from "@/app/features/children/topicRules";
-import { AI_INTENT_CONSENT, AI_INTENT_CONSENT_VERSION, AI_INTENT_LABEL, childPreferenceSummary, readStorytellingSettings, storytellingRequest, type StorytellingSettings } from "./storytellingSettings";
+import { AI_INTENT_CONSENT, AI_INTENT_CONSENT_VERSION, AI_INTENT_LABEL, aiConsentNeedsRenewal, childPreferenceSummary, readStorytellingSettings, storytellingRequest, type StorytellingSettings } from "./storytellingSettings";
 
 const MODES: { id: ApprovalMode; b: string; s: string }[] = [
   { id: "AlwaysManual", b: "Luôn cần duyệt", s: "Mọi truyện AI tạo đều vào hàng chờ. Khuyên dùng cho trẻ nhỏ." },
@@ -300,6 +300,8 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
         {loading ? <p className="sub">Đang tải chính sách của {child.nickname}…</p> : (
           <>
             {outdated && <div className="notice err">Điều khoản sử dụng đã thay đổi. {isOwner ? "Hãy đọc lại và đồng ý ở mục Đồng ý của phụ huynh." : "Người quản lý chính cần đồng ý lại."}</div>}
+            {aiConsentNeedsRenewal(policy) && aiIntentChange === null && <AiConsentRenewal isOwner={isOwner} disabled={saving || !canEdit}
+              onReview={() => setAiConsentChildId(child.id)} onDecline={() => setAiIntentChange(false)} />}
             <section id="s-mode">
               <h2 className="display">Chế độ duyệt</h2>
               <div className="sec" style={{ gap: 7 }}>
@@ -392,7 +394,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
 
             <section id="s-story">
               <h2 className="display">Kể chuyện</h2>
-              <StorytellingSettingsSection value={story} voiceOn={voice} disabled={!canEdit} childSummary={childPreferenceSummary(policy)}
+              <StorytellingSettingsSection available={policy?.storytellingAvailable} value={story} voiceOn={voice} disabled={!canEdit} childSummary={childPreferenceSummary(policy)}
                 resetPending={resetChildPrefs} onChange={setStory}
                 onReset={() => void confirmDialog("Đặt lại lựa chọn kể chuyện của bé? Tốc độ kể và trạng thái tắt hội thoại bé đã chọn sẽ về mặc định.")
                   .then((ok) => { if (ok) setResetChildPrefs(true); })} />

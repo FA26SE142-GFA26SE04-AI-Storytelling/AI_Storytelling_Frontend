@@ -2213,6 +2213,7 @@ export interface SafetyPolicyDto {
   'aiIntentUnderstandingEnabled': boolean;
   'effectiveAiIntentUnderstandingEnabled': boolean;
   'aiIntentConsentAt': string | null;
+  'storytellingAvailable'?: boolean;
   'storytellingConversationEnabled'?: boolean;
   'storytellingVoiceInputMode'?: string;
   'storytellingBedtimeMode'?: boolean;

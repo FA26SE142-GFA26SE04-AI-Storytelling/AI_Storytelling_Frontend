@@ -1,0 +1,13 @@
+/* Nhóm Trợ lý kể chuyện trong Cấu hình hệ thống: dùng lại dòng .sys-row, chỉ thêm phần chọn thời gian và lịch sử. */
+.tale-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.tale-head .seg button { padding: 4px 12px; white-space: nowrap; }
+.tale-list .sys-num { white-space: nowrap; }
+.tale-list[data-state="Running"] > :first-child .sys-num b { color: var(--ok-ink); }
+.tale-list[data-state="PausedByAdmin"] > :first-child .sys-num b { color: var(--danger); }
+.tale-list .ranked-bars { margin-top: 8px; }
+
+.tale-history { list-style: none; margin: 0; padding: 0; }
+.tale-history li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 10px 0; font-size: var(--fs-sm); }
+.tale-history li + li { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.tale-history time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tale-history-text { flex: 1; min-width: 200px; overflow-wrap: anywhere; }

@@ -170,6 +170,8 @@ export interface SafetyPolicy {
   aiIntentUnderstandingEnabled?: boolean;
   effectiveAiIntentUnderstandingEnabled?: boolean;
   aiIntentConsentAt?: string | null;
+  /** false: trợ lý kể chuyện chưa mở hoặc Admin đang tắt trên cả hệ thống; thiếu = đang mở. */
+  storytellingAvailable?: boolean;
   /** EP-07: thiếu (backend cũ) = mặc định. */
   storytellingConversationEnabled?: boolean;
   storytellingVoiceInputMode?: string;

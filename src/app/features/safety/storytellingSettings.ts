@@ -16,9 +16,13 @@ export const VOICE_INPUT_MODES: { id: StorytellingVoiceInputMode; label: string;
 ];
 
 export const AI_INTENT_LABEL = "Cho phép AI giúp hiểu câu hỏi của bé";
-export const AI_INTENT_CONSENT_VERSION = 2;
+/** Bằng AiIntentConsentPolicy.CurrentVersion của Backend; đổi nội dung bên dưới thì tăng cả hai.
+ * "10 lượt" là mức cao nhất Admin đặt được (StorytellingSessionMemory.MaxTurnsPerSession). */
+export const AI_INTENT_CONSENT_VERSION = 3;
 export const AI_INTENT_CONSENT =
-  "Câu hỏi của bé dưới dạng chữ đã lọc thông tin cá nhân có thể được gửi đến Google Vertex AI để chọn hoặc soạn câu trả lời ngắn bám sát phần truyện đã duyệt mà bé vừa nghe, rồi kiểm tra tự động trước khi đọc. Để hiểu câu hỏi nối tiếp, hệ thống chỉ giữ tạm tối đa 2 lượt hỏi–đáp gần nhất trong phiên đọc hiện tại, không lưu nhật ký hay cơ sở dữ liệu, và tự xóa khi kết thúc phiên, sau 30 phút không có lượt hỏi–đáp mới hoặc khi bạn tắt quyền này.";
+  "Khi bé hỏi Tale, câu hỏi dạng chữ (đã lọc thông tin cá nhân) và phần truyện bé đã nghe có thể được gửi đến Google Vertex AI để soạn câu trả lời bám sát truyện, rồi kiểm tra tự động trước khi đọc cho bé nghe. "
+  + "Để hiểu câu hỏi nối tiếp, Taletale nhớ tạm tối đa 10 lượt gần nhất. Một lượt là một câu bé hỏi và câu Tale trả lời; đây là mức Tale nhớ, không phải số câu bé được hỏi. Phần nhớ này tự xóa khi kết thúc phiên đọc, sau 30 phút không hỏi thêm hoặc khi bạn tắt quyền này. "
+  + "Taletale không lưu câu bé hỏi Tale vào nhật ký hay cơ sở dữ liệu. Google có thể giữ tạm dữ liệu tối đa 24 giờ để xử lý nhanh hơn, và có thể lưu câu hỏi lâu hơn để kiểm tra khi nghi có vi phạm chính sách sử dụng.";
 
 const DEFAULTS: StorytellingSettings = { conversationEnabled: true, voiceInputMode: "WindowAndPushToTalk", bedtimeMode: false };
 
@@ -39,6 +43,12 @@ export function storytellingRequest(settings: StorytellingSettings, resetChildPr
     storytellingBedtimeMode: settings.bedtimeMode,
     ...(resetChildPreferences ? { resetChildStorytellingPreferences: true } : {}),
   };
+}
+
+/** Phụ huynh từng cho phép AI nhưng lời đồng ý không còn hiệu lực (nội dung xin phép đã đổi): AI đang tắt cho tới khi đồng ý lại. */
+export function aiConsentNeedsRenewal(policy: SafetyPolicy | null | undefined): boolean {
+  return !!policy?.aiIntentUnderstandingEnabled && !policy.effectiveAiIntentUnderstandingEnabled
+    && !!policy.effectiveVoiceAnswersEnabled && !!policy.voiceConsentAt && !policy.consentOutdated;
 }
 
 /** Chỉ mô tả lựa chọn của bé, không nhận xét năng lực (ST-BR-16). Null = bé chưa chọn gì. */

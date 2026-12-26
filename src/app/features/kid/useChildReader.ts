@@ -299,6 +299,8 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!session || blocked || done) return { success:false, status:403, message:'Phiên đọc đã tạm dừng.', data:null };
     return sendWithFreshPackage(packageRevision=>api.storytellingInteract(token, session.sessionId, {...body,packageRevision}, signal), body.packageRevision, reloadStorytellingPackage);
   };
+  /** Tale vừa bị tắt trên hệ thống: ẩn Tale, truyện vẫn đọc tiếp. Bật lại thì bé mở lại truyện là thấy. */
+  const closeTale = () => setContent(c=>c?{...c,storytellingConversationEnabled:false}:c);
   const storytellingPreferences = async (body:D.StorytellingPreferencesUpdate) => {
     if (!token || !session) return null;
     return api.storytellingPreferences(token, session.sessionId, body);
@@ -312,5 +314,5 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.storytellingWakeCheck(token, session.sessionId, audio, afterReplay, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences};
+  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences,closeTale};
 }

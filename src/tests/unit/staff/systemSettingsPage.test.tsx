@@ -3,7 +3,7 @@ import { createHost } from "@/tests/unit/helpers/hookHost";
 import { planSettings } from "@/tests/unit/helpers/planSettings";
 
 const env = vi.hoisted(() => ({
-  list: vi.fn(), settings: vi.fn(), updateSettings: vi.fn(), confirm: vi.fn(),
+  list: vi.fn(), tale: vi.fn(), settings: vi.fn(), updateSettings: vi.fn(), confirm: vi.fn(),
   granted: new Set<string>(), ready: true, group: null as string | null, dirty: false,
 }));
 vi.mock("react", async (original) => ({
@@ -26,6 +26,7 @@ vi.mock("@/app/features/staff/staffAccess", () => ({
   useAccessLookup: () => (code: string) => ({ state: env.granted.has(code) ? "Allowed" : "Hidden", reason: null }),
 }));
 vi.mock("@/app/services/systemSettingService", () => ({ systemSettingService: { list: env.list, update: vi.fn(), history: vi.fn() } }));
+vi.mock("@/app/services/taleOperationsService", () => ({ taleOperationsService: { get: env.tale, setEnabled: vi.fn(), history: vi.fn() } }));
 vi.mock("@/app/services/paymentService", () => ({ adminPaymentService: { settings: env.settings, updateSettings: env.updateSettings } }));
 
 const { default: AdminSystemSettings } = await import("@/app/features/staff/AdminSystemSettings");
@@ -181,6 +182,38 @@ describe("đang sửa dở", () => {
     await settle();
     expect(nav("Sự kiện")?.disabled).toBe(true);
     expect(host.button("Tải lại")?.disabled).toBe(true);
+  });
+});
+
+describe("nhóm Trợ lý kể chuyện", () => {
+  beforeEach(() => {
+    env.list.mockResolvedValue({ success: true, data: [...ITEMS, setting("Tale", "Trợ lý kể chuyện", "Số lượt Tale nhớ")] });
+    env.tale.mockResolvedValue({ success: true, data: {
+      state: "Running", enabled: true, version: 1, lastChange: null, period: "24h", turns: 0, answered: 0, medianReplyMs: null, unanswered: [],
+    } });
+  });
+  it("chỉ tải khi mở nhóm, hiện công tắc cùng số lượt nhớ, bấm Tải lại thì tải lại", async () => {
+    await open(OPERATE, PAY);
+    expect(env.tale).not.toHaveBeenCalled();
+    await pick("Trợ lý kể chuyện");
+    expect(env.group).toBe("Tale");
+    for (const text of ["Hoạt động của Tale", "Số lượt Tale nhớ", "Lượt nói với Tale"]) expect(host.text()).toContain(text);
+    expect(host.text()).not.toContain("Hạn khiếu nại sự kiện");
+    host.button("Tải lại")!.onClick();
+    await settle();
+    expect(env.tale).toHaveBeenCalledTimes(2);
+  });
+  it.each(["so luot tale nho", "cau chua dap duoc"])("tìm %s thì ra nhóm này", async (text) => {
+    await open(OPERATE, PAY);
+    await search(text);
+    expect(host.text()).toContain("Hoạt động của Tale");
+    expect(host.text()).not.toContain("Không có cấu hình nào khớp");
+  });
+  it("chỉ có quyền thanh toán thì không thấy và không gọi API", async () => {
+    env.group = "Tale";
+    await open(PAY);
+    expect(host.text()).not.toContain("Trợ lý kể chuyện");
+    expect(env.tale).not.toHaveBeenCalled();
   });
 });
 

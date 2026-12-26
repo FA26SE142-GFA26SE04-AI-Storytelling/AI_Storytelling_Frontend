@@ -2,7 +2,7 @@
 
 import "@/app/styles/features/staff/AdminSystemSettings.css";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, History, ListChecks, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, History, ListChecks, MessageCircle, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
 import IconButton from "@/app/components/IconButton";
 import { confirmDialog } from "@/app/lib/confirm";
 import { useUnsavedGuard } from "@/app/lib/leaveGuard";
@@ -13,6 +13,7 @@ import PlanSettingsPanel, { IDLE_PANEL } from "./plan-settings/PlanSettingsPanel
 import { findPlanGroups, PLAN_SETTING_GROUPS } from "./plan-settings/planSettingGroups";
 import { SystemSettingEditDialog, SystemSettingHistoryDialog } from "./SystemSettingDialogs";
 import { resolveGroup, SystemSettingsNav, type NavGroup, type NavSection } from "./SystemSettingsNav";
+import TaleSettingsPanel, { TALE_GROUP, taleMatches } from "./TaleSettingsPanel";
 import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { Notice, Page, fmt, useAction } from "./ui";
 
@@ -44,12 +45,14 @@ export function splitDescription(text: string): [string, string] {
 
 const GROUP_ICON: Record<string, LucideIcon> = {
   Moderation: ListChecks, MinorRevision: PencilLine, AiFix: WandSparkles, Event: Trophy, Roadmap: Route, AiRetry: RotateCcw,
-  Story: BookOpen, Subscription: Package,
+  Story: BookOpen, Subscription: Package, Tale: MessageCircle,
 };
 
-/** Nhóm vận hành cho cột trái, giữ thứ tự Backend trả. */
+/** Nhóm vận hành cho cột trái, giữ thứ tự Backend trả. Nhóm Trợ lý kể chuyện có thêm các dòng tự vẽ (công tắc, số liệu). */
 export const operationalNav = (items: SystemSetting[]): NavGroup[] =>
-  groupSettings(items).map((g) => ({ id: g.id, label: g.label, icon: GROUP_ICON[g.id] ?? SlidersHorizontal, count: g.items.length }));
+  groupSettings(items).map((g) => ({
+    id: g.id, label: g.label, icon: GROUP_ICON[g.id] ?? SlidersHorizontal, count: g.items.length + (g.id === TALE_GROUP.id ? TALE_GROUP.items.length : 0),
+  }));
 
 export function SettingList({ items, onEdit, onHistory }: {
   items: SystemSetting[];
@@ -57,7 +60,14 @@ export function SettingList({ items, onEdit, onHistory }: {
   onHistory: (key: string) => void;
 }) {
   return (
-    <ul className="sys-list">
+    <ul className="sys-list"><SettingRows items={items} onEdit={onEdit} onHistory={onHistory} /></ul>
+  );
+}
+
+/** Các dòng cấu hình, không kèm thẻ danh sách để nhóm Trợ lý kể chuyện chèn vào danh sách của mình. */
+export function SettingRows({ items, onEdit, onHistory }: Parameters<typeof SettingList>[0]) {
+  return (
+    <>
       {items.map((x) => {
         const [lead, effect] = splitDescription(x.description);
         return (
@@ -87,7 +97,7 @@ export function SettingList({ items, onEdit, onHistory }: {
           </li>
         );
       })}
-    </ul>
+    </>
   );
 }
 
@@ -110,6 +120,7 @@ export default function AdminSystemSettings() {
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState(IDLE_PANEL);
   const [version, setVersion] = useState(0);
+  const [taleRefresh, setTaleRefresh] = useState(0);
   const [open, setOpen] = useState<{ key: string; mode: "edit" | "history" } | null>(null);
   const load = useCallback(async () => {
     try {
@@ -124,6 +135,7 @@ export default function AdminSystemSettings() {
   }, []);
   const { note, setNote, busy, run } = useAction(load);
   const reloadItems = useCallback(async () => {
+    setTaleRefresh((n) => n + 1);
     const error = await load();
     setNote(error ? { ok: false, text: error } : null);
   }, [load, setNote]);
@@ -144,7 +156,11 @@ export default function AdminSystemSettings() {
   const searching = search.trim() !== "";
   const planGroup = planGroups.find((g) => g.id === active);
   const matches = searching && canPlan ? findPlanGroups(search) : [];
-  const shown = !shownItems ? [] : searching ? groupSettings(filterSettings(shownItems, search)) : groupSettings(shownItems).filter((g) => g.id === active);
+  // Trợ lý kể chuyện là công tắc bật/tắt kèm số liệu nên tự tải và tự vẽ các dòng của mình.
+  const taleSettings = shownItems?.filter((x) => x.group === TALE_GROUP.id) ?? [];
+  const showTale = taleSettings.length > 0 && (searching ? taleMatches(search) || filterSettings(taleSettings, search).length > 0 : active === TALE_GROUP.id);
+  const plainItems = shownItems?.filter((x) => x.group !== TALE_GROUP.id) ?? [];
+  const shown = groupSettings(searching ? filterSettings(plainItems, search) : plainItems.filter((x) => x.group === active));
   const sections: NavSection[] = [
     { label: "Vận hành", groups: operational },
     {
@@ -201,6 +217,9 @@ export default function AdminSystemSettings() {
               <SettingList items={g.items} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
             </section>
           ))}
+          {showTale && <TaleSettingsPanel refresh={taleRefresh}>
+            <SettingRows items={taleSettings} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
+          </TaleSettingsPanel>}
           {matches.map(({ group, fields }) => (
             <section key={group.id} className="sys-panel">
               <div className="sys-found-head">
@@ -210,7 +229,7 @@ export default function AdminSystemSettings() {
               <ul className="sys-found">{fields.map((f) => <li key={f.key}>{f.label}</li>)}</ul>
             </section>
           ))}
-          {searching && !waiting && shown.length + matches.length === 0 && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
+          {searching && !waiting && !showTale && shown.length + matches.length === 0 && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
           {planGroup && <PlanSettingsPanel key={`${planGroup.id}:${version}`} group={planGroup} hidden={searching} onState={setPanel} />}
         </div>
       </div>}

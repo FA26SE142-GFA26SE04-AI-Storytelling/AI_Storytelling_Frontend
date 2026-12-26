@@ -13,7 +13,7 @@ import KidStorytellingBar, {failedTurnResponse,toStorytellingTurnResponse} from 
 import KidTale from './KidTale';
 import {proactiveCueToOffer,storytellingReaderBlocked,storytellingVoiceModeAllows,useStorytellingTurn} from './useStorytellingTurn';
 import {useBargeIn} from './useBargeIn';
-import {HEARD_CLIP,LISTENING_CLIP,MAYBE_WINDOW_MS,clipsOfCall,createAskedPlaces,isOffline,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
+import {HEARD_CLIP,LISTENING_CLIP,MAYBE_WINDOW_MS,clipsOfCall,createAskedPlaces,isOffline,isTaleClosed,justReplayed,taleStatus,useWakeCalls} from './wakeCalls';
 import type {Clip} from './interaction/kit';
 import type {ReadingScene,ReadAloudResult,ReadingSegment,StorytellingIntent} from '@/app/types/childReading';
 import {Caption,vocabRanges} from './ChildReaderCaption';
@@ -157,7 +157,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   const storytelling=useStorytellingTurn({blocked:storytellingBlocked,voiceAllowed:storytellingVoiceAllowed&&(windowVoice||pushVoice),
     // Micro tự mở sau lời mời khi phụ huynh đã bật giọng nói; chế độ Chỉ nghe (kể cả trước giờ ngủ) thì không tự mở (ST-TC-30).
     autoVoiceWindow:storytellingVoiceAllowed&&windowVoice&&!r.listenOnly,
-    onReplayPages:pages=>{replayedAt.current=performance.now();replayPagesRef.current(pages);}});
+    onReplayPages:pages=>{replayedAt.current=performance.now();replayPagesRef.current(pages);},onTaleClosed:r.closeTale});
   const turnVoiceAllowed=storytellingVoiceAllowed&&(storytelling.initiator==='CHILD'?pushVoice:windowVoice);
   // Hands-free (thử nghiệm): phụ huynh chọn Rảnh tay; micro tự mở khi bé ở trang truyện, không khi Chỉ nghe/trước giờ ngủ.
   const handsFreeMode=c?.storytellingVoiceInputMode==='HandsFree'&&storytellingVoiceAllowed&&!r.listenOnly;
@@ -179,7 +179,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   // Gọi "Tale ơi": truyện vẫn kể trong lúc hỏi máy chủ, chỉ dừng khi đúng là gọi người kể.
   const wakeCalls=useWakeCalls({
     active:handsFree,
-    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,justReplayed(replayedAt.current,performance.now()),signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);return res.success?res.data:null;},
+    check:async(audio,signal)=>{const res=await r.storytellingWakeCheck(audio,justReplayed(replayedAt.current,performance.now()),signal);if(!res.success&&isOffline(res.status))throw new Error(res.message);if(isTaleClosed(res))r.closeTale();return res.success?res.data:null;},
     onUnsure:()=>{void storytelling.begin(LISTENING_CLIP,{initiator:'CHILD',promptText:LISTENING_CLIP.text,timeoutMs:MAYBE_WINDOW_MS});},
     onCalled:(audio,result,{followed,speaking})=>{
       const clips=clipsOfCall(audio,result,followed);
@@ -436,7 +436,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
         heardTextRatio,
         currentPlaybackRate:narrationRate,
       },signal);
-      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);
+      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status,res.errors);
     });
   };
 
@@ -461,7 +461,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
         packageRevision:storytellingPackageRevision,
         currentPlaybackRate:narrationRate,
       },signal);
-      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status);
+      return res.success?toStorytellingTurnResponse(res.data,changeNarrationRate):failedTurnResponse(res.status,res.errors);
     },acknowledgement);
   };
   useEffect(()=>{sendVoiceTurnRef.current=sendVoiceTurn;});

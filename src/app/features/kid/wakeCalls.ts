@@ -43,6 +43,8 @@ export function createAskedPlaces<T>() {
 export type WakeProblem = 'offline' | 'refused';
 /** Không có phản hồi hoặc máy chủ đang hỏng, không phải bị từ chối. */
 export const isOffline = (status: number | undefined) => !status || status >= 500;
+/** Trợ lý kể chuyện chưa mở hoặc Admin vừa tắt trên cả hệ thống (mã lỗi của Backend). */
+export const isTaleClosed = (r: { status?: number; errors?: readonly string[] | null }) => r.status === 403 && !!r.errors?.includes('STORYTELLING_UNAVAILABLE');
 
 /** Báo chưa nghe ra tên gọi (hoặc lỗi mạng) trong bấy lâu rồi trở lại dòng chỉ dẫn thường. */
 const MISSED_HINT_MS = 6000;
