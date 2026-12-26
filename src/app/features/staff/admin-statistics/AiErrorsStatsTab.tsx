@@ -11,7 +11,7 @@ import { toCommonQuery, useAdminStats } from './useAdminStats';
 type AiErrorsFilters = Required<Pick<AiErrorsStatsQuery, 'scopes' | 'steps' | 'sources'>>;
 export const DEFAULT_AI_ERRORS_FILTERS: AiErrorsFilters = { scopes: [], steps: [], sources: [] };
 
-const keys = ['totalErrors', 'affectedUsers', 'affectedStories', 'systemErrors'];
+const keys = ['totalErrors', 'affectedUsers', 'systemErrors'];
 const metrics = ['totalErrors', 'affectedUsers'] as const;
 
 /** Tham số lọc của API là tên enum viết hoa chữ đầu (SafetyCheck), còn khoá trong kết quả viết thường chữ đầu (safetyCheck). */
@@ -46,21 +46,16 @@ export function AiErrorsStatsTab({ filters, ...props }: StatsTabProps & { filter
       {...result}
       keys={keys}
       metrics={metrics}
+      gridClassName="admin-stats-three-cards"
       side={data && <RankedBars rows={data.bySource} title="Lỗi theo nguồn" format={count} sort={false}
         labelOf={(key, label) => FAILURE_SOURCE_LABEL[key] ?? label} />}
     >
       {data && (
-        <>
-          <section className="pane admin-stats-section admin-stats-full">
-            <h3 className="sec-h">Lỗi hay gặp</h3>
-            <p className="sub">Chỉ tính lỗi còn được lưu. Lỗi đã bị ghi đè khi thử lại có thể không có ở đây.</p>
-            <AiErrorTable rows={data.rows} />
-          </section>
-          <section className="pane admin-stats-section admin-stats-full">
-            <RankedBars rows={data.byStep} title="Lỗi theo bước" format={count}
-              labelOf={(key, label) => AI_ERROR_STEP_LABEL[key] ?? label} />
-          </section>
-        </>
+        <section className="pane admin-stats-section admin-stats-full">
+          <h3 className="sec-h">Lỗi hay gặp</h3>
+          <p className="sub">Chỉ tính lỗi còn được lưu. Lỗi đã bị ghi đè khi thử lại có thể không có ở đây. Yêu cầu bị chặn vì nội dung không phù hợp nằm ở tab AI &amp; an toàn.</p>
+          <AiErrorTable rows={data.rows} />
+        </section>
       )}
     </StatsTabResults>
   );

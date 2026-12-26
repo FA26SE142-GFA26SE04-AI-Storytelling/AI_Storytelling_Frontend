@@ -59,3 +59,16 @@ it('hiện lỗi và nút thử lại trong tab', () => {
   expect(html).toContain('role="alert"');
   expect(html).toContain('Thử lại');
 });
+
+it('chỉ hiện so sánh ở thẻ có số kỳ trước', () => {
+  render(5);
+  const { data } = state.result as { data: OverviewStats };
+  data.previousPeriod = { from: '2026-10-02', to: '2026-10-31' };
+  data.summary.activeChildren = { value: 5, previous: null, changePercent: null };
+  const cards = renderToStaticMarkup(<OverviewStatsTab {...props} />).match(/<article[\s\S]*?<\/article>/g)!;
+  expect(cards[0]).toContain('Mới');
+  expect(cards[0]).toContain('so với');
+  expect(cards[1]).toContain('Bé đọc truyện');
+  expect(cards[1]).not.toContain('kpi-card-change');
+  expect(cards[1]).not.toContain('so với');
+});

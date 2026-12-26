@@ -23,7 +23,7 @@ const props = (scopes: ('Parent' | 'Creator')[] = []) => ({
 });
 
 function render(summary: Record<string, number> = {}, budget: Partial<AiCostStats['currentBudget']> = {},
-  scopes: ('Parent' | 'Creator')[] = [], usage: number[] = [0, 0, 0, 0, 0], failures?: number[]) {
+  scopes: ('Parent' | 'Creator')[] = [], usage: number[] = [0, 0, 0, 0, 0], failures?: number[], extra: Partial<AiCostStats> = {}) {
   const values: Record<string, number> = {
     totalCostVnd: 143, totalTokens: 6250, costPerCompletedStoryVnd: 0, p90TokensPerStory: 0, medianTokensPerStory: 0,
     failedTokenShare: 0.472, uncostedTokenShare: 0, costToRevenueRate: 0.0009, completedStories: 0,
@@ -41,6 +41,7 @@ function render(summary: Record<string, number> = {}, budget: Partial<AiCostStat
     currentBudget: {
       tokenBudgetPerCredit: 250000, inputPricePerMillionVnd: 7500, outputPricePerMillionVnd: 62500, ...budget,
     },
+    ...extra,
   };
   state.result = { data, loading: false, error: false, forbidden: false, retry: vi.fn() };
   return renderToStaticMarkup(<AiCostStatsTab {...props(scopes)} />);
@@ -194,4 +195,31 @@ it('backend cũ chưa trả chi phí media thì giữ cách hiển thị cũ', (
   const html = render({ costPerCompletedStoryVnd: 700, completedStories: 9 });
   expect(html).toContain('trên 9 truyện hoàn thành');
   for (const text of ['Chi phí trung bình một truyện', 'Giá ảnh', 'Giá nghe lại', 'đủ số liệu']) expect(html).not.toContain(text);
+});
+
+it('gộp token vào chi phí theo việc', () => {
+  const html = render({}, {}, [], undefined, undefined, {
+    byOperationCost: [
+      { key: 'outline', label: 'outline', value: 143, share: null },
+      { key: 'image', label: 'image', value: 900, share: null },
+    ],
+  });
+  expect(html).toContain('Chi phí theo việc');
+  expect(html).toContain('Dàn ý · 6.250 token');
+  expect(html).toContain('<span>Tạo ảnh</span>');
+  expect(html).not.toContain('Token theo việc');
+});
+
+it('chưa có chi phí thì hiện token theo việc', () => {
+  const html = render({}, {}, [], undefined, undefined, {
+    byOperationCost: [{ key: 'outline', label: 'outline', value: 0, share: null }],
+  });
+  expect(html).toContain('Token theo việc');
+  expect(html).not.toContain('Chi phí theo việc');
+});
+
+it('chi phí theo phạm vi chiếm trọn hàng khi có chi phí một truyện', () => {
+  const scopeClass = (html: string) => html.slice(0, html.indexOf('Chi phí theo phạm vi')).match(/<section class="([^"]*)"/g)!.at(-1);
+  expect(scopeClass(renderMedia(fullCost))).toContain('admin-stats-full');
+  expect(scopeClass(render())).toContain('admin-stats-detail');
 });

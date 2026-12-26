@@ -35,10 +35,14 @@ function render(rows: AiErrorRow[], [errors, users, stories, system] = [12, 4, 6
   );
 }
 
-it('hiện đúng bốn KPI', () => {
-  const labels = [...render([row()]).matchAll(/<article class="kpi-card[^"]*" aria-label="([^"]*)"/g)]
+it('hiện đúng ba KPI, không lặp số đã có trong bảng', () => {
+  const html = render([row()]);
+  const labels = [...html.matchAll(/<article class="kpi-card[^"]*" aria-label="([^"]*)"/g)]
     .map(([, label]) => label.replace(/ \d.*$/, ''));
-  expect(labels).toEqual(['Lần lỗi', 'Người gặp lỗi', 'Truyện bị ảnh hưởng', 'Lỗi hệ thống']);
+  expect(labels).toEqual(['Lần lỗi', 'Người gặp lỗi', 'Lỗi hệ thống']);
+  expect(html).toContain('admin-stats-three-cards');
+  expect(html).toContain('Lỗi theo nguồn');
+  expect(html).not.toContain('Lỗi theo bước');
 });
 
 it('bảng hiện tên lỗi, bước, nguồn, số lượng và mã gốc kèm số lần', () => {
@@ -50,7 +54,9 @@ it('bảng hiện tên lỗi, bước, nguồn, số lượng và mã gốc kèm
 });
 
 it('ghi rõ giới hạn của số liệu', () => {
-  expect(render([row()])).toContain('Lỗi đã bị ghi đè khi thử lại có thể không có ở đây.');
+  const html = render([row()]);
+  expect(html).toContain('Lỗi đã bị ghi đè khi thử lại có thể không có ở đây.');
+  expect(html).toContain('Yêu cầu bị chặn vì nội dung không phù hợp nằm ở tab AI &amp; an toàn.');
 });
 
 it('khoá lạ dùng nhãn từ API', () => {

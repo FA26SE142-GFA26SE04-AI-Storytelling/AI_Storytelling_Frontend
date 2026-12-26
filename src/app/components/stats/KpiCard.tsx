@@ -118,7 +118,9 @@ export default function KpiCard({
   const spokenValue = valueText.replace(/ đ$/, ' đồng');
   const change = changeState(metric, points);
   const directional = change.kind === 'up' || change.kind === 'down';
-  const color = directional ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad') : '';
+  const color = directional
+    ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad')
+    : change.kind === 'new' && invert ? 'is-bad' : '';
   const period = showChange && previousLabel && `so với ${previousLabel}`;
   const comparison = change.kind === 'new'
     ? changeDescriptions.new
