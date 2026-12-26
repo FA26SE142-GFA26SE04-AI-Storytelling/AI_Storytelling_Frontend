@@ -840,10 +840,6 @@ try {
     await page.getByText('Tốc độ 0.85x', { exact: true }).waitFor();
     assert.ok(Math.abs(await audio.evaluate((a) => a.playbackRate) - 0.85) < 0.01);
     assert.deepEqual(state.preferenceCalls?.at(-1), { playbackRate: 0.85 });
-
-    await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
-    await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).waitFor();
-    assert.deepEqual(state.preferenceCalls.at(-1), { conversationMuted: true });
   }, { withStorytelling: true, storytellingContent: { storytellingPlaybackRate: 1.1, storytellingConversationMuted: false } });
 
   // EP-07: trước giờ ngủ ẩn "Chỉ nghe" (luôn coi như bật), không có lời mời, bé vẫn tự hỏi được; tốc độ theo máy chủ.
@@ -901,17 +897,13 @@ try {
     await page.waitForTimeout(4000);
     assert.equal(state.voiceTurns, undefined, 'Im lặng thì không tự dừng truyện');
     await tale.click();
-    // Bé đã tắt thì cả lần đọc đó không tự bật lại, kể cả khi tắt rồi bật lại hội thoại.
+    // Bé đã tắt thì cả lần đọc đó không tự bật lại.
     await taleIs(page, 'off');
-    // Con trỏ còn ở chỗ vừa bấm có thể nằm đúng mép nút này: nút lún khi rê chuột nên nhấp nháy mãi, không bấm được.
-    await page.mouse.move(0, 0);
-    await page.getByRole('button', { name: 'Tắt hội thoại', exact: true }).click();
-    await taleIs(page, 'resting');
-    await page.getByRole('button', { name: 'Bật hội thoại', exact: true }).click();
-    await taleIs(page, 'off');
+    // Lần đọc trước bé đã tắt hội thoại: nút đó không còn nên Tale vẫn nghe được và lựa chọn cũ được xoá.
+    assert.deepEqual(state.preferenceCalls?.at(-1), { conversationMuted: false });
     await page.waitForTimeout(1000);
     assert.equal(await tale.getAttribute('aria-pressed'), 'false');
-  }, { withStorytelling: true, storytellingContent: { storytellingVoiceInputMode: 'HandsFree' },
+  }, { withStorytelling: true, storytellingContent: { storytellingVoiceInputMode: 'HandsFree', storytellingConversationMuted: true },
     launchArgs: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${quietWav}`] });
 
   // Ghi lại các câu người kể thực sự phát xong, để chắc bé nghe được tiếng đáp chứ không chỉ thấy chữ.

@@ -9,7 +9,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve();
 
 describe("taleStatus (biểu tượng Tale cho biết người kể đang làm gì)", () => {
   const ready = {
-    on: true, listenOnly: false, bedtime: false, conversationOff: false, blocked: false, hasNarration: true, phase: "narrating" as const,
+    on: true, listenOnly: false, bedtime: false, blocked: false, hasNarration: true, phase: "narrating" as const,
     micFailed: false, ready: true, hearing: false, checking: false, missed: false, problem: null,
   };
   const handsFreeStatus = (changes: Partial<typeof ready>, phrase: string | undefined) => taleStatus({ ...ready, ...changes }, phrase).text;
@@ -18,7 +18,7 @@ describe("taleStatus (biểu tượng Tale cho biết người kể đang làm g
   it("never claims to listen while it cannot hear the child", () => {
     const notListening: Partial<Parameters<typeof taleStatus>[0]>[] = [
       { ready: false }, { hasNarration: false, ready: false }, { on: false }, { listenOnly: true }, { bedtime: true, listenOnly: true },
-      { conversationOff: true, blocked: true }, { blocked: true }, { micFailed: true }, { problem: "offline" }, { problem: "refused" },
+      { blocked: true }, { micFailed: true }, { problem: "offline" }, { problem: "refused" },
     ];
     for (const changes of notListening) expect(taleStatus({ ...ready, ...changes }, "Tale ơi").state, JSON.stringify(changes)).not.toBe("ready");
     expect(taleStatus(ready, "Tale ơi").state).toBe("ready");

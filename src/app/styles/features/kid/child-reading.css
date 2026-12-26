@@ -564,9 +564,11 @@
 .kid-pager { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 700; }
 .kid-library-tabs .kid-library-refresh { margin-left: auto; align-self: center; }
 
-/* Màn đọc hai cột: ảnh bên trái; chữ truyện, điều hướng cảnh và các nút còn lại bên phải */
-.kid-theater .kid-reader { flex: 1; min-height: 0; width: 100%; max-width: 1480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 44px); align-items: stretch; }
-.kid-reader-visual { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+/* Màn đọc hai cột: Tale, ảnh và thanh chuyển trang bên trái; chữ truyện bên phải */
+.kid-theater .kid-reader { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 44px); align-items: stretch; }
+/* Cột trái từ trên xuống: Tale (dưới nút Về danh sách đọc), tranh, thanh chuyển trang sát dưới tranh. */
+.kid-reader-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.kid-reader-visual { flex: 0 1 auto; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
 /* Lật trang (fadePage ở lib/motion.ts mờ trang cũ): trang mới hiện dần khi được dựng; nút điều hướng đứng yên.
    fill "backwards" để hết animation thì animejs vẫn chỉnh được opacity inline. */
 .kid-reader .kid-reader-visual, .kid-reader .kid-story-caption { animation: kid-page-in .3s ease-out backwards; }
@@ -582,14 +584,16 @@
 /* margin-block: auto canh giữa khi đủ chỗ, còn chữ dài thì bắt đầu từ trên cùng và cuộn được (canh giữa bằng align-items sẽ cắt mất phần đầu). */
 .kid-reader-side .kid-story-caption { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 8px 8px 8px 4px; background: var(--paper); text-align: left; }
 .kid-reader-side .kid-story-caption p { margin: auto 0; font-size: clamp(20px, 2.1vw, 34px); line-height: 1.55; text-align: left; }
-.kid-reader-side .kid-story-navigation { flex: none; margin: 0; padding: 12px 0 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 12px; }
-.kid-reader-side .kid-side-nav { width: 48px; height: 48px; align-self: auto; }
-.kid-reader-side .kid-side-nav svg { width: 24px; height: 24px; }
-.kid-reader-side .kid-scene-count { min-width: 64px; text-align: center; font-weight: 700; }
-.kid-reader-side .kid-bar-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+:is(.kid-reader-main, .kid-reader-side) .kid-story-navigation { flex: none; margin: 0; padding: 12px 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.kid-reader-side .kid-story-navigation { justify-content: flex-start; border-top: 1px solid var(--line); }
+:is(.kid-reader-main, .kid-reader-side) .kid-side-nav { width: 48px; height: 48px; align-self: auto; }
+:is(.kid-reader-main, .kid-reader-side) .kid-side-nav svg { width: 24px; height: 24px; }
+:is(.kid-reader-main, .kid-reader-side) .kid-scene-count { min-width: 64px; text-align: center; font-weight: 700; }
+:is(.kid-reader-main, .kid-reader-side) .kid-bar-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .kid-reader-side .kid-story-navigation .kid-btn3d.is-gold { margin-left: auto; }
 @media (max-width: 900px) {
   .kid-theater .kid-reader { grid-template-columns: minmax(0, 1fr); overflow-y: auto; align-items: start; align-content: start; }
+  .kid-reader-main, .kid-reader-side { min-height: auto; }
   .kid-practice-card { flex: none; }
   .kid-practice-quote p { font-size: clamp(26px, 7vw, 34px); }
   .kid-reader .kid-story-picture { aspect-ratio: 16 / 10; }
@@ -1382,6 +1386,7 @@
 }
 .kid-theater.is-caption .kid-tale-face,
 .kid-theater.is-caption .kid-tale.is-floating { width: 92px; height: 92px; }
+.kid-theater.is-caption .kid-tale:not(.is-floating) { position: absolute; z-index: 2; top: calc(var(--cap-narr) + 2 * var(--cap-edge)); left: var(--cap-edge); max-width: min(560px, 60%); }
 .kid-theater.is-caption .kid-tale-badge { width: 30px; height: 30px; }
 .kid-theater.is-caption .kid-tale-say { background: color-mix(in srgb, var(--panel) 94%, var(--tale) 6%); }
 .kid-theater.is-caption .kid-tale-say::before { background: color-mix(in srgb, var(--panel) 94%, var(--tale) 6%); }
