@@ -373,6 +373,22 @@ export interface MediaProgressDto extends MediaPackageState {
   manualReviewAssetIds: number[] | null;
   scenesWithoutValidBeats: number[] | null;
 }
+/** `GET /stories/{id}/media/listening`: ảnh và âm thanh tương tác lúc nghe để người tạo xem, nghe thử. */
+export interface ListeningMediaPreview {
+  storyId: number;
+  storyVersionId: number;
+  items: ListeningMediaItem[];
+}
+export interface ListeningMediaItem {
+  interactionId: number;
+  type: string;
+  targetAge: number | null;
+  sceneIndex: number | null;
+  prompt: string | null;
+  images: { optionId: number; text: string; status: string; url: string | null }[];
+  /** `text`: câu được đọc trong đoạn âm thanh. */
+  audio: { optionId: number | null; partKey: string; text: string; status: string; url: string | null }[];
+}
 export interface MediaGenerationIssue {
   sceneId: number; sceneIndex: number; assetId: number; type: string;
   targetId: number; itemNumber: number; status: string; errorCode: string;

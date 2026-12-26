@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image as ImageIcon, Loader2, RefreshCw, RotateCcw, ShieldCheck, Volume2, Check } from 'lucide-react';
+import { Ear, Image as ImageIcon, Loader2, RefreshCw, RotateCcw, ShieldCheck, Volume2, Check } from 'lucide-react';
 import { aiStoryCreationService as media } from '@/app/services/aiStoryCreationService';
 import { useStoryProgressPolling } from '@/app/features/story-workflow/useStoryProgressPolling';
 import { mediaNeedsPolling as continuePolling } from '@/app/features/story-workflow/mediaPackage';
 import { listeningProgressRows } from '@/app/features/story-workflow/studioMediaState';
 import type { MediaProgressDto } from '@/app/types/aiStory';
 import MediaAssets from './MediaAssets';
+import { ListeningMediaDialog } from './MediaIssues';
 import '@/app/styles/features/studio/workflow.css';
 
 /** Trạng thái job media của backend là chuỗi tiếng Anh; dịch các giá trị đã biết. */
@@ -45,6 +46,7 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [listeningOpen, setListeningOpen] = useState(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const progress = useStoryProgressPolling(active ? storyId : null, media.getMediaProgress, continuePolling, 600_000, 15_000);
@@ -99,9 +101,11 @@ export default function MediaProgress({ storyId, versionId, active, disabled, st
         {progress.timedOut && <p className="notice warn" role="status">Đã dừng theo dõi tự động. Bấm Tải lại để kiểm tra.</p>}
         <div className="pa-actions">
           <button className="btn btn-s" disabled={busy} onClick={progress.refresh}><RefreshCw className="ic" />Tải lại</button>
+          {listeningProgressRows(current).length > 0 && <button className="btn btn-s" onClick={() => setListeningOpen(true)}><Ear className="ic" />Xem và nghe thử tương tác</button>}
           {failed && <button className="btn btn-s" disabled={busy || disabled} onClick={() => void retry()}><RotateCcw className="ic" />Tạo lại media</button>}
         </div>
       </div>
+      {listeningOpen && <ListeningMediaDialog storyId={storyId} kind="audio" onClose={() => setListeningOpen(false)} />}
       {/* Đang tạo thì vẫn hiện từng cảnh (lời truyện, tranh, giọng đọc) khi mỗi phần xong; chỉ khoá nút chỉnh sửa cho tới khi tạo xong. */}
       {current && <MediaAssets key={`${current.packageRevision}:${imgDone}:${audioDone}:${generated}`} autoOpen={!!current.isAwaitingConfirmation || selecting || !generated && !failed} selectable={selectable} storyId={storyId} versionId={versionId} disabled={disabled || busy || !generated && !selecting} onChanged={() => { progress.refresh(); onChanged?.(); }} />}
     </>}

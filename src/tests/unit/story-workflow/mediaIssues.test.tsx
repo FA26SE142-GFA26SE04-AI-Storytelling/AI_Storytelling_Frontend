@@ -1,8 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { MediaGenerationIssue, MediaProgressDto, StoryMediaPackage } from '@/app/types/aiStory';
 import { mediaIssueLabel, mediaIssueMessage, mediaIssuesOf, mediaWaitNotice } from '@/app/features/story-workflow/mediaIssues';
-import MediaIssues from '@/app/features/studio/MediaIssues';
+import { createHost } from '@/tests/unit/helpers/hookHost';
+
+const api = vi.hoisted(() => ({ listening: vi.fn() }));
+vi.mock('react', async (original) => {
+  const { hooks } = await import('@/tests/unit/helpers/hookHost');
+  return { ...await original<typeof import('react')>(), ...hooks };
+});
+vi.mock('react-dom', async (original) => ({ ...await original<typeof import('react-dom')>(), createPortal: (node: ReactNode) => node }));
+vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { getListeningMedia: api.listening } }));
+import MediaIssues, { ListeningMediaRows } from '@/app/features/studio/MediaIssues';
 
 const issue: MediaGenerationIssue = { sceneId: 12, sceneIndex: 1, assetId: 42, type: 'Illustration', targetId: 7,
   itemNumber: 2, status: 'Failed', errorCode: 'MEDIA_PROVIDER_TIMEOUT', attemptCount: 3, nextRetryAt: null };
@@ -123,5 +133,72 @@ describe('Media diagnostics tied to backend scene and asset IDs', () => {
     const html = renderToStaticMarkup(<MediaIssues progress={{ ...progress, issues: [] }}/>);
     expect(html).toContain('chưa thể xác định cảnh');
     expect(html).not.toContain('Cảnh 1');
+  });
+});
+
+describe('Xem thử ảnh và âm thanh tương tác', () => {
+  const ready = (over: object) => ({ status: 'Ready', ...over });
+  const items = [
+    { interactionId: 1, type: 'TrueFalse', targetAge: 6, sceneIndex: 0, prompt: null, images: [], audio: [ready({ optionId: null, partKey: 'match', text: 'Giỏi quá!', url: 'https://x/match' })] },
+    { interactionId: 2, type: 'PicturePrediction', targetAge: 6, sceneIndex: 2, prompt: 'Ai đến giúp Thỏ?',
+      images: [ready({ optionId: 9, text: 'Bác Gấu', url: 'https://x/gau' }), { optionId: 10, text: 'Chim Sẻ', status: 'Failed', url: null }],
+      audio: [ready({ optionId: null, partKey: 'prompt', text: 'Ai đến giúp Thỏ?', url: 'https://x/prompt' }), { optionId: 10, partKey: 'text', text: 'Chim Sẻ', status: 'Processing', url: null }] },
+  ];
+  const withListening = { ...progress, listening: { requiredImages: 2, readyImages: 1, requiredAudio: 3, readyAudio: 2 } } as MediaProgressDto;
+  const row = (label: string) => host.nodes().find(n => n.type === 'button' && String(n.props.className).includes('prep-open') && JSON.stringify(n.props.children).includes(label))!.props as { onClick: () => void };
+  const click = async (props: { onClick: () => void }) => { props.onClick(); await host.settle(); await host.settle(); };
+  const images = () => host.nodes().filter(n => n.type === 'img').map(n => n.props.src);
+  let host: ReturnType<typeof createHost>;
+  let sounds: { src: string; pause: ReturnType<typeof vi.fn>; play: () => Promise<void>; onended?: () => void; onerror?: () => void }[];
+
+  beforeEach(() => {
+    sounds = [];
+    vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal('Audio', class { pause = vi.fn(); play = () => Promise.resolve(); constructor(public src: string) { sounds.push(this); } });
+    api.listening.mockReset().mockResolvedValue({ success: true, data: { storyId: 33, storyVersionId: 49, items } });
+    host = createHost(() => <ListeningMediaRows storyId={33} progress={withListening} />);
+  });
+  afterEach(() => { host.unmount(); vi.unstubAllGlobals(); });
+
+  it('chỉ tải khi bấm vào dòng; dòng ảnh hiện tương tác có ảnh', async () => {
+    expect(api.listening).not.toHaveBeenCalled();
+    await click(row('Ảnh tương tác'));
+    expect(api.listening).toHaveBeenCalledWith(33, expect.anything());
+    expect(images()).toEqual(['https://x/gau']);
+    expect(host.text()).toContain('Đoán tiếp bằng tranh');
+    expect(host.text()).toContain('Tạo bị lỗi');
+    expect(host.text()).not.toContain('Phân biệt đúng sai');
+  });
+
+  it('nghe từng câu: bấm câu khác thì câu trước dừng, câu chưa có tệp thì khoá', async () => {
+    await click(row('Âm thanh tương tác'));
+    expect(host.text()).toContain('Phân biệt đúng sai');
+    await click(host.button('Nghe: Giỏi quá!')!);
+    expect(sounds.map(s => s.src)).toEqual(['https://x/match']);
+    await click(host.button('Nghe: Ai đến giúp Thỏ?')!);
+    expect(sounds[0].pause).toHaveBeenCalled();
+    expect(host.button('Dừng: Giỏi quá!')).toBeUndefined();
+    sounds[1].onended!(); await host.settle();
+    expect(host.button('Dừng: Ai đến giúp Thỏ?')).toBeUndefined();
+    expect(host.button('Nghe: Chim Sẻ')!.disabled).toBe(true);
+  });
+
+  it('đóng hộp thì dừng tiếng đang phát', async () => {
+    await click(row('Âm thanh tương tác'));
+    await click(host.button('Nghe: Giỏi quá!')!);
+    await click(host.button('Đóng')!);
+    expect(sounds[0].pause).toHaveBeenCalled();
+    expect(host.button('Dừng: Giỏi quá!')).toBeUndefined();
+  });
+
+  it('không phát được hoặc không tải được thì báo và cho tải lại', async () => {
+    await click(row('Âm thanh tương tác'));
+    await click(host.button('Nghe: Giỏi quá!')!);
+    sounds[0].onerror!(); await host.settle();
+    expect(host.text()).toContain('Không phát được câu này');
+    api.listening.mockResolvedValue({ success: false, message: 'Máy chủ bận.' });
+    await click(host.button('Tải lại')!); await host.settle();
+    expect(api.listening).toHaveBeenCalledTimes(2);
+    expect(host.text()).toContain('Máy chủ bận.');
   });
 });
