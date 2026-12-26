@@ -896,9 +896,15 @@ try {
     await taleIs(page, 'ready');
     await page.waitForTimeout(4000);
     assert.equal(state.voiceTurns, undefined, 'Im lặng thì không tự dừng truyện');
-    await tale.click();
-    // Bé đã tắt thì cả lần đọc đó không tự bật lại.
-    await taleIs(page, 'off');
+    // Chạm vào Tale giữa lúc trò chuyện: thôi trò chuyện, truyện kể tiếp, Tale ngủ; kể cả khi Tale đã ngủ từ trước.
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Hỏi người kể', exact: true }).click();
+      await taleIs(page, 'hearing');
+      await tale.click();
+      // Bé đã tắt thì cả lần đọc đó không tự bật lại.
+      await taleIs(page, 'off');
+      assert.equal(await page.getByRole('region', { name: 'Trò chuyện cùng người kể' }).count(), 0, 'Tắt Tale thì đóng khung trò chuyện');
+    }
     // Lần đọc trước bé đã tắt hội thoại: nút đó không còn nên Tale vẫn nghe được và lựa chọn cũ được xoá.
     assert.deepEqual(state.preferenceCalls?.at(-1), { conversationMuted: false });
     await page.waitForTimeout(1000);
