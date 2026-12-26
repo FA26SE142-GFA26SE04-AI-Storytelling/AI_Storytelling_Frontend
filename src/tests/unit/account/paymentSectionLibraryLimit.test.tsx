@@ -979,8 +979,9 @@ describe('PaymentSection monthly plans and add-ons', () => {
       ...readsAddOn, maxQuantity: 10, quantityDiscounts: [{ minQuantity: 3, discountPercent: 5 }, { minQuantity: 5, discountPercent: 10 }],
     };
     const submitsMany: SubscriptionPlanDto = {
-      ...readsMany, id: 12, name: 'Thêm lượt gửi duyệt truyện', submitCredits: 5, submitCreditsValidDays: 90, maxQuantity: 5,
+      ...readsMany, id: 12, name: 'Thêm lượt gửi duyệt truyện', priceVnd: 4000, submitCredits: 1, submitCreditsValidDays: 90, maxQuantity: 25,
       addOnBenefits: { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 },
+      quantityDiscounts: [{ minQuantity: 5, discountPercent: 5 }, { minQuantity: 15, discountPercent: 10 }, { minQuantity: 25, discountPercent: 14 }],
     };
     const shareNote = 'Mỗi lượt gửi một truyện cho kiểm duyệt viên. Tranh và giọng đọc tính riêng 1 lượt AI.';
     type Button = ReactElement<{ onClick: () => void; disabled?: boolean; 'aria-label'?: string; 'aria-pressed'?: boolean }>;
@@ -1045,15 +1046,21 @@ describe('PaymentSection monthly plans and add-ons', () => {
       expect(allText(reads.button('60 lượt'))).toBe('60 lượtGiảm 5%');
     });
 
-    it('lượt gửi duyệt có ba mức, ghi hạn riêng và nhắc lượt AI', () => {
+    it('lượt gửi duyệt mua theo phần hoặc lẻ từng lượt, ghi hạn riêng và nhắc lượt AI', () => {
       const submits = card(submitsMany);
-      for (const text of ['Thêm lượt gửi duyệt', '19.000 đ mỗi 5 lượt', 'Dùng trong 90 ngày từ lúc thanh toán', shareNote]) expect(submits.text()).toContain(text);
-      expect(['5 lượt', '15 lượt', '25 lượt'].map((n) => allText(submits.button(n)))).toEqual(['5 lượt19.000 đ', '15 lượtGiảm 5%', '25 lượtGiảm 10%']);
+      for (const text of ['Thêm lượt gửi duyệt', '4.000 đ mỗi lượt', 'Dùng trong 90 ngày từ lúc thanh toán', shareNote]) expect(submits.text()).toContain(text);
+      expect(['5 lượt', '15 lượt', '25 lượt'].map((n) => allText(submits.button(n)))).toEqual(['5 lượtGiảm 5%', '15 lượtGiảm 10%', '25 lượtGiảm 14%']);
+      expect(allText(submits.button('Mua 1'))).toBe('Mua 1 lượt gửi duyệt · 4.000 đ');
+      submits.press('5 lượt');
+      submits.press('Thêm lượt gửi duyệt');
+      submits.press('Thêm lượt gửi duyệt');
+      expect(submits.pressed()).toEqual([]);
+      expect(allText(submits.button('Mua 7'))).toBe('Mua 7 lượt gửi duyệt · 26.000 đ');
       submits.press('25 lượt');
-      expect(allText(submits.button('Mua 25'))).toBe('Mua 25 lượt gửi duyệt · 85.000 đ');
+      expect(allText(submits.button('Mua 25'))).toBe('Mua 25 lượt gửi duyệt · 86.000 đ');
       expect(submits.button('Thêm lượt gửi duyệt')?.props.disabled).toBe(true);
       submits.press('Mua 25');
-      expect(submits.onBuy).toHaveBeenCalledExactlyOnceWith(submitsMany, 5);
+      expect(submits.onBuy).toHaveBeenCalledExactlyOnceWith(submitsMany, 25);
       expect(card(readsMany).text()).not.toContain(shareNote);
     });
 
@@ -1063,7 +1070,7 @@ describe('PaymentSection monthly plans and add-ons', () => {
       expect(locked.text()).not.toContain(shareNote);
       expect(locked.count()).toBe(0);
       const single = card({ ...submitsMany, maxQuantity: 1, quantityDiscounts: [] });
-      expect(single.text()).toBe(`[hình add-submits]Thêm 5 lượt gửi duyệt19.000 đLượt gửi duyệt dùng trong 90 ngày${shareNote}Mua thêm`);
+      expect(single.text()).toBe(`[hình add-submits]Thêm 1 lượt gửi duyệt4.000 đLượt gửi duyệt dùng trong 90 ngày${shareNote}Mua thêm`);
     });
 
     it('thứ tự thẻ là truyện AI, lượt đọc, lượt gửi duyệt', async () => {
@@ -1085,11 +1092,11 @@ describe('PaymentSection monthly plans and add-ons', () => {
 
     it('hộp xác nhận lượt gửi duyệt ghi đúng số lượt và gửi đúng số lượng', async () => {
       host.create.mockResolvedValue({ success: false, data: null, message: 'x' });
-      const box = await buyMany(submitsMany, 3);
-      expect(allText(box)).toContain('Thêm 15 lượt gửi duyệt');
+      const box = await buyMany(submitsMany, 7);
+      expect(allText(box)).toContain('Thêm 7 lượt gửi duyệt');
       expect(allText(box)).toContain('Dùng trong 90 ngày từ lúc thanh toán');
-      findRenewButton(box, 'Mua thêm · 54.000 đ')?.();
-      expect(host.create).toHaveBeenCalledExactlyOnceWith(12, 3);
+      findRenewButton(box, 'Mua thêm · 26.000 đ')?.();
+      expect(host.create).toHaveBeenCalledExactlyOnceWith(12, 7);
     });
 
     it('bị khóa thì chỉ ghi lý do; Backend cũ thì như trước', () => {
