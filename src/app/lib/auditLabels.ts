@@ -176,6 +176,7 @@ const ACTION: Record<string, string> = {
   // Creator
   CreatorApplicationApproved: 'Duyệt đơn nhà sáng tạo',
   CreatorApplicationRejected: 'Từ chối đơn nhà sáng tạo',
+  PayoutBalanceForfeited: 'Bỏ số dư chưa nhận khi xoá tài khoản',
   ParentIncomeApproved: 'Duyệt phụ huynh nhận thu nhập',
   ParentIncomeRejected: 'Từ chối đơn nhận thu nhập',
   ParentIncomeSuspended: 'Tạm dừng thu nhập của phụ huynh',

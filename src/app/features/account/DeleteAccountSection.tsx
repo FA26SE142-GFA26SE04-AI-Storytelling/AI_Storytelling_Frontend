@@ -26,13 +26,12 @@ export default function DeleteAccountSection() {
   const [busy, setBusy] = useState(false);
 
   const childProfiles = preview?.childProfiles ?? [];
-  const sharedStories = preview?.publishedStoryCount ?? 0;
   const balance = preview?.unpaidBalanceVnd ?? 0;
 
   const loadPreview = async () => {
     const r = await accountService.getDeleteAccountPreview();
     if (!r.success || !r.data) return r.message;
-    setPreview({ childProfiles: r.data.childProfiles ?? [], publishedStoryCount: r.data.publishedStoryCount, unpaidBalanceVnd: r.data.unpaidBalanceVnd });
+    setPreview({ childProfiles: r.data.childProfiles ?? [], unpaidBalanceVnd: r.data.unpaidBalanceVnd });
     // Đồng ý bỏ tiền chỉ có giá trị với đúng số dư đã xem.
     if ((r.data.unpaidBalanceVnd ?? 0) !== balance) setForfeit(false);
     return null;
@@ -94,7 +93,6 @@ export default function DeleteAccountSection() {
               </label>
             </>
           )}
-          {sharedStories > 0 && <p style={{ margin: 0 }}>{sharedStories} truyện bạn chia sẻ sẽ rời thư viện cộng đồng.</p>}
           {balance > 0 && (
             <>
               <p style={{ margin: 0 }}>Bạn còn {balance.toLocaleString("vi-VN")} đ thu nhập chưa được chi trả.</p>

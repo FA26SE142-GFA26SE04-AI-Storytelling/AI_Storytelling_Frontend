@@ -104,8 +104,13 @@ describe("planDraft với Gói bổ sung và Gói Creator", () => {
     expect([d.valid, d.addOnEditable, d.request.submitCredits, d.request.addOnBenefits]).toEqual([true, false, 6, undefined]);
     expect(planDraft(plan, { ...toPlanForm(plan), submitCredits: 0 }).valid).toBe(false);
   });
-  it("gói mua thêm của phụ huynh không gửi submitCredits", () => {
-    expect(planDraft(addOnPlan, { ...toPlanForm(addOnPlan), submitCredits: 6, aiCredits: 3 }).request.submitCredits).toBeUndefined();
+  it("gói mua thêm của phụ huynh: bỏ lượt gửi duyệt cũ khi lưu, vì Backend từ chối gói còn lượt này", () => {
+    for (const [submitCredits, sent] of [[undefined, undefined], [0, undefined], [5, 0]]) {
+      const plan = { ...addOnPlan, submitCredits };
+      const d = planDraft(plan, { ...toPlanForm(plan), submitCredits: 6, aiCredits: 3 });
+      expect([d.submitEditable, d.valid, d.request.submitCredits]).toEqual([false, true, sent]);
+      expect(planDraft(plan, toPlanForm(plan)).changed).toBe(false);
+    }
   });
   it("sửa phần cộng thêm thì gửi addOnBenefits đủ 3 trường", () => {
     const d = planDraft(addOnPlan, { ...toPlanForm(addOnPlan), addOnChildProfiles: 1 });

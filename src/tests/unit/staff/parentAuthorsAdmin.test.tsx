@@ -22,8 +22,7 @@ it('dòng phụ huynh có nhãn và không hiện cấp; dòng nhà sáng tạo 
   }
 });
 
-it('ô lượt gửi duyệt của phụ huynh chỉ hiện khi backend có trường này', () => {
-  const html = (settings: Partial<PlanSettings>) => renderToStaticMarkup(<PlanFreeSections draft={toDraft(settings as PlanSettings)} onChange={vi.fn()} />);
-  expect(html({ parentMonthlySubmitCredits: 2 })).toContain('Lượt gửi duyệt mỗi tháng của phụ huynh');
-  expect(html({})).not.toContain('Lượt gửi duyệt mỗi tháng của phụ huynh');
+it('cấu hình gói không còn ô lượt gửi duyệt của phụ huynh, kể cả khi backend cũ còn trả', () => {
+  const html = renderToStaticMarkup(<PlanFreeSections draft={toDraft({ parentMonthlySubmitCredits: 2 } as Partial<PlanSettings> as PlanSettings)} onChange={vi.fn()} />);
+  expect(html).not.toMatch(/gửi duyệt|Chia sẻ lên cộng đồng/);
 });

@@ -121,7 +121,7 @@ export default function CreatePlanDialog({
   const isCreator = audience === "Creator";
   const isAddOn = planType === "AddOn";
   const hasAddOnBenefits = isAddOn && !isCreator;
-  const hasSubmitCredits = isCreator || isAddOn;
+  const hasSubmitCredits = isCreator;
   const hasBenefits = planType === "Reading" || planType === "Creative";
   const planTypeOptions = audience === "User" ? USER_PLAN_TYPES : CREATOR_PLAN_TYPES;
 
@@ -303,7 +303,7 @@ export default function CreatePlanDialog({
           />
         </label>
 
-        {/* 6. Lượt gửi duyệt (gói của nhà sáng tạo và Gói bổ sung) */}
+        {/* 6. Lượt gửi duyệt (chỉ gói của nhà sáng tạo) */}
         {hasSubmitCredits && (
           <label className="cp-field">
             <span className="lbl">Lượt gửi duyệt *</span>

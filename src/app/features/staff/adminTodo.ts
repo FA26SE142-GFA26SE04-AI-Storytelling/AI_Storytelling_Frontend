@@ -6,13 +6,11 @@ import { adminBadgeService } from "@/app/services/badgeService";
 import { adminCreatorService } from "@/app/services/adminCreatorService";
 import { adminPaymentService } from "@/app/services/paymentService";
 import { creatorAdminService } from "@/app/services/creatorAdminService";
-import { parentIncomeAdminService } from "@/app/services/parentIncomeService";
 import { staffService } from "@/app/services/staffService";
 
 /** Số việc Admin đang phải xử lý; null là không tải được mục đó. */
 export type AdminTodo = {
   pendingApplications: number | null;
-  pendingParentIncome: number | null;
   mismatchedPayments: number | null;
   openReconciliations: number | null;
   payoutsDue: number | null;
@@ -26,7 +24,6 @@ const settle = <T,>(p: Promise<{ success: boolean; data: T | null }>, pick: (d: 
 /** Quyền cần cho từng số đếm; thiếu quyền thì không gọi API đó. */
 export const TODO_PERMISSION: Record<keyof AdminTodo, string> = {
   pendingApplications: "creator.application.review",
-  pendingParentIncome: "creator.application.review",
   mismatchedPayments: "payment.manage",
   openReconciliations: "payment.manage",
   payoutsDue: "creator.payout.manage",
@@ -36,7 +33,6 @@ export const TODO_PERMISSION: Record<keyof AdminTodo, string> = {
 
 /** Việc nằm ở tab phụ của trang thì phải mở đúng tab đó; không có ở đây là tab mặc định. */
 const TODO_QUERY: Partial<Record<keyof AdminTodo, Record<string, string>>> = {
-  pendingParentIncome: { kind: "parents" },
   openReconciliations: { tab: "rec" },
   payoutsDue: { tab: "payouts" },
 };
@@ -55,9 +51,8 @@ const ANY: Can = () => true;
 
 async function fetchAdminTodo(can: Can): Promise<AdminTodo> {
   const when = (key: keyof AdminTodo, load: () => Promise<number | null>) => (can(TODO_PERMISSION[key]) ? load() : Promise.resolve(null));
-  const [pendingApplications, pendingParentIncome, mismatchedPayments, openReconciliations, payoutsDue, pendingInvites, pendingBadges] = await Promise.all([
+  const [pendingApplications, mismatchedPayments, openReconciliations, payoutsDue, pendingInvites, pendingBadges] = await Promise.all([
     when("pendingApplications", () => settle(adminCreatorService.applications({ status: "Pending", pageSize: 1 }), (d) => d.totalCount)),
-    when("pendingParentIncome", () => settle(parentIncomeAdminService.applications({ status: "Pending", pageSize: 1 }), (d) => d.totalCount)),
     when("mismatchedPayments", () => settle(adminPaymentService.transactions({ pageIndex: 1, pageSize: 1, status: "MismatchAmount" }), (d) => d.totalCount)),
     when("openReconciliations", () => settle(adminPaymentService.reconciliation("Open", 1), (d) => d.totalCount)),
     // Chỉ đếm Creator chi được ngay; người chưa nhập thông tin nhận tiền vẫn hiện trong Danh sách chi nhưng chưa phải việc của Admin.
@@ -65,7 +60,7 @@ async function fetchAdminTodo(can: Can): Promise<AdminTodo> {
     when("pendingInvites", () => settle(staffService.staff(), (d) => d.filter((s) => s.status === "invited").length)),
     when("pendingBadges", () => settle(adminBadgeService.list({ status: "PendingApproval", pageIndex: 1, pageSize: 1 }), (d) => d.totalCount)),
   ]);
-  return { pendingApplications, pendingParentIncome, mismatchedPayments, openReconciliations, payoutsDue, pendingInvites, pendingBadges };
+  return { pendingApplications, mismatchedPayments, openReconciliations, payoutsDue, pendingInvites, pendingBadges };
 }
 
 // Sidebar và trang Tổng quan cùng cần số liệu này khi mở trang: dùng chung một lượt gọi nếu hai bên hỏi gần nhau.
@@ -92,7 +87,7 @@ const sum = (...values: (number | null)[]) => values.reduce<number>((total, v) =
 export function adminNavBadges(todo: AdminTodo | null): Record<string, number> {
   if (!todo) return {};
   const badges: Record<string, number> = {
-    creators: sum(todo.pendingApplications, todo.pendingParentIncome, todo.payoutsDue),
+    creators: sum(todo.pendingApplications, todo.payoutsDue),
     payments: sum(todo.mismatchedPayments, todo.openReconciliations),
     staff: sum(todo.pendingInvites),
     badges: sum(todo.pendingBadges),

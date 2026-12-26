@@ -1,0 +1,5 @@
+/* Thẻ "Số dư thu nhập" ở trang tài khoản của phụ huynh. staff.css không nạp ở khu phụ huynh nên khung .st-card cần luật riêng;
+   :where giữ độ ưu tiên thấp để kiểu của từng khung vẫn đè được. */
+.parent-balance > .sub { margin: 0; }
+:where(.parent-balance .st-card) { padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+:where(.parent-balance .st-card) h3 { margin: 0; font-size: var(--fs-md); font-weight: 800; }

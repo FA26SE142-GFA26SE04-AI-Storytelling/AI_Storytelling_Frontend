@@ -144,8 +144,7 @@ const limitOk = (text: string, unlimited: boolean) => unlimited || (text.trim() 
 export function planDraft(plan: AdminPlan, f: PlanForm) {
   const benefits = editableBenefits(plan);
   const addOnEditable = plan.planType === "AddOn" && plan.audience !== "Creator";
-  // Backend cũ không trả `submitCredits` thì không hiện và không gửi.
-  const submitEditable = plan.audience === "Creator" || (addOnEditable && plan.submitCredits !== undefined);
+  const submitEditable = plan.audience === "Creator";
   const nextSubmit = submitEditable ? f.submitCredits : 0;
   const lib = limit(f.libraryLimitText, f.libraryUnlimited);
   const read = limit(f.readAloudText, f.readAloudUnlimited);
@@ -179,6 +178,8 @@ export function planDraft(plan: AdminPlan, f: PlanForm) {
     && (!submitEditable || (f.submitCredits >= 0 && f.submitCredits <= PLAN_CAPS.credits)) && error === null && quantityProblem === null;
   const request: UpdatePlanRequest = { name: f.name.trim(), priceVnd: f.priceVnd, aiCredits: f.aiCredits, isActive: f.isActive };
   if (submitChanged) request.submitCredits = f.submitCredits;
+  // Phụ huynh không còn lượt gửi duyệt: gói gộp cũ phải về 0, nếu không Backend từ chối lần lưu.
+  if (!submitEditable && (plan.submitCredits ?? 0) > 0) request.submitCredits = 0;
   if (benefits && benefitsChanged && benefitsValid) request.benefits = nextBenefits;
   if (addOnChanged) request.addOnBenefits = nextAddOn;
   if (quantityChanged) {

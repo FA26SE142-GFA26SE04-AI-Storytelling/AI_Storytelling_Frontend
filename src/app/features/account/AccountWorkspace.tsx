@@ -14,6 +14,7 @@ import { showToast } from "@/app/lib/toast";
 import { fmtDateTime, passwordProblem } from "@/app/lib/guardian";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import ProfileSection from "./ProfileSection";
+import ParentBalanceCard from "./ParentBalanceCard";
 import DeleteAccountSection from "./DeleteAccountSection";
 import ActivitySection from './ActivitySection';
 import PaymentSection from './PaymentSection';
@@ -87,6 +88,7 @@ export default function AccountWorkspace({ page, audience = 'parent' }: { page?:
         <div className="pb children-body">
           <div className={`sec${page === "profile" || page === "activity" ? " acc-wrap" : ""}`} style={page === "profile" || page === "activity" ? undefined : { gap: 28, maxWidth: page === "payment" ? undefined : 560 }}>
             {show("profile") && (page ? <section className="acc-card"><ProfileSection /></section> : <ProfileSection />)}
+            {page === "profile" && user?.role === "User" && <ParentBalanceCard />}
             {show("payment") && <PaymentSection audience={audience} />}
             {show("activity") && <><section className="acc-card"><ActivitySection /></section><section className="acc-card"><ConnectionStatus /></section></>}
 
