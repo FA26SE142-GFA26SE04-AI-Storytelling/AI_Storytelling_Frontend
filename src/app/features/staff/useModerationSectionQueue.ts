@@ -106,9 +106,13 @@ export function useModerationSectionQueue({
 
   const scope = useRef(Symbol());
   const activeClaim = useRef<symbol | null>(null);
-  // Mục đang mở nằm trên URL (?itemId=…): mở link hoặc tải lại thì chọn lại mục đó nếu có ở trang đầu.
+  // Mục đang mở nằm trên URL (?itemId=…): mở link, bấm thông báo hoặc tải lại thì chọn lại mục đó.
   const [query, setQuery] = useUrlQuery();
-  const pendingSelectId = useRef<number | null>(queryId(query, 'itemId'));
+  const linkedItemId = queryId(query, 'itemId');
+  const seenLinkedItemId = useRef(linkedItemId);
+  const pendingSelectId = useRef<number | null>(linkedItemId);
+  /** Mục chờ chọn đến từ URL (không phải vừa bấm nhận): không thấy thì báo cho người dùng. */
+  const pendingFromLink = useRef(linkedItemId !== null);
   const pendingFocusClaim = useRef(false);
   const silentRefreshRef = useRef(false);
 
@@ -121,6 +125,25 @@ export function useModerationSectionQueue({
     if (event?.itemType && event.itemType !== itemType) return;
     silentReload();
   });
+
+  // Bấm thông báo: URL đổi sau khi trang đã dựng (hoặc trang đang mở sẵn) nên phải bỏ bộ lọc và tải lại để tìm mục đó.
+  useEffect(() => {
+    if (linkedItemId === seenLinkedItemId.current) return;
+    seenLinkedItemId.current = linkedItemId;
+    // Bằng mục đang chọn là do chính trang này ghi URL.
+    if (linkedItemId === null || linkedItemId === selectedId) return;
+    pendingSelectId.current = linkedItemId;
+    pendingFromLink.current = true;
+    pendingFocusClaim.current = false;
+    silentRefreshRef.current = false;
+    setActionNote(null);
+    setStatusState(initialStatus);
+    setPriorityState('');
+    setOnlyOverdueState(false);
+    setOnlyMyEventSubmissionsState(false);
+    setPageIndex(1);
+    setRevision(n => n + 1);
+  }, [linkedItemId, selectedId, initialStatus]);
 
   useEffect(() => {
     const run = Symbol();
@@ -165,8 +188,16 @@ export function useModerationSectionQueue({
         }
         const merged = mergeOpenQueueItems(claimed.items, pending.items, user?.id);
         const computedTotalPages = Math.max(1, Math.ceil(merged.length / pageSize));
-        // Vừa xử lý xong hồ sơ cuối của trang cuối: lùi về trang còn tồn tại, tải ngầm để danh sách không nháy.
-        const currentPage = Math.min(pageIndex, computedTotalPages);
+        const wantedId = pendingSelectId.current;
+        const wantedIndex = wantedId == null ? -1 : merged.findIndex(item => item.id === wantedId);
+        if (wantedId != null && wantedIndex < 0 && pendingFromLink.current) {
+          setActionNote({ ok: false, text: 'Hồ sơ này không còn trong danh sách chờ xử lý, có thể đã được xử lý xong.' });
+        }
+        // Có mục cần mở thì tới trang chứa nó. Vừa xử lý xong hồ sơ cuối của trang cuối thì lùi về trang còn tồn tại.
+        // Tải ngầm để danh sách không nháy.
+        const currentPage = wantedIndex >= 0
+          ? Math.floor(wantedIndex / pageSize) + 1
+          : Math.min(pageIndex, computedTotalPages);
         if (currentPage !== pageIndex) {
           silentRefreshRef.current = true;
           setPageIndex(currentPage);
@@ -292,6 +323,7 @@ export function useModerationSectionQueue({
         return false;
       }
       pendingSelectId.current = itemId;
+      pendingFromLink.current = false;
       pendingFocusClaim.current = true;
       setActionNote({ ok: true, text: 'Đã nhận xử lý hồ sơ.' });
       setPriorityState('');

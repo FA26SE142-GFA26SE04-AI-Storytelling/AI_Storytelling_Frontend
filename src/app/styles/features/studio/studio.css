@@ -335,6 +335,25 @@
 .prep-list .ck .st { width: 22px; height: 22px; }
 .prep-list .ck .st svg { width: 12px; height: 12px; }
 .prep-list .ck small { font-size: var(--fs-md); font-weight: 700; color: var(--muted); }
+/* Dòng tiến độ bấm được để xem, nghe thử tương tác lúc nghe. */
+.prep-list .prep-open { width: calc(100% + 16px); margin: 0 -8px; padding: 6px 10px; min-height: 36px; text-align: left; border-radius: 10px; transition: background .15s; }
+.prep-list .prep-open:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.prep-list .prep-open > .ic { flex: none; width: 16px; height: 16px; margin-right: -4px; color: var(--muted); }
+.lm-list { display: flex; flex-direction: column; gap: 14px; }
+.lm-item { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.lm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lm-prompt { margin: 0; font-size: var(--fs-md); line-height: 1.5; }
+.lm-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.lm-images figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.lm-images img, .lm-missing { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.lm-missing { display: grid; place-items: center; color: var(--muted); font-size: var(--fs-sm); }
+.lm-images figcaption { font-size: var(--fs-sm); text-align: center; }
+.lm-audio { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lm-audio li { display: flex; align-items: center; gap: 12px; }
+.lm-audio li .btn { flex: none; }
+.lm-audio li .btn.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, transparent); }
+.lm-audio li span { min-width: 0; font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
+.lm-audio li small { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .prep-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .prep-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 60%, transparent); }
 .prep-stat.wide { grid-column: 1 / -1; }

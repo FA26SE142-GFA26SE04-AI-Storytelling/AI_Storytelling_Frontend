@@ -206,6 +206,8 @@ export const aiStoryCreationService = {
   deleteStorytellingFact: (id: number, factId: string) =>
     request<D.StorytellingPackageDto>(`${story(id)}/media/storytelling/facts/${encodeURIComponent(factId)}`, 'DELETE'),
   getMediaPackage: (id: number, signal?: AbortSignal) => request<D.StoryMediaPackage>(`${story(id)}/media/package`, 'GET', undefined, signal),
+  /** Ảnh và âm thanh của các tương tác lúc nghe; link có hạn nên lấy mới mỗi lần mở. */
+  getListeningMedia: (id: number, signal?: AbortSignal) => request<D.ListeningMediaPreview>(`${story(id)}/media/listening`, 'GET', undefined, signal),
   retryMedia: (id: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/retry`, 'POST', undefined, signal),
   /** Bỏ hẳn một tương tác lúc nghe có tranh / âm thanh không tạo được, để phần còn lại của gói hoàn tất. */
   skipListeningInteraction: (id: number, interactionId: number, signal?: AbortSignal) => request<D.MediaProgressDto>(`${story(id)}/media/listening-interactions/${interactionId}/skip`, 'POST', undefined, signal),

@@ -23,6 +23,8 @@ export function validStoryPayload(path: string, value: unknown): boolean {
   if (path.endsWith('/review/confirm-package')) return !!data && positiveId(data.storyId) &&
     (positiveId(data.versionId) && ['Approved', 'MediaProcessing'].includes(String(data.status)) && typeof data.confirmedAt === 'string' ||
       data.storyStatus === 'OutlineReview' && typeof data.currentStep === 'string' && typeof data.isComplete === 'boolean');
+  if (path.endsWith('/media/listening')) return !!data && positiveId(data.storyId) && positiveId(data.storyVersionId) && Array.isArray(data.items) &&
+    data.items.every(item => item && positiveId(item.interactionId) && Array.isArray(item.images) && Array.isArray(item.audio));
   if (path.endsWith('/media/package')) return !!data && positiveId(data.storyId) && positiveId(data.storyVersionId) && Array.isArray(data.scenes);
   if (/\/outline$/.test(path) || /\/outline\/.*\/(regenerate|approve|reject)$/.test(path) || path.endsWith('/outline/retry') || path.endsWith('/outline/story-elements')) {
     if (!data || !positiveId(data.storyId) || typeof data.storyStatus !== 'string') return false;

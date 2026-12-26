@@ -6737,6 +6737,27 @@
   },
   {
     "method": "GET",
+    "route": "/api/v1/stories/{storyId}/media/listening",
+    "authorization": "Permission = Permissions.Shared.MediaGenerate",
+    "controller": "MediaGenerationController.cs",
+    "action": "GetListeningMedia",
+    "controllerLine": 49,
+    "evidence": [
+      {
+        "key": "GET /api/v1/stories/{}/media/listening",
+        "service": "aiStoryCreationService",
+        "operation": "getListeningMedia",
+        "file": "app/services/aiStoryCreationService.ts",
+        "line": 210,
+        "callers": [
+          "app/features/studio/MediaIssues.tsx"
+        ]
+      }
+    ],
+    "disposition": "CONNECTED_SOURCE"
+  },
+  {
+    "method": "GET",
     "route": "/api/v1/stories/{storyId}/media/package",
     "authorization": "Permission = Permissions.Shared.MediaGenerate",
     "controller": "MediaGenerationController.cs",

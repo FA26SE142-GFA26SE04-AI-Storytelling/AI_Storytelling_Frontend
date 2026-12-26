@@ -41,7 +41,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Ngày theo múi giờ của người xem (khớp lib/notifications.ts và hộp chi tiết báo cáo). */
 export const formatDueDate = (iso: string | Date): string => {
   const d = typeof iso === 'string' ? new Date(iso) : iso;
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const daysLeft = (iso: string, now: Date = new Date()): number =>

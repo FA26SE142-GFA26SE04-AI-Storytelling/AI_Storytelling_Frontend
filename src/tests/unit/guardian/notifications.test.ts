@@ -113,6 +113,13 @@ describe('thông báo trong app', () => {
     expect(staffNotificationAction(n('RoadmapTemplateReviewRequested'), 'Moderator')).toEqual({ page: 'templates' });
   });
 
+  it('Moderator: báo cáo nội dung nêu tên truyện và mở đúng hồ sơ', () => {
+    const reported = n('ContentReported', { payload: JSON.stringify({ contentReportId: 9, moderationItemId: 31, storyId: 53, reason: 'Copyright', storyTitle: 'Khu Rừng Bí Mật' }) });
+    expect(notificationText(reported)).toBe('Truyện “Khu Rừng Bí Mật” vừa bị báo cáo, đang chờ bạn xử lý');
+    expect(staffNotificationAction(reported, 'Moderator')).toEqual({ page: 'content-reports', query: { itemId: 31 } });
+    expect(notificationText(n('ContentReported'))).toBe('Có báo cáo nội dung mới chờ bạn xử lý');
+  });
+
   it('nhân viên bấm thông báo mở đúng trang theo vai trò, sự kiện mở thẳng theo eventId', () => {
     const ev = n('EventResultPublished', { payload: JSON.stringify({ eventId: 7, eventTitle: 'Mùa hè' }) });
     expect(notificationEventId(ev)).toBe(7);
@@ -122,6 +129,7 @@ describe('thông báo trong app', () => {
     expect(staffNotificationAction(n('ModerationSlaWarning'), 'Moderator')).toEqual({ page: 'queue' });
     expect(staffNotificationAction(n('ContentReportEscalated'), 'Administrator')).toEqual({ page: 'queue' });
     expect(staffNotificationAction(n('ContentReportEscalated'), 'Moderator')).toEqual({ page: 'content-reports' });
+    expect(staffNotificationAction(n('ContentReported'), 'Moderator')).toEqual({ page: 'content-reports' });
     expect(staffNotificationAction(n('CreatorPayoutPaid'), 'ContentCreator')).toEqual({ page: 'stats', query: { tab: 'payouts' } });
     expect(staffNotificationAction(n('CreatorTierChanged'), 'Administrator')).toEqual({ page: 'creators' });
     expect(staffNotificationAction(n('SubscriptionExpiring'), 'ContentCreator')).toEqual({ page: 'account-plan' });

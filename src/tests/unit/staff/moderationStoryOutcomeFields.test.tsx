@@ -86,6 +86,17 @@ describe('Wave 1 ModerationStoryOutcomeFields & RemovalReasonDialog', () => {
     expect(lockHtml).toContain('Phiên bản V3');
   });
 
+  it('thu gọn lịch sử dài: hộp chi tiết hiện 3 mốc mới nhất, khung nhắc sửa hiện 1 mốc', () => {
+    const priorApprovals = [1, 2, 3, 4, 5].map((n) => ({ itemId: n, versionId: n, versionNo: n, approvedAt: `2026-11-0${n}T10:00:00Z` }));
+    const shown = (compact: boolean, count = 5) => {
+      const html = renderToStaticMarkup(<CreatorModerationTimeline priorApprovals={priorApprovals.slice(0, count)} compact={compact} />);
+      return { versions: [...html.matchAll(/Phiên bản V(\d)/g)].map((m) => m[1]).join(), more: html.match(/Xem thêm \d+ mốc cũ hơn/)?.[0] };
+    };
+    expect(shown(false)).toEqual({ versions: '5,4,3', more: 'Xem thêm 2 mốc cũ hơn' });
+    expect(shown(true)).toEqual({ versions: '5', more: 'Xem thêm 4 mốc cũ hơn' });
+    expect(shown(false, 3)).toEqual({ versions: '3,2,1', more: undefined });
+  });
+
   it('renders CreatorModerationTimeline and RemovalReasonDialog explaining prior approval before later removal', () => {
     const timelineHtml = renderToStaticMarkup(
       <CreatorModerationTimeline
@@ -110,8 +121,13 @@ describe('Wave 1 ModerationStoryOutcomeFields & RemovalReasonDialog', () => {
       />,
     );
     expect(timelineHtml).not.toContain('Truyện từng được duyệt công khai ở phiên bản trước');
-    expect(timelineHtml).toContain('Phê duyệt công khai phiên bản V1');
-    expect(timelineHtml).toContain('Báo cáo nội dung: Gỡ &amp; khóa truyện');
+    // Mới nhất ở trên: lần gỡ đứng trước lần duyệt cũ, mỗi mốc ghi rõ nguồn, phiên bản và người xử lý.
+    expect(timelineHtml).toContain('Báo cáo nội dung · Phiên bản V1 · Kiểm duyệt viên Mod B');
+    expect(timelineHtml).toContain('Phiên bản V1 · Kiểm duyệt viên Mod A');
+    expect(timelineHtml.indexOf('Gỡ &amp; khóa truyện')).toBeGreaterThan(-1);
+    expect(timelineHtml.indexOf('Gỡ &amp; khóa truyện')).toBeLessThan(timelineHtml.indexOf('Phê duyệt công khai'));
+    expect(timelineHtml.match(/Mới nhất/g)).toHaveLength(1);
+    expect(timelineHtml).not.toContain('Xem thêm');
     expect(timelineHtml).toContain('Tranh minh họa');
     expect(timelineHtml).toContain('Ảnh bìa');
     expect(timelineHtml).toContain('Ảnh minh họa trùng bản quyền');

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, CircleAlert, Image as ImageIcon, Images, Volume2, RefreshCw } from "lucide-react";
 import AsidePane from "@/app/components/shell/AsidePane";
 import Frog from "@/app/components/brand/Frog";
@@ -9,11 +9,11 @@ import { showToast } from "@/app/lib/toast";
 import { useStudioMediaPreview } from "@/app/features/story-workflow/useStudioMediaPreview";
 import { useStudioCompletion } from "@/app/features/story-workflow/useStudioCompletion";
 import { useMediaPackage } from "@/app/features/story-workflow/useMediaPackage";
-import MediaIssues from "@/app/features/studio/MediaIssues";
+import MediaIssues, { ListeningMediaRows } from "@/app/features/studio/MediaIssues";
 import StudioScenePreview from "@/app/features/studio/StudioScenePreview";
 import { mediaCanRetry, mediaImagesStopped, mediaIsGenerating } from "@/app/features/story-workflow/mediaPackage";
 import { useSkipInteraction } from "@/app/features/story-workflow/useSkipInteraction";
-import { audioBranchDisplay, listeningProgressRows, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
+import { audioBranchDisplay, mediaSceneList, sceneMediaReady } from "@/app/features/story-workflow/studioMediaState";
 import { PublicationDock } from "./CreatorPublication";
 import { CreatorFindingsDialog, firstOpenFindingId } from "./CreatorFindingsPanel";
 import { creatorPublicationService } from "@/app/services/creatorPublicationService";
@@ -65,7 +65,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
     // Không đọc được danh sách thì vẫn cho xác nhận: backend chặn gửi duyệt lại khi còn mục chưa phản hồi.
     if (r.success && r.data && firstOpenFindingId(r.data) !== null) {
       setFindingsOpen(true);
-      showToast("Chưa xác nhận gói media: còn mục chưa phản hồi cho Kiểm duyệt viên.", "err");
+      showToast("Chưa xác nhận gói media: còn mục cần sửa bạn chưa xác nhận.", "err");
       return;
     }
     await c.confirm();
@@ -153,7 +153,7 @@ export default function CreatorMedia({ storyId, versionId, media, locked, busy, 
             {step(true, "Đã duyệt nội dung", "", Check)}
             {step(!!m && total > 0 && m.readyIllustrations >= total, "Tranh minh hoạ", m ? `${m.readyIllustrations}/${total}` : "…", ImageIcon)}
             {step(!!m?.isGenerated, "Giọng đọc", m ? audioBranchDisplay(m).detail : "…", Volume2)}
-            {listeningProgressRows(m).map((row) => <Fragment key={row.kind}>{step(row.done, row.label, `${row.ready}/${row.required}`, row.kind === "image" ? ImageIcon : Volume2)}</Fragment>)}
+            <ListeningMediaRows storyId={storyId} progress={m} />
             {step(!!m?.isConfirmed, m?.isConfirmed ? "Đã xác nhận gói media" : "Chờ xác nhận gói media", "", Check)}
           </div>
           <MediaIssues skip={{ busy: skip.busy, note: skip.note, run: (id) => void skip.run(id) }} progress={m} pack={preview.pack} retry={m && !m.isConfirmed && !m.isReady ? {

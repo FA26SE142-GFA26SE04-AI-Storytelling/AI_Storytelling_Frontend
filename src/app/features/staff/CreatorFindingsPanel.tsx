@@ -2,7 +2,7 @@
 
 import FindingAiFixCard, { hasAiFixDraft, supportsAiFix } from './FindingAiFix';
 import FindingImageFixCard, { IMAGE_NOT_YET, SceneImageCompare, imageFixBlockedMessage, type SceneImages } from './FindingImageFix';
-import FindingChanges, { changesTitle, useFindingChanges } from './FindingChanges';
+import FindingChanges, { changesTitle, compareWithReviewed, useFindingChanges } from './FindingChanges';
 import { confirmDialog } from '@/app/lib/confirm';
 import { SeverityBadge, sortSafetyFirst, RevisionDueBanner, START_REVISION_WARNING } from './findingSeverity';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { creatorService } from '@/app/services/creatorService';
 import type * as B from '@/app/types/backendContracts';
 import type { CreatorVersion } from '@/app/types/creator';
 import type { SafetyHighlightRange } from '@/app/features/story-workflow/safetyWarnings';
-import { FindingPreview, FindingResponseSummary, findingLocationLabel } from './FindingVerdictsSection';
+import { FindingNow, FindingPreview, FindingResponseSummary, findingLocationLabel } from './FindingVerdictsSection';
 import { fmt } from './ui';
 
 type Draft = { response: B.FindingCreatorResponse | null; text: string };
@@ -87,11 +87,12 @@ function useScrollToFinding(targetId: number | null) {
 }
 
 /** Lời nhắc xác nhận từng mục: sửa xong mà chưa bấm "Đã sửa" và "Lưu phản hồi" thì mục đó vẫn tính là chưa phản hồi. */
-export function confirmReminder(finding: B.ModerationFindingDto, draft: Draft, fixable: boolean, imageChanged = false): string | null {
+export function confirmReminder(finding: B.ModerationFindingDto, draft: Draft, fixable: boolean, imageChanged = false, changed = false): string | null {
   if (draft.response) return isDirty(finding, draft) ? 'Chưa lưu. Bấm “Lưu phản hồi” để xác nhận mục này.' : null;
   if (!fixable) return null;
   return imageChanged
-    ? 'Cảnh này đã có tranh mới nhưng bạn chưa xác nhận. Xem lại tranh, rồi bấm “Đã sửa” và “Lưu phản hồi”.'
+    ? 'Cảnh này đã có tranh mới, chỉ còn bước xác nhận. Xem lại tranh rồi bấm “Xác nhận đã sửa”.'
+    : changed ? 'Mục này đã có thay đổi, chỉ còn bước xác nhận. Nếu đã đúng góp ý, bấm “Xác nhận đã sửa”.'
     : 'Sửa xong, bạn cần bấm “Đã sửa” rồi “Lưu phản hồi” để xác nhận. Nếu không sửa, chọn “Giải trình”.';
 }
 
@@ -104,6 +105,11 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
   const [sceneImages, setSceneImages] = useState<Record<number, SceneImages>>({});
   const [findings, setFindings] = useState<B.ModerationFindingDto[] | null>(null);
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  /** Mỗi chỗ bị đánh dấu đã đổi hay chưa. Không so được thì để trống, hộp vẫn dùng được như thường. */
+  const [marks, setMarks] = useState<readonly B.FindingChangeMarkDto[]>([]);
+  const comparing = useRef<AbortController | null>(null);
+  /** Mục đã sửa mà người viết vẫn muốn nhờ AI gợi ý tiếp. */
+  const [moreAi, setMoreAi] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState('');
   const [lockedByConflict, setLockedByConflict] = useState(false);
   const readOnly = locked || lockedByConflict;
@@ -116,6 +122,15 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
     if (applied) listRef.current?.querySelector(`[data-respond="${applied.id}"]`)?.scrollIntoView({ block: 'center' });
   }, [applied, listRef]);
 
+  const loadMarks = useCallback(async (list: readonly B.ModerationFindingDto[]) => {
+    comparing.current?.abort();
+    if (list.length === 0) return;
+    const controller = new AbortController();
+    comparing.current = controller;
+    const result = await compareWithReviewed(storyId, list, controller.signal);
+    if (result) setMarks(result.state === 'ready' ? result.comparison.findingMarks ?? [] : []);
+  }, [storyId]);
+
   const load = useCallback(async (signal?: AbortSignal) => {
     const r = await creatorPublicationService.findings(storyId, signal);
     if (signal?.aborted) return;
@@ -123,18 +138,19 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
     setError('');
     setFindings(r.data);
     setDrafts(Object.fromEntries(r.data.map(f => [f.id, draftOf(f)])));
-  }, [storyId]);
+    void loadMarks(r.data);
+  }, [storyId, loadMarks]);
 
   useEffect(() => {
     const controller = new AbortController();
     setFindings(null);
+    setMarks([]);
     setLockedByConflict(false);
     void load(controller.signal);
-    return () => controller.abort();
+    return () => { controller.abort(); comparing.current?.abort(); };
   }, [load]);
 
-  const save = async (finding: B.ModerationFindingDto) => {
-    const draft = drafts[finding.id];
+  const save = async (finding: B.ModerationFindingDto, draft = drafts[finding.id]) => {
     if (!draft?.response || savingId !== null || !canSaveFindingResponse(draft)) return;
     setSavingId(finding.id);
     const r = await creatorPublicationService.respondFinding(storyId, finding.id, { response: draft.response, text: draft.text.trim() || null });
@@ -176,7 +192,7 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
   return (
     <div className="st-findings" ref={listRef}>
       <p className="sub" role="status">
-        Đã phản hồi {answered}/{findings.length} mục.{readOnly ? '' : ' Cần phản hồi đủ mọi mục mới gửi duyệt lại được.'}
+        Đã xác nhận {answered}/{findings.length} mục.{readOnly || answered === findings.length ? '' : ' Cần xác nhận đủ mọi mục mới gửi duyệt lại được.'}
       </p>
       {hasDraft && onCompare && (
         <button type="button" className="btn btn-s" data-compare="" onClick={() => onCompare(findings)}>
@@ -195,14 +211,22 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
         const fixable = canMarkFixed(finding.partType, contentStep, imageBlocked[finding.id]);
         const blockedFixed = !fixable && draft.response === 'Fixed';
         const current = sceneImages[finding.id];
-        const reminder = confirmReminder(finding, draft, fixable, current?.changed);
+        const mark = marks.find(m => m.findingId === finding.id && m.status === 'Changed');
+        const reminder = confirmReminder(finding, draft, fixable, current?.changed, !!mark);
+        // Đã chọn phản hồi, hoặc chỗ này đã đổi, thì không mời AI sửa nữa. Chỉ ẩn đi để giữ ghi chú đã gõ nếu người viết bỏ chọn.
+        const aiHidden = !!draft.response || (!!mark && !moreAi.has(finding.id));
+        const confirmable = fixable && !draft.response && (!!mark || !!current?.changed);
         const keepsOld = keepsOldMediaNotice(finding, draft, fixable);
         // Bỏ chọn là về phản hồi đã lưu (chưa lưu thì về trống); lời đã gõ vẫn giữ để chọn lại không phải gõ lại.
         const choose = (response: B.FindingCreatorResponse | null) => setDrafts(cur => ({ ...cur, [finding.id]: { ...draft, response } }));
         return (
           <div className={`st-finding${focusId === finding.id ? ' st-finding-todo' : ''}`} key={finding.id}>
             <span className="pill flag">{findingLocationLabel(finding)}</span>
-            {current?.changed ? <SceneImageCompare finding={finding} current={current} /> : <FindingPreview finding={finding} />}
+            {current?.changed ? <SceneImageCompare finding={finding} current={current} /> : <>
+              <small className="st-finding-caption">Nội dung lúc bị đánh dấu</small>
+              <FindingPreview finding={finding} />
+              {mark && <FindingNow mark={mark} />}
+            </>}
             <SeverityBadge severity={finding.severity} reasons={finding.safetyReasons} />
             <p className="mod-pre"><b>Kiểm duyệt viên ghi chú:</b> {finding.note}</p>
             {readOnly ? <FindingResponseSummary finding={finding} /> : (
@@ -210,20 +234,27 @@ export default function CreatorFindingsPanel({ storyId, locked = false, hasDraft
                 {finding.partType === 'scene_image' && !contentStep && <FindingImageFixCard storyId={storyId} finding={finding} onStarted={onChanged}
                   onImages={images => setSceneImages(cur => ({ ...cur, [finding.id]: images }))}
                   onBlocked={reason => setImageBlocked(cur => ({ ...cur, [finding.id]: reason }))} />}
-                {supportsAiFix(finding.partType) && (
-                  <FindingAiFixCard
+                {supportsAiFix(finding.partType) && <>
+                  <div className="st-finding-ai" hidden={aiHidden}><FindingAiFixCard
                     storyId={storyId} hasDraft={hasDraft}
                     finding={finding}
                     onApplied={() => {
                       setDrafts(cur => (cur[finding.id]?.response ? cur : { ...cur, [finding.id]: { ...(cur[finding.id] ?? draft), response: 'Fixed' } }));
                       setApplied({ id: finding.id });
+                      void loadMarks(findings);
                     }}
-                  />
-                )}
+                  /></div>
+                  {aiHidden && !draft.response && <button type="button" className="btn btn-g" onClick={() => setMoreAi(cur => new Set(cur).add(finding.id))}>Chưa ưng ý? Nhờ AI gợi ý tiếp</button>}
+                </>}
                 {!fixable && draft.response !== 'Explained' && <p>{waitingHint(finding.partType)}</p>}
                 {!fixable && imageBlocked[finding.id] === 'AI_FIX_REVISION_REQUIRED' && <p className="sub">{imageFixBlockedMessage('AI_FIX_REVISION_REQUIRED')}</p>}
                 {!fixable && finding.creatorResponse === 'Fixed' && <FindingResponseSummary finding={finding} />}
-                {reminder && <p className="notice warn" role="status" data-inline-notice>{reminder}</p>}
+                {reminder && <div className="notice warn st-finding-confirm" role="status" data-inline-notice>
+                  <span>{reminder}</span>
+                  {confirmable && <button type="button" className="btn btn-p" disabled={savingId !== null} onClick={() => void save(finding, { response: 'Fixed', text: '' })}>
+                    <Check className="ic" />{savingId === finding.id ? 'Đang lưu…' : 'Xác nhận đã sửa'}
+                  </button>}
+                </div>}
                 {!fixable && !draft.response && <p className="sub">Muốn giữ {finding.partType === 'scene_audio' ? 'giọng đọc' : 'tranh'} cũ? Chọn “Giải trình” và nêu lý do.</p>}
                 <div className="seg st-respond" role="radiogroup" data-respond={finding.id} aria-label={`Phản hồi cho ${findingLocationLabel(finding)}`}>
                   {RESPONSES.filter(option => fixable || option.value === 'Explained').map(option => (
@@ -312,7 +343,7 @@ export function CreatorFindingsDialog({ publication, storyId, locked = false, co
       <div className="st-findings-page" ref={listPage} hidden={comparing}>
         {beforeConfirm && (
           <p className="notice warn" role="alert" data-inline-notice>
-            Chưa xác nhận gói media được vì còn mục chưa phản hồi. Với mỗi mục, bấm “Đã sửa” hoặc “Giải trình” rồi “Lưu phản hồi”, sau đó đóng hộp này và bấm Xác nhận gói media lại.
+            Chưa xác nhận gói media được vì còn mục cần sửa bạn chưa xác nhận. Với mỗi mục, bấm “Xác nhận đã sửa”, hoặc chọn “Đã sửa” / “Giải trình” rồi “Lưu phản hồi”. Sau đó đóng hộp này và bấm Xác nhận gói media lại.
           </p>
         )}
         <CreatorFindingsPanel hasDraft={hasAiFixDraft(publication)} storyId={storyId} locked={locked} contentStep={contentStep} focusOpen={beforeConfirm} onCompare={compare} />
@@ -321,7 +352,7 @@ export function CreatorFindingsDialog({ publication, storyId, locked = false, co
   );
 }
 
-/** Thẻ tóm tắt "Đã phản hồi x/y" kèm nút mở danh sách mục lỗi trong popup; không hiện khi lần yêu cầu sửa gần nhất không có mục lỗi. */
+/** Thẻ tóm tắt "Đã xác nhận x/y" kèm nút mở danh sách mục lỗi trong popup; không hiện khi lần yêu cầu sửa gần nhất không có mục lỗi. */
 export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, expired, storyId, findingCount, answeredFindingCount, locked = false, contentStep = false, onChanged }: {
   publication?: B.CreatorPublicationStatus | null;
   revisionDueAt?: string | null;
@@ -345,8 +376,8 @@ export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, 
       <RevisionDueBanner revisionDueAt={revisionDueAt} isPublished={!!isPublished} expired={expired} />
       <div className={`notice ${locked || answered >= total ? 'ok' : 'warn'}`} role="status" data-inline-notice>
         <span>
-          Kiểm duyệt viên chỉ ra {total} vị trí cần sửa. Đã phản hồi {answered}/{total}.
-          {locked ? ' Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.' : answered < total ? ' Sửa xong, bạn cần mở từng mục, bấm “Đã sửa” rồi “Lưu phản hồi” để xác nhận. Đủ mọi mục mới gửi duyệt lại được.' : ''}
+          Kiểm duyệt viên chỉ ra {total} vị trí cần sửa. Đã xác nhận {answered}/{total}.
+          {locked ? ' Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.' : answered < total ? ' Sửa truyện xong, bạn cần mở từng mục để xác nhận. Đủ mọi mục mới gửi duyệt lại được.' : ''}
         </span>
         <button type="button" className="btn btn-s" onClick={() => setOpen(true)}><ListChecks className="ic" />{locked ? 'Xem phản hồi' : 'Xem và phản hồi'}</button>
       </div>

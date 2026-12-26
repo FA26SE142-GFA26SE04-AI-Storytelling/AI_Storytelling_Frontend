@@ -378,6 +378,9 @@ export function ModerationQueueFrame({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const cardKey = (item: QueueItem) => `${item.itemType}:${item.id}`;
   const openItem = renderCard && openKey ? items.find(item => cardKey(item) === openKey) : undefined;
+  // Mở từ link / thông báo (?itemId=…): mục được chọn thì mở luôn chi tiết.
+  const selectedKey = items.filter(item => item.id === selectedId).map(cardKey)[0] ?? null;
+  useEffect(() => { if (selectedKey) setOpenKey(selectedKey); }, [selectedKey]);
   const scrollRef = useRiseIn<HTMLDivElement>('.mod-compact-card, .mod-detail-back', [openKey, !!openItem]);
 
   if (renderCard) {
@@ -395,7 +398,7 @@ export function ModerationQueueFrame({
           {error && <div className="notice err mod-banner" role="alert"><span>{error}</span><button type="button" className="btn btn-s" onClick={onReload}>Thử lại</button></div>}
           {openItem ? (
             <div className="mod-cards-scroll" key="detail" ref={scrollRef}>
-              <button type="button" className="btn btn-s mod-detail-back" onClick={() => setOpenKey(null)}>
+              <button type="button" className="btn btn-s mod-detail-back" onClick={() => { setOpenKey(null); onSelect(null); }}>
                 <ArrowLeft className="ic" aria-hidden="true" />Quay lại danh sách
               </button>
               <ModerationCard item={openItem}>{renderCard(openItem)}</ModerationCard>
