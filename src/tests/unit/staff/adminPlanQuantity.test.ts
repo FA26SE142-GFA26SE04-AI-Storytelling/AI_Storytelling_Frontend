@@ -82,11 +82,11 @@ describe("planDraft với số lượng", () => {
 });
 
 describe("planDraft với gói lượt gửi duyệt cũ của phụ huynh", () => {
-  it("không sửa được lượt gửi duyệt và không gửi trường này", () => {
+  it("không sửa được lượt gửi duyệt và đưa về 0 khi lưu", () => {
     const old: AdminPlan = { ...plan, id: 12, name: "Thêm lượt gửi duyệt truyện", aiCredits: 1, submitCredits: 5, maxQuantity: 1, quantityDiscounts: [] };
     const draft = planDraft(old, { ...toPlanForm(old), submitCredits: 9, priceVnd: 20_000 });
     expect(draft).toMatchObject({ submitEditable: false, addOnEditable: true, valid: true, changed: true });
-    expect(draft.request).not.toHaveProperty("submitCredits");
+    expect(draft.request.submitCredits).toBe(0);
   });
 
   it("gói bổ sung của nhà sáng tạo vẫn sửa được lượt gửi duyệt", () => {

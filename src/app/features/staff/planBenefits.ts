@@ -178,6 +178,8 @@ export function planDraft(plan: AdminPlan, f: PlanForm) {
     && (!submitEditable || (f.submitCredits >= 0 && f.submitCredits <= PLAN_CAPS.credits)) && error === null && quantityProblem === null;
   const request: UpdatePlanRequest = { name: f.name.trim(), priceVnd: f.priceVnd, aiCredits: f.aiCredits, isActive: f.isActive };
   if (submitChanged) request.submitCredits = f.submitCredits;
+  // Phụ huynh không còn lượt gửi duyệt: gói gộp cũ phải về 0, nếu không Backend từ chối lần lưu.
+  if (!submitEditable && (plan.submitCredits ?? 0) > 0) request.submitCredits = 0;
   if (benefits && benefitsChanged && benefitsValid) request.benefits = nextBenefits;
   if (addOnChanged) request.addOnBenefits = nextAddOn;
   if (quantityChanged) {

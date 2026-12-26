@@ -19,6 +19,8 @@ describe('PII hints (rule-based)', () => {
     expect(detectPii('Bầu trời nhiều mây', 'Mây')).toHaveLength(1);
     expect(detectPii('Mâyxanh', 'Mây')).toHaveLength(0);
     expect(piiMessage(hints)).toContain('biệt danh');
+    // Phụ huynh không còn chia sẻ truyện lên cộng đồng.
+    expect(piiMessage(hints)).not.toMatch(/chia sẻ|cộng đồng/);
   });
 
   it('stays quiet for ordinary story ideas', () => {

@@ -49,5 +49,5 @@ export function piiMessage(hints: PiiHint[]): string | null {
   if (hints.length === 0) return null;
   const hard = [...new Set(hints.filter((h) => !h.soft).map((h) => PII_LABEL[h.kind]))];
   if (hard.length > 0) return `Có vẻ có ${hard.join(', ')}. Nên bỏ đi để bảo vệ thông tin của bé.`;
-  return 'Truyện sẽ dùng biệt danh của bé. Không sao nếu bạn muốn bé làm nhân vật, chỉ cần tránh khi chia sẻ truyện ra cộng đồng.';
+  return 'Truyện sẽ dùng biệt danh của bé. Không sao nếu bạn muốn bé làm nhân vật.';
 }
