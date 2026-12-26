@@ -15,6 +15,7 @@ vi.mock('@/app/components/shell/AsidePane', () => ({ default: ({ children }: { c
 vi.mock('@/app/features/studio/BriefForm', () => ({ default: () => <div data-testid="brief-form" /> }));
 vi.mock('@/app/features/studio/OutlinePanel', () => ({ default: () => null }));
 import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
+import AiCapacityBanner from '@/app/features/studio/AiCapacityBanner';
 import StageProgress from '@/app/features/studio/StageProgress';
 import StudioPlan from '@/app/features/studio/StudioPlan';
 
@@ -97,6 +98,23 @@ describe('provider access failure UI', () => {
     expect(html).not.toContain('Viết từ ý tưởng');
     expect(html).not.toContain('plan-entry');
     expect(html).not.toContain('Cách tạo truyện');
+  });
+
+  it('shows the limit the server sends, not a fixed number', () => {
+    const story = (storyId: number, title: string) => ({ activityMode: 'FullCreation', storyStatus: 'ContentReview', storyId, title });
+    const banner = (props: Partial<Parameters<typeof AiCapacityBanner>[0]>) => renderToStaticMarkup(
+      <AiCapacityBanner capacity={null} loading={false} limitRejected={false} onRefresh={() => {}} onOpenStory={() => {}} {...props} />);
+
+    expect(banner({ capacity: { limit: 3, activeCount: 1, canStartNewStory: true, activeStories: [story(1, 'Chú ếch')] } }))
+      .toContain('Đang thực hiện 1/3 truyện AI.');
+    const lowered = banner({ capacity: { limit: 1, activeCount: 2, canStartNewStory: false, activeStories: [story(1, 'Chú ếch'), story(2, 'Bạn thỏ')] } });
+    for (const text of ['tối đa 1 truyện AI cùng lúc', 'Chú ếch', 'Bạn thỏ']) expect(lowered).toContain(text);
+    expect(banner({ limitRejected: true })).toContain('Bạn đã đạt số truyện AI được làm cùng lúc.');
+    // Admin vừa giảm giới hạn: số đã tải còn nói "được tạo thêm" nên đã cũ, không nêu số đó.
+    const stale = banner({ limitRejected: true, capacity: { limit: 3, activeCount: 2, canStartNewStory: true, activeStories: [story(1, 'Chú ếch')] } });
+    expect(stale).toContain('Bạn đã đạt số truyện AI được làm cùng lúc.');
+    expect(stale).not.toContain('tối đa 3');
+    expect(banner({ limitRejected: true, capacity: { limit: 2, activeCount: 2, canStartNewStory: false, activeStories: [] } })).toContain('tối đa 2 truyện AI cùng lúc');
   });
 
   it('shows a terminal sidebar state instead of endless resume text', () => {

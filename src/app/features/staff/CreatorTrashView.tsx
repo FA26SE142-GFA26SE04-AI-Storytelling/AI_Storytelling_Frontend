@@ -58,7 +58,7 @@ export default function CreatorTrashView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="notice" role="status" data-inline-notice style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>
-          Bạn có thể khôi phục truyện trong <b>15 ngày</b> kể từ lúc chuyển vào thùng rác. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
+          Bạn có thể khôi phục truyện trước hạn ghi ở từng truyện. {parent ? 'Hết hạn, truyện sẽ rời khỏi thùng rác.' : 'Quá hạn, bản nháp chưa gửi duyệt sẽ bị xoá vĩnh viễn và truyện đã gỡ & khóa sẽ rời khỏi không gian làm việc của bạn.'}
         </span>
         <div className="row st-wrap" style={{ gap: 8 }}>
           {onPurgeAll && items.length > 0 && (

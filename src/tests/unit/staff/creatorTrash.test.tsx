@@ -1,9 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { creatorPublicationState } from '@/app/features/staff/creatorPublicationState';
-import { filterActiveStories, formatTrashTime, trashCountdownLabel } from '@/app/features/staff/creatorTrash';
+import { filterActiveStories, formatTrashTime, restoreUntilNote, retentionDays, trashCountdownLabel } from '@/app/features/staff/creatorTrash';
 import CreatorTrashView from '@/app/features/staff/CreatorTrashView';
+import StoryTrashView from '@/app/features/trash/StoryTrashView';
 import type { CreatorDraft, CreatorTrashedStoryDto } from '@/app/types/creator';
+
+it('restoreUntilNote names the real deadline in Vietnam time, or says nothing', () => {
+  const iso = '2026-12-16T18:30:00Z';
+  expect(restoreUntilNote(iso)).toBe(` Khôi phục được đến ${formatTrashTime(iso)}.`);
+  expect(formatTrashTime(iso)).toContain('17/12/2026');
+  for (const missing of [null, undefined, '', 'abc']) expect(restoreUntilNote(missing)).toBe('');
+});
+
+it('retentionDays counts the days each story is really kept, or null when a date is unusable', () => {
+  expect(retentionDays('2026-12-01T08:00:00Z', '2026-12-31T08:00:00Z')).toBe(30);
+  expect(retentionDays('2026-12-01T08:00:00Z', '2026-12-08T08:00:00Z')).toBe(7);
+  for (const [from, to] of [['', '2026-12-31T08:00:00Z'], ['2026-12-01T08:00:00Z', 'abc'], ['2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z']])
+    expect(retentionDays(from, to)).toBeNull();
+});
+
+it('StoryTrashView does not promise a fixed number of days', () => {
+  const html = renderToStaticMarkup(<StoryTrashView role="parent" onBack={vi.fn()} />);
+  expect(html).toContain('trước hạn của từng truyện');
+  expect(html).not.toMatch(/\d+ ngày/);
+});
 
 const makeDraft = (over: Partial<CreatorDraft>): CreatorDraft => ({
   storyId: 1,
@@ -142,7 +163,7 @@ describe('Wave 3 Creator 15-Day Trash', () => {
         onRestore={vi.fn()}
       />,
     );
-    expect(html).toContain('15 ngày');
+    expect(html).toContain('trước hạn ghi ở từng truyện');
     expect(html).toContain('Bản nháp chưa gửi');
     expect(html).toContain('Bản nháp');
     expect(html).toContain('Còn 6 ngày 0 giờ');

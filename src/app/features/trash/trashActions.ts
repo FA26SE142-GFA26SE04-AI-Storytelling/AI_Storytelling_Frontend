@@ -1,3 +1,4 @@
+import { restoreUntilNote } from "@/app/features/staff/creatorTrash";
 import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { needsChildConfirm, storyTrashService, type TrashRole } from "@/app/services/storyTrashService";
@@ -9,14 +10,14 @@ const name = (title: string) => title.trim() || "chưa đặt tên";
  * `STORY_USED_BY_CHILD`, hỏi thêm một lần rồi gọi lại với `confirm=true`. Trả true khi truyện đã vào thùng rác.
  */
 export async function moveStoryToTrash(role: TrashRole, storyId: number, title: string): Promise<boolean> {
-  if (!(await confirmDialog(`Chuyển truyện "${name(title)}" vào thùng rác? Truyện được giữ 15 ngày, bạn có thể khôi phục trong thời gian này.`))) return false;
+  if (!(await confirmDialog(`Chuyển truyện "${name(title)}" vào thùng rác? Bạn có thể khôi phục trước khi hết hạn lưu.`))) return false;
   let r = await storyTrashService.move(role, storyId);
   if (needsChildConfirm(r)) {
     if (!(await confirmDialog(`Bé đã đọc hoặc được chọn truyện "${name(title)}". Vẫn chuyển vào thùng rác? Bé sẽ không thấy truyện này nữa cho đến khi bạn khôi phục.`))) return false;
     r = await storyTrashService.move(role, storyId, true);
   }
   if (!r.success) { showToast(r.message || "Không chuyển được truyện vào thùng rác.", "err"); return false; }
-  showToast("Đã chuyển truyện vào thùng rác.");
+  showToast(`Đã chuyển truyện vào thùng rác.${restoreUntilNote(r.data?.restoreDeadlineAt)}`);
   return true;
 }
 

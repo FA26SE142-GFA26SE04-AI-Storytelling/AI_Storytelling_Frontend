@@ -2,7 +2,7 @@
 
 import { RefreshCw, RotateCcw } from 'lucide-react';
 import {
-  AI_STORY_CONCURRENCY_LIMIT_MESSAGE,
+  aiStoryConcurrencyMessage,
   type AiGenerationCapacityDto,
 } from '@/app/services/aiStoryCreationService';
 
@@ -29,6 +29,8 @@ export default function AiCapacityBanner({
   if (!isAtLimit && (!capacity || capacity.activeCount === 0)) {
     return null;
   }
+  // Vừa bị từ chối mà số đã tải còn nói tạo thêm được: Admin vừa giảm giới hạn, số đó đã cũ nên không nêu.
+  const limit = limitRejected && capacity?.canStartNewStory ? undefined : capacity?.limit;
 
   return (
     <div
@@ -40,8 +42,8 @@ export default function AiCapacityBanner({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span>
           {isAtLimit
-            ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
-            : `Đang thực hiện ${capacity?.activeCount ?? 0}/${capacity?.limit ?? 2} truyện AI.`}
+            ? aiStoryConcurrencyMessage(limit)
+            : capacity && `Đang thực hiện ${capacity.activeCount}/${capacity.limit} truyện AI.`}
         </span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-s" disabled={loading || busy} onClick={onRefresh}>

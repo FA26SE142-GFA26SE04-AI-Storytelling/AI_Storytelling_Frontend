@@ -45,6 +45,7 @@ import ParentImportPreview, {
   type ParentImportPending,
 } from "./ParentImportPreview";
 import { showToast } from "@/app/lib/toast";
+import { restoreUntilNote } from "@/app/features/staff/creatorTrash";
 import { loadErrorText } from "@/app/lib/loadErrorText";
 import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import ParentManualMedia from "./ParentManualMedia";
@@ -80,7 +81,7 @@ type StepId =
   | "pk-media"
   | "pk-send";
 /** Các bước của cách nhiều bé cùng dùng khung "Gói cho từng bé". */
-/** Số truyện tự soạn dở dang tối đa cùng lúc (khớp giới hạn 2 truyện đang tạo của phần tạo bằng AI). */
+/** Số truyện tự soạn dở dang tối đa cùng lúc; giới hạn riêng của màn này, không theo cấu hình số truyện AI. */
 const MAX_UNFINISHED = 2;
 const PACKAGE_STEPS: StepId[] = ["packages", "pk-make", "pk-media", "pk-send"];
 const CHECK_LABEL: Record<keyof B.ParentChecklist, string> = {
@@ -281,10 +282,10 @@ export default function ParentAuthoringWorkspace({
   const [abandoned, setAbandoned] = useState(false);
   const abandonStory = async () => {
     if (!story) return;
-    if (!(await confirmDialog("Bỏ truyện này? Truyện sẽ chuyển vào thùng rác, bạn có 15 ngày để khôi phục."))) return;
+    if (!(await confirmDialog("Bỏ truyện này? Truyện sẽ chuyển vào thùng rác và khôi phục được trước khi hết hạn lưu."))) return;
     const r = await service.moveToTrash(story.storyId);
     if (!r.success) { showToast(r.message, "err"); return; }
-    showToast("Đã bỏ truyện.");
+    showToast(`Đã bỏ truyện.${restoreUntilNote(r.data?.restoreDeadlineAt)}`);
     const next = unfinished.find((s) => s.storyId !== story.storyId);
     if (next) h.refreshList(next.storyId);
     else setAbandoned(true);

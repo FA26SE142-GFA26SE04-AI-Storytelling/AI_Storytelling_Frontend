@@ -81,6 +81,14 @@ describe("SettingGroupNav", () => {
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-pressed="true"[^>]*>.*Sự kiện/);
   });
+
+  it("gives the story and subscription groups their own icons", () => {
+    const groups = groupSettings([{ ...claim, group: "Story", groupLabel: "Truyện" }, { ...claim, group: "Subscription", groupLabel: "Gói dịch vụ" }]);
+    const html = renderToStaticMarkup(<SettingGroupNav groups={groups} active="Story" onPick={noop} />);
+    expect(html).toContain("lucide-book-open");
+    expect(html).toContain("lucide-package");
+    expect(html).not.toContain("lucide-sliders-horizontal");
+  });
 });
 
 describe("splitDescription", () => {
@@ -156,5 +164,9 @@ describe("wiring", () => {
     expect(read("app/features/library/LibraryDetailDialog.tsx")).not.toContain("24 giờ");
     expect(read("app/features/staff/admin-statistics/statLabels.ts")).not.toContain("7 ngày");
     expect(read("app/features/staff/RoadmapAuthoringWorkspace.tsx")).toContain("const MAX_CATEGORIES = 10;");
+    for (const path of ["trash/trashActions.ts", "trash/StoryTrashView.tsx", "staff/CreatorMyStories.tsx", "staff/CreatorTrashView.tsx",
+      "staff/creatorPublicationState.ts", "authoring/ParentAuthoringWorkspace.tsx"]) expect(read(`app/features/${path}`)).not.toContain("15 ngày");
+    expect(read("app/lib/backendMessages.ts")).not.toContain("15 ngày");
+    expect(read("app/features/trash/StoryTrashView.tsx")).not.toContain("RETENTION_DAYS");
   });
 });

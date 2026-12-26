@@ -2,7 +2,7 @@
 
 import "@/app/styles/features/staff/AdminSystemSettings.css";
 import { useCallback, useEffect, useState } from "react";
-import { History, ListChecks, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, History, ListChecks, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
 import IconButton from "@/app/components/IconButton";
 import { foldSearchText } from "@/app/lib/searchText";
 import { systemSettingService, type SystemSetting } from "@/app/services/systemSettingService";
@@ -36,6 +36,7 @@ export function splitDescription(text: string): [string, string] {
 
 const GROUP_ICON: Record<string, LucideIcon> = {
   Moderation: ListChecks, MinorRevision: PencilLine, AiFix: WandSparkles, Event: Trophy, Roadmap: Route, AiRetry: RotateCcw,
+  Story: BookOpen, Subscription: Package,
 };
 
 export function SettingGroupNav({ groups, active, onPick }: { groups: SettingGroup[]; active: string | null; onPick: (id: string) => void }) {
@@ -93,7 +94,7 @@ export function SettingList({ items, onEdit, onHistory }: {
   );
 }
 
-/** Administrator xem và sửa 18 cấu hình vận hành; danh mục, mô tả và khoảng cho phép đều do Backend trả. Không hiện mã kỹ thuật của cấu hình. */
+/** Administrator xem và sửa các cấu hình vận hành; danh mục, mô tả và khoảng cho phép đều do Backend trả. Không hiện mã kỹ thuật của cấu hình. */
 export default function AdminSystemSettings() {
   const [items, setItems] = useState<SystemSetting[] | null>(null);
   const [search, setSearch] = useState("");

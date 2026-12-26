@@ -269,7 +269,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     )}
   </>;
   // Cụm nút điều khiển giống phụ huynh (quay lại / bỏ / duyệt, chỉ có biểu tượng).
-  // "Bỏ truyện" xoá hẳn truyện chưa hoàn chỉnh (không khôi phục được) để trả lại chỗ trong giới hạn 2 truyện cùng lúc;
+  // "Bỏ truyện" xoá hẳn truyện chưa hoàn chỉnh (không khôi phục được) để trả lại chỗ trong giới hạn số truyện AI cùng lúc;
   // "Quay lại ý tưởng" chỉ làm mới form và bản nháp vẫn nằm trong Thư viện.
   const currentSeed: Seed = { topic, lesson, genre, charactersText, setting, outputMode, generationMode, quizQuestionCount, sourceStoryId,
     age, readingLevel, targetLength, vocabularyLevel };
@@ -326,6 +326,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
           values={{ topic, lesson, genre, charactersText, setting, targetLength, vocabularyLevel, outputMode, generationMode, quizQuestionCount }} context={context} contextError={contextError} busy={flow.busy}
           onRetryContext={() => setContextAttempt((n) => n + 1)}
           atLimit={capacityState.capacity !== null && !capacityState.capacity.canStartNewStory}
+          limit={capacityState.capacity?.limit}
           ageBand={ageBand} age={age} onAge={(a) => { previousChoice.current = null; setAge(a); setAgeBand(ageBandForAge(a)); setReadingLevel(readingLevelForAge(a)); }} readingLevel={readingLevel} onAudience={(a, l) => { previousChoice.current = null; setAgeBand(a); setReadingLevel(l); }}
           onChange={(v) => {
             if (v.topic !== undefined) setTopic(v.topic);
