@@ -52,6 +52,11 @@ export interface SubmitCommunityShareInput {
 
 export interface ParentSubmitQuota {
   monthlyAllowance: number;
+  /** Gồm cả lượt miễn phí của tháng và lượt mua thêm. */
   remaining: number;
   resetsAt: string;
+  /** Phần mua thêm trong `remaining`; bỏ trống khi Backend cũ. */
+  purchasedRemaining?: number;
+  /** Hạn sớm nhất của phần mua thêm; null khi không có. */
+  purchasedExpiresAt?: string | null;
 }

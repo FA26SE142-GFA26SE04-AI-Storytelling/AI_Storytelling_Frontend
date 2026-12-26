@@ -121,22 +121,23 @@ export default function CreatePlanDialog({
   const isCreator = audience === "Creator";
   const isAddOn = planType === "AddOn";
   const hasAddOnBenefits = isAddOn && !isCreator;
+  const hasSubmitCredits = isCreator || isAddOn;
   const hasBenefits = planType === "Reading" || planType === "Creative";
   const planTypeOptions = audience === "User" ? USER_PLAN_TYPES : CREATOR_PLAN_TYPES;
 
   // Kiểm tra tính hợp lệ
   const numPrice = typeof priceVnd === "string" ? Number(priceVnd) : priceVnd;
   const numAi = typeof aiCredits === "string" ? Number(aiCredits) : aiCredits;
-  const numSubmit = typeof submitCredits === "string" ? Number(submitCredits) : submitCredits;
+  const numSubmit = !hasSubmitCredits ? 0 : typeof submitCredits === "string" ? Number(submitCredits) : submitCredits;
 
   const isNameValid = name.trim().length > 0 && name.trim().length <= 150;
   const isPriceValid = priceVnd !== "" && !isNaN(numPrice) && numPrice >= 0 && numPrice <= PLAN_CAPS.priceVnd && Number.isInteger(numPrice);
   const isAiValid = aiCredits !== "" && !isNaN(numAi) && numAi >= 0 && numAi <= PLAN_CAPS.credits && Number.isInteger(numAi);
-  const isSubmitValid = !isCreator || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
+  const isSubmitValid = !hasSubmitCredits || (submitCredits !== "" && !isNaN(numSubmit) && numSubmit >= 0 && numSubmit <= PLAN_CAPS.credits && Number.isInteger(numSubmit));
   const addOnProblem = isAddOn && isAiValid && isSubmitValid
-    ? addOnError(numAi, isCreator ? ZERO_ADD_ON : addOn, isCreator ? numSubmit : 0) : null;
-  const sellsMany = hasAddOnBenefits && isAiValid && canSellMany(numAi, addOn);
-  const quantityProblem = sellsMany && isPriceValid ? quantityError({ priceVnd: numPrice, aiCredits: numAi, addOn, ...many }) : null;
+    ? addOnError(numAi, isCreator ? ZERO_ADD_ON : addOn, numSubmit) : null;
+  const sellsMany = hasAddOnBenefits && isAiValid && isSubmitValid && canSellMany(numAi, addOn, numSubmit);
+  const quantityProblem = sellsMany && isPriceValid ? quantityError({ priceVnd: numPrice, aiCredits: numAi, submitCredits: numSubmit, addOn, ...many }) : null;
   const creatorProblem = planType === "CreatorMonthly" && isAiValid && isSubmitValid ? creatorPackError(numAi, numSubmit) : null;
 
   let isBenefitsValid = true;
@@ -197,7 +198,7 @@ export default function CreatePlanDialog({
         planType,
         priceVnd: Math.floor(Number(priceVnd) || 0),
         aiCredits: Math.floor(Number(aiCredits) || 0),
-        submitCredits: isCreator ? Math.floor(Number(submitCredits) || 0) : 0,
+        submitCredits: hasSubmitCredits ? Math.floor(Number(submitCredits) || 0) : 0,
         isActive,
         benefits: benefitsPayload,
       };
@@ -302,8 +303,8 @@ export default function CreatePlanDialog({
           />
         </label>
 
-        {/* 6. Lượt gửi duyệt (chỉ gói của nhà sáng tạo) */}
-        {isCreator && (
+        {/* 6. Lượt gửi duyệt (gói của nhà sáng tạo và Gói bổ sung) */}
+        {hasSubmitCredits && (
           <label className="cp-field">
             <span className="lbl">Lượt gửi duyệt *</span>
             <input

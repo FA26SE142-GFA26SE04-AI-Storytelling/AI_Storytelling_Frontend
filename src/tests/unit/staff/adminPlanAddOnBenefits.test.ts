@@ -91,6 +91,10 @@ describe("planBenefitItems với Gói bổ sung", () => {
       .toEqual(["+2 hồ sơ"]);
     expect(planBenefitItems(addOnPlan)).toEqual([]);
   });
+  it("có lượt gửi duyệt thì có chip, 0 lượt thì không", () => {
+    expect(planBenefitItems({ ...addOnPlan, submitCredits: 5 }).map((i) => [i.key, i.value])).toEqual([["submit", "5"]]);
+    expect(planBenefitItems({ ...addOnPlan, submitCredits: 0 })).toEqual([]);
+  });
 });
 
 describe("planDraft với Gói bổ sung và Gói Creator", () => {
