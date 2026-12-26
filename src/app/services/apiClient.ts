@@ -1,7 +1,7 @@
 import type { ApiResponse } from '@/app/types/auth';
 import { authService } from './authService';
 import { API_BASE_URL } from './apiConfig';
-import { detailedBackendMessage, viBackendMessage } from '@/app/lib/backendMessages';
+import { aiStoryConcurrencyText, detailedBackendMessage, viBackendMessage } from '@/app/lib/backendMessages';
 
 export type ApiOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -17,7 +17,6 @@ export type ApiOptions = {
 };
 
 const AI_STORY_CONCURRENCY_LIMIT_CODE = 'AI_STORY_CONCURRENCY_LIMIT';
-const AI_STORY_CONCURRENCY_LIMIT_MESSAGE = 'Bạn đang tạo 2 truyện. Hãy hoàn tất một truyện trước khi bắt đầu truyện khác.';
 
 /** Preserves error progress, false/0/null payloads and actual HTTP status. */
 export async function apiRequest<T>(path: string, fallback: string, opts: ApiOptions = {}): Promise<ApiResponse<T>> {
@@ -46,7 +45,7 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
       const success = response.ok && parsed.success;
       const isConcurrencyLimit = response.status === 409 && errors?.includes(AI_STORY_CONCURRENCY_LIMIT_CODE);
       const message = isConcurrencyLimit
-        ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
+        ? aiStoryConcurrencyText(parsed.message)
         : typeof parsed.message === 'string' ? detailedBackendMessage(parsed.message, errors) : success ? '' : fallback;
       return { success, status: response.status, message, data: (parsed.data ?? null) as T | null, errors };
     }
@@ -55,7 +54,7 @@ export async function apiRequest<T>(path: string, fallback: string, opts: ApiOpt
     }
     const detail = typeof parsed?.detail === 'string' ? parsed.detail : typeof parsed?.title === 'string' ? parsed.title : undefined;
     const isConcurrencyLimit = response.status === 409 && errors?.includes(AI_STORY_CONCURRENCY_LIMIT_CODE);
-    return { success: false, status: response.status, message: isConcurrencyLimit ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE : viBackendMessage(errors?.[0] || detail || fallback), data: null, errors };
+    return { success: false, status: response.status, message: isConcurrencyLimit ? aiStoryConcurrencyText(parsed?.detail) : viBackendMessage(errors?.[0] || detail || fallback), data: null, errors };
   } catch (error) {
     return { success: false, status: 0, message: opts.signal?.aborted ? 'Đã dừng theo dõi.' : fallback,
       data: null, errors: [error instanceof Error ? error.message : 'Network error'] };

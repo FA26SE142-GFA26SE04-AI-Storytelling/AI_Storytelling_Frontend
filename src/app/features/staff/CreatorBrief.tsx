@@ -7,7 +7,7 @@ import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
 import { CharacterFields, FieldError, GenrePicker, invalidProps } from "@/app/features/studio/BriefForm";
 import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
-import { AI_STORY_CONCURRENCY_LIMIT_MESSAGE } from "@/app/services/aiStoryCreationService";
+import { aiStoryConcurrencyMessage } from "@/app/services/aiStoryCreationService";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory } from "@/app/types/childProfile";
 import { READING_LEVELS, countWords, levelAboveAge, readingLevelInfo, storyLengthFor } from "@/app/lib/guardian";
@@ -36,6 +36,8 @@ type Props = {
   onRetryContext?: () => void;
   /** Đã đủ số truyện AI đang tạo cùng lúc: chưa gửi được truyện mới. */
   atLimit?: boolean;
+  /** Số truyện AI được làm cùng lúc do máy chủ trả; chưa tải được thì bỏ trống. */
+  limit?: number;
   busy: boolean;
   ageBand: string;
   /** Tuổi cụ thể 6–10 của bé đọc; quyết định bộ tương tác của truyện học tập. */
@@ -53,7 +55,7 @@ type Props = {
 };
 
 /** Form ý tưởng cho Content Creator: cùng bố cục và kiểu chữ với form của phụ huynh trong Studio (xem studio/BriefForm). */
-export default function CreatorBrief({ values, context, contextError, onRetryContext, atLimit = false, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits, sourceStoryId = null, reuseError = null, onExitReuse }: Props) {
+export default function CreatorBrief({ values, context, contextError, onRetryContext, atLimit = false, limit, busy, ageBand, age, onAge, readingLevel, onAudience, onChange, onSubmit, onBuyCredits, sourceStoryId = null, reuseError = null, onExitReuse }: Props) {
   const loaded = !!context;
   // Creator không bị giới hạn theo hồ sơ bé: tải toàn bộ danh mục đang hoạt động, chia nhóm; lỗi thì dùng danh sách dự phòng.
   const [cats, setCats] = useState<ContentCategory[]>([]);
@@ -78,7 +80,7 @@ export default function CreatorBrief({ values, context, contextError, onRetryCon
   // Ô Nhân vật/Bối cảnh trống thì nhờ AI gợi ý để Creator xem trước; không để AI chọn ngầm lúc viết truyện.
   const suggestion = useElementSuggestion(values, { ageBand, readingLevel }, creatorInputService.suggestElements, (next) => onChange(next));
   const disabled = !loaded || atLimit || busy || warnGate.checking || !!suggestion.busy || missingText || !!reuseError || !!invalidReason;
-  const reason = atLimit ? AI_STORY_CONCURRENCY_LIMIT_MESSAGE
+  const reason = atLimit ? aiStoryConcurrencyMessage(limit)
     : contextError ? "Chưa tải được cấu hình tạo truyện. Hãy bấm Thử lại ở đầu form."
     : !loaded ? "Đang tải cấu hình tạo truyện…" : missingText ? "Hãy nhập ý tưởng, bài học và chọn thể loại trước." : invalidReason;
   // Còn ô sai thì hiện lại nút gửi đang khoá kèm lý do, không cho "Vẫn viết dàn ý".

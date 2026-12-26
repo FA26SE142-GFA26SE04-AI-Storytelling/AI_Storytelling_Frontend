@@ -14,6 +14,17 @@ export function formatTrashTime(iso: string | null | undefined): string {
   return Number.isNaN(ms) ? '—' : VN_TIME_FORMAT.format(ms);
 }
 
+/** Câu nối sau thông báo đã chuyển vào thùng rác; Backend không trả hạn thì bỏ trống, không tự tính. */
+export function restoreUntilNote(restoreDeadlineAt: string | null | undefined): string {
+  return Number.isNaN(Date.parse(restoreDeadlineAt ?? '')) ? '' : ` Khôi phục được đến ${formatTrashTime(restoreDeadlineAt)}.`;
+}
+
+/** Số ngày một truyện được giữ, tính từ hạn Backend trả vì Admin đổi được; ngày thiếu hoặc sai thì null. */
+export function retentionDays(trashedAt: string, restoreDeadlineAt: string): number | null {
+  const days = Math.round((Date.parse(restoreDeadlineAt) - Date.parse(trashedAt)) / 86_400_000);
+  return days > 0 ? days : null;
+}
+
 export interface TrashCountdownInfo {
   expired: boolean;
   label: string;

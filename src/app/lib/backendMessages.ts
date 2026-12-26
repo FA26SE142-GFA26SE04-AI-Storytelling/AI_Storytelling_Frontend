@@ -108,7 +108,7 @@ const EXACT: Record<string, string> = {
   "PARENT_TRASH_PACKAGE_RUNNING": "Truyện đang kiểm tra hoặc tạo học liệu cho bé nên chưa bỏ được. Hãy đợi xong rồi bỏ sau.",
   "PARENT_TRASH_NOT_ELIGIBLE": "Truyện còn việc đang chạy nền (hoặc đang chờ xử lý) nên chưa thể chuyển vào thùng rác.",
   "TRASH_OPEN_RECORDS": "Truyện đang có phiên kiểm duyệt, báo cáo, sự kiện hoặc tiến trình xử lý đang mở nên chưa chuyển vào thùng rác được.",
-  "TRASH_RESTORE_EXPIRED": "Truyện đã hết hạn khôi phục 15 ngày trong thùng rác.",
+  "TRASH_RESTORE_EXPIRED": "Truyện đã hết hạn khôi phục trong thùng rác.",
   "TRASH_ALREADY_ACTIVE": "Truyện hiện không nằm trong thùng rác.",
   // Thông báo thao tác do controller trả về (không phải câu lỗi).
   "Input đã được chấp nhận và đang chờ bàn giao Generate Outline.": "Ý tưởng đã được chấp nhận. AI đang chuẩn bị viết dàn ý.",
@@ -176,4 +176,15 @@ export function detailedBackendMessage(message: string, errors: readonly string[
     .filter((e) => e && e !== GENERIC_INVALID && !ERROR_CODE.test(e))
     .map((e) => viBackendMessage(e));
   return [...new Set(details)].join(" ") || GENERIC_INVALID;
+}
+
+/** Câu báo đã đủ số truyện AI làm cùng lúc; biết giới hạn (Admin đặt) thì nêu số, không thì nói chung. */
+export function aiStoryConcurrencyMessage(limit?: number): string {
+  const lead = limit === undefined ? "Bạn đã đạt số truyện AI được làm cùng lúc." : `Mỗi tài khoản được làm tối đa ${limit} truyện AI cùng lúc.`;
+  return `${lead} Hãy hoàn tất hoặc bỏ bớt truyện đang làm rồi bắt đầu truyện mới.`;
+}
+
+/** Lỗi 409 vượt giới hạn: ưu tiên câu của Backend vì có số đang áp dụng. */
+export function aiStoryConcurrencyText(message: unknown): string {
+  return typeof message === "string" && message.trim() ? viBackendMessage(message) : aiStoryConcurrencyMessage();
 }

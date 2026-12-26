@@ -51,7 +51,7 @@ import type { CreatorPageProps } from "./CreatorStories";
 import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration } from './creatorPublicationState';
 import { canReuseStoryIdea, startIdeaReuseFlow } from './creatorIdeaReuse';
 import CreatorTrashView from './CreatorTrashView';
-import { filterActiveStories } from './creatorTrash';
+import { filterActiveStories, restoreUntilNote } from './creatorTrash';
 
 const AGE: Record<string, string> = { "6-8": "6–8 tuổi", "9-10": "9–10 tuổi" };
 const MODE: Record<string, string> = { reading: "Đọc", listening: "Nghe", combined: "Đọc và nghe" };
@@ -563,7 +563,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setTrashing(true);
     // Chờ tối đa 3 giây để báo trước về lượt; chậm hoặc lỗi thì vẫn hỏi với câu dự phòng.
     const credit = trashCreditNote(isAi(s), await storyAiBudgetService.get(s.storyId, AbortSignal.timeout(3000)));
-    if (!(await confirmDialog(`Chuyển truyện này vào thùng rác? Truyện sẽ được giữ trong 15 ngày để bạn khôi phục trước khi hệ thống dọn dẹp.${credit ? ` ${credit}` : ""}`))) {
+    if (!(await confirmDialog(`Chuyển truyện này vào thùng rác? Bạn có thể khôi phục trước khi hết hạn lưu.${credit ? ` ${credit}` : ""}`))) {
       setTrashing(false);
       return;
     }
@@ -575,7 +575,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
       setPubTick((n) => n + 1);
       return;
     }
-    showToast("Đã chuyển truyện vào thùng rác (giữ trong 15 ngày).", "ok");
+    showToast(`Đã chuyển truyện vào thùng rác.${restoreUntilNote(r.data?.restoreDeadlineAt)}`, "ok");
     setList((cur) => cur ? cur.filter((x) => x.storyId !== s.storyId) : cur);
     if (selected === s.storyId) {
       setSelected(null);

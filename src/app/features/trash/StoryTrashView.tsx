@@ -9,9 +9,9 @@ import Frog from "@/app/components/brand/Frog";
 import { coverFor } from "@/app/lib/storyView";
 import { storyTrashService, type TrashedStoryDto, type TrashRole } from "@/app/services/storyTrashService";
 import { subscribeActivity } from "@/app/services/notificationRealtime";
+import { retentionDays } from "@/app/features/staff/creatorTrash";
 import { purgeStory, restoreStory } from "./trashActions";
 
-const RETENTION_DAYS = 15;
 const SOON_DAYS = 3;
 const DAY_MS = 86_400_000;
 const FILTERS = [{ id: "all", label: "Tất cả" }, { id: "soon", label: "Sắp hết hạn" }] as const;
@@ -29,7 +29,7 @@ const KIND: Record<string, { label: string; tone: string }> = {
   RemovedAndLocked: { label: "Đã gỡ và khóa", tone: "flag" },
 };
 
-/** Thùng rác truyện dùng chung cho phụ huynh và Creator: giữ 15 ngày, khôi phục hoặc xóa ngay. */
+/** Thùng rác truyện dùng chung cho phụ huynh và Creator: giữ đến hạn của từng truyện, khôi phục hoặc xóa ngay. */
 export default function StoryTrashView({ role, onBack, onChanged }: { role: TrashRole; onBack: () => void; onChanged?: () => void }) {
   const [items, setItems] = useState<TrashedStoryDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,7 +84,7 @@ export default function StoryTrashView({ role, onBack, onChanged }: { role: Tras
                 <h2 className="sec-h display">Thùng rác</h2>
                 <p className="trash-note">
                   <Clock className="ic" aria-hidden />
-                  <span>Truyện được giữ <strong>{RETENTION_DAYS} ngày</strong> rồi xóa hẳn.{role === "parent" ? " Bé không thấy truyện trong thùng rác." : ""}</span>
+                  <span>Bạn có thể khôi phục truyện trước hạn của từng truyện.{role === "parent" ? " Bé không thấy truyện trong thùng rác." : ""}</span>
                 </p>
               </div>
             </div>
@@ -136,7 +136,8 @@ export default function StoryTrashView({ role, onBack, onChanged }: { role: Tras
               const kind = KIND[s.trashKind];
               const busy = busyId === s.storyId;
               const deletedOn = trashedDate(s.trashedAt);
-              const pct = Math.max(4, Math.min(100, (left / RETENTION_DAYS) * 100));
+              const total = retentionDays(s.trashedAt, s.restoreDeadlineAt);
+              const pct = total ? Math.max(4, Math.min(100, (left / total) * 100)) : 0;
               return (
                 <article className="bk trash-card" key={s.storyId}>
                   <span className="bk-cover" style={{ background: coverFor(s.coverImageUrl) }}>
@@ -154,11 +155,13 @@ export default function StoryTrashView({ role, onBack, onChanged }: { role: Tras
                       {deletedOn && s.archivedReason ? " · " : ""}
                       {s.archivedReason || ""}
                     </p>
-                    <div className="trash-meter" title={`Còn ${left}/${RETENTION_DAYS} ngày để khôi phục`}>
-                      <span className={`trash-left${low ? " low" : ""}`} aria-hidden>
-                        <span style={{ width: `${pct}%` }} />
-                      </span>
-                    </div>
+                    {total !== null && (
+                      <div className="trash-meter" title={`Còn ${left}/${total} ngày để khôi phục`}>
+                        <span className={`trash-left${low ? " low" : ""}`} aria-hidden>
+                          <span style={{ width: `${pct}%` }} />
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="trash-acts">
@@ -200,7 +203,7 @@ export default function StoryTrashView({ role, onBack, onChanged }: { role: Tras
                 ? "Thử tìm với từ khóa khác hoặc xóa bộ lọc."
                 : items.length
                   ? "Mọi truyện trong thùng rác vẫn còn nhiều ngày."
-                  : `Truyện bạn xóa sẽ nằm ở đây ${RETENTION_DAYS} ngày trước khi biến mất hẳn.`}
+                  : "Truyện bạn xóa sẽ nằm ở đây cho đến khi hết hạn lưu."}
             </span>
             {(needle || (items.length > 0 && filter === "soon")) && (
               <button className="btn btn-s" onClick={() => { setQ(""); setFilter("all"); }}>

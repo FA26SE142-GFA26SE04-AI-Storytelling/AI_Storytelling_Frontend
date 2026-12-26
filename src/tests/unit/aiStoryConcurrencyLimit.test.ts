@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AI_STORY_CONCURRENCY_LIMIT_CODE,
-  AI_STORY_CONCURRENCY_LIMIT_MESSAGE,
+  aiStoryConcurrencyMessage,
   aiStoryCreationService,
   isAiConcurrencyLimitResponse,
 } from '@/app/services/aiStoryCreationService';
@@ -43,7 +43,7 @@ describe('AI story concurrency limit service mapping', () => {
 
     expect(limited.success).toBe(false);
     expect(limited.status).toBe(409);
-    expect(limited.message).toBe(AI_STORY_CONCURRENCY_LIMIT_MESSAGE);
+    expect(limited.message).toBe('raw backend message');
     expect(isAiConcurrencyLimitResponse(limited)).toBe(true);
 
     fetchMock.mockResolvedValueOnce(
@@ -109,8 +109,31 @@ describe('AI story concurrency limit service mapping', () => {
 
     expect(res.success).toBe(false);
     expect(res.status).toBe(409);
-    expect(res.message).toBe(AI_STORY_CONCURRENCY_LIMIT_MESSAGE);
+    expect(res.message).toBe('raw');
     expect(isAiConcurrencyLimitResponse(res)).toBe(true);
+  });
+
+  it('names the limit when it is known', () => {
+    expect(aiStoryConcurrencyMessage(3)).toBe('Mỗi tài khoản được làm tối đa 3 truyện AI cùng lúc. Hãy hoàn tất hoặc bỏ bớt truyện đang làm rồi bắt đầu truyện mới.');
+    expect(aiStoryConcurrencyMessage()).toBe('Bạn đã đạt số truyện AI được làm cùng lúc. Hãy hoàn tất hoặc bỏ bớt truyện đang làm rồi bắt đầu truyện mới.');
+  });
+
+  it.each([
+    [{ success: false, message: '', data: null, errors: [AI_STORY_CONCURRENCY_LIMIT_CODE] }, aiStoryConcurrencyMessage()],
+    [{ success: false, message: '  ', data: null, errors: [AI_STORY_CONCURRENCY_LIMIT_CODE] }, aiStoryConcurrencyMessage()],
+  ])('falls back to a full sentence when the 409 has no message', async (body, expected) => {
+    vi.spyOn(authService, 'authenticatedFetch').mockImplementation(async () => new Response(JSON.stringify(body), { status: 409 }));
+    // submitInput dùng request() riêng của service, getAiCapacity dùng apiRequest chung.
+    expect((await aiStoryCreationService.submitInput({} as never)).message).toBe(expected);
+    expect((await aiStoryCreationService.getAiCapacity()).message).toBe(expected);
+  });
+
+  it.each([
+    [{ title: 'Conflict', detail: 'Câu từ máy chủ', errors: [AI_STORY_CONCURRENCY_LIMIT_CODE] }, 'Câu từ máy chủ'],
+    [{ title: 'Conflict', errors: [AI_STORY_CONCURRENCY_LIMIT_CODE] }, aiStoryConcurrencyMessage()],
+  ])('reads the detail of a problem response in apiRequest (%#)', async (body, expected) => {
+    vi.spyOn(authService, 'authenticatedFetch').mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 409 }));
+    expect((await aiStoryCreationService.getAiCapacity()).message).toBe(expected);
   });
 
   it('fetches capacity from /ai-generation/capacity', async () => {

@@ -88,10 +88,10 @@ describe('CreatorBrief khi chưa gửi được', () => {
   const submit = (markup: string) => markup.match(/<button type="submit"[^>]*>/)?.[0] ?? '';
   const why = (markup: string) => markup.match(/<span id="cbrief-go-why".*?<\/span>/)?.[0] ?? '';
 
-  it('đủ 2 truyện đang tạo: khoá nút và nêu lý do; còn chỗ thì gửi được', () => {
-    const full = html({ atLimit: true });
+  it('đủ số truyện đang tạo: khoá nút và nêu lý do; còn chỗ thì gửi được', () => {
+    const full = html({ atLimit: true, limit: 3 });
     expect(submit(full)).toContain('disabled=""');
-    expect(why(full)).toContain('Bạn đang tạo 2 truyện.');
+    expect(why(full)).toContain('tối đa 3 truyện AI cùng lúc');
     expect(submit(html({}))).not.toContain('disabled=""');
   });
 
