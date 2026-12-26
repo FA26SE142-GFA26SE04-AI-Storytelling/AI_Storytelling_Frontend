@@ -16,6 +16,7 @@ const SOLD = {
 
 /** Hết lượt AI thì vẫn chưa chia sẻ được truyện mới, nên phải nói trước khi mua. */
 const SUBMITS_NOTE = 'Mỗi lượt gửi một truyện cho kiểm duyệt viên. Tranh và giọng đọc tính riêng 1 lượt AI.';
+const SUBMITS_NO_PROMISE = 'Mua thêm lượt không giúp truyện hoặc đơn nhận thu nhập được duyệt.';
 
 type Props = {
   plan: SubscriptionPlanDto;
@@ -63,7 +64,7 @@ export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
       <h5>Thêm {what}</h5>
       <span className="ppa-unit">{money(plan.priceVnd)} mỗi {size === 1 ? unit : `${size} ${unit}`}</span>
       <small>{validDays ? `Dùng trong ${validDays} ngày từ lúc thanh toán` : 'Dùng đến hết gói tháng hiện tại'}</small>
-      {kind === 'submits' && <small>{SUBMITS_NOTE}</small>}
+      {kind === 'submits' && <><small>{SUBMITS_NOTE}</small><small>{SUBMITS_NO_PROMISE}</small></>}
     </div>
     <div className="ppa-picks" role="group" aria-label={`Số ${what} gợi ý`}>
       {suggestedQuantities(plan).map((n) => {

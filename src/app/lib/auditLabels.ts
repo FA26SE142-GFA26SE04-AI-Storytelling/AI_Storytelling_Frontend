@@ -176,6 +176,10 @@ const ACTION: Record<string, string> = {
   // Creator
   CreatorApplicationApproved: 'Duyệt đơn nhà sáng tạo',
   CreatorApplicationRejected: 'Từ chối đơn nhà sáng tạo',
+  ParentIncomeApproved: 'Duyệt phụ huynh nhận thu nhập',
+  ParentIncomeRejected: 'Từ chối đơn nhận thu nhập',
+  ParentIncomeSuspended: 'Tạm dừng thu nhập của phụ huynh',
+  ParentIncomeResumed: 'Mở lại thu nhập của phụ huynh',
   ContentCreatorDeactivated: 'Khoá tài khoản nhà sáng tạo',
   ContentCreatorReactivated: 'Mở lại tài khoản nhà sáng tạo',
   CreatorPartnerGranted: 'Lên nhà sáng tạo đối tác',
@@ -272,6 +276,7 @@ const ENTITY: Record<string, string> = {
   CreditAdjustment: 'Điều chỉnh lượt',
   CreditUsage: 'Lượt AI',
   CreatorApplication: 'Đơn nhà sáng tạo',
+  ParentIncomeApplication: 'Đơn nhận thu nhập của phụ huynh',
   CreatorPayoutAccount: 'Thông tin nhận tiền',
   CreatorBalanceEntry: 'Chi trả nhà sáng tạo',
   BadgeDefinition: 'Huy hiệu',
