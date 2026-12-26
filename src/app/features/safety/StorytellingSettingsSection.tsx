@@ -23,6 +23,19 @@ function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: s
   );
 }
 
+/** Nhắc phụ huynh đồng ý lại phần AI; chỉ người quản lý chính bấm được. */
+export function AiConsentRenewal({ isOwner, disabled, onReview, onDecline }: { isOwner: boolean; disabled: boolean; onReview: () => void; onDecline: () => void }) {
+  return (
+    <div className="notice warn row" role="status" style={{ flexWrap: "wrap", marginBottom: 10 }}>
+      <span className="grow">Tale đang tạm không dùng AI để trả lời bé, vì lời xin phép đã được viết lại cho rõ và đúng với cách Tale hoạt động. {isOwner ? "Bạn xem và chọn lại giúp nhé." : "Người quản lý chính cần đồng ý lại."}</span>
+      {isOwner && <>
+        <button type="button" className="btn btn-g" disabled={disabled} onClick={onDecline}>Không dùng AI</button>
+        <button type="button" className="btn btn-p" disabled={disabled} onClick={onReview}>Xem và đồng ý</button>
+      </>}
+    </div>
+  );
+}
+
 /** EP-07 — hội thoại với người kể, cách bé nói, chế độ trước giờ ngủ và sở thích bé đã chọn. */
 export default function StorytellingSettingsSection({ available = true, value, voiceOn, disabled: locked, childSummary, resetPending, onChange, onReset }: Props) {
   const off = !value.conversationEnabled;
