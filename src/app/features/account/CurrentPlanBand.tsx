@@ -52,8 +52,8 @@ function goToAddOns() {
   target?.focus({ preventScroll: true });
 }
 
-/** Một ô lượt trên dải; `canBuy` = đã hết lượt và có gói bổ sung mua được ngay. */
-function Credit({ icon: Icon, title, status, lines = [], canBuy, children }: { icon: LucideIcon; title: string; status?: string; lines?: string[]; canBuy: boolean; children?: ReactNode }) {
+/** Một ô lượt trên dải, trang Creator cũng dùng; `canBuy` = đã hết lượt và có gói bổ sung mua được ngay. */
+export function Credit({ icon: Icon, title, status, lines = [], canBuy, children }: { icon: LucideIcon; title: string; status?: string; lines?: string[]; canBuy: boolean; children?: ReactNode }) {
   return <div className="pp-credit">
     <span className="pp-credit-title"><Icon aria-hidden />{title}</span>
     {status && <b>{status}</b>}
@@ -71,8 +71,8 @@ function ReadsMeter({ used, limit }: { used: number; limit: number }) {
   </span>;
 }
 
-/** Trăng, lau sậy và mặt nước phía sau dải. Chỉ để trang trí. */
-const Pond = () => <div className="pp-pond" aria-hidden="true">
+/** Trăng, lau sậy và mặt nước phía sau dải, trang Creator cũng dùng. Chỉ để trang trí. */
+export const Pond = () => <div className="pp-pond" aria-hidden="true">
   <svg className="pp-water" viewBox="0 0 640 100" preserveAspectRatio="none">
     <path className="far" d="M0 22Q120 0 260 18T640 4V100H0Z" />
     <path className="near" d="M0 56Q140 38 320 54T640 44V100H0Z" />

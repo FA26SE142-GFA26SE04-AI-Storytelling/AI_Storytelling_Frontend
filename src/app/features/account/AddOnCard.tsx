@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
+import type { creatorAddOnKind } from './creatorPlanText';
 import PlanArt from './PlanArt';
 import { quote, suggestedQuantities } from './addOnPrice';
 import { addOnKind, addOnTitle } from './addOnText';
@@ -11,10 +12,13 @@ const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 const SOLD = {
   ai: { unit: 'truyện', what: 'truyện AI', size: (plan: SubscriptionPlanDto) => plan.aiCredits },
   reads: { unit: 'lượt', what: 'lượt đọc', size: (plan: SubscriptionPlanDto) => plan.addOnBenefits?.libraryStories ?? 0 },
+  submits: { unit: 'lượt', what: 'lượt gửi duyệt', size: (plan: SubscriptionPlanDto) => plan.submitCredits ?? 0 },
 };
 
 type Props = {
   plan: SubscriptionPlanDto;
+  /** Loại gói; bỏ trống thì suy như trang phụ huynh. */
+  kind?: ReturnType<typeof creatorAddOnKind>;
   /** Lý do chưa mua được, hiện thay cho phần chọn và nút; null = mua được. */
   reason: string | null;
   busy: boolean;
@@ -24,9 +28,8 @@ type Props = {
 };
 
 /** Thẻ một gói bổ sung. Gói cho mua nhiều thì có mức gợi ý, nút cộng trừ và tổng tiền. */
-export default function AddOnCard({ plan, reason, busy, label, onBuy }: Props) {
+export default function AddOnCard({ plan, kind = addOnKind(plan), reason, busy, label, onBuy }: Props) {
   const [picked, setPicked] = useState(1);
-  const kind = addOnKind(plan);
   const max = plan.maxQuantity ?? 1;
   const thumb = <div className="pp-thumb"><PlanArt kind={`add-${kind}`} /></div>;
 

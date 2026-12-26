@@ -6,7 +6,6 @@ import "@/app/styles/features/review/review-tools.css";
 import "@/app/styles/features/staff/staff.css";
 import "@/app/styles/features/children/children.css";
 import "@/app/styles/components/PartnerBadge.css";
-import "@/app/styles/features/account/CreatorQuotaPanel.css";
 import "@/app/styles/features/studio/studio.css";
 import "@/app/styles/components/shell/aside.css";
 import "@/app/styles/features/created/created.css";

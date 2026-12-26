@@ -1,11 +1,9 @@
 'use client';
-import { confirmDialog } from "@/app/lib/confirm";
 import { useCallback, useEffect, useState } from 'react';
-import CreatorQuotaPanel from './CreatorQuotaPanel';
+import CreatorPlans from './CreatorPlans';
 import ParentPlans from './ParentPlans';
 import PlanConfirm from './PlanConfirm';
 import { planLabel, quote, withQuantity } from './addOnPrice';
-import { addOnBenefitLines } from './addOnText';
 import { action, changeOf, libraryDropNote, profileDropNote, type CurrentPlan } from './planAction';
 import { CircleCheck, Clock, Copy, Receipt } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
@@ -16,21 +14,10 @@ import { showToast } from '@/app/lib/toast';
 import { useAccessLookup } from '@/app/features/staff/staffAccess';
 import { paymentService } from '@/app/services/paymentService';
 import { subscribeNotifications } from '@/app/services/notificationRealtime';
-import type { CreatorQuotaDto, MyQuotaDto, PagedResult, PaymentStatus, PaymentTransactionDto, PlanType, SubscriptionPlanDto } from '@/app/types/backendContracts';
+import type { CreatorQuotaDto, MyQuotaDto, PagedResult, PaymentStatus, PaymentTransactionDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
 
 const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
-
-/** Quyền lợi trên thẻ gói của Creator; thẻ của phụ huynh ở ParentPlans. */
-const CREATOR_BENEFITS: Partial<Record<PlanType, (p: SubscriptionPlanDto) => string[]>> = {
-  AddOn: addOnBenefitLines,
-  CreatorMonthly: (p) => [
-    ...(p.aiCredits > 0 ? [`${p.aiCredits} lượt tạo truyện AI mỗi tháng`] : []),
-    ...((p.submitCredits ?? 0) > 0 ? [`${p.submitCredits} lượt gửi duyệt mỗi tháng`] : []),
-    'Lượt chưa dùng hết hạn cùng gói',
-  ],
-  CreatorPack: (p) => [`+${p.aiCredits} lượt tạo truyện AI`, `+${p.submitCredits ?? 0} lượt gửi duyệt`],
-};
 
 const STATUS: Record<PaymentStatus, [string, string]> = {
   Pending: ['wait', 'Chờ thanh toán'], Paid: ['ok', 'Đã thanh toán'], Expired: ['draft', 'Đã hết hạn'], MismatchAmount: ['flag', 'Sai số tiền'],
@@ -115,7 +102,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const [tx, setTx] = useState<PaymentTransactionDto | null>(null);
   const [priceChanged, setPriceChanged] = useState(false);
   const [busy, setBusy] = useState(false);
-  /** Gói gốc và số lượng phụ huynh đang xem hộp xác nhận. */
+  /** Gói gốc và số lượng đang xem hộp xác nhận. */
   const [confirming, setConfirming] = useState<{ plan: SubscriptionPlanDto; quantity: number } | null>(null);
   const [rev, setRev] = useState(0);
   const reload = useCallback(() => setRev((n) => n + 1), []);
@@ -164,9 +151,6 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
     setBusy(false);
     if (r.success && r.data) { setPriceChanged(r.data.amount !== quote(plan, quantity).total); setTx(r.data); reload(); } else showToast(r.message, 'err');
   };
-  const buyAsCreator = async (plan: SubscriptionPlanDto) => {
-    if (!busy && await confirmDialog(actionOf(plan).confirm)) await pay(plan);
-  };
   const review = (plan: SubscriptionPlanDto, quantity = 1) => setConfirming({ plan, quantity });
   const reviewed = confirming && withQuantity(confirming.plan, confirming.quantity);
   const offer = confirming && quote(confirming.plan, confirming.quantity);
@@ -188,15 +172,11 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
         : 'Đã hết lượt mở truyện mới. Bạn vẫn đọc lại được truyện đã mở.',
     upgradePlan && `Bạn có thể chọn Nâng cấp ở ${upgradePlan.name} bên dưới.`,
   ].filter(Boolean).join(' ');
-  const headStyle = audience === 'creator'
-    ? { margin: 0, textAlign: 'left' as const, fontSize: 'var(--fs-2xl)' }
-    : { margin: 0, textAlign: 'center' as const };
 
   return <section className="sec plan-page" style={{ gap: 24 }}>
-    <h3 className="display" style={headStyle}>{audience === 'creator' ? 'Gói và lượt' : 'Nâng cấp gói'}</h3>
+    <h3 className="display" style={{ margin: 0, textAlign: 'center' }}>{audience === 'creator' ? 'Gói và lượt' : 'Nâng cấp gói'}</h3>
 
-    {audience === 'creator' && <CreatorQuotaPanel quota={creatorQuota} error={creatorError} plans={plans ?? []} plansLoading={plans === null}
-      benefitsOf={(p) => CREATOR_BENEFITS[p.planType]?.(p) ?? []} buyLabelOf={(p) => actionOf(p).label} busy={busy} onBuy={(p) => void buyAsCreator(p)} />}
+    {audience === 'creator' && <CreatorPlans quota={creatorQuota} error={creatorError} plans={plans} busy={busy} labelOf={(p) => actionOf(p).label} onBuy={review} />}
 
     {audience === 'parent' && <ParentPlans quota={quota} showQuota={canQuota} plans={plans} hint={exhaustedHint} busy={busy}
       isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={review} />}
