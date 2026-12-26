@@ -9,9 +9,10 @@ export const creatorPublicationService = {
   /** Các lượt AI gợi ý sửa của một mục lỗi + số lượt đã dùng / tối đa. */
   suggestions: (id: number, findingId: number, signal?: AbortSignal) =>
     apiRequest<B.FindingSuggestionListDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'Không tải được gợi ý của AI.', { signal }),
-  /** Nhờ AI gợi ý sửa; chỉ lưu gợi ý, không đổi truyện. Lỗi 409/503 mang câu tiếng Việt trong `message`. */
-  createSuggestion: (id: number, findingId: number) =>
-    apiRequest<B.FindingSuggestionDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'AI chưa tạo được gợi ý.', { method: 'POST' }),
+  /** Nhờ AI gợi ý sửa, kèm ý muốn sửa của Creator (nếu có); chỉ lưu gợi ý, không đổi truyện. Lỗi 409/503 mang câu tiếng Việt trong `message`. */
+  createSuggestion: (id: number, findingId: number, creatorNote = '') =>
+    apiRequest<B.FindingSuggestionDto>(`${root(id)}/findings/${findingId}/ai-suggestions`, 'AI chưa tạo được gợi ý.',
+      { method: 'POST', body: (creatorNote.trim() ? { creatorNote: creatorNote.trim() } : {}) satisfies B.CreateFindingSuggestionRequest }),
   /** Ghi gợi ý (hoặc bản tự chỉnh) vào bản nháp. Luôn gửi body (`{}` khi không chỉnh) để tránh lỗi body rỗng. */
   applySuggestion: (id: number, suggestionId: number, editedJson?: Record<string, unknown> | null) =>
     apiRequest<B.FindingSuggestionDto>(`${root(id)}/ai-suggestions/${suggestionId}/apply`, 'Không áp dụng được gợi ý.',

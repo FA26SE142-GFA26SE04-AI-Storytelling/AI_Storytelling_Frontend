@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@/app/types/auth';
-import type { ValidationResultDto } from '@/app/types/aiStory';
+import type { ListeningReviewDto, ValidationResultDto } from '@/app/types/aiStory';
 import type { StoryReviewBundle } from '@/app/features/story-workflow/storyReviewBundle';
 
 const host = vi.hoisted(() => {
@@ -40,7 +40,7 @@ vi.mock('@/app/features/story-workflow/storyReviewBundle', async importOriginal 
 }));
 
 import { useStoryReview } from '@/app/features/story-workflow/useStoryReview';
-import { checkRows, tabProblems } from '@/app/features/review/ValidationChecks';
+import { checkRows, outdatedParts, OutdatedNotice, tabProblems } from '@/app/features/review/ValidationChecks';
 
 const bundle = { summary: { storyVersionId: 1, outputMode: 'learning', canEdit: true } } as unknown as StoryReviewBundle;
 const result = (canApprove: boolean): ApiResponse<ValidationResultDto> => ({
@@ -150,6 +150,26 @@ describe('tabProblems', () => {
 
   it('bỏ qua mục không áp dụng', () => {
     expect(tabProblems(result(check('listening_reviewed', false, 'Không áp dụng')), { vocabulary: 0, quiz: 0 })).toEqual({});
+  });
+});
+
+describe('outdatedParts', () => {
+  const listening = {
+    items: [{ type: 'FindDetail', isStale: true }, { type: 'TrueFalse', isStale: false }],
+    ageSets: [{ targetAge: 7, items: [{ type: 'FindDetail', isStale: true }] }],
+  } as unknown as ListeningReviewDto;
+
+  it('gộp tương tác lỗi thời theo loại, kèm từ vựng và câu hỏi cần xem lại', () => {
+    const parts = outdatedParts(listening, { vocabulary: 2, quiz: 0 });
+    expect(parts.map(part => part.tab)).toEqual(['listening', 'vocabulary']);
+    expect(parts[0].label.split(',')).toHaveLength(1);
+    expect(outdatedParts(null, { vocabulary: 0, quiz: 0 })).toEqual([]);
+  });
+
+  it('không nhắc phần của tab đang mở', () => {
+    const parts = outdatedParts(listening, { vocabulary: 0, quiz: 0 });
+    expect(OutdatedNotice({ parts, tab: 'story', onGo: () => {} })).not.toBeNull();
+    expect(OutdatedNotice({ parts, tab: 'listening', onGo: () => {} })).toBeNull();
   });
 });
 

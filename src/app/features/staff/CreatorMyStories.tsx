@@ -237,17 +237,18 @@ export function CreatorModerationNotice({
         </div>
       )}
       {mainReason && <span>{reasonTitle}: {mainReason}</span>}
-      {feedback.parts.length > 0 && (
-        <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+      {feedback.parts.length > 0 && (<>
+        <b>Góp ý chi tiết ({feedback.parts.length} mục)</b>
+        <ol className="ce-todo" style={{ marginTop: 4, fontSize: "inherit" }}>
           {sortSafetyFirst(feedback.parts).map((part, idx) => (
             <li key={`${part.label}-${idx}`}>
-              <SeverityBadge severity={part.severity} reasons={part.safetyReasons} />
+              <SeverityBadge severity={part.severity} reasons={part.safetyReasons} />{" "}
               <b>{part.label}:</b> {part.note}
               {part.quote && <blockquote className="sub" style={{ margin: "2px 0 0", paddingLeft: 8, borderLeft: "2px solid var(--line)" }}>“{part.quote}”</blockquote>}
             </li>
           ))}
-        </ul>
-      )}
+        </ol>
+      </>)}
       {decWhen && <small style={{ opacity: 0.85 }}>Thời điểm: {fmt(decWhen)}</small>}
       <CreatorModerationTimeline priorApprovals={pub.priorApprovals} removalHistory={pub.removalHistory} compact />
     </div>

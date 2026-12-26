@@ -14,21 +14,22 @@ import { formatFlagCriterion, formatFlagName, formatFlagReason } from "@/app/fea
 import Frog from "@/app/components/brand/Frog";
 import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
-import { useRiseIn, useSwap } from "@/app/lib/motion";
+import { spotlight, useRiseIn, useSwap } from "@/app/lib/motion";
+import { showToast } from "@/app/lib/toast";
 import { ArtifactItems, ARTIFACT_LABEL, RegenerateButton, type ArtifactKind } from "./ArtifactList";
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
 import StoryHistory from "@/app/features/review/StoryHistory";
 import RevisionPanel from "./RevisionPanel";
-import { LessonCard, ListenButtons, listeningParts, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
+import { LessonCard, ListenButtons, listeningParts, SpokenText, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
-import ValidationChecks, { tabProblems, viIssues } from './ValidationChecks';
-import { CreatorRevisionGuide, findingHighlightRanges, findingMarkTitle, openFindingTabs, useRevisionFindings, type FindingTab } from '@/app/features/staff/CreatorFindingsPanel';
+import ValidationChecks, { outdatedParts, OutdatedNotice, tabProblems, viIssues } from './ValidationChecks';
+import { CreatorRevisionGuide, findingHighlightRanges, openFindingTabs, useRevisionFindings, type FindingTab } from '@/app/features/staff/CreatorFindingsPanel';
 import type { CreatorPublicationStatus, ModerationFindingDto } from '@/app/types/backendContracts';
 
 type Tab = "story" | "listening" | ArtifactKind;
@@ -79,14 +80,20 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const findings = useRevisionFindings(storyId, !!revision && (revision.findingCount ?? 0) > 0);
   const findingNotes = useMemo(() => findingHighlightRanges(content, findings), [content, findings]);
   const flagged = openFindingTabs(findings);
-  // Mở đúng tab rồi cuộn tới đoạn đã tô (đợi tab vẽ xong).
+  // Mở đúng tab (đợi vẽ xong), cuộn tới chỗ cần sửa rồi nháy sáng: chỗ đó có thể đang hiện sẵn, chỉ cuộn thì trông như nút hỏng.
   const showFinding = (target: FindingTab, finding: ModerationFindingDto) => {
     setTab(target);
+    const inText = finding.partType === 'scene_text';
+    const starts = inText ? findingHighlightRanges(content, [finding]).map(range => range.start) : [];
+    if (inText && editing) { showToast('Bạn đang tự sửa truyện. Hãy lưu hoặc huỷ bản sửa để xem đoạn được đánh dấu.', 'info'); return; }
+    if (inText && !starts.length) showToast('Không còn thấy đoạn này trong bản thảo, có thể bạn đã sửa rồi. Bấm “Xem và phản hồi” để xem nội dung cũ.', 'info');
     requestAnimationFrame(() => {
-      const mark = [...(docRef.current?.querySelectorAll<HTMLElement>('mark[title]') ?? [])]
-        .find(m => m.title.includes(findingMarkTitle(finding)));
-      if (mark) mark.scrollIntoView({ block: 'center' });
-      else docRef.current?.scrollTo({ top: 0 });
+      const spots = [...(docRef.current?.querySelectorAll<HTMLElement>('.story-text p[data-start]') ?? [])]
+        .filter(p => starts.some(at => at >= Number(p.dataset.start) && at < Number(p.dataset.start) + (p.textContent?.length ?? 0)));
+      if (spots.length) { spots[0].scrollIntoView({ block: 'center' }); spots.forEach(spotlight); return; }
+      docRef.current?.scrollTo({ top: 0 });
+      const sheet = docRef.current?.querySelector<HTMLElement>('.sheet');
+      if (!inText && sheet) spotlight(sheet);
     });
   };
   // Lý do chưa duyệt được; tính trước khi return sớm vì hook đăng ký duyệt phải chạy ở mọi lần render.
@@ -130,7 +137,15 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
   const artifacts = learning ? ARTIFACTS : [];
   const canEdit = !locked && summary.canEdit && !proposal && !editing;
   const outdated = (list: { needsReview?: boolean }[]) => learning ? list.filter((item) => item.needsReview).length : 0;
-  const problems = tabProblems(validation, { vocabulary: outdated(bundle.vocabulary.items), quiz: outdated(bundle.quiz.items) });
+  const outdatedCounts = { vocabulary: outdated(bundle.vocabulary.items), quiz: outdated(bundle.quiz.items) };
+  const problems = tabProblems(validation, outdatedCounts);
+  const goToOutdated = (target: FindingTab) => {
+    setTab(target);
+    requestAnimationFrame(() => {
+      const spot = docRef.current?.querySelector<HTMLElement>('.li-type.bad');
+      if (spot) { spot.scrollIntoView({ block: 'center' }); spotlight(spot); }
+    });
+  };
   const [tone, statusLabel] = statusBadge(summary.storyStatus);
 
   const tabButton = (t: Tab, label: string, n?: number) => {
@@ -155,6 +170,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
           {tabActions && <div className="tab-actions">{tabActions}</div>}
         </div>
 
+        {!locked && summary.canEdit && <OutdatedNotice parts={outdatedParts(listening, outdatedCounts)} tab={tab} onGo={goToOutdated} />}
+
         <div ref={docRef} className="gate-body">
           {aiTask && <div className="ai-wait" role="status"><Frog size={44} mood="think" /><span>{aiTask}</span></div>}
           {proposal && !aiTask && (
@@ -177,7 +194,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
               ) : (
                 <>
                   <div className={`row sheet-h${listen.at !== null ? " stick" : ""}`}>
-                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}>{story.title}</h2>
+                    <h2 className={`display grow${readingPart === 0 ? " reading" : ""}`}><SpokenText text={story.title} at={readingPart === 0 ? listen.charIndex : null} /></h2>
                     <ListenButtons {...listen} />
                     {!locked && summary.canEdit && (
                       <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => { setSelection(null); setEditing(true); }}>
@@ -210,8 +227,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
                       </ul>
                     </aside>
                   )}
-                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} onSelect={setSelection} />
-                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} />
+                  <StoryView story={story} selection={selection} selectable={canEdit} showSafetyWarnings={actor === "parent"} notes={findingNotes} readingIndex={readingPart === null ? null : readingPart - 1} readingChar={listen.charIndex} onSelect={setSelection} />
+                  <LessonCard message={story.lessonMessage} lesson={story.lesson} reading={readingPart === parts.length - 1} readingChar={listen.charIndex} />
                 </>
               )}
             </article>

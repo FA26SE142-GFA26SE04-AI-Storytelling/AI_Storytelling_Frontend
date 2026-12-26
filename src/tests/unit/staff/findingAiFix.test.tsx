@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { listeningOptionLabels } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
-import {
+import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { subscribeConfirm } from '@/app/lib/confirm';
+import FindingAiFixCard, {
+  confirmAiFixNote,
   SuggestionCompare, hasAiFixDraft,
   attemptsLabel,
   canRequestAiFix,
@@ -130,6 +133,41 @@ describe('SuggestionCompare', () => {
     expect(html).toContain('Từ cần giải nghĩa');
     expect(html).not.toContain("<textarea");
     expect(html.match(/<input/g)?.length).toBe(1); // chỉ "Giải nghĩa" (ngắn) sửa được, dạng input
+  });
+});
+
+describe('ghi chú của người viết cho AI', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const card = (hasDraft: boolean) => renderToStaticMarkup(
+    <FindingAiFixCard storyId={1} hasDraft={hasDraft} finding={{ id: 9, partType: 'scene_text' } as B.ModerationFindingDto} onApplied={() => {}} />);
+
+  it('có ô ghi chú không bắt buộc; chưa có bản sửa thì khóa cùng nút gợi ý', () => {
+    expect(card(true)).toContain('Bạn muốn AI sửa thế nào? (không bắt buộc)');
+    expect(card(true)).toMatch(/<textarea(?![^>]*disabled)[^>]*maxLength="1000"/);
+    expect(card(false)).toMatch(/<textarea[^>]*disabled/);
+  });
+
+  it('để trống ghi chú thì hỏi lại trước khi dùng lượt; đã ghi thì không hỏi', async () => {
+    vi.stubGlobal('window', {});
+    const asked: string[] = [];
+    let answer = false;
+    const off = subscribeConfirm(({ message, resolve }) => { asked.push(message); resolve(answer); });
+    try {
+      expect(await confirmAiFixNote('Tách câu ngắn', 3)).toBe(true);
+      expect(asked).toHaveLength(0);
+      expect(await confirmAiFixNote('  ', 2)).toBe(false);
+      expect(asked[0]).toContain('còn 2 lượt');
+      answer = true;
+      expect(await confirmAiFixNote('', 2)).toBe(true);
+    } finally { off(); }
+  });
+
+  it('gửi ghi chú đã bỏ khoảng trắng thừa; để trống thì không gửi', async () => {
+    const send = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ success: true, data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', send);
+    await creatorPublicationService.createSuggestion(1, 9, '  Tách câu ngắn ');
+    await creatorPublicationService.createSuggestion(1, 9, '  ');
+    expect(send.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ creatorNote: 'Tách câu ngắn' }, {}]);
   });
 });
 

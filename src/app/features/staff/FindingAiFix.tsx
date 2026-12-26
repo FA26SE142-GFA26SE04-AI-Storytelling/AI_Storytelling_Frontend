@@ -14,11 +14,18 @@ import type * as B from '@/app/types/backendContracts';
 const AI_FIX_PARTS = ['scene_text', 'metadata', 'vocabulary', 'quiz', 'listening'];
 export const supportsAiFix = (partType: string): boolean => AI_FIX_PARTS.includes(partType);
 
+/** Khớp CreateFindingSuggestionRequest.MaxNoteLength ở Backend. */
+const CREATOR_NOTE_MAX = 1000;
+
 export const attemptsLabel = (used: number, max: number): string => `Đã dùng ${used}/${max} lượt gợi ý`;
 
 /** Còn lượt, không đang chờ AI, và chưa có gợi ý đang chờ quyết định (Áp dụng / Bỏ trước đã). */
 export const canRequestAiFix = ({ used, max, busy, hasReady }: { used: number; max: number; busy: boolean; hasReady: boolean }): boolean =>
   !busy && !hasReady && used < max;
+
+/** Để trống ghi chú thì hỏi lại trước khi tốn lượt; đã ghi thì cho chạy luôn. */
+export const confirmAiFixNote = async (note: string, left: number): Promise<boolean> =>
+  !!note.trim() || confirmDialog(`Nhờ AI gợi ý mà không ghi bạn muốn sửa thế nào? AI chỉ dựa vào ghi chú của kiểm duyệt viên nên gợi ý có thể chung chung. Lần này vẫn dùng 1 lượt, bạn đang còn ${left} lượt.`);
 
 export type FragmentPath = Array<string | number>;
 export interface FragmentField { path: FragmentPath; label: string; value: string; readOnly: boolean; multiline: boolean }
@@ -169,6 +176,8 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
   const [editing, setEditing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Giữ lại sau mỗi lượt: bỏ gợi ý rồi thì chỉnh ghi chú và nhờ AI lại, không phải gõ từ đầu.
+  const [note, setNote] = useState('');
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const r = await creatorPublicationService.suggestions(storyId, finding.id, signal);
@@ -209,7 +218,9 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
     } finally { setBusy(false); }
   };
 
-  const create = () => void run(() => creatorPublicationService.createSuggestion(storyId, finding.id));
+  const create = async () => {
+    if (await confirmAiFixNote(note, max - used)) await run(() => creatorPublicationService.createSuggestion(storyId, finding.id, note));
+  };
   const discard = async () => {
     if (ready && await confirmDialog('Bỏ gợi ý này? Lượt đã dùng sẽ không được hoàn lại.'))
       await run(() => creatorPublicationService.discardSuggestion(storyId, ready.id), 'Đã bỏ gợi ý.');
@@ -223,8 +234,16 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
 
   return (
     <div className="st-ai-fix">
+      {!ready && used < max && (
+        <label className="field">
+          <span className="lbl">Bạn muốn AI sửa thế nào? (không bắt buộc) <span className="st-review-meta">({note.length}/{CREATOR_NOTE_MAX})</span></span>
+          <textarea className="inp" rows={2} maxLength={CREATOR_NOTE_MAX} disabled={!hasDraft || busy} value={note} onChange={event => setNote(event.target.value)}
+            placeholder="Ví dụ: tách câu dài thành câu ngắn, dùng từ dễ hiểu cho bé 7 tuổi, giữ đoạn tả con suối" />
+          <span className="hint">AI đọc cả ghi chú của kiểm duyệt viên và ghi chú này. Ghi chú càng rõ thì gợi ý càng sát ý bạn.</span>
+        </label>
+      )}
       <div className="row st-wrap">
-        <button type="button" className="btn btn-s" disabled={!hasDraft || !list || loadFailed || !canRequestAiFix({ used, max, busy, hasReady: !!ready })} onClick={create}>
+        <button type="button" className="btn btn-s" disabled={!hasDraft || !list || loadFailed || !canRequestAiFix({ used, max, busy, hasReady: !!ready })} onClick={() => void create()}>
           <Sparkles className="ic" />{busy && !ready ? 'AI đang viết…' : 'Gợi ý sửa bằng AI'}
         </button>
         {list && <span className="st-review-meta">{attemptsLabel(used, max)} · Còn {Math.max(0, max - used)} lượt</span>}

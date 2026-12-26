@@ -439,7 +439,7 @@ export interface UpsertStorytellingFactRequest {
 }
 
 /** Giọng đọc thử một phần của bản thảo (POST /media/draft-narration). Link hết hạn sau 1 giờ. */
-export interface DraftNarrationDto { storyVersionId: number; partIndex: number; audioUrl: string }
+export interface DraftNarrationDto { storyVersionId: number; partIndex: number; audioUrl: string; /** JSON [{ word, start, end }] tính bằng giây; null khi chưa có mốc. */ wordTimings?: string | null }
 
 export interface StorytellingPackageDto {
   storyVersionId: number;

@@ -521,6 +521,11 @@ export interface FindingInteractionDto {
   'options': { 'sortOrder': number; 'isMatch': boolean; 'role': string }[];
 }
 
+/** Body khi nhờ AI gợi ý: Creator muốn sửa thế nào (tối đa 1000 ký tự); AI đọc cùng ghi chú của kiểm duyệt viên. */
+export interface CreateFindingSuggestionRequest {
+  'creatorNote'?: string | null;
+}
+
 /** Body của Apply: `editedJson` là bản Creator tự chỉnh (cùng hình dạng với `suggested`); bỏ trống = dùng đúng gợi ý của AI. */
 export interface ApplyFindingSuggestionRequest {
   'editedJson'?: Record<string, unknown> | null;
