@@ -8,6 +8,7 @@ import { creatorSelfService } from '@/app/services/creatorAdminService';
 import { subscribeActivity } from '@/app/services/notificationRealtime';
 import type { CreatorPayoutOverview, PayoutAccountInput } from '@/app/types/creatorAdmin';
 import { CreatorPayoutTables } from './CreatorPayoutTables';
+import { PayoutSummary } from './PayoutSummary';
 import { fmt } from './ui';
 
 const EMPTY: PayoutAccountInput = { bankName: '', accountNumber: '', accountHolderName: '' };
@@ -16,7 +17,10 @@ const EMPTY: PayoutAccountInput = { bankName: '', accountNumber: '', accountHold
  * Nhận tiền (Luồng 5, 5h): Creator nhập thông tin nhận tiền, xem số dư (trước thuế) và lịch sử các lần Admin chuyển khoản.
  * Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ Admin đặt (mặc định ngày 8); số dư đạt mức chi tối thiểu Admin đặt thì được chi.
  */
-export function CreatorPayoutsTab() {
+export function CreatorPayoutsTab({ audience = 'creator' }: {
+  /** Phụ huynh: lịch sử thu gọn sẵn vì thu nhập chỉ là phần phụ. */
+  audience?: 'creator' | 'parent';
+} = {}) {
   const [data, setData] = useState<CreatorPayoutOverview | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -61,6 +65,7 @@ export function CreatorPayoutsTab() {
   );
   if (!data) return errorCard || <p className="sub">Đang tải…</p>;
   const holdDays = data.accountChangeHoldDays ?? 0;
+  const tables = <div className="st-card st-scroll"><CreatorPayoutTables data={data} hideSummary /></div>;
   return (
     <div className="creator-payouts-tab">
       {/* Tải ngầm lỗi: vẫn giữ số liệu đã có và form đang mở. */}
@@ -69,6 +74,7 @@ export function CreatorPayoutsTab() {
       {current?.holdUntil != null && <div className="notice" data-inline-notice>
         Thông tin nhận tiền vừa được đổi. Để bảo vệ bạn, các lần chi được tạm giữ đến {fmt(current.holdUntil)}. Nếu không phải bạn đổi, hãy đổi mật khẩu và liên hệ quản trị viên ngay.
       </div>}
+      <PayoutSummary data={data} />
       <div className="st-card">
         <div className="row">
           <h3 className="grow"><Landmark className="ic" />Thông tin nhận tiền</h3>
@@ -85,7 +91,9 @@ export function CreatorPayoutsTab() {
         <p className="sub">Hệ thống không chuyển tiền. Quản trị viên chuyển khoản đúng bằng số dư rồi ghi nhận lần chi. Số tiền là số trước thuế; bạn tự kê khai và nộp thuế.</p>
       </div>
 
-      <div className="st-card st-scroll"><CreatorPayoutTables data={data} /></div>
+      {audience === 'parent'
+        ? <details className="payout-history"><summary>Lịch sử nhận tiền và các kỳ đã chốt</summary>{tables}</details>
+        : tables}
 
       {editing && <Dialog title="Thông tin nhận tiền" onClose={() => setEditing(false)}>
         {current && holdDays > 0 && <p className="sub">Đổi thông tin nhận tiền sẽ tạm giữ các lần chi trong {holdDays} ngày.</p>}

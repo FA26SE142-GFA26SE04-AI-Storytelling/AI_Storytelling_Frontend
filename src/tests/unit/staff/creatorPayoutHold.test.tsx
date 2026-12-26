@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import Dialog from "@/app/components/Dialog";
 import { CreatorPayoutsTab } from "@/app/features/staff/CreatorPayoutsTab";
 import { CreatorPayoutTables } from "@/app/features/staff/CreatorPayoutTables";
+import { PayoutSummary } from "@/app/features/staff/PayoutSummary";
 import type { CreatorPayoutOverview } from "@/app/types/creatorAdmin";
 
 const host = vi.hoisted(() => {
@@ -111,6 +112,13 @@ describe("creator payout holds", () => {
     const data = overview(account);
     expect(find(await load(data), (_, props) => props["data-inline-notice"] === true)).toBeUndefined();
     expect(find(CreatorPayoutTables({ data }), (_, props) => props.children === "Tạm giữ chi trả đến")).toBeUndefined();
+  });
+
+  it("nhà sáng tạo: có thẻ tóm tắt, bảng mở sẵn và không lặp số dư", async () => {
+    const tree = await load(overview(account));
+    expect(find(tree, (type) => type === PayoutSummary)).toBeDefined();
+    expect(find(tree, (type) => type === "details")).toBeUndefined();
+    expect(find(tree, (type) => type === CreatorPayoutTables)).toMatchObject({ hideSummary: true });
   });
 
   it.each([

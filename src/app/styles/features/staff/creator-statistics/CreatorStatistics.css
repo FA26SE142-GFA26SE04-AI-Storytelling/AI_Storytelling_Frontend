@@ -218,3 +218,96 @@
   font-size: var(--fs-xs);
   font-weight: 700;
 }
+
+.creator-payouts-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Thẻ tóm tắt phần Nhận tiền (nhà sáng tạo và phụ huynh). */
+.payout-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.payout-summary p,
+.payout-summary-facts,
+.payout-summary-facts dd {
+  margin: 0;
+}
+
+.payout-summary-balance {
+  font-size: var(--fs-3xl);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.payout-summary-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.payout-summary-facts dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.payout-summary-facts dd {
+  font-weight: 700;
+}
+
+.payout-summary-facts dd.sub {
+  font-weight: 400;
+}
+
+/* Khu nhân viên không nạp roadmap.css, nên thanh tiến độ của Meter cần luật riêng trong thẻ này. */
+.payout-summary .rm-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.payout-summary .rm-progress b {
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+
+.payout-summary .rm-progress-bar {
+  flex: 1;
+  height: 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--line) 60%, transparent);
+  overflow: hidden;
+}
+
+.payout-summary .rm-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--primary-strong));
+  transition: width .5s cubic-bezier(.2, .8, .3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payout-summary .rm-progress-bar i {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .payout-summary-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.payout-history > summary {
+  padding-block: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
