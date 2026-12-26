@@ -12,12 +12,12 @@ const STARS: Record<StorytellingRetellLevel, number> = { GREAT: 3, GOOD: 2, STAR
 const speechOf = (d: StorytellingRetellResult) => ({ text: d.text, audioUrl: d.audioUrl, replyKey: d.replyKey });
 
 /** Bé kể lại truyện cho Tale: Tale nghe, khen theo mức bé nhớ, gợi ý đoạn còn thiếu và mời kể tiếp. */
-export default function KidTaleRetell({ token, sessionId, active, say, hush }: { token: string; sessionId: number; active: boolean; say: (text: string) => void; hush: () => void }) {
+export default function KidTaleRetell({ token, sessionId, active, say, hush, onClosed }: { token: string; sessionId: number; active: boolean; say: (text: string) => void; hush: () => void; onClosed?: () => void }) {
   const [told, setTold] = useState<number[]>([]);
   const [sending, setSending] = useState(false);
   const [sentText, setSentText] = useState('');
   const talk = useTaleTalk<StorytellingRetellResult>({
-    active, maxBytes: RETELL_MAX_BYTES, maxSeconds: RETELL_MAX_SECONDS, say, hush, speechOf,
+    active, maxBytes: RETELL_MAX_BYTES, maxSeconds: RETELL_MAX_SECONDS, say, hush, speechOf, onClosed,
     send: async (audio, signal) => {
       const r = await childReadingService.storytellingRetell(token, sessionId, audio, told, signal);
       if (r.success && r.data) setTold(r.data.toldSceneIds);

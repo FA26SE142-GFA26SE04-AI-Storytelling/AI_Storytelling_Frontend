@@ -326,6 +326,29 @@ describe("useStorytellingTurn orchestration", () => {
     expect(turn.phase).toBe("narrating");
   });
 
+  it("resumes the story first and only then hides Tale when the admin has just turned it off", async () => {
+    const order: string[] = [];
+    hold.mockImplementation(async (action: string) => { order.push(`hold:${action}`); });
+    const onTaleClosed = vi.fn(() => { order.push("closed"); });
+    await render({ blocked: false, voiceAllowed: true, onTaleClosed });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { await turn.respond(async () => failedTurnResponse(403, ["STORYTELLING_UNAVAILABLE"])); });
+    expect(order).toEqual(["hold:resume", "closed"]);
+    expect(turn.phase).toBe("narrating");
+    expect(turn.responseText).toBe("");
+    // Màn đọc ẩn Tale thì khoá hội thoại; truyện đang kể không bị dừng thêm lần nào.
+    await render({ blocked: true, voiceAllowed: false, onTaleClosed });
+    expect(order).toEqual(["hold:resume", "closed"]);
+  });
+
+  it("keeps Tale when the refusal is about something else", async () => {
+    const onTaleClosed = vi.fn();
+    await render({ blocked: false, voiceAllowed: true, onTaleClosed });
+    await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });
+    await act(async () => { await turn.respond(async () => failedTurnResponse(403, ["OTHER"])); });
+    expect(onTaleClosed).not.toHaveBeenCalled();
+  });
+
   it("goes straight back to the story when the server answers too late", async () => {
     await render({ blocked: false, voiceAllowed: true });
     await act(async () => { await turn.begin(undefined, { initiator: "CHILD" }); });

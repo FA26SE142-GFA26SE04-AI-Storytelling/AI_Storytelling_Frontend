@@ -4,6 +4,7 @@ import type { ApiResponse } from '@/app/types/auth';
 import { useClips } from './interaction/useClips';
 import { micToast } from './KidSummary';
 import { useRecorder } from './useRecorder';
+import { isTaleClosed } from './wakeCalls';
 
 export type TaleSpeech = { text: string; audioUrl: string | null; replyKey?: string | null };
 const SEND_TIMEOUT_MS = 30_000;
@@ -24,12 +25,14 @@ export function taleErrorText(status: number | undefined, message: string): stri
  * `active` = trang này đang hiện; rời trang thì tắt micro và tiếng. `say` đọc bằng giọng trình duyệt khi lời đáp chưa có tiếng.
  * `followUp` = việc làm sau khi Tale nói xong (kể lại đoạn bé xin); bé bấm hỏi tiếp hay rời trang trước đó thì bỏ.
  */
-export function useTaleTalk<T>({ active, maxBytes, maxSeconds, send, speechOf, say, hush, followUp }: {
+export function useTaleTalk<T>({ active, maxBytes, maxSeconds, send, speechOf, say, hush, followUp, onClosed }: {
   active: boolean; maxBytes: number; maxSeconds: number;
   send: (audio: Blob, signal: AbortSignal) => Promise<ApiResponse<T>>;
   speechOf: (data: T) => TaleSpeech;
   say: (text: string) => void; hush: () => void;
   followUp?: (data: T) => (() => void) | null;
+  /** Tale vừa bị tắt trên hệ thống: nơi gọi đổi sang phần gửi bố mẹ, không đọc lỗi cho bé. */
+  onClosed?: () => void;
 }) {
   const rec = useRecorder(maxBytes, maxSeconds);
   const { player } = useClips();
@@ -39,8 +42,8 @@ export function useTaleTalk<T>({ active, maxBytes, maxSeconds, send, speechOf, s
   const sent = useRef<Blob | null>(null);
   const request = useRef<AbortController | null>(null);
   const turn = useRef(0);
-  const latest = useRef({ active, send, speechOf, say, followUp });
-  useEffect(() => { latest.current = { active, send, speechOf, say, followUp }; });
+  const latest = useRef({ active, send, speechOf, say, followUp, onClosed });
+  useEffect(() => { latest.current = { active, send, speechOf, say, followUp, onClosed }; });
   useEffect(() => micToast(rec.state), [rec.state]);
 
   const speak = useCallback(async (line: TaleSpeech) => {
@@ -60,6 +63,7 @@ export function useTaleTalk<T>({ active, maxBytes, maxSeconds, send, speechOf, s
     if (request.current !== controller) return;
     request.current = null;
     setBusy(false);
+    if (isTaleClosed(r) && latest.current.onClosed) { latest.current.onClosed(); return; }
     const line = r.success && r.data ? latest.current.speechOf(r.data) : { text: taleErrorText(r.status, r.message), audioUrl: null };
     setData(r.success ? r.data : null);
     setSpeech(line);

@@ -57,6 +57,17 @@ describe("StorytellingSettingsSection", () => {
     expect(off).toContain("Bật trả lời bằng giọng nói để chọn");
   });
 
+  it("locks every choice but keeps showing it while Tale is off for the whole system", () => {
+    const html = renderToStaticMarkup(<StorytellingSettingsSection {...base} available={false} />);
+    expect(html).toContain("Trợ lý kể chuyện đang tạm chưa hoạt động trên hệ thống");
+    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Cho bé nói chuyện với người kể"/);
+    const controls = html.match(/<(button|select)[^>]*>/g) ?? [];
+    expect(controls.length).toBeGreaterThan(2);
+    for (const control of controls) expect(control).toContain("disabled");
+    for (const available of [true, undefined])
+      expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} available={available} />)).not.toContain("tạm chưa hoạt động");
+  });
+
   it("shows the child's choices with a reset button, or the pending reset", () => {
     expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} />)).toContain("Bé đang chọn: tốc độ kể 0,85x");
     expect(renderToStaticMarkup(<StorytellingSettingsSection {...base} resetPending />)).toContain("Sẽ đặt lại");

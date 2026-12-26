@@ -392,7 +392,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
 
             <section id="s-story">
               <h2 className="display">Kể chuyện</h2>
-              <StorytellingSettingsSection value={story} voiceOn={voice} disabled={!canEdit} childSummary={childPreferenceSummary(policy)}
+              <StorytellingSettingsSection available={policy?.storytellingAvailable} value={story} voiceOn={voice} disabled={!canEdit} childSummary={childPreferenceSummary(policy)}
                 resetPending={resetChildPrefs} onChange={setStory}
                 onReset={() => void confirmDialog("Đặt lại lựa chọn kể chuyện của bé? Tốc độ kể và trạng thái tắt hội thoại bé đã chọn sẽ về mặc định.")
                   .then((ok) => { if (ok) setResetChildPrefs(true); })} />

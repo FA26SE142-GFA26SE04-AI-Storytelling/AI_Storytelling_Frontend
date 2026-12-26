@@ -88,6 +88,17 @@ describe("màn đọc khi mất máy chủ", () => {
   });
 });
 
+describe("Admin tắt Tale khi bé đang đọc", () => {
+  it("chỉ ẩn Tale: truyện, trang và phiên đọc giữ nguyên", async () => {
+    api.content.mockResolvedValue(ok({ sessionId: 44, storyId: 116, scenes: [scene(0), scene(1)], vocabulary: [], storytellingConversationEnabled: true }));
+    await act(async () => { await reader.open({ storyId: 116 }); });
+    expect(reader.content?.storytellingConversationEnabled).toBe(true);
+    await act(async () => { reader.closeTale(); });
+    expect(reader.content).toMatchObject({ storytellingConversationEnabled: false, scenes: [{ sceneId: 1 }, { sceneId: 2 }] });
+    expect(reader).toMatchObject({ blocked: false, done: false, page: 1, session: { sessionId: 44 } });
+  });
+});
+
 describe("tín hiệu khi tab bị ẩn", () => {
   const show = (state: "visible" | "hidden") => act(async () => {
     testDocument.visibilityState = state;

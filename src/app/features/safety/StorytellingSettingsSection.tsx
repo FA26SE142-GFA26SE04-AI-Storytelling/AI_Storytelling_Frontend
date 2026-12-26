@@ -4,6 +4,8 @@ import { confirmDialog } from "@/app/lib/confirm";
 import { VOICE_INPUT_MODES, type StorytellingSettings } from "./storytellingSettings";
 
 type Props = {
+  /** false: trợ lý chưa mở hoặc Admin đang tắt; lựa chọn đã lưu vẫn hiện nhưng không đổi được. */
+  available?: boolean;
   value: StorytellingSettings;
   /** Giọng nói đã bật trong cài đặt an toàn; tắt thì không chọn được cách nói. */
   voiceOn: boolean;
@@ -22,9 +24,12 @@ function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: s
 }
 
 /** EP-07 — hội thoại với người kể, cách bé nói, chế độ trước giờ ngủ và sở thích bé đã chọn. */
-export default function StorytellingSettingsSection({ value, voiceOn, disabled, childSummary, resetPending, onChange, onReset }: Props) {
+export default function StorytellingSettingsSection({ available = true, value, voiceOn, disabled: locked, childSummary, resetPending, onChange, onReset }: Props) {
   const off = !value.conversationEnabled;
+  const disabled = locked || !available;
   return (
+    <>
+    {!available && <p className="notice warn" role="status">Trợ lý kể chuyện đang tạm chưa hoạt động trên hệ thống. Lựa chọn của bạn vẫn được giữ.</p>}
     <div className="safety-feature-grid">
       <Switch on={value.conversationEnabled} disabled={disabled} label="Cho bé nói chuyện với người kể"
         hint="Bé hỏi nghĩa từ, nhờ kể lại, kể chậm hơn… trong lúc nghe truyện"
@@ -56,5 +61,6 @@ export default function StorytellingSettingsSection({ value, voiceOn, disabled, 
         </div>
       )}
     </div>
+    </>
   );
 }

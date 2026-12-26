@@ -21,6 +21,8 @@ export type StorytellingResponse = {
   listenAgain?: boolean;
   /** Câu hỏi Tale nghe được, chỉ để hiện trên màn. */
   heardText?: string;
+  /** Tale vừa bị tắt trên hệ thống: truyện kể tiếp rồi màn đọc mới ẩn Tale. */
+  taleClosed?: boolean;
 };
 
 export type StorytellingTurnMeta = {
@@ -97,12 +99,14 @@ export function createTurnId(): string {
     : `turn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = voiceAllowed, onReplayPages }: {
-  blocked: boolean; voiceAllowed: boolean; autoVoiceWindow?: boolean; onReplayPages?: (pages: number[]) => void;
+export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = voiceAllowed, onReplayPages, onTaleClosed }: {
+  blocked: boolean; voiceAllowed: boolean; autoVoiceWindow?: boolean; onReplayPages?: (pages: number[]) => void; onTaleClosed?: () => void;
 }) {
   const controlsRef = useRef<NarratorControls>(null);
   const replayPagesRef = useRef(onReplayPages);
   useEffect(() => { replayPagesRef.current = onReplayPages; });
+  const taleClosedRef = useRef(onTaleClosed);
+  useEffect(() => { taleClosedRef.current = onTaleClosed; });
   const turn = useRef<ActiveTurn | null>(null);
   const [phase, setPhase] = useState<StorytellingPhase>('narrating');
   const [turnId, setTurnId] = useState<string | null>(null);
@@ -283,6 +287,8 @@ export function useStorytellingTurn({ blocked, voiceAllowed, autoVoiceWindow = v
       }
       finish(response.action);
       if (response.replayPages?.length) replayPagesRef.current?.(response.replayPages);
+      // Ẩn sau khi đã kể tiếp: ẩn trước thì lượt đang mở bị đóng và truyện đứng yên.
+      if (response.taleClosed) taleClosedRef.current?.();
     } catch {
       if (turn.current === active) finish();
     }

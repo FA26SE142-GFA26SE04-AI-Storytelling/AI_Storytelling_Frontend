@@ -16,14 +16,14 @@ const QUESTION_MAX_SECONDS = 12;
 const speechOf = (d: StorytellingInteractResponse) => ({ text: d.responseText ?? 'Em hỏi mình về câu chuyện nhé.', audioUrl: d.responseAudioUrl, replyKey: d.replyKey });
 
 /** Truyện đã hết: bé vẫn hỏi Tale được về mọi đoạn vừa nghe, hoặc xin nghe lại đoạn bất kỳ ngay tại đây. */
-export default function KidTaleAsk({ token, content, active, say, hush }: { token: string; content: ReadingContent; active: boolean; say: (text: string) => void; hush: () => void }) {
+export default function KidTaleAsk({ token, content, active, say, hush, onClosed }: { token: string; content: ReadingContent; active: boolean; say: (text: string) => void; hush: () => void; onClosed?: () => void }) {
   const revision = useRef(content.storytellingPackageRevision);
   const scenes = content.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex);
   const scene = scenes.at(-1);
   const segment = scene?.segments.slice().sort((a, b) => a.segmentOrder - b.segmentOrder).at(-1);
   const [replay, setReplay] = useState<number[]>([]);
   const talk = useTaleTalk<StorytellingInteractResponse>({
-    active, maxBytes: QUESTION_MAX_BYTES, maxSeconds: QUESTION_MAX_SECONDS, say, hush, speechOf,
+    active, maxBytes: QUESTION_MAX_BYTES, maxSeconds: QUESTION_MAX_SECONDS, say, hush, speechOf, onClosed,
     followUp: d => { const pages = d.replayPages; return pages?.length ? () => setReplay(pages) : null; },
     send: (audio, signal) => {
       const turnId = createTurnId();
