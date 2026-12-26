@@ -150,7 +150,8 @@ const NAV: Record<StaffRole, NavEntry[]> = {
   Administrator: [
     "overview",
     { label: "Kiểm duyệt", icon: ShieldAlert, items: ["queue", "published", "rubrics"] },
-    { label: "Nội dung cho bé", icon: BookOpenText, items: ["authoring-guides", "templates", "events", "badges"] },
+    // Sự kiện & Quà tạm ẩn khỏi menu Admin; trang vẫn mở được từ thông báo để duyệt sự kiện.
+    { label: "Nội dung cho bé", icon: BookOpenText, items: ["authoring-guides", "templates", "badges"] },
     { label: "Khách hàng", icon: Users, items: ["parents", "creators"] },
     { label: "Tài chính", icon: WalletCards, items: ["payments", "plans"] },
     { label: "Báo cáo & thống kê", icon: ChartColumn, items: ["business", "saved-reports"] },
