@@ -1,4 +1,5 @@
-import type { CommunityShare } from '@/app/types/parentCommunity';
+import { formatVnDate } from '@/app/features/events/eventTime';
+import type { CommunityShare, ParentSubmitQuota } from '@/app/types/parentCommunity';
 
 export type ShareState = 'draft' | 'media' | 'ready' | 'pending' | 'changes' | 'rejected' | 'published' | 'removed' | 'locked' | 'trashed';
 
@@ -39,3 +40,13 @@ export function shareStep(status: string): 1 | 2 | 3 {
   if (status === 'Ready') return 3;
   return status === 'MediaProcessing' || status === 'MediaReview' ? 2 : 1;
 }
+
+/** Số lượt gửi duyệt còn lại; lượt mua thêm có hạn dài hơn tháng này nên ghi riêng. API chỉ trả hạn sớm nhất. */
+export function submitQuotaText({ remaining, purchasedRemaining = 0, purchasedExpiresAt }: ParentSubmitQuota): string {
+  if (purchasedRemaining <= 0) return `Còn ${remaining} lượt gửi duyệt tháng này`;
+  const until = purchasedExpiresAt ? `${purchasedRemaining === 1 ? ' dùng đến' : ', sớm nhất hết hạn'} ${formatVnDate(purchasedExpiresAt)}` : '';
+  return `Còn ${remaining} lượt gửi duyệt, gồm ${purchasedRemaining} lượt mua thêm${until}`;
+}
+
+export const outOfSubmitsText = ({ resetsAt }: ParentSubmitQuota): string =>
+  `Bạn đã hết lượt gửi duyệt. Hãy chờ đến ${formatVnDate(resetsAt)} hoặc mua thêm lượt.`;

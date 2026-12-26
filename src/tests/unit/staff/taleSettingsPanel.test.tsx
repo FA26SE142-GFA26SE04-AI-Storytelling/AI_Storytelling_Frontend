@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingGroupNav, SettingRows } from "@/app/features/staff/AdminSystemSettings";
+import { SettingRows, operationalNav } from "@/app/features/staff/AdminSystemSettings";
+import { SystemSettingsNav } from "@/app/features/staff/SystemSettingsNav";
 import { TALE_GROUP, TaleHistory, TaleRows, TaleSwitchDialog, taleMatches } from "@/app/features/staff/TaleSettingsPanel";
 import type { SystemSetting, SystemSettingHistory } from "@/app/services/systemSettingService";
 import { taleOperationsService, type TaleOperations } from "@/app/services/taleOperationsService";
@@ -106,8 +107,9 @@ describe("place in the system settings page", () => {
 
   it("has no menu page of its own", () => {
     expect(readFileSync("app/features/staff/StaffApp.tsx", "utf8")).not.toContain("tale-operations");
-    const html = renderToStaticMarkup(<SettingGroupNav groups={[TALE_GROUP]} active="Tale" onPick={noop} />);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>.*Trợ lý kể chuyện.*5/);
+    const html = renderToStaticMarkup(<SystemSettingsNav active="Tale" onPick={noop}
+      sections={[{ label: "Vận hành", groups: operationalNav([{ group: "Tale", groupLabel: "Trợ lý kể chuyện" } as SystemSetting]) }]} />);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>.*Trợ lý kể chuyện.*6/);
     expect(html).toContain("lucide-message-circle");
   });
 });

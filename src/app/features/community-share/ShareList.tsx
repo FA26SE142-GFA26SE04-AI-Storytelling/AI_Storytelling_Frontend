@@ -14,7 +14,7 @@ import { storyTrashService } from '@/app/services/storyTrashService';
 import type { CommunityShare, ParentSubmitQuota } from '@/app/types/parentCommunity';
 import RemovalDialog from './RemovalDialog';
 import { withdrawShare } from './shareActions';
-import { SHARE_LABEL, SHARE_TONE, shareState, type ShareState } from './shareState';
+import { SHARE_LABEL, SHARE_TONE, shareState, submitQuotaText, type ShareState } from './shareState';
 
 const PAGE_SIZE = 20;
 const OPEN_LABEL: Partial<Record<ShareState, string>> = { draft: 'Tiếp tục', media: 'Tiếp tục', ready: 'Gửi duyệt', pending: 'Xem', changes: 'Sửa', rejected: 'Xem', published: 'Xem', removed: 'Sửa' };
@@ -66,7 +66,7 @@ export default function ShareList({ onOpen, onPick }: { onOpen: (storyId: number
   return <>
     <div className="cs-head">
       <p className="sub grow">Truyện chỉ xuất hiện trong thư viện cộng đồng sau khi kiểm duyệt viên duyệt.</p>
-      {quota && <span className="pill draft">Còn {quota.remaining} lượt gửi duyệt tháng này</span>}
+      {quota && <span className="pill draft">{submitQuotaText(quota)}</span>}
       <button type="button" className="btn btn-s" onClick={onPick}>Chọn truyện để chia sẻ</button>
     </div>
     {error && <LoadError title="Chưa tải được truyện chia sẻ" message={error} stale={!!items?.length} busy={false} onRetry={() => void load()} />}

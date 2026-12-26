@@ -18,7 +18,7 @@ import PlanBenefitChips from "./PlanBenefitChips";
 import AddOnBenefitsSection from "./plan-settings/AddOnBenefitsSection";
 import QuantityDiscountSection from "./plan-settings/QuantityDiscountSection";
 import { planLabel } from "@/app/features/account/addOnPrice";
-import PlanSettingsDialog from "./PlanSettingsDialog";
+import type { GoTo } from "./adminTodo";
 import QuotaAdjustDialog from "./QuotaAdjustDialog";
 import QuotaSummary from "./QuotaSummary";
 import TransactionDetailDialog from "./TransactionDetailDialog";
@@ -218,11 +218,10 @@ const limitField = (label: string, text: string, unlimited: boolean, onText: (v:
 );
 
 /** Luồng 5 mục 5a: xem quyền lợi, sửa tên, giá, lượt AI, quyền lợi và bật / tắt bán gói. Đổi giá chỉ áp cho giao dịch tạo sau đó. */
-export function AdminPlans() {
+export function AdminPlans({ go }: { go?: GoTo } = {}) {
   const [plans, setPlans] = useState<AdminPlan[] | null>(null);
   const [edit, setEdit] = useState<AdminPlan | null>(null);
   const [creating, setCreating] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [form, setForm] = useState<PlanForm>(EMPTY_PLAN_FORM);
   const load = useCallback(async () => { const r = await pay.plans(); setPlans(r.data ?? []); return r.success ? null : r.message; }, []);
   const { note, setNote, busy, run } = useAction(load);
@@ -240,7 +239,7 @@ export function AdminPlans() {
     <Page
       title="Gói dịch vụ"
       actions={<>
-        <IconButton icon={Settings} label="Cài đặt gói" className="btn btn-s" onClick={() => setSettingsOpen(true)} />
+        <IconButton icon={Settings} label="Cài đặt gói" className="btn btn-s" onClick={() => go?.("system-settings", null, { group: "free-benefits" })} />
         <IconButton icon={Plus} label="Tạo gói" className="btn btn-p" onClick={() => setCreating(true)} />
       </>}
     >
@@ -261,7 +260,6 @@ export function AdminPlans() {
         </table>
       </div>
       <CreatePlanDialog open={creating} onClose={() => setCreating(false)} onCreated={() => void load()} />
-      <PlanSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       {edit && <Dialog title={`Sửa ${edit.name}`} onClose={() => setEdit(null)}>
         <div className="st-form">
           <label className="field"><span className="lbl">Tên gói</span><input className="inp" maxLength={150} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>

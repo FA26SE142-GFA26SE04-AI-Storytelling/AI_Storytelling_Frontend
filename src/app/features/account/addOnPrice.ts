@@ -28,6 +28,7 @@ export function withQuantity(plan: SubscriptionPlanDto, quantity: number): Subsc
     ...plan,
     priceVnd: quote(plan, quantity).total,
     aiCredits: plan.aiCredits * quantity,
+    submitCredits: plan.submitCredits && plan.submitCredits * quantity,
     addOnBenefits: a && {
       childProfiles: a.childProfiles * quantity, libraryStories: a.libraryStories * quantity, writingAssistPerDay: a.writingAssistPerDay * quantity,
     },

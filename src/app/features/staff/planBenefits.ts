@@ -45,13 +45,14 @@ export function planBenefitItems(plan: AdminPlan): BenefitItem[] {
     if (a.libraryStories > 0) items.push({ key: "addOnLibrary", value: `+${a.libraryStories} lượt đọc`, title: `Thêm ${a.libraryStories} lượt đọc thư viện trong chu kỳ` });
     if (a.writingAssistPerDay > 0) items.push({ key: "addOnAssist", value: `+${a.writingAssistPerDay} trợ lý/ngày`, title: `Thêm ${a.writingAssistPerDay} lượt trợ lý viết mỗi ngày đến hết chu kỳ` });
   }
-  if (plan.audience === "Creator" && plan.submitCredits !== undefined) {
+  // Gói của nhà sáng tạo luôn hiện số lượt; Gói bổ sung của phụ huynh chỉ hiện khi có bán.
+  if (plan.submitCredits !== undefined && (plan.audience === "Creator" || (plan.planType === "AddOn" && plan.submitCredits > 0))) {
     items.push({ key: "submit", value: String(plan.submitCredits), title: `${plan.submitCredits} lượt gửi duyệt` });
   }
   return items;
 }
 
-/** R5–R6: lỗi của phần cộng thêm Gói bổ sung; null khi hợp lệ. `submitCredits` chỉ có ở gói của nhà sáng tạo. */
+/** R5–R6: lỗi của phần cộng thêm Gói bổ sung; null khi hợp lệ. */
 export function addOnError(aiCredits: number, a: AddOnBenefits, submitCredits = 0): string | null {
   if (a.childProfiles < 0 || a.libraryStories < 0 || a.writingAssistPerDay < 0) return "Số lần trong quyền lợi không được âm.";
   if (a.childProfiles > PLAN_CAPS.addOnChildProfiles || a.libraryStories > PLAN_CAPS.monthlyCount || a.writingAssistPerDay > PLAN_CAPS.writingAssistPerDay) {
@@ -61,12 +62,12 @@ export function addOnError(aiCredits: number, a: AddOnBenefits, submitCredits = 
   return null;
 }
 
-/** Gói bổ sung của phụ huynh chỉ cho mua nhiều khi bán đúng một loại: lượt AI hoặc lượt đọc. */
-export const canSellMany = (aiCredits: number, a: AddOnBenefits): boolean =>
-  a.childProfiles === 0 && a.writingAssistPerDay === 0 && (aiCredits > 0) !== (a.libraryStories > 0);
+/** Gói bổ sung của phụ huynh chỉ cho mua nhiều khi bán đúng một loại: lượt AI, lượt đọc hoặc lượt gửi duyệt. */
+export const canSellMany = (aiCredits: number, a: AddOnBenefits, submitCredits = 0): boolean =>
+  a.childProfiles === 0 && a.writingAssistPerDay === 0 && [aiCredits, a.libraryStories, submitCredits].filter((n) => n > 0).length === 1;
 
 /** Lỗi của phần mua nhiều, cùng câu và thứ tự với Backend; null khi hợp lệ. Chỉ gọi khi `canSellMany`. */
-export function quantityError({ priceVnd, aiCredits, addOn, maxQuantity, discounts }: { priceVnd: number; aiCredits: number; addOn: AddOnBenefits; maxQuantity: number; discounts: QuantityDiscount[] }): string | null {
+export function quantityError({ priceVnd, aiCredits, submitCredits = 0, addOn, maxQuantity, discounts }: { priceVnd: number; aiCredits: number; submitCredits?: number; addOn: AddOnBenefits; maxQuantity: number; discounts: QuantityDiscount[] }): string | null {
   if (maxQuantity < 1 || maxQuantity > PLAN_CAPS.maxQuantity) return `Số lượng tối đa phải từ 1 đến ${PLAN_CAPS.maxQuantity}.`;
   if (discounts.length > PLAN_CAPS.discountTiers) return `Gói chỉ có tối đa ${PLAN_CAPS.discountTiers} bậc giảm giá.`;
   if (discounts.some((tier) => tier.minQuantity < 2 || tier.minQuantity > maxQuantity)) return "Số lượng của bậc giảm phải từ 2 đến số lượng tối đa.";
@@ -81,7 +82,7 @@ export function quantityError({ priceVnd, aiCredits, addOn, maxQuantity, discoun
     previous = total;
   }
   if (previous > PLAN_CAPS.priceVnd) return "Tổng tiền một lần mua không được vượt quá 100.000.000đ.";
-  if (aiCredits * maxQuantity > PLAN_CAPS.credits || addOn.libraryStories * maxQuantity > PLAN_CAPS.monthlyCount) return "Tổng số lượt một lần mua vượt giới hạn cho phép.";
+  if (aiCredits * maxQuantity > PLAN_CAPS.credits || submitCredits * maxQuantity > PLAN_CAPS.credits || addOn.libraryStories * maxQuantity > PLAN_CAPS.monthlyCount) return "Tổng số lượt một lần mua vượt giới hạn cho phép.";
   return null;
 }
 
@@ -142,8 +143,10 @@ const limitOk = (text: string, unlimited: boolean) => unlimited || (text.trim() 
 /** Đối chiếu form với gói gốc: có hợp lệ không, có thay đổi không, và nội dung gửi lên (chỉ gửi phần đã đổi). */
 export function planDraft(plan: AdminPlan, f: PlanForm) {
   const benefits = editableBenefits(plan);
-  const submitEditable = plan.audience === "Creator";
-  const addOnEditable = plan.planType === "AddOn" && !submitEditable;
+  const addOnEditable = plan.planType === "AddOn" && plan.audience !== "Creator";
+  // Backend cũ không trả `submitCredits` thì không hiện và không gửi.
+  const submitEditable = plan.audience === "Creator" || (addOnEditable && plan.submitCredits !== undefined);
+  const nextSubmit = submitEditable ? f.submitCredits : 0;
   const lib = limit(f.libraryLimitText, f.libraryUnlimited);
   const read = limit(f.readAloudText, f.readAloudUnlimited);
   const nextBenefits: PlanBenefitsInput = { maxChildProfiles: f.maxChildProfiles, weeklyNewLibraryStories: lib, canCopyRoadmapTemplates: f.canCopy, readAloudPerMonth: read, writingAssistPerDay: f.writingAssist };
@@ -158,17 +161,17 @@ export function planDraft(plan: AdminPlan, f: PlanForm) {
     || nextAddOn.libraryStories !== currentAddOn.libraryStories || nextAddOn.writingAssistPerDay !== currentAddOn.writingAssistPerDay);
   // Backend cũ không trả `maxQuantity` thì không hiện và không gửi phần mua nhiều.
   const knowsQuantity = addOnEditable && plan.maxQuantity !== undefined;
-  const quantityEditable = knowsQuantity && canSellMany(f.aiCredits, nextAddOn);
+  const quantityEditable = knowsQuantity && canSellMany(f.aiCredits, nextAddOn, nextSubmit);
   // Gói không còn bán một loại lượt thì phải xóa phần mua nhiều, nếu không Backend từ chối.
   const nextQuantity = quantityEditable ? { maxQuantity: f.maxQuantity, discounts: f.discounts } : { maxQuantity: 1, discounts: [] };
   const currentTiers = plan.quantityDiscounts ?? [];
   const quantityChanged = knowsQuantity && (nextQuantity.maxQuantity !== plan.maxQuantity || nextQuantity.discounts.length !== currentTiers.length
     || nextQuantity.discounts.some((tier, i) => tier.minQuantity !== currentTiers[i].minQuantity || tier.discountPercent !== currentTiers[i].discountPercent));
-  const quantityProblem = quantityEditable ? quantityError({ priceVnd: f.priceVnd, aiCredits: f.aiCredits, addOn: nextAddOn, ...nextQuantity }) : null;
+  const quantityProblem = quantityEditable ? quantityError({ priceVnd: f.priceVnd, aiCredits: f.aiCredits, submitCredits: nextSubmit, addOn: nextAddOn, ...nextQuantity }) : null;
   const submitChanged = submitEditable && f.submitCredits !== (plan.submitCredits ?? 0);
   const changed = f.name !== plan.name || f.priceVnd !== plan.priceVnd || f.aiCredits !== plan.aiCredits || f.isActive !== plan.isActive
     || benefitsChanged || submitChanged || addOnChanged || quantityChanged;
-  const error = (plan.planType === "AddOn" ? addOnError(f.aiCredits, addOnEditable ? nextAddOn : ZERO_ADD_ON, submitEditable ? f.submitCredits : 0) : null)
+  const error = (plan.planType === "AddOn" ? addOnError(f.aiCredits, addOnEditable ? nextAddOn : ZERO_ADD_ON, nextSubmit) : null)
     ?? (plan.planType === "CreatorPack" || plan.planType === "CreatorMonthly" ? creatorPackError(f.aiCredits, f.submitCredits) : null)
     ?? (benefits && benefitsShapeOk ? cycleBenefitsError(nextBenefits) : null);
   const valid = f.name.trim().length > 0 && f.name.length <= 150 && f.priceVnd > 0 && f.priceVnd <= PLAN_CAPS.priceVnd

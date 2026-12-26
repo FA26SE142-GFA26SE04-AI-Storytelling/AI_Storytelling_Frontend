@@ -73,6 +73,30 @@ describe('ShareSubmitStep', () => {
     expect([checked(CONSENT), checked(NAMES)]).toEqual([false, false]);
   });
 
+  const buyLink = () => host.find((_, props) => props.href === '/app/account-payment');
+
+  it('hết lượt thì báo ngày làm mới, khóa nút gửi và có lối tới gói bổ sung', async () => {
+    state.quota = { monthlyAllowance: 2, remaining: 0, resetsAt: '2026-12-31T17:00:00Z' };
+    await open();
+    tick(CONSENT);
+    expect(host.text()).toContain('Bạn đã hết lượt gửi duyệt. Hãy chờ đến 01/01/2027 hoặc mua thêm lượt.');
+    expect(host.button('Gửi duyệt')!.disabled).toBe(true);
+    expect(buyLink()?.children).toBe('Xem gói bổ sung');
+  });
+
+  it('còn lượt thì ghi phần mua thêm; còn lượt hoặc gửi lại miễn phí thì không có lối mua', async () => {
+    state.quota = { monthlyAllowance: 2, remaining: 6, resetsAt: '', purchasedRemaining: 5, purchasedExpiresAt: '2027-03-26T05:00:00Z' };
+    await open();
+    expect(host.text()).toContain('Còn 6 lượt gửi duyệt, gồm 5 lượt mua thêm, sớm nhất hết hạn 26/03/2027');
+    expect(buyLink()).toBeUndefined();
+    host.unmount();
+    state.quota = { monthlyAllowance: 2, remaining: 0, resetsAt: '' };
+    state.publication = publication({ latestDecisionType: 'PublicStoryReview', latestDecisionStatus: 'ChangesRequested' });
+    await open();
+    expect(host.text()).toContain('Gửi lại không tốn lượt');
+    expect(buyLink()).toBeUndefined();
+  });
+
   it('giới thiệu chưa lưu thì chưa gửi được', async () => {
     host = createHost(() => <ShareSubmitStep {...state} unsaved onSubmitted={onSubmitted} />); await host.settle(); await host.settle();
     tick(CONSENT);

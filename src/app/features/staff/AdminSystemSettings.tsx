@@ -4,12 +4,20 @@ import "@/app/styles/features/staff/AdminSystemSettings.css";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, History, ListChecks, MessageCircle, Package, Pencil, PencilLine, RefreshCw, RotateCcw, Route, SlidersHorizontal, Trophy, WandSparkles, type LucideIcon } from "lucide-react";
 import IconButton from "@/app/components/IconButton";
+import { confirmDialog } from "@/app/lib/confirm";
+import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import { foldSearchText } from "@/app/lib/searchText";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { systemSettingService, type SystemSetting } from "@/app/services/systemSettingService";
+import PlanSettingsPanel, { IDLE_PANEL } from "./plan-settings/PlanSettingsPanel";
+import { findPlanGroups, PLAN_SETTING_GROUPS } from "./plan-settings/planSettingGroups";
 import { SystemSettingEditDialog, SystemSettingHistoryDialog } from "./SystemSettingDialogs";
+import { resolveGroup, SystemSettingsNav, type NavGroup, type NavSection } from "./SystemSettingsNav";
 import TaleSettingsPanel, { TALE_GROUP, taleMatches } from "./TaleSettingsPanel";
+import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { Notice, Page, fmt, useAction } from "./ui";
 
+const LOAD_ERROR = "Không tải được cấu hình.";
 /** Popup tự nhận giá trị mới nên không bảo người dùng tải lại trang như câu của Backend. */
 const STALE_MESSAGE = "Người khác vừa đổi cấu hình này. Xem lại giá trị đang dùng ở trên rồi bấm Lưu nếu vẫn muốn đổi.";
 
@@ -40,20 +48,11 @@ const GROUP_ICON: Record<string, LucideIcon> = {
   Story: BookOpen, Subscription: Package, Tale: MessageCircle,
 };
 
-export function SettingGroupNav({ groups, active, onPick }: { groups: { id: string; label: string; items: readonly unknown[] }[]; active: string | null; onPick: (id: string) => void }) {
-  return (
-    <nav className="sys-nav" aria-label="Nhóm cấu hình">
-      {groups.map(({ id, label, items }) => {
-        const Icon = GROUP_ICON[id] ?? SlidersHorizontal;
-        return (
-          <button key={id} type="button" aria-pressed={id === active} className={id === active ? "on" : ""} onClick={() => onPick(id)}>
-            <Icon className="ic" aria-hidden="true" /><span>{label}</span><small>{items.length}</small>
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
+/** Nhóm vận hành cho cột trái, giữ thứ tự Backend trả. Nhóm Trợ lý kể chuyện có thêm các dòng tự vẽ (công tắc, số liệu). */
+export const operationalNav = (items: SystemSetting[]): NavGroup[] =>
+  groupSettings(items).map((g) => ({
+    id: g.id, label: g.label, icon: GROUP_ICON[g.id] ?? SlidersHorizontal, count: g.items.length + (g.id === TALE_GROUP.id ? TALE_GROUP.items.length : 0),
+  }));
 
 export function SettingList({ items, onEdit, onHistory }: {
   items: SystemSetting[];
@@ -102,35 +101,92 @@ export function SettingRows({ items, onEdit, onHistory }: Parameters<typeof Sett
   );
 }
 
-/** Administrator xem và sửa các cấu hình vận hành; danh mục, mô tả và khoảng cho phép đều do Backend trả. Không hiện mã kỹ thuật của cấu hình. */
+const LEAVE_MESSAGE = "Bỏ các thay đổi chưa lưu? Các số bạn vừa sửa trong nhóm này sẽ mất.";
+
+/**
+ * Mọi cài đặt của Administrator ở một trang, gồm hai nguồn:
+ * - Vận hành (`system.setting.manage`): danh mục, mô tả, khoảng cho phép do Backend trả; sửa từng số, có lý do và lịch sử.
+ * - Gói, tác giả và AI (`payment.manage`): mỗi nhóm là một form lưu nhiều số cùng lúc.
+ * Thiếu quyền nào thì không hiện và không gọi API của phần đó. Không hiện mã kỹ thuật của cấu hình.
+ */
 export default function AdminSystemSettings() {
+  const ready = useAccessReady();
+  const lookup = useAccessLookup();
+  const canOperate = ready && lookup("system.setting.manage").state !== "Hidden";
+  const canPlan = ready && lookup("payment.manage").state !== "Hidden";
+  const [query, setQuery] = useUrlQuery();
   const [items, setItems] = useState<SystemSetting[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
-  const [group, setGroup] = useState<string | null>(null);
-  const [refresh, setRefresh] = useState(0);
+  const [panel, setPanel] = useState(IDLE_PANEL);
+  const [version, setVersion] = useState(0);
+  const [taleRefresh, setTaleRefresh] = useState(0);
   const [open, setOpen] = useState<{ key: string; mode: "edit" | "history" } | null>(null);
   const load = useCallback(async () => {
-    const r = await systemSettingService.list();
-    if (r.success) setItems(r.data ?? []);
-    return r.success ? null : r.message;
+    try {
+      const r = await systemSettingService.list();
+      setFailed(!r.success);
+      if (r.success) setItems(r.data ?? []);
+      return r.success ? null : r.message || LOAD_ERROR;
+    } catch (err: unknown) {
+      setFailed(true);
+      return err instanceof Error ? err.message : LOAD_ERROR;
+    }
   }, []);
   const { note, setNote, busy, run } = useAction(load);
-  const reload = useCallback(async () => {
-    setRefresh((n) => n + 1);
+  const reloadItems = useCallback(async () => {
+    setTaleRefresh((n) => n + 1);
     const error = await load();
     setNote(error ? { ok: false, text: error } : null);
   }, [load, setNote]);
-  useEffect(() => { void load().then((error) => { if (error) setNote({ ok: false, text: error }); }); }, [load, setNote]);
+  // Phụ thuộc boolean chứ không phải `lookup`: quyền được tải lại mỗi lần quay về cửa sổ.
+  useEffect(() => { if (canOperate) void load().then((error) => { if (error) setNote({ ok: false, text: error }); }); }, [canOperate, load, setNote]);
 
-  // Đang tìm thì hiện kết quả của mọi nhóm; không tìm thì chỉ hiện nhóm đang mở.
+  const shownItems = canOperate ? items : null;
+  const operational = shownItems ? operationalNav(shownItems) : [];
+  const waiting = canOperate && !items && !failed;
+  const planGroups = canPlan ? PLAN_SETTING_GROUPS : [];
+  const wanted = query.get("group");
+  // Đang sửa dở hoặc đang lưu thì giữ nguyên nhóm, kể cả khi URL mất tham số (bấm lại mục này trên menu).
+  const held = panel.dirty || panel.saving ? panel.groupId : null;
+  const active = held ?? resolveGroup(wanted, waiting ? null : operational.map((g) => g.id), planGroups.map((g) => g.id));
+  useEffect(() => { if (held && held !== wanted) setQuery({ group: held }); }, [held, wanted, setQuery]);
+  useUnsavedGuard(panel.dirty, LEAVE_MESSAGE);
+
   const searching = search.trim() !== "";
-  const groups = items && groupSettings(items.filter((x) => x.group !== TALE_GROUP.id));
-  const taleSettings = items?.filter((x) => x.group === TALE_GROUP.id) ?? [];
-  const taleGroup = { ...TALE_GROUP, items: [...TALE_GROUP.items, ...taleSettings] };
+  const planGroup = planGroups.find((g) => g.id === active);
+  const matches = searching && canPlan ? findPlanGroups(search) : [];
   // Trợ lý kể chuyện là công tắc bật/tắt kèm số liệu nên tự tải và tự vẽ các dòng của mình.
-  const active = searching || !groups ? null : group === TALE_GROUP.id ? group : (groups.find((g) => g.id === group) ?? groups[0])?.id ?? null;
-  const shown = items && groups && (searching ? groupSettings(filterSettings(items.filter((x) => x.group !== TALE_GROUP.id), search)) : groups.filter((g) => g.id === active));
-  const showTale = searching ? taleMatches(search) || filterSettings(taleSettings, search).length > 0 : active === TALE_GROUP.id;
+  const taleSettings = shownItems?.filter((x) => x.group === TALE_GROUP.id) ?? [];
+  const showTale = taleSettings.length > 0 && (searching ? taleMatches(search) || filterSettings(taleSettings, search).length > 0 : active === TALE_GROUP.id);
+  const plainItems = shownItems?.filter((x) => x.group !== TALE_GROUP.id) ?? [];
+  const shown = groupSettings(searching ? filterSettings(plainItems, search) : plainItems.filter((x) => x.group === active));
+  const sections: NavSection[] = [
+    { label: "Vận hành", groups: operational },
+    {
+      label: "Gói, tác giả và AI",
+      groups: planGroups.map((g) => ({ id: g.id, label: g.label, icon: g.icon, count: g.fields.length, mark: g.id === panel.groupId ? panel.status : null })),
+    },
+  ];
+
+  const canDiscard = async () => !panel.dirty || await confirmDialog(LEAVE_MESSAGE);
+  const pick = async (id: string) => {
+    if (id !== active) {
+      if (!await canDiscard()) return;
+      setPanel(IDLE_PANEL);
+      setQuery({ group: id });
+    }
+    setSearch("");
+  };
+  const reload = async () => {
+    if (planGroup) {
+      if (!await canDiscard()) return;
+      setPanel(IDLE_PANEL);
+      setVersion((n) => n + 1);
+    }
+    if (canOperate && (!planGroup || !items)) await reloadItems();
+  };
+
   const current = open && items?.find((x) => x.key === open.key);
   const show = (key: string, mode: "edit" | "history") => { setNote(null); setOpen({ key, mode }); };
   // `run` luôn tải lại danh sách, nên khi trùng phiên bản popup nhận ngay giá trị và phiên bản mới.
@@ -145,26 +201,36 @@ export default function AdminSystemSettings() {
   return (
     <Page title="Cấu hình hệ thống">
       {!open && <Notice note={note} />}
-      {!items && !note && <p className="sub">Đang tải cấu hình…</p>}
-      {groups && shown && <div className="sys-layout">
+      {!ready ? <p className="sub">Đang tải cấu hình…</p> : <div className="sys-layout">
         <div className="sys-aside">
           <div className="sys-search">
             <input className="inp" type="search" placeholder="Tìm cấu hình hoặc vai trò" aria-label="Tìm cấu hình" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <IconButton icon={RefreshCw} label="Tải lại" onClick={() => void reload()} />
+            <IconButton icon={RefreshCw} label="Tải lại" disabled={panel.saving} onClick={() => void reload()} />
           </div>
-          <SettingGroupNav groups={[...groups, taleGroup]} active={active} onPick={(id) => { setSearch(""); setGroup(id); }} />
+          <SystemSettingsNav sections={sections} active={searching ? null : active} disabled={panel.saving} onPick={(id) => void pick(id)} />
         </div>
         <div className="sys-main">
+          {waiting && (searching || !active) && <p className="sub">Đang tải cấu hình…</p>}
           {shown.map((g) => (
             <section key={g.id} className="sys-panel">
               <h3 className="display">{g.label}</h3>
               <SettingList items={g.items} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
             </section>
           ))}
-          {showTale && <TaleSettingsPanel refresh={refresh}>
+          {showTale && <TaleSettingsPanel refresh={taleRefresh}>
             <SettingRows items={taleSettings} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
           </TaleSettingsPanel>}
-          {shown.length === 0 && !showTale && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
+          {matches.map(({ group, fields }) => (
+            <section key={group.id} className="sys-panel">
+              <div className="sys-found-head">
+                <h3 className="display">{group.label}</h3>
+                <button type="button" className="btn btn-s" aria-label={`Mở nhóm ${group.label}`} disabled={panel.saving} onClick={() => void pick(group.id)}>Mở nhóm</button>
+              </div>
+              <ul className="sys-found">{fields.map((f) => <li key={f.key}>{f.label}</li>)}</ul>
+            </section>
+          ))}
+          {searching && !waiting && !showTale && shown.length + matches.length === 0 && <p className="sub sys-empty">Không có cấu hình nào khớp “{search.trim()}”.</p>}
+          {planGroup && <PlanSettingsPanel key={`${planGroup.id}:${version}`} group={planGroup} hidden={searching} onState={setPanel} />}
         </div>
       </div>}
       {current && open.mode === "edit" && <SystemSettingEditDialog key={current.key} setting={current} note={note} busy={busy}

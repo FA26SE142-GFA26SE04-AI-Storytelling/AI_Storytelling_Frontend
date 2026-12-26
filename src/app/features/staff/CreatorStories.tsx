@@ -12,6 +12,7 @@ import { GENRES, OUTPUT_MODE, genreGroupsFor } from "@/app/lib/storyRules";
 import { GenrePicker } from "@/app/features/studio/BriefForm";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory } from "@/app/types/childProfile";
+import type { StaffRole } from "@/app/types/auth";
 import { READING_LEVELS, levelAboveAge } from "@/app/lib/guardian";
 import { readCreatorIdeaReuse, writeCreatorIdeaReuse } from "@/app/features/story-workflow/storyStudioSession";
 import { isIdeaReuseDeniedResponse, startIdeaReuseFlow } from "./creatorIdeaReuse";
@@ -37,7 +38,7 @@ const blank = (): CreateDraftInput => ({
 });
 
 /** Props mà khu nhân viên (StaffApp) truyền cho các trang của Content Creator. */
-export type CreatorPageProps = { go: (pageId: string, target?: number | null, query?: Record<string, string | number>) => void; target: number | null; /** Tăng mỗi lần chọn lại từ thông báo để mở lại chi tiết truyện. */ focusTick?: number; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null; reuseFrom?: number | null };
+export type CreatorPageProps = { go: (pageId: string, target?: number | null, query?: Record<string, string | number>) => void; target: number | null; /** Tăng mỗi lần chọn lại từ thông báo để mở lại chi tiết truyện. */ focusTick?: number; /** Truyện AI đang soạn dở trước khi tải lại trang (chỉ trang "Dùng AI" dùng). */ resumeId?: number | null; reuseFrom?: number | null; /** Vai trò đang mở trang, cho màn dùng chung của nhiều vai trò. */ role?: StaffRole };
 
 /** Trang "Dùng AI": tạo truyện mẫu mới bằng AI, hoặc mở lại truyện AI từ Thư viện (`target`). */
 export function CreatorCreateAi({ go, target, resumeId = null, reuseFrom = null }: CreatorPageProps) {

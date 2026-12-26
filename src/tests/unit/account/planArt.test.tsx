@@ -7,8 +7,8 @@ const frogs = (html: string) => html.split('frog-body').length - 1;
 
 describe('PlanArt', () => {
   it('mỗi loại một hình khác nhau và ẩn với trình đọc màn hình', () => {
-    const all = (['create', 'family', 'read', 'add-ai', 'add-reads', 'add-other'] as const).map(draw);
-    expect(new Set(all).size).toBe(6);
+    const all = (['create', 'family', 'read', 'add-ai', 'add-reads', 'add-submits', 'add-other'] as const).map(draw);
+    expect(new Set(all).size).toBe(7);
     for (const html of all) expect(html).toMatch(/^<svg[^>]*aria-hidden="true"/);
   });
 

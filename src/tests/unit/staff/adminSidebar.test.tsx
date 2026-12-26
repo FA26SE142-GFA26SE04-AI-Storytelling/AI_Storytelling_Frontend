@@ -59,12 +59,13 @@ describe("AdminSidebar", () => {
     for (const e of entries) if (typeof e !== "string") expect(e.items.length, e.label).toBeLessThanOrEqual(4);
   });
 
-  it("shows only overview and finance to an admin with payment permission only", () => {
+  it("shows overview, finance and system settings to an admin with payment permission only", () => {
     const entries = adminEntries(adminNavSource().nav);
     const granted = new Set(["payment.manage"]);
     expect(visibleNav(entries, (id) => canOpenPage("Administrator", id, granted))).toEqual([
       "overview",
       { label: "Tài chính", items: ["payments", "plans"] },
+      { label: "Hệ thống", items: ["system-settings"] },
     ]);
   });
 

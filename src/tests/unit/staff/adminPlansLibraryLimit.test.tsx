@@ -1,12 +1,11 @@
-import { Children, cloneElement, isValidElement, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { isValidElement, type FormEvent, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminPlans } from "@/app/features/staff/AdminSystem";
 import CreatePlanBenefitsSection from "@/app/features/staff/plan-settings/CreatePlanBenefitsSection";
 import PlanFreeSections from "@/app/features/staff/plan-settings/PlanFreeSections";
-import PlanSettingsDialog, { type DraftState } from "@/app/features/staff/PlanSettingsDialog";
-import CreatorSettingsDialog from "@/app/features/staff/CreatorSettingsDialog";
+import type { DraftState } from "@/app/features/staff/plan-settings/planSettingsDraft";
 import type { AdminSubscriptionPlanDto } from "@/app/types/backendContracts";
-import type { PlanBenefitsInput, PlanSettings } from "@/app/types/planSettings";
+import type { PlanBenefitsInput } from "@/app/types/planSettings";
 
 const host = vi.hoisted(() => {
   const state: unknown[] = [];
@@ -17,8 +16,6 @@ const host = vi.hoisted(() => {
   return {
     plans: vi.fn(),
     updatePlan: vi.fn(),
-    settings: vi.fn(),
-    updateSettings: vi.fn(),
     begin() { cursor = 0; effectCursor = 0; },
     reset() { state.length = 0; effects.clear(); },
     useState<T>(initial: T) {
@@ -49,8 +46,6 @@ vi.mock("@/app/services/paymentService", () => ({
   adminPaymentService: {
     plans: host.plans,
     updatePlan: host.updatePlan,
-    settings: host.settings,
-    updateSettings: host.updateSettings,
   },
 }));
 
@@ -262,159 +257,5 @@ describe("AdminPlans library limit", () => {
       expect(saveButton(render())?.disabled).toBe(true);
     }
     expect(host.updatePlan).not.toHaveBeenCalled();
-  });
-});
-
-const settings: PlanSettings = {
-  readingFundPercent: 40,
-  creativeFundPercent: 10,
-  minimumPayoutVnd: 0,
-  creatorPeriodCloseDay: 1,
-  creatorMonthlyAiCredits: 50,
-  creatorMonthlySubmitCredits: 10,
-  creatorWritingAssistPerDay: 20,
-  partnerMonthlyAiCredits: 0,
-  partnerMonthlySubmitCredits: 0,
-  partnerWritingAssistPerDay: 20,
-  partnerWindowDays: 90,
-  partnerMinPublishedStories: 10,
-  partnerMinCompletionPercent: 60,
-  partnerMinValidReads: 600,
-  partnerMaxViolationRemovals: 0,
-  freeMaxChildProfiles: 1,
-  freeWeeklyNewLibraryStories: 3,
-  freeCanCopyRoadmapTemplates: false,
-  freeReadAloudPerMonth: null,
-  freeWritingAssistPerDay: 5,
-  minimumReadSeconds: 60,
-  validReadsPerStoryPerChildPerDay: 3,
-  validReadsPerChildPerDay: 10,
-  validReadsPerFamilyPerMonth: 200,
-  trialAiCredits: 20,
-  outlineRegenerationLimit: 3,
-  contentRegenerationLimit: 2,
-  imageRegenerationLimit: 3,
-  audioRegenerationLimit: 2,
-  aiTokenBudgetPerCredit: 250000,
-  aiInputPricePerMillionTokensVnd: 7500,
-  aiOutputPricePerMillionTokensVnd: 62500,
-  updatedAt: null,
-};
-
-const validReadTitle = "Lượt đọc hợp lệ cho tác giả";
-const minimumReadLabel = "Thời gian đọc tối thiểu (giây) * (1–3600)";
-const perStoryLabel = "Số lượt mỗi truyện / trẻ / ngày * (1–10)";
-const perChildLabel = "Số lượt mỗi trẻ / ngày * (1–100)";
-const perFamilyLabel = "Số lượt mỗi gia đình / tháng * (1–3000)";
-
-/** Gọi mỗi component hàm một lần (kể cả khi nằm trong panel của tab), không gọi tiếp bên trong. */
-function expandOnce(node: ReactNode): ReactNode {
-  if (Array.isArray(node)) return node.map(expandOnce);
-  if (!isValidElement<Props>(node)) return node;
-  if (typeof node.type === "function") return (node.type as (props: Props) => ReactNode)(node.props);
-  if (node.props.children === undefined) return node;
-  return cloneElement(node as ReactElement<Props>, {}, expandOnce(node.props.children));
-}
-
-/** Lượt đọc hợp lệ và ngày tạm giữ chi trả nằm ở hộp Cài đặt nhà sáng tạo; mục Dùng thử ở hộp Cài đặt gói. */
-let SettingsDialog: (p: { open: boolean; onClose: () => void }) => ReactNode = CreatorSettingsDialog;
-
-function renderSettings() {
-  host.begin();
-  const tree = SettingsDialog({ open: true, onClose: () => {} });
-  const form = find(tree, (type) => type === "form");
-  const sections = Children.toArray(form?.children).map(expandOnce);
-  return { form, sections };
-}
-
-describe("CreatorSettingsDialog valid read limits", () => {
-  afterEach(() => {
-    SettingsDialog = CreatorSettingsDialog;
-    host.reset();
-    vi.resetAllMocks();
-  });
-
-  async function openSettings(dialog: typeof SettingsDialog = CreatorSettingsDialog) {
-    SettingsDialog = dialog;
-    host.settings.mockResolvedValue({ success: true, data: settings });
-    host.updateSettings.mockResolvedValue({ success: true, data: settings });
-    renderSettings();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    return renderSettings();
-  }
-
-  it("hiển thị bốn ô trong mục lượt đọc hợp lệ và chuyển ô thời gian đọc khỏi mục dùng thử", async () => {
-    const { sections } = await openSettings();
-    const validReads = sections.find((section) => find(section, (_, props) => props.children === validReadTitle));
-    expect(validReads).toBeDefined();
-    for (const [label, value] of [[minimumReadLabel, 60], [perStoryLabel, 3], [perChildLabel, 10], [perFamilyLabel, 200]]) {
-      expect(find(validReads, (_, props) => props.label === label)?.value).toBe(value);
-    }
-    host.reset();
-    const { sections: planSections } = await openSettings(PlanSettingsDialog);
-    const trial = planSections.find((section) => find(section, (_, props) => props.children === "Dùng thử"));
-    expect(trial).toBeDefined();
-    expect(find(trial, (_, props) => props.label === minimumReadLabel)).toBeUndefined();
-  });
-
-  it.each(["0", "11"])("chặn lưu khi lượt mỗi truyện là %s", async (value) => {
-    const { sections } = await openSettings();
-    const input = find(sections, (_, props) => props.label === perStoryLabel);
-    expect(input?.onChange).toBeDefined();
-    (input?.onChange as unknown as (raw: string) => void)(value);
-    const { form } = renderSettings();
-    expect(find(form?.children, (type, props) => type === "button" && props.children === "Lưu thay đổi")).toBeUndefined();
-    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
-    expect(host.updateSettings).not.toHaveBeenCalled();
-  });
-
-  it("gửi ba giới hạn dưới dạng số nguyên khi lưu", async () => {
-    await openSettings();
-    for (const [label, value] of [[perStoryLabel, "4"], [perChildLabel, "7"], [perFamilyLabel, "50"]]) {
-      const input = find(renderSettings().sections, (_, props) => props.label === label);
-      expect(input?.onChange).toBeDefined();
-      (input?.onChange as unknown as (raw: string) => void)(value);
-    }
-    const { form } = renderSettings();
-    expect(form?.onSubmit).toBeDefined();
-    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
-    expect(host.updateSettings).toHaveBeenCalledWith(expect.objectContaining({
-      validReadsPerStoryPerChildPerDay: 4,
-      validReadsPerChildPerDay: 7,
-      validReadsPerFamilyPerMonth: 50,
-    }));
-  });
-});
-
-describe("CreatorSettingsDialog payout account change hold", () => {
-  afterEach(() => {
-    host.reset();
-    vi.resetAllMocks();
-  });
-
-  it.each(["31", "0"])("validates and submits hold days set to %s", async (value) => {
-    const response = { ...settings, payoutAccountChangeHoldDays: 3 };
-    host.settings.mockResolvedValue({ success: true, data: response });
-    host.updateSettings.mockResolvedValue({ success: true, data: response });
-    renderSettings();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-
-    const label = "Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền * (0 = không giữ)";
-    const input = find(renderSettings().sections, (_, props) => props.label === label);
-    expect(input?.value).toBe(3);
-    (input?.onChange as unknown as (raw: string) => void)(value);
-    const { form } = renderSettings();
-    const save = find(form?.children, (type, props) => type === "button" && props.children === "Lưu thay đổi");
-    await form?.onSubmit?.({ preventDefault() {} } as FormEvent);
-
-    if (value === "31") {
-      expect(save).toBeUndefined();
-      expect(host.updateSettings).not.toHaveBeenCalled();
-    } else {
-      expect(save?.disabled).toBe(false);
-      expect(host.updateSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ payoutAccountChangeHoldDays: 0 }),
-      );
-    }
   });
 });

@@ -15,7 +15,7 @@ const todayVn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0,
 
 /**
  * Chi trả cho Creator (5h): hệ thống không chuyển tiền. Admin chuyển khoản đúng bằng số dư bằng ứng dụng ngân hàng, rồi đánh
- * dấu Đã chi kèm mã giao dịch và ngày chuyển. Danh sách gồm tác giả (nhà sáng tạo, phụ huynh) đang hoạt động, có số dư đạt mức chi tối thiểu (Admin đặt trong Cài đặt nhà sáng tạo, tab Thu nhập).
+ * dấu Đã chi kèm mã giao dịch và ngày chuyển. Danh sách gồm tác giả (nhà sáng tạo, phụ huynh) đang hoạt động, có số dư đạt mức chi tối thiểu (Admin đặt ở Cấu hình hệ thống → Thu nhập tác giả).
  * Creator chưa nhập thông tin nhận tiền vẫn hiện để theo dõi nhưng chưa chi được. Số tiền là số trước thuế.
  */
 export function AdminCreatorPayouts() {
@@ -82,7 +82,7 @@ export function AdminCreatorPayouts() {
           }).then((ok) => { if (ok && text) setNote({ ok: true, text }); });
         }}><CalendarCheck className="ic" />Chốt kỳ ngay</button>
       </div>
-      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt trong Cài đặt nhà sáng tạo (mặc định ngày 8 hằng tháng). Chỉ hiện tác giả có số dư đạt mức chi tối thiểu đặt trong Cài đặt nhà sáng tạo (nút bánh răng đầu trang); số dư thấp hơn được cộng dồn sang kỳ sau. Tác giả chưa nhập thông tin nhận tiền vẫn được liệt kê để theo dõi nhưng chưa chi được; hệ thống nhắc họ bổ sung mỗi lần chốt kỳ.</p>
+      <p className="sub">Thu nhập của tháng trước được cộng vào số dư từ ngày chốt kỳ đặt ở Cấu hình hệ thống → Thu nhập tác giả (mặc định ngày 8 hằng tháng). Chỉ hiện tác giả có số dư đạt mức chi tối thiểu đặt cùng chỗ đó; số dư thấp hơn được cộng dồn sang kỳ sau. Tác giả chưa nhập thông tin nhận tiền vẫn được liệt kê để theo dõi nhưng chưa chi được; hệ thống nhắc họ bổ sung mỗi lần chốt kỳ.</p>
 
       {payment && paying && <Dialog title={`Đã chi cho ${paying.fullName}`} onClose={() => setPayment(null)}>
         {payment.accountChanged && <div className="notice" data-inline-notice role="status">Thông tin nhận tiền vừa thay đổi. Kiểm tra tài khoản dưới đây trước khi xác nhận; nếu đã chuyển vào tài khoản cũ, hãy liên hệ tác giả.</div>}
