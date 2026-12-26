@@ -23,6 +23,10 @@ export const attemptsLabel = (used: number, max: number): string => `Đã dùng 
 export const canRequestAiFix = ({ used, max, busy, hasReady }: { used: number; max: number; busy: boolean; hasReady: boolean }): boolean =>
   !busy && !hasReady && used < max;
 
+/** Để trống ghi chú thì hỏi lại trước khi tốn lượt; đã ghi thì cho chạy luôn. */
+export const confirmAiFixNote = async (note: string, left: number): Promise<boolean> =>
+  !!note.trim() || confirmDialog(`Nhờ AI gợi ý mà không ghi bạn muốn sửa thế nào? AI chỉ dựa vào ghi chú của kiểm duyệt viên nên gợi ý có thể chung chung. Lần này vẫn dùng 1 lượt, bạn đang còn ${left} lượt.`);
+
 export type FragmentPath = Array<string | number>;
 export interface FragmentField { path: FragmentPath; label: string; value: string; readOnly: boolean; multiline: boolean }
 
@@ -214,7 +218,9 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
     } finally { setBusy(false); }
   };
 
-  const create = () => void run(() => creatorPublicationService.createSuggestion(storyId, finding.id, note));
+  const create = async () => {
+    if (await confirmAiFixNote(note, max - used)) await run(() => creatorPublicationService.createSuggestion(storyId, finding.id, note));
+  };
   const discard = async () => {
     if (ready && await confirmDialog('Bỏ gợi ý này? Lượt đã dùng sẽ không được hoàn lại.'))
       await run(() => creatorPublicationService.discardSuggestion(storyId, ready.id), 'Đã bỏ gợi ý.');
@@ -237,7 +243,7 @@ export default function FindingAiFixCard({ storyId, finding, hasDraft, onApplied
         </label>
       )}
       <div className="row st-wrap">
-        <button type="button" className="btn btn-s" disabled={!hasDraft || !list || loadFailed || !canRequestAiFix({ used, max, busy, hasReady: !!ready })} onClick={create}>
+        <button type="button" className="btn btn-s" disabled={!hasDraft || !list || loadFailed || !canRequestAiFix({ used, max, busy, hasReady: !!ready })} onClick={() => void create()}>
           <Sparkles className="ic" />{busy && !ready ? 'AI đang viết…' : 'Gợi ý sửa bằng AI'}
         </button>
         {list && <span className="st-review-meta">{attemptsLabel(used, max)} · Còn {Math.max(0, max - used)} lượt</span>}

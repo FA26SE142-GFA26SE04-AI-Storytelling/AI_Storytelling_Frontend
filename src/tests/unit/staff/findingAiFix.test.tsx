@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { listeningOptionLabels } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 import { creatorPublicationService } from '@/app/services/creatorPublicationService';
+import { subscribeConfirm } from '@/app/lib/confirm';
 import FindingAiFixCard, {
+  confirmAiFixNote,
   SuggestionCompare, hasAiFixDraft,
   attemptsLabel,
   canRequestAiFix,
@@ -143,6 +145,21 @@ describe('ghi chú của người viết cho AI', () => {
     expect(card(true)).toContain('Bạn muốn AI sửa thế nào? (không bắt buộc)');
     expect(card(true)).toMatch(/<textarea(?![^>]*disabled)[^>]*maxLength="1000"/);
     expect(card(false)).toMatch(/<textarea[^>]*disabled/);
+  });
+
+  it('để trống ghi chú thì hỏi lại trước khi dùng lượt; đã ghi thì không hỏi', async () => {
+    vi.stubGlobal('window', {});
+    const asked: string[] = [];
+    let answer = false;
+    const off = subscribeConfirm(({ message, resolve }) => { asked.push(message); resolve(answer); });
+    try {
+      expect(await confirmAiFixNote('Tách câu ngắn', 3)).toBe(true);
+      expect(asked).toHaveLength(0);
+      expect(await confirmAiFixNote('  ', 2)).toBe(false);
+      expect(asked[0]).toContain('còn 2 lượt');
+      answer = true;
+      expect(await confirmAiFixNote('', 2)).toBe(true);
+    } finally { off(); }
   });
 
   it('gửi ghi chú đã bỏ khoảng trắng thừa; để trống thì không gửi', async () => {
