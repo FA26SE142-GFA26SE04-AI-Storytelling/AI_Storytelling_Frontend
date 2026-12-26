@@ -4,11 +4,9 @@ import type { SubscriptionPlanDto } from '@/app/types/backendContracts';
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 
 /** Loại gói bổ sung, quyết định hình và thứ tự; gói chỉ thêm hồ sơ hoặc trợ lý viết là 'other'. */
-export function addOnKind(plan: SubscriptionPlanDto): 'ai' | 'reads' | 'submits' | 'other' {
-  const a = plan.addOnBenefits;
+export function addOnKind(plan: SubscriptionPlanDto): 'ai' | 'reads' | 'other' {
   if (plan.aiCredits > 0) return 'ai';
-  if ((a?.libraryStories ?? 0) > 0) return 'reads';
-  return (plan.submitCredits ?? 0) > 0 && !a?.childProfiles && !a?.writingAssistPerDay ? 'submits' : 'other';
+  return (plan.addOnBenefits?.libraryStories ?? 0) > 0 ? 'reads' : 'other';
 }
 
 /** Phần gói bổ sung cộng thêm, viết gọn cho thẻ; hộp xác nhận vẫn dùng câu đầy đủ. */

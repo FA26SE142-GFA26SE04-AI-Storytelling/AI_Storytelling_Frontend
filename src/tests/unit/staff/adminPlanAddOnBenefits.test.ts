@@ -105,7 +105,11 @@ describe("planDraft với Gói bổ sung và Gói Creator", () => {
     expect(planDraft(plan, { ...toPlanForm(plan), submitCredits: 0 }).valid).toBe(false);
   });
   it("gói mua thêm của phụ huynh không gửi submitCredits", () => {
-    expect(planDraft(addOnPlan, { ...toPlanForm(addOnPlan), submitCredits: 6, aiCredits: 3 }).request.submitCredits).toBeUndefined();
+    for (const submitCredits of [undefined, 0, 5]) {
+      const plan = { ...addOnPlan, submitCredits };
+      const d = planDraft(plan, { ...toPlanForm(plan), submitCredits: 6, aiCredits: 3 });
+      expect([d.submitEditable, d.valid, d.request.submitCredits]).toEqual([false, true, undefined]);
+    }
   });
   it("sửa phần cộng thêm thì gửi addOnBenefits đủ 3 trường", () => {
     const d = planDraft(addOnPlan, { ...toPlanForm(addOnPlan), addOnChildProfiles: 1 });

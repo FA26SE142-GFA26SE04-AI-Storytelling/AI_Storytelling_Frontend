@@ -1,5 +1,7 @@
 # Phụ huynh đăng truyện lên thư viện cộng đồng và nhận thu nhập — Kế hoạch Frontend
 
+> **Đã bị thay thế** (2026-12-26): tính năng này đã bỏ, xem spec Backend `2026-12-26-remove-parent-community-sharing-design.md`. Giữ lại làm lịch sử.
+
 > **Thực thi:** theo `D:\University\Term9\SEP490\CLAUDE.md`, Codex code từng Task; Claude review diff và tự chạy test sau mỗi Task. Chỉ bắt đầu khi Task 1–7 của plan backend đã xong.
 
 **Goal:** Phụ huynh chia sẻ truyện, theo dõi kết quả duyệt và nhận thu nhập trong khu phụ huynh; admin chi trả và cấu hình hạn mức cho họ.

@@ -81,26 +81,17 @@ describe("planDraft với số lượng", () => {
   });
 });
 
-describe("planDraft với gói lượt gửi duyệt của phụ huynh", () => {
-  const submits: AdminPlan = {
-    ...plan, id: 12, name: "Thêm lượt gửi duyệt truyện", priceVnd: 19_000, aiCredits: 0, submitCredits: 5, maxQuantity: 5, quantityDiscounts: tiers([3, 5], [5, 10]),
-  };
-  const form = toPlanForm(submits);
-
-  it("sửa được số lượt, phần cộng thêm và phần mua nhiều", () => {
-    const draft = planDraft(submits, { ...form, submitCredits: 6 });
-    expect(draft).toMatchObject({ submitEditable: true, addOnEditable: true, quantityEditable: true, valid: true, changed: true });
-    expect(draft.request.submitCredits).toBe(6);
-    expect(draft.request).not.toHaveProperty("addOnBenefits");
-    expect(draft.request).not.toHaveProperty("maxQuantity");
+describe("planDraft với gói lượt gửi duyệt cũ của phụ huynh", () => {
+  it("không sửa được lượt gửi duyệt và không gửi trường này", () => {
+    const old: AdminPlan = { ...plan, id: 12, name: "Thêm lượt gửi duyệt truyện", aiCredits: 1, submitCredits: 5, maxQuantity: 1, quantityDiscounts: [] };
+    const draft = planDraft(old, { ...toPlanForm(old), submitCredits: 9, priceVnd: 20_000 });
+    expect(draft).toMatchObject({ submitEditable: false, addOnEditable: true, valid: true, changed: true });
+    expect(draft.request).not.toHaveProperty("submitCredits");
   });
 
-  it("đưa về 0 thì gói không còn quyền lợi nào", () => {
-    expect(planDraft(submits, { ...form, submitCredits: 0 })).toMatchObject({ valid: false, error: "Gói bổ sung phải cộng thêm ít nhất một quyền lợi." });
-  });
-
-  it("thêm lượt AI thì xóa phần mua nhiều", () => {
-    const draft = planDraft(submits, { ...form, aiCredits: 1 });
-    expect([draft.quantityEditable, draft.valid, draft.request.maxQuantity, draft.request.quantityDiscounts]).toEqual([false, true, 1, []]);
+  it("gói bổ sung của nhà sáng tạo vẫn sửa được lượt gửi duyệt", () => {
+    const creator: AdminPlan = { ...plan, audience: "Creator", aiCredits: 0, submitCredits: 5, addOnBenefits: null };
+    const draft = planDraft(creator, { ...toPlanForm(creator), submitCredits: 6 });
+    expect([draft.submitEditable, draft.request.submitCredits]).toEqual([true, 6]);
   });
 });

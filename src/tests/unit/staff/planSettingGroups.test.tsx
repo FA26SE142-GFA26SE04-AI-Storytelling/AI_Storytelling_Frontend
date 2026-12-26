@@ -7,13 +7,13 @@ import { planSettings } from "@/tests/unit/helpers/planSettings";
 describe("PLAN_SETTING_GROUPS", () => {
   it("mỗi số nằm ở đúng một nhóm", () => {
     const keys = PLAN_SETTING_GROUPS.flatMap((g) => g.fields.map((f) => f.key));
-    expect(keys).toHaveLength(38);
+    expect(keys).toHaveLength(37);
     expect([...keys].sort()).toEqual([...SETTINGS_KEYS].sort());
   });
 
   it("đúng thứ tự và số ô", () => {
     expect(PLAN_SETTING_GROUPS.map((g) => [g.id, g.fields.length])).toEqual([
-      ["free-benefits", 7], ["creator-quota", 6], ["author-income", 5], ["valid-reads", 4],
+      ["free-benefits", 6], ["creator-quota", 6], ["author-income", 5], ["valid-reads", 4],
       ["partner-criteria", 5], ["ai-cost", 6], ["regeneration", 5],
     ]);
   });

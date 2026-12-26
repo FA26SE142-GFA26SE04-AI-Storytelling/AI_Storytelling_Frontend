@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, ChevronRight, HandCoins, MailWarning, ReceiptText, TriangleAlert, UserRoundCheck, Wallet, type LucideIcon } from "lucide-react";
+import { Award, ChevronRight, MailWarning, ReceiptText, TriangleAlert, UserRoundCheck, Wallet, type LucideIcon } from "lucide-react";
 import { planLabel } from "@/app/features/account/addOnPrice";
 import type { AdminPaymentTransactionDto } from "@/app/types/backendContracts";
 import { adminPaymentService } from "@/app/services/paymentService";
@@ -20,7 +20,6 @@ type TodoDef = { key: keyof AdminTodo; label: string; hint?: string; page: strin
 /** Mỗi việc đang chờ dẫn thẳng tới trang xử lý việc đó. */
 const TODOS: TodoDef[] = [
   { key: "pendingApplications", label: "Đơn đăng ký Creator chờ duyệt", page: "creators", tone: "wait", icon: UserRoundCheck },
-  { key: "pendingParentIncome", label: "Đơn nhận thu nhập của phụ huynh chờ duyệt", page: "creators", tone: "wait", icon: HandCoins },
   { key: "mismatchedPayments", label: "Giao dịch sai số tiền", page: "payments", tone: "flag", icon: ReceiptText },
   { key: "openReconciliations", label: "Giao dịch chờ áp gói", hint: "Đã nhận tiền nhưng gói chưa được áp", page: "payments", tone: "flag", icon: TriangleAlert },
   { key: "payoutsDue", label: "Tác giả đến hạn chi trả", page: "creators", tone: "ai", icon: Wallet },

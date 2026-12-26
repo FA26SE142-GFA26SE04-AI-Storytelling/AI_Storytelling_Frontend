@@ -345,17 +345,18 @@ describe('DeleteAccountSection', () => {
   });
 });
 
-describe('DeleteAccountSection: truyện chia sẻ và số dư', () => {
+describe('DeleteAccountSection: số dư thu nhập cũ', () => {
   beforeEach(() => {
     host.confirmDialog.mockResolvedValue(true);
     host.deleteAccount.mockResolvedValue({ success: true, message: 'OK', data: null });
   });
   afterEach(() => { host.reset(); vi.clearAllMocks(); });
 
-  it('còn 2 truyện và 150.000 đ: báo cả hai, phải đồng ý bỏ số dư mới xoá được', async () => {
+  it('còn 150.000 đ: báo số tiền, phải đồng ý bỏ số dư mới xoá được', async () => {
+    // Backend cũ còn trả publishedStoryCount: truyện chia sẻ đã được gỡ hết nên không nhắc tới.
     host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 2, unpaidBalanceVnd: 150000 } });
     let tree = await openForm();
-    expect(allText(tree)).toContain('2 truyện bạn chia sẻ sẽ rời thư viện cộng đồng.');
+    expect(allText(tree)).not.toContain('truyện bạn chia sẻ');
     expect(allText(tree)).toContain('150.000 đ');
     setInputPassword(tree, 'mat-khau-thu');
     tree = render();
@@ -368,12 +369,12 @@ describe('DeleteAccountSection: truyện chia sẻ và số dư', () => {
   });
 
   it('số dư đổi trong lúc đang mở: hiện số mới và phải đồng ý lại', async () => {
-    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 0, unpaidBalanceVnd: 150000 } });
+    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], unpaidBalanceVnd: 150000 } });
     let tree = await openForm();
     setInputPassword(tree, 'mat-khau-thu'); tree = render();
     toggleCheckbox(tree, true); tree = render();
     host.deleteAccount.mockResolvedValue({ success: false, status: 409, message: 'Số dư vừa thay đổi', data: null });
-    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], publishedStoryCount: 0, unpaidBalanceVnd: 180000 } });
+    host.getDeleteAccountPreview.mockResolvedValue({ success: true, message: '', data: { childProfiles: [], unpaidBalanceVnd: 180000 } });
     await submitForm(tree);
     tree = render();
     expect(host.logout).not.toHaveBeenCalled();

@@ -36,7 +36,6 @@ export const planSettings: PlanSettings = {
   aiTokenBudgetPerCredit: 250000,
   aiInputPricePerMillionTokensVnd: 7500,
   aiOutputPricePerMillionTokensVnd: 62500,
-  parentMonthlySubmitCredits: 5,
   aiImageOutputPricePerMillionTokensVnd: 0,
   aiSpeechOutputPricePerMillionTokensVnd: 0,
   aiSpeechToTextPricePerMinuteVnd: 0,

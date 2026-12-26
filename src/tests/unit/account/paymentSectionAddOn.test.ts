@@ -69,7 +69,7 @@ describe('addOnValidity', () => {
   });
 });
 
-describe('lượt gửi duyệt của phụ huynh', () => {
+describe('gói bổ sung có lượt gửi duyệt (của nhà sáng tạo)', () => {
   const zero = { childProfiles: 0, libraryStories: 0, writingAssistPerDay: 0 };
   const submits: SubscriptionPlanDto = {
     ...base, id: 12, name: 'Thêm lượt gửi duyệt truyện', priceVnd: 19000, aiCredits: 0, submitCredits: 5, submitCreditsValidDays: 90,
@@ -79,8 +79,8 @@ describe('lượt gửi duyệt của phụ huynh', () => {
   const oneProfile = { ...zero, childProfiles: 1 };
   const rest = 'hần còn lại hết hạn cùng gói ngày 05/01/2027';
 
-  it('loại và tên suy từ quyền lợi', () => {
-    expect([addOnKind(submits), addOnTitle(submits)]).toEqual(['submits', 'Thêm 5 lượt gửi duyệt']);
+  it('tên suy từ quyền lợi; lượt gửi duyệt không còn là một loại thẻ của phụ huynh', () => {
+    expect([addOnKind(submits), addOnTitle(submits)]).toEqual(['other', 'Thêm 5 lượt gửi duyệt']);
     expect(addOnKind(withAi)).toBe('ai');
     expect(addOnKind({ ...submits, addOnBenefits: { ...zero, libraryStories: 20 } })).toBe('reads');
     expect(addOnKind({ ...submits, addOnBenefits: oneProfile })).toBe('other');

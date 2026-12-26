@@ -144,8 +144,7 @@ const limitOk = (text: string, unlimited: boolean) => unlimited || (text.trim() 
 export function planDraft(plan: AdminPlan, f: PlanForm) {
   const benefits = editableBenefits(plan);
   const addOnEditable = plan.planType === "AddOn" && plan.audience !== "Creator";
-  // Backend cũ không trả `submitCredits` thì không hiện và không gửi.
-  const submitEditable = plan.audience === "Creator" || (addOnEditable && plan.submitCredits !== undefined);
+  const submitEditable = plan.audience === "Creator";
   const nextSubmit = submitEditable ? f.submitCredits : 0;
   const lib = limit(f.libraryLimitText, f.libraryUnlimited);
   const read = limit(f.readAloudText, f.readAloudUnlimited);
