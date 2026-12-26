@@ -79,3 +79,29 @@ it('kỳ cuối vừa chốt vào số dư thì thẻ tự hiện', async () => 
   await settle();
   expect(host.text()).toContain('35.000');
 });
+
+it('phản hồi cũ về sau không che số dư mới', async () => {
+  let answerFirst = (_: unknown) => {};
+  api.payouts.mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+  await open();
+  api.payouts.mockResolvedValue(overview({ balanceVnd: 35000 }));
+  api.listeners.forEach((run) => run());
+  await settle();
+  expect(host.text()).toContain('35.000');
+  answerFirst(overview());
+  await settle();
+  expect(host.text()).toContain('35.000');
+});
+
+it('lần tải lại bị lỗi thì vẫn nhận phản hồi trước đó', async () => {
+  let answerFirst = (_: unknown) => {};
+  api.payouts.mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+  await open();
+  api.payouts.mockResolvedValueOnce({ success: false, status: 500, message: 'Lỗi', data: null });
+  api.listeners.forEach((run) => run());
+  await settle();
+  api.payouts.mockResolvedValue(overview({ balanceVnd: 35000 }));
+  answerFirst(overview({ balanceVnd: 35000 }));
+  await settle();
+  expect(host.text()).toContain('Số dư thu nhập');
+});

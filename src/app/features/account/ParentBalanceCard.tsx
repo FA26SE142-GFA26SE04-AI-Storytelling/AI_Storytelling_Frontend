@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreatorPayoutsTab } from '@/app/features/staff/CreatorPayoutsTab';
 import { creatorSelfService } from '@/app/services/creatorAdminService';
 import { subscribeActivity } from '@/app/services/notificationRealtime';
@@ -14,9 +14,16 @@ type Money = { balance: number; hasHistory: boolean };
 export default function ParentBalanceCard() {
   const [money, setMoney] = useState<Money | null>(null);
 
+  // Hai lần tải có thể chồng nhau: phản hồi của lần gọi trước không được đè lên lần gọi sau.
+  const sent = useRef(0);
+  const shown = useRef(0);
+
   const load = useCallback(async () => {
+    const call = ++sent.current;
     const r = await creatorSelfService.payouts();
-    if (r.success && r.data) setMoney({ balance: r.data.balanceVnd, hasHistory: r.data.payouts.length > 0 || r.data.earnings.length > 0 });
+    if (!r.success || !r.data || call < shown.current) return;
+    shown.current = call;
+    setMoney({ balance: r.data.balanceVnd, hasHistory: r.data.payouts.length > 0 || r.data.earnings.length > 0 });
   }, []);
   useEffect(() => { void load(); }, [load]);
   // Kỳ thu nhập cuối chốt sau khi tính năng ngừng: thẻ hiện lên mà không cần tải lại trang.

@@ -827,6 +827,17 @@ describe('PaymentSection monthly plans and add-ons', () => {
       expect(text).toContain('Thêm 1 lượt dùng ngay · 39.000 đ');
     });
 
+    const bundle = { ...aiAddOn, id: 15, name: 'AI kèm gửi duyệt', priceVnd: 9000, submitCredits: 5 };
+    it('không gợi ý gói gộp có lượt gửi duyệt, dù rẻ hơn', async () => {
+      expect(await confirmOf(renewCreative, creativeQuota(0), 'Gia hạn', [bundle, aiAddOn])).toContain('Thêm 1 lượt dùng ngay · 39.000 đ');
+    });
+
+    it('chỉ có gói gộp thì không gợi ý mua lẻ', async () => {
+      const text = await confirmOf(renewCreative, creativeQuota(0), 'Gia hạn', [bundle]);
+      expect(text).toContain('Bạn đã hết lượt tạo truyện AI');
+      expect(text).not.toContain('dùng ngay ·');
+    });
+
     it('gói bắt đầu khi bé mở truyện thì không ghi ngày có lượt', async () => {
       const text = await confirmOf(renewCreative, { ...using('Creative', 'Gói Sáng tạo', {}, 24), totalRemaining: 0 }, 'Gia hạn');
       expect(text).toContain('Gia hạn xong, khi bé mở truyện thư viện tiếp theo mới có 30 lượt mới.');

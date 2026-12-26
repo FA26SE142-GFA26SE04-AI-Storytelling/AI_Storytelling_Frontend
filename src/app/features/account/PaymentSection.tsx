@@ -148,7 +148,8 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   }, [page, rev]);
 
   const creatorCurrent: CurrentPlan | null = creatorQuota && { plan: creatorQuota.plan ?? null, nextPlan: creatorQuota.nextPlan ?? null };
-  const aiAddOn = plans?.filter((plan) => plan.planType === 'AddOn' && plan.aiCredits > 0 && plan.isPurchasable)
+  // Chỉ phụ huynh được gợi ý mua lẻ; gói gộp có lượt gửi duyệt không còn bán cho họ (xem ParentPlans).
+  const aiAddOn = plans?.filter((plan) => plan.planType === 'AddOn' && plan.aiCredits > 0 && !(audience !== 'creator' && plan.submitCredits) && plan.isPurchasable)
     .sort((a, b) => a.priceVnd - b.priceVnd)[0];
   const actionOf = (plan: SubscriptionPlanDto) => (audience === 'creator' ? action(plan, creatorCurrent, creatorError) : action(plan, quota, !canQuota));
 
