@@ -18,8 +18,8 @@ function roleBlock(constName: string, role: string): string {
 const pageIds = (role: string) => [...roleBlock('PAGES', role).matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
 const navIds = (role: string) => [...roleBlock('NAV', role).matchAll(/"([a-z][a-z-]*)"/g)].map((m) => m[1]);
 
-// Trang cố ý không có mục menu cho Administrator: danh mục nội dung đã giao cho Moderator.
-const HIDDEN: Record<string, string[]> = { Administrator: ['catalog'], Moderator: [], ContentCreator: [] };
+// Trang cố ý không có mục menu cho Administrator: danh mục nội dung đã giao cho Moderator; Sự kiện & Quà tạm ẩn, mở từ thông báo.
+const HIDDEN: Record<string, string[]> = { Administrator: ['catalog', 'events'], Moderator: [], ContentCreator: [] };
 
 describe('staff navigation', () => {
   it.each(['Administrator', 'Moderator'])('%s menu reaches every page', (role) => {
