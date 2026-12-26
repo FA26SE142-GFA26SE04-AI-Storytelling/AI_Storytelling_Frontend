@@ -18,6 +18,7 @@ vi.mock('@/app/components/stats/StatsEmpty', () => ({ default: () => <p>chÆ°a cÃ
 vi.mock('@/app/components/stats/KpiCard', () => ({ default: ({ label, info }: { label: string; info?: string }) => <p>{label} {info}</p> }));
 vi.mock('@/app/services/creatorStatisticsService', () => ({ creatorStatisticsService: { revenue: api.revenue, content: api.content } }));
 vi.mock('@/app/services/creatorAdminService', async (original) => ({ ...(await original<object>()), creatorSelfService: { payouts: api.payouts } }));
+vi.mock('@/app/services/parentIncomeService', () => ({ parentIncomeService: { enrollment: async () => ({ success: true, status: 200, message: '', data: { status: 'Approved', showPayouts: true } }) } }));
 vi.mock('@/app/services/notificationRealtime', () => ({ subscribeActivity: () => () => {} }));
 
 const revenue = (reads: number, vnd: number) => ok({ periodStart: '2026-12-01', periodEnd: '2026-12-24', readingFundRate: 0.4, creativeFundRate: 0.1, minimumReadSeconds: 60,

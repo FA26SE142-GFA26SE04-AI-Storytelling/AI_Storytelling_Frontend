@@ -53,6 +53,11 @@ const TEXT: Record<string, string> = {
   creator_payout_cancelled: "Một lần chi trả đã bị huỷ, số dư được cộng lại",
   creator_period_earning_credited: "Thu nhập kỳ vừa chốt đã được cộng vào số dư",
   creator_earning_period_closed: "Một kỳ thu nhập nhà sáng tạo vừa được chốt",
+  parent_income_enrollment_required: "Hãy đăng ký để tiếp tục nhận thu nhập từ truyện chia sẻ",
+  parent_income_approved: "Bạn đã được duyệt nhận thu nhập",
+  parent_income_rejected: "Đơn nhận thu nhập chưa được duyệt",
+  parent_income_suspended: "Thu nhập từ truyện chia sẻ đang tạm dừng",
+  parent_income_resumed: "Bạn được tính thu nhập trở lại",
   creator_payout_account_required: "Hãy bổ sung thông tin nhận tiền để được chi trả",
   story_credit_released: "Lượt AI giữ cho một truyện bỏ dở đã được trả lại",
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
@@ -108,8 +113,9 @@ export const notificationEventId = (n: AppNotification) => payloadId(n, "eventId
 export const notificationChildId = (n: AppNotification) =>
   n.childProfileId && n.childProfileId > 0 ? n.childProfileId : payloadId(n, "childProfileId");
 
-/** Thông báo tiền của tác giả: chi trả, cộng số dư, nhắc thông tin nhận tiền. */
-const isEarningKey = (key: string) => key.startsWith("creator_payout_") || key === "creator_period_earning_credited";
+/** Thông báo tiền của tác giả: chi trả, cộng số dư, nhắc thông tin nhận tiền, đơn nhận thu nhập của phụ huynh. */
+const isEarningKey = (key: string) =>
+  key.startsWith("creator_payout_") || key.startsWith("parent_income_") || key === "creator_period_earning_credited";
 
 /** Loại mục kiểm duyệt của truyện phụ huynh chia sẻ lên cộng đồng (khác truyện riêng của gia đình). */
 const SHARE_ITEM_TYPES = new Set(["PublicStoryReview", "PublicStoryRemoval", "ContentReport"]);

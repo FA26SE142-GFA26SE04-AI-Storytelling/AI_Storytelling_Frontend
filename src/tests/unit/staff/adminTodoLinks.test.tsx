@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { beforeEach, expect, it, vi } from "vitest";
 import AdminOverview from "@/app/features/staff/AdminOverview";
 
-const todo = { pendingApplications: 1, mismatchedPayments: 1, openReconciliations: 1, payoutsDue: 1, pendingInvites: 1, pendingBadges: 1 };
+const todo = { pendingApplications: 1, pendingParentIncome: 1, mismatchedPayments: 1, openReconciliations: 1, payoutsDue: 1, pendingInvites: 1, pendingBadges: 1 };
 
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
@@ -47,6 +47,8 @@ beforeEach(() => go.mockClear());
 it.each(screens)("%s: việc nằm ở tab phụ thì mở đúng tab đó", (_, render) => {
   click(render(), "Giao dịch chờ áp gói");
   expect(go).toHaveBeenLastCalledWith("payments", null, { tab: "rec" });
+  click(render(), "Đơn nhận thu nhập của phụ huynh chờ duyệt");
+  expect(go).toHaveBeenLastCalledWith("creators", null, { kind: "parents" });
   click(render(), "Tác giả đến hạn chi trả");
   expect(go).toHaveBeenLastCalledWith("creators", null, { tab: "payouts" });
 });

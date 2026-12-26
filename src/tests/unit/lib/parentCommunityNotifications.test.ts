@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationQuery, notificationTarget } from '@/app/lib/notifications';
+import { notificationQuery, notificationTarget, notificationText } from '@/app/lib/notifications';
 import type { AppNotification } from '@/app/types/progress';
 
 const n = (type: string, payload: Record<string, unknown> = {}, group = 'stories') =>
@@ -15,6 +15,18 @@ describe('thông báo của phụ huynh chia sẻ truyện', () => {
   });
 
   it.each(['creator_payout_paid', 'creator_payout_cancelled', 'creator_payout_account_required', 'creator_period_earning_credited'])('%s mở tab Thu nhập', (type) => {
+    expect(notificationTarget(n(type, {}, 'account'))).toBe('community-share');
+    expect(notificationQuery(n(type, {}, 'account'))).toEqual({ tab: 'income' });
+  });
+
+  it.each([
+    ['parent_income_enrollment_required', 'Hãy đăng ký để tiếp tục nhận thu nhập từ truyện chia sẻ'],
+    ['parent_income_approved', 'Bạn đã được duyệt nhận thu nhập'],
+    ['parent_income_rejected', 'Đơn nhận thu nhập chưa được duyệt'],
+    ['parent_income_suspended', 'Thu nhập từ truyện chia sẻ đang tạm dừng'],
+    ['parent_income_resumed', 'Bạn được tính thu nhập trở lại'],
+  ])('%s có câu tiếng Việt và mở tab Thu nhập', (type, text) => {
+    expect(notificationText(n(type, {}, 'account'))).toBe(text);
     expect(notificationTarget(n(type, {}, 'account'))).toBe('community-share');
     expect(notificationQuery(n(type, {}, 'account'))).toEqual({ tab: 'income' });
   });
