@@ -8,7 +8,7 @@ const host = vi.hoisted(() => {
   let cursor = 0;
   let effects: (() => void)[] = [];
   return {
-    published: vi.fn(), publishedRoadmap: vi.fn(), archived: vi.fn(), roadmap: vi.fn(), rubrics: vi.fn(), rubric: vi.fn(),
+    published: vi.fn(), publishedRoadmap: vi.fn(), archived: vi.fn(), roadmap: vi.fn(), rubrics: vi.fn(), rubric: vi.fn(), access: 'Allowed',
     begin() { cursor = 0; effects = []; },
     commit() { effects.forEach(effect => effect()); },
     reset() { slots.forEach(slot => slot.cleanup?.()); slots.length = 0; effects = []; },
@@ -38,10 +38,10 @@ const host = vi.hoisted(() => {
   };
 });
 
-// Host test không có useContext; quyền không phải điều đang kiểm ở đây nên coi như được phép.
+// Host test không có useContext; mặc định coi như được phép.
 vi.mock('@/app/features/staff/staffAccess', () => ({
   AccessNotice: () => null,
-  useAccess: () => ({ state: 'Allowed', reason: null }),
+  useAccess: () => ({ state: host.access, reason: null }),
 }));
 vi.mock('react', async importOriginal => ({
   ...await importOriginal<typeof import('react')>(),
@@ -170,6 +170,26 @@ describe('Moderator catalog request lifecycle', () => {
     expect(nodes(result, node => node.type === 'button' && String(node.props.className).startsWith('st-item'))).toHaveLength(1);
     // Loading the list must not replace the unsaved new editor.
     expect(detailTitles(result)).toContain('Bản nháp bộ tiêu chí mới');
+  });
+
+  it.each([['Allowed', false], ['Blocked', true]] as const)('locks every write button of a draft together: %s', async (access, locked) => {
+    host.access = access;
+    const draft = {
+      id: 12, name: 'Bản thử', versionNo: 'v2', status: 'Draft', revision: 1, contentHash: 'x', activatedAt: null,
+      definition: { purpose: '', criteria: [] },
+    };
+    host.rubrics.mockResolvedValue({ success: true, data: { items: [draft], totalCount: 1, pageSize: 20 } });
+    host.rubric.mockResolvedValue({ success: true, data: draft });
+    try {
+      renderRubrics(); await tick();
+      click(nodes(renderRubrics(), node => String(node.props.className).startsWith('st-item'))[0]);
+      await tick(); await tick();
+      const result = renderRubrics();
+      for (const label of ['Nhân bản', 'Xóa bản nháp', 'Kích hoạt']) {
+        const button = nodes(result, node => node.type === 'button' && [node.props.children].flat().includes(label))[0];
+        expect(Boolean(button.props.disabled), label).toBe(locked);
+      }
+    } finally { host.access = 'Allowed'; }
   });
 
   it('still rejects a rubric list response from the previous filter', async () => {
