@@ -1,10 +1,12 @@
-import RevenueTransactionsChart from '@/app/components/stats/RevenueTransactionsChart';
+import RankedBars from '@/app/components/stats/RankedBars';
+import RevenueCumulativeChart from '@/app/components/stats/RevenueCumulativeChart';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import { count, money, shortMoney } from '@/app/components/stats/statFormat';
 import type { AdminStatsBase, RevenueStats, RevenueStatsQuery, StatOption, StatSeriesPoint } from '@/app/types/adminStatistics';
 import RevenueCreatorPayouts from './RevenueCreatorPayouts';
 import RevenuePlanTable from './RevenuePlanTable';
 import RevenueTransactionHealth from './RevenueTransactionHealth';
+import RevenueTransactionList from './RevenueTransactionList';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
 import { optionsOf, PLAN_TYPE_LABEL } from './statLabels';
@@ -56,12 +58,21 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
   const hasPlanFilter = filters.planIds.length > 0 || filters.planTypes.length > 0;
   const renderSeries = (metric: string, values: AdminStatsBase) => {
     if (metric === 'revenue') {
-      return <RevenueTransactionsChart
-        points={values.series.map((point) => revenuePoint(point))}
-        previous={values.previousSeries?.map((point) => revenuePoint(point))}
-        groupBy={values.groupBy}
-        autoGroup={props.filter.groupBy === 'auto'}
-      />;
+      return (
+        <>
+          <RevenueCumulativeChart
+            points={values.series.map((point) => revenuePoint(point))}
+            previous={values.previousSeries?.map((point) => revenuePoint(point))}
+            groupBy={values.groupBy}
+          />
+          {data?.transactions && (
+            <div className="admin-revenue-breakdown">
+              <RankedBars title="Doanh thu theo gói" rows={planRows(data)} format={money} />
+              <RevenueTransactionList data={data.transactions} />
+            </div>
+          )}
+        </>
+      );
     }
     return <SeriesChart
       points={values.series.map(({ bucketStart, bucketEnd, values: pointValues }) => ({ bucketStart, bucketEnd, value: pointValues.platformProfit ?? 0 }))}
@@ -107,6 +118,13 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
     </StatsTabResults>
   );
 }
+
+/** Gói chỉ còn quỹ trích mà không bán được trong kỳ thì không vẽ thanh. */
+const planRows = ({ planDetails }: RevenueStats) => (planDetails ?? [])
+  .filter(({ paidTransactions }) => paidTransactions > 0)
+  .map(({ planId, planName, paidTransactions, revenueVnd }) => ({
+    key: String(planId), label: `${planName} · ${count(paidTransactions)} giao dịch`, value: revenueVnd, share: null,
+  }));
 
 function profitNote(undistributed: number, hasPlanFilter: boolean) {
   if (undistributed >= FUND_REMAINDER_VND) {

@@ -4,7 +4,7 @@ import type { StatGroupBy } from '@/app/types/adminStatistics';
 
 type Bucket = { bucketStart: string; bucketEnd: string };
 
-/** Phần dùng chung của các biểu đồ theo thời gian (SeriesChart, RevenueTransactionsChart). */
+/** Phần dùng chung của các biểu đồ theo thời gian (SeriesChart, RevenueCumulativeChart). */
 export const todayIso = () => toIsoDay(new Date());
 
 export const PARTIAL_LABEL: Record<StatGroupBy, string> = {
