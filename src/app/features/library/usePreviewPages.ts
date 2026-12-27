@@ -18,7 +18,7 @@ export type PreviewPage = { text: string; images: string[]; audio: { url: string
 export type PreviewStory = Pick<StoryCard, "id" | "title" | "cover"> & {
   family?: boolean;
   creator?: boolean;
-  raw?: Pick<StoryDto, "content">;
+  raw?: Pick<StoryDto, "content" | "lessonMessage">;
 };
 
 /**

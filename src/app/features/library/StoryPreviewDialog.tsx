@@ -5,8 +5,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRiseIn, useSwap } from "@/app/lib/motion";
 import AudioRing from "./AudioRing";
 import { usePreviewPages, type PreviewStory } from "./usePreviewPages";
-import { usePreviewLearning, learningByPage } from "./usePreviewLearning";
-import { PreviewAgeChips, PreviewLearningCards, PreviewQuizPage } from "./PreviewLearning";
+import { usePreviewLearning, learningByPage, previewEndPages } from "./usePreviewLearning";
+import { PreviewAgeChips, PreviewLearningCards, PreviewLessonPage, PreviewQuizPage } from "./PreviewLearning";
 
 export type { PreviewStory };
 
@@ -35,7 +35,9 @@ export function Preview({
 
   const learningMap = useMemo(() => learningByPage(pages ?? [], interactions), [pages, interactions]);
 
-  const totalPages = pages ? pages.length + (quiz.length > 0 ? 1 : 0) : 0;
+  const lesson = story.raw?.lessonMessage?.trim() ?? "";
+  const endPages = previewEndPages(lesson, quiz.length);
+  const totalPages = pages ? pages.length + endPages.length : 0;
 
   useEffect(() => {
     if (totalPages > 0) {
@@ -58,7 +60,7 @@ export function Preview({
     setBroken(null);
   };
 
-  const isQuizPage = Boolean(pages && page === pages.length && quiz.length > 0);
+  const endPage = pages ? endPages[page - pages.length] : undefined;
   const current = pages?.[page];
   const image = current?.images[shot];
   const shown = image && broken !== image ? image : null;
@@ -78,7 +80,9 @@ export function Preview({
             <span className="pill draft">Xem trước, không tính lượt đọc</span>
           </div>
           <div className="preview-body" ref={bodyRef}>
-            {isQuizPage ? (
+            {endPage === "lesson" ? (
+              <PreviewLessonPage text={lesson} />
+            ) : endPage === "quiz" ? (
               <PreviewQuizPage questions={quiz} />
             ) : (
               <div className="preview-cols">
