@@ -64,7 +64,7 @@ export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSec
         />
       </div>
       <div className="cp-field">
-        <small>Gói bổ sung có lượt đọc cũng góp quỹ: theo tỷ lệ Gói Đọc, hoặc theo tỷ lệ Gói Sáng tạo nếu gói có thêm lượt AI. Gói bổ sung không có lượt đọc thì không góp. Đổi tỷ lệ chỉ áp dụng cho giao dịch gói bổ sung tạo sau đó.</small>
+        <small>Gói bổ sung có lượt đọc cũng góp quỹ: theo tỷ lệ Gói Đọc, hoặc theo tỷ lệ Gói Sáng tạo nếu gói có thêm lượt AI. Gói bổ sung không có lượt đọc thì không góp. Đổi tỷ lệ chỉ áp dụng cho giao dịch tạo sau khi lưu; gói đã mua giữ tỷ lệ cũ đến hết chu kỳ.</small>
       </div>
     </div>
   );
