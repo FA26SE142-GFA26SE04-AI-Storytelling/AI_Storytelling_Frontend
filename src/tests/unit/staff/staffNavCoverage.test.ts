@@ -18,8 +18,8 @@ function roleBlock(constName: string, role: string): string {
 const pageIds = (role: string) => [...roleBlock('PAGES', role).matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
 const navIds = (role: string) => [...roleBlock('NAV', role).matchAll(/"([a-z][a-z-]*)"/g)].map((m) => m[1]);
 
-// Trang cố ý không có mục menu cho Administrator: danh mục nội dung đã giao cho Moderator; Sự kiện & Quà tạm ẩn, mở từ thông báo.
-const HIDDEN: Record<string, string[]> = { Administrator: ['catalog', 'events'], Moderator: [], ContentCreator: [] };
+// Trang cố ý không có mục menu: Sự kiện & Quà tạm ẩn với Administrator và Moderator, mở từ thông báo; danh mục nội dung đã giao cho Moderator.
+const HIDDEN: Record<string, string[]> = { Administrator: ['catalog', 'events'], Moderator: ['events'], ContentCreator: [] };
 
 describe('staff navigation', () => {
   it.each(['Administrator', 'Moderator'])('%s menu reaches every page', (role) => {
@@ -30,5 +30,13 @@ describe('staff navigation', () => {
 
   it('Administrator menu shows Phân quyền', () => {
     expect(navIds('Administrator')).toContain('permissions');
+  });
+
+  it('Moderator menu and overview hide Sự kiện & Quà, but the page still opens from notifications', () => {
+    expect(navIds('Moderator')).not.toContain('events');
+    expect(navIds('Moderator')).toContain('stats');
+    expect(pageIds('Moderator')).toContain('events');
+    const overview = readFileSync(path.resolve(process.cwd(), 'app/features/staff/ModeratorOverview.tsx'), 'utf8');
+    expect(overview).not.toContain('go("events")');
   });
 });
