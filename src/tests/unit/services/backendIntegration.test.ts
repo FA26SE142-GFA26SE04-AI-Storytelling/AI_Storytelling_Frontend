@@ -99,7 +99,7 @@ describe('Backend flow contracts', () => {
     await creatorPublicationService.respondFinding(7,31,{response:'Explained',text:'Giữ nguyên vì…'});
     expect(fetcher.mock.calls[1][0]).toMatch(/\/creator\/stories\/7\/findings\/31\/response$/); expect(fetcher.mock.calls[1][1].method).toBe('PUT');
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({response:'Explained',text:'Giữ nguyên vì…'});
-    await moderationService.approve('PublicStoryReview',19); expect(fetcher.mock.calls[2][0]).toMatch(/\/PublicStoryReview\/19\/approve$/); expect(fetcher.mock.calls[2][1].body).toBeUndefined();
+    await moderationService.approve('PublicStoryReview',19); expect(fetcher.mock.calls[2][0]).toMatch(/\/PublicStoryReview\/19\/approve$/); expect(fetcher.mock.calls[2][1].body).toBe('{}');
     await moderationService.approve('PublicStoryReview',19,{findingVerdicts:[{findingId:31,verdict:'Passed'}]});
     expect(JSON.parse(fetcher.mock.calls[3][1].body)).toEqual({findingVerdicts:[{findingId:31,verdict:'Passed'}]});
   });

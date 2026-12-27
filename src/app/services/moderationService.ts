@@ -20,8 +20,8 @@ export const moderationService = {
   publicChecklist: (id: number, body: Partial<B.PublicReviewChecklistDto>) => send<B.PublicReviewChecklistDto>(`/PublicStoryReview/${id}/checklist`, 'PUT', body),
   publicChanges: (id: number, body: B.RequestChangesDto) => send<B.PublicReviewDecisionResultDto>(`/PublicStoryReview/${id}/request-changes`, 'POST', body),
   compare: (id: number, against: 'previous' | 'public') => send<B.PublicVersionComparisonDto>(`/PublicStoryReview/${id}/compare${apiQuery({ against })}`),
-  /** `body` (ApproveRequestDto) chỉ cần khi hồ sơ là lần gửi lại có mục lỗi vòng trước: findingVerdicts đủ từng mục, tất cả Passed. */
-  approve: (kind: 'PublicStoryReview' | 'RoadmapTemplateReview', id: number, body?: B.ApproveRequestDto) => send<unknown>(`${roots[kind]}/${id}/approve`, 'POST', body),
+  /** `body` (ApproveRequestDto) chỉ cần khi hồ sơ là lần gửi lại có mục lỗi vòng trước: findingVerdicts đủ từng mục, tất cả Passed. Luôn gửi body (`{}` khi không có) vì body rỗng qua proxy production bị trả 400. */
+  approve: (kind: 'PublicStoryReview' | 'RoadmapTemplateReview', id: number, body?: B.ApproveRequestDto) => send<unknown>(`${roots[kind]}/${id}/approve`, 'POST', body ?? {}),
   reject: (kind: 'PublicStoryReview' | 'RoadmapTemplateReview', id: number, reasonOrBody: string | B.RejectRequestDto) =>
     send<unknown>(`${roots[kind]}/${id}/reject`, 'POST', typeof reasonOrBody === 'string' ? { reason: reasonOrBody } : reasonOrBody),
   roadmapChecklist: (id: number, entries: B.RoadmapChecklistEntryDto[]) => send<B.RoadmapChecklistEntryDto[]>(`/RoadmapReview/${id}/checklist`, 'PUT', { entries }),

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync,existsSync } from 'node:fs';
 import { authService } from '@/app/services/authService';
 import { profileLifecycleService as profiles } from '@/app/services/profileLifecycleService';
+import { childProfileService } from '@/app/services/childProfileService';
 import { paymentService as payments } from '@/app/services/paymentService';
 import { storyManagementService as stories } from '@/app/services/storyManagementService';
 import { contentCategoryService as categories } from '@/app/services/contentCategoryService';
@@ -28,6 +29,10 @@ describe('Remaining Core contracts',()=>{
   expect(fetcher.mock.calls[0][0]).toMatch(new RegExp(route+'$'));
   expect(fetcher.mock.calls[0][1].method).toBe(method);
   expect(new Headers(fetcher.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer adult');
+ });
+ it('sends an empty JSON object when restoring a profile, because the production proxy breaks an empty body',async()=>{
+  await profiles.restore(10);await childProfileService.restoreChildProfile(10);
+  expect(fetcher.mock.calls.map(call=>call[1].body)).toEqual(['{}','{}']);
  });
  it('paginates account and child audit separately and forwards cancellation',async()=>{
   const signal=new AbortController().signal;await profiles.accountAudit(2,signal);await profiles.childAudit(10,3,signal);
