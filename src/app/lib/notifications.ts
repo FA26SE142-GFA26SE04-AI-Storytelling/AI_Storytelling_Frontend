@@ -60,6 +60,7 @@ const TEXT: Record<string, string> = {
   parent_income_resumed: "Bạn được tính thu nhập trở lại",
   creator_payout_account_required: "Hãy bổ sung thông tin nhận tiền để được chi trả",
   story_credit_released: "Lượt AI giữ cho một truyện bỏ dở đã được trả lại",
+  credit_adjusted: "Quản trị viên vừa điều chỉnh lượt tạo truyện AI của bạn",
   story_rating_published: "Truyện của bạn vừa có đánh giá mới từ phụ huynh",
   story_rating_moderated: "Đánh giá của bạn đã được kiểm duyệt",
   child_aged_up: "Bé vừa lên tuổi mới, hồ sơ đã được cập nhật",
@@ -232,6 +233,13 @@ function detailedText(key: string, p: Record<string, unknown>): string | null {
     }
     case "story_credit_released":
       return `Đã trả lại ${typeof p.credits === "number" ? p.credits : 1} lượt AI của truyện${quoted(p.title ?? p.storyTitle)} vì bị bỏ dở; làm tiếp truyện sẽ giữ lại lượt`;
+    case "credit_adjusted": {
+      if (typeof p.amount !== "number" || p.amount === 0) return null;
+      const change = p.amount > 0 ? `cấp thêm ${p.amount} lượt tạo truyện AI cho bạn` : `trừ ${-p.amount} lượt tạo truyện AI của bạn`;
+      const left = typeof p.totalRemaining === "number" ? ` Sau điều chỉnh còn ${p.totalRemaining} lượt.` : "";
+      const reason = typeof p.reason === "string" && p.reason.trim() ? ` Lý do: ${p.reason.trim()}` : "";
+      return `Quản trị viên đã ${change}.${left}${reason}`;
+    }
     case "story_rating_published":
       return typeof p.rating === "number"
         ? `Truyện${titleQuoted || " của bạn"} vừa nhận đánh giá ${p.rating} sao từ phụ huynh`
@@ -391,7 +399,7 @@ export function notificationTarget(n: AppNotification): WorkspaceId | null {
   // Số dư còn lại xem ở thẻ Số dư thu nhập trong Thông tin cá nhân.
   if (isEarningKey(key)) return "account";
   if (key === "story_archived_by_moderation" || key === "content_moderation_result" || isOldShareNotice(n)) return "created";
-  if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released") return "account-payment";
+  if (key === "payment_confirmed" || key === "subscription_expiring" || key === "story_credit_released" || key === "credit_adjusted") return "account-payment";
   if (key.startsWith("child_")) return "children";
   if (key.startsWith("story_rating_") || key.startsWith("content_report")) return "library";
   switch (n.group) {

@@ -168,6 +168,7 @@ describe('QuotaAdjustDialog balance', () => {
     expect(shown).toContain('Gói tháng 3 · Dùng thử 1');
     expect(shown).not.toContain('Gói bổ sung');
     expect(shown).toContain('Không ảnh hưởng lượt đọc thư viện');
+    expect(shown).toContain('Phụ huynh sẽ thấy lý do này trong thông báo');
   });
 
   it('shows the balance after a deduction and which credits go first', async () => {
@@ -190,7 +191,22 @@ describe('QuotaAdjustDialog balance', () => {
   it('counts credits without their own group as other credits so the sources add up to the total', () => {
     const quota = { ...QUOTA, otherCredits: 1, totalRemaining: 7 };
     expect(text(render(quota))).toContain('Gói tháng 3 · Dùng thử 1 · Lượt khác 3');
-    expect(text(expand(<QuotaSummary q={quota} />))).toContain('1 · 3');
+    expect(text(expand(<QuotaSummary q={quota} />))).toMatch(/Lượt khác.*3 lượt$/);
+  });
+});
+
+describe('QuotaSummary', () => {
+  it('shows the total, the plan and one labelled row per credit source', () => {
+    const plan = { planType: 'Creative', planName: 'Gói Sáng tạo', startAt: '2026-12-13T05:00:00Z', endAt: '2027-01-13T05:00:00Z' } as MyQuotaDto['plan'];
+    const tree = expand(<QuotaSummary q={{ ...QUOTA, plan, totalRemaining: 5 }} />);
+    expect(text(tree)).toContain('Tổng lượt AI còn lại5 lượt');
+    expect(text(tree)).toContain('Gói Sáng tạoĐến 13/1/2027');
+    const rows = find(tree, (el) => el.type === 'li').map(text);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatch(/^Gói thángHết hạn cùng gói ngày 13\/1\/2027.*3 lượt$/);
+    expect(rows[1]).toMatch(/^Gói bổ sung.*0 lượt$/);
+    expect(rows[2]).toMatch(/^Dùng thử.*1 lượt$/);
+    expect(rows[3]).toMatch(/^Lượt khác.*1 lượt$/);
   });
 });
 
