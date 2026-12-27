@@ -23,10 +23,13 @@ export function sparkPath(values: number[], width: number, height: number): stri
 export default function Sparkline({
   values,
   previous,
+  partial = false,
   label,
 }: {
   values: number[];
   previous?: number[];
+  /** Mốc cuối chưa hết kỳ: đoạn cuối vẽ nét đứt. */
+  partial?: boolean;
   label: string;
 }) {
   if (values.length < 2 || !values.every(Number.isFinite)) return null;
@@ -38,6 +41,7 @@ export default function Sparkline({
   const max = Math.max(...combined);
   const currentPoints = points(values, WIDTH, HEIGHT, min, max);
   const end = currentPoints[currentPoints.length - 1];
+  const beforeEnd = currentPoints[currentPoints.length - 2];
 
   return (
     <svg
@@ -54,8 +58,12 @@ export default function Sparkline({
           vectorEffect="non-scaling-stroke"
         />
       )}
-      <path className="kpi-sparkline-current" d={toPath(currentPoints)} vectorEffect="non-scaling-stroke" />
-      <circle className="kpi-sparkline-end" cx={end.x} cy={end.y} r="1" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+      <path className="kpi-sparkline-current" d={toPath(partial ? currentPoints.slice(0, -1) : currentPoints)} vectorEffect="non-scaling-stroke" />
+      {partial && (
+        <line className="kpi-sparkline-partial" x1={beforeEnd.x} y1={beforeEnd.y} x2={end.x} y2={end.y} vectorEffect="non-scaling-stroke" />
+      )}
+      {/* Đoạn dài 0 có đầu nét tròn: chấm luôn tròn dù SVG bị kéo giãn. */}
+      <line className="kpi-sparkline-end" x1={end.x} y1={end.y} x2={end.x} y2={end.y} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

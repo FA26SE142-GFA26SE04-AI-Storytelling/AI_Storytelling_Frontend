@@ -16,7 +16,17 @@
   stroke: var(--line);
 }
 
+/* Đường kẻ ngang lùi về sau dữ liệu; riêng mức 0 rõ hơn. */
+.series-chart-grid {
+  opacity: .55;
+}
+
+.series-chart-grid.is-zero {
+  opacity: 1;
+}
+
 .series-chart-guide {
+  stroke: var(--muted);
   stroke-dasharray: 4 4;
 }
 
@@ -27,36 +37,53 @@
   font-size: var(--fs-xs);
 }
 
-.series-chart-line {
+.series-chart-line,
+.series-chart-partial-line {
   fill: none;
-  stroke: var(--primary);
+  stroke: var(--chart-main);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+.series-chart-partial-line {
+  stroke-dasharray: 3 6;
+}
+
 .series-chart-dot,
 .series-chart-bar {
-  fill: var(--primary);
+  fill: var(--chart-main);
+}
+
+.series-chart-dot {
+  stroke: var(--panel);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* Chấm rỗng: mốc chưa hết kỳ. */
+.series-chart-point.is-partial .series-chart-dot {
+  fill: var(--panel);
+  stroke: var(--chart-main);
 }
 
 .series-chart-previous-line {
   fill: none;
-  stroke: var(--faint);
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  opacity: .8;
   pointer-events: none;
 }
 
 .series-chart-previous-dot {
-  fill: var(--faint);
+  fill: var(--muted);
   pointer-events: none;
 }
 
 .series-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 14px;
   color: var(--muted);
   font-size: var(--fs-xs);
 }
@@ -68,16 +95,28 @@
 }
 
 .series-chart-legend > span > span {
-  width: 1em;
-  border-top: 2px solid var(--primary);
+  width: 1.6em;
+  border-top: 3px solid var(--chart-main);
 }
 
-.series-chart-legend > span:last-child > span {
-  border-top: 2px dashed var(--faint);
+.series-chart-legend .is-partial {
+  border-top-style: dotted;
+}
+
+.series-chart-legend .is-previous {
+  border-top: 1.5px solid var(--muted);
+}
+
+.series-chart-legend .is-partial-bar {
+  width: .9em;
+  height: .9em;
+  border: 1px dashed var(--text);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--chart-main) 30%, transparent);
 }
 
 .series-chart-point.on .series-chart-bar {
-  fill: var(--primary-strong);
+  stroke: var(--text);
 }
 
 .series-chart-hit {
@@ -88,73 +127,49 @@
   stroke: var(--primary);
 }
 
-.series-chart-tooltip {
-  position: absolute;
-  pointer-events: none;
-  box-sizing: border-box;
-  max-width: 100%;
-  min-height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 4px min(8px, 3%);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+.series-chart-readout {
+  min-height: 2.8em;
+  margin: 6px 0 0;
   color: var(--ink-warm);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  text-align: center;
-  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.series-chart-panel-title {
+  fill: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
 }
 
 .revenue-transactions-chart {
   min-width: 0;
 }
 
-.revenue-transactions-readout {
-  min-height: 2.8em;
-  margin: 6px 0 0;
-  color: var(--ink-warm);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  line-height: 1.4;
+.revenue-transactions-chart .series-chart-plot {
+  margin-top: 8px;
 }
 
-.revenue-transactions-legend-bar {
-  width: 1em;
-  height: .65em;
-  border-radius: 2px;
-  background: var(--primary);
+.revenue-transactions-bar {
+  fill: var(--chart-main);
 }
 
-.revenue-transactions-legend-line {
-  width: 1em;
-  border-top: 2px solid var(--mint);
+.revenue-transactions-count-bar {
+  fill: var(--chart-second);
 }
 
-.revenue-transactions-line {
-  fill: none;
-  stroke: var(--mint);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
+/* Cột đang chọn: tô dải nền xuyên cả hai khung để thấy cùng một ngày. */
+.revenue-transactions-point.on .series-chart-hit {
+  fill: color-mix(in srgb, var(--chart-main) 16%, transparent);
 }
 
-.revenue-transactions-bar,
-.revenue-transactions-dot {
-  fill: var(--primary);
-}
-
-.revenue-transactions-dot {
-  fill: var(--mint);
-  stroke: var(--surface);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-
-.revenue-transactions-point.on .revenue-transactions-bar {
-  fill: var(--primary-strong);
+.revenue-transactions-point.is-partial .revenue-transactions-bar,
+.revenue-transactions-point.is-partial .revenue-transactions-count-bar,
+.series-chart-point.is-partial .series-chart-bar {
+  fill-opacity: .3;
+  stroke: currentColor;
+  stroke-dasharray: 3 2;
 }
 
 .revenue-transactions-sr {

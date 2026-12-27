@@ -17,6 +17,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Số và phần trăm thẳng cột giữa các bước. */
+.funnel-chart-row > :first-child {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.funnel-chart-row > strong,
+.funnel-chart-rate {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel-chart-rate {
+  min-width: 4.2em;
+}
+
+.funnel-chart-note {
+  margin: 0 0 8px;
+}
+
+.funnel-chart-note,
 .funnel-chart-rate,
 .funnel-chart-transition {
   color: var(--muted);
@@ -33,11 +54,11 @@
 .funnel-chart-track {
   position: relative;
   container-type: inline-size;
-  height: 8px;
-  margin-top: 4px;
+  height: 12px;
+  margin-top: 5px;
   overflow: clip;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  background: color-mix(in srgb, var(--chart-main) 14%, transparent);
 }
 
 /* useGrowBars animates height. Rotate the fill so it grows to the right. */
@@ -45,7 +66,7 @@
   position: absolute;
   top: 100%;
   left: 0;
-  width: 8px;
+  width: 12px;
   height: 100cqw;
   border-radius: inherit;
   transform: rotate(-90deg);
@@ -55,5 +76,5 @@
 .funnel-chart-fill {
   max-height: 100%;
   border-radius: inherit;
-  background: var(--primary);
+  background: var(--chart-main);
 }

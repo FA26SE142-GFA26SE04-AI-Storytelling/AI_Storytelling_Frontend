@@ -34,3 +34,10 @@ describe('Sparkline', () => {
     expect(html).toContain('d="M 0 36 L 50 18 L 100 0"');
   });
 });
+
+it('đoạn chưa hết kỳ tách khỏi đường chính', () => {
+  const html = renderToStaticMarkup(<Sparkline values={[0, 10, 5]} partial label="Doanh thu" />);
+  expect(html).toContain('d="M 0 36 L 50 0"');
+  expect(html).toContain('kpi-sparkline-partial');
+  expect(renderToStaticMarkup(<Sparkline values={[0, 10, 5]} label="Doanh thu" />)).not.toContain('kpi-sparkline-partial');
+});
