@@ -6,11 +6,13 @@ import { PUBLIC_STORY_REMOVAL_SECTIONS } from './moderationConfig';
 import { ModerationWorkspaceShell, QueueSummaryCard } from './ModerationQueuePrimitives';
 import PublicStoryRemovalPanel from './PublicStoryRemovalPanel';
 import RemovalStoryPreview from './RemovalStoryPreview';
+import { useAccess } from './staffAccess';
 import { useModerationSectionQueue } from './useModerationSectionQueue';
 
 /** Tài liệu 07 — Trang Yêu cầu gỡ truyện (cố định PublicStoryRemoval, một status mỗi phân khu). */
 export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string) => void }) {
   const q = useModerationSectionQueue({ itemType: 'PublicStoryRemoval', initialStatus: 'Open', pageSize: 10 });
+  const canOpenRecords = useAccess('moderation.report.review').state !== 'Hidden';
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'Rejected' | null>(null);
   const current = q.selectedItem;
   const summaryNotice = (item: (typeof q.items)[number]) => item.status === 'Approved'
@@ -53,7 +55,7 @@ export default function RemovalRequestsWorkspace({ go }: { go?: (pageId: string)
   const banner = outcomeBanner === 'Approved' ? (
     <div className="notice ok mod-banner" role="status" data-inline-notice>
       <span>Đã chấp thuận gỡ truyện khỏi thư viện công khai.</span>
-      {go && (
+      {go && canOpenRecords && (
         <button type="button" className="btn btn-s" onClick={() => go('removal-records')}>
           <Archive className="ic" />Mở Hồ sơ gỡ truyện
         </button>

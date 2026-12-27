@@ -26,6 +26,7 @@ import { FINDING_PART_LABELS } from "./FindingVerdictsSection";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
+import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { creatorPublicationService } from "@/app/services/creatorPublicationService";
 import type { CreatorPublicationStatus, CreatorTrashedStoryDto } from "@/app/types/backendContracts";
 import Select from "@/app/components/Select";
@@ -332,6 +333,10 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [pubTick, setPubTick] = useState(0);
   const [pubError, setPubError] = useState("");
   const pub = currentCreatorPublication(publicationSnapshot, list, selected, pubTick);
+  const accessReady = useAccessReady();
+  const access = useAccessLookup();
+  const canRate = accessReady && access("creator.rating.view_own").state !== "Hidden";
+  const canStats = accessReady && access("creator.community.manage").state !== "Hidden";
   const [collapsed, setCollapsed] = useState(target == null);
   useEffect(() => {
     if (target == null) return;
@@ -378,6 +383,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
 
     const loadStats = async () => {
       const map = new Map<number, { viewCount: number; favoriteCount: number }>();
+      if (!canStats) return map;
       try {
         for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
           if (signal?.aborted || !aliveRef.current) return null;
@@ -406,7 +412,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setError(failed);
     if (stats !== null) setStatsMap(stats);
     setLoading(false);
-  }, []);
+  }, [canStats]);
 
   const loadTrash = useCallback(async (signal?: AbortSignal, silent = false) => {
     const sequence = ++trashLoadSequence.current;
@@ -434,18 +440,21 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
     setTrashLoading(false);
   }, []);
 
+  // Chờ biết quyền rồi mới tải, để không tải danh sách hai lần.
   useEffect(() => {
+    if (!accessReady) return;
     const c = new AbortController();
     void load(c.signal);
     void loadTrash(c.signal);
     return () => c.abort();
-  }, [load, loadTrash]);
+  }, [accessReady, load, loadTrash]);
 
   const silentReload = useCallback(() => {
+    if (!accessReady) return;
     void load(undefined, true);
     void loadTrash(undefined, true);
     setPubTick((t) => t + 1);
-  }, [load, loadTrash]);
+  }, [accessReady, load, loadTrash]);
 
   useRealtimeActivity(["creator_stories", "community_library"], silentReload);
 
@@ -462,7 +471,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
-  const ratingEligible = sel?.isPublished === true;
+  const ratingEligible = canRate && sel?.isPublished === true;
   const ratingStoryId = sel?.storyId;
   useEffect(() => {
     if (!ratingEligible || ratingStoryId === undefined) {
@@ -747,7 +756,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
         {sel && removing && <RemovalRequestDialog storyId={sel.storyId} title={sel.title} onClose={() => setRemoving(false)} onDone={() => { setPubTick((n) => n + 1); void load(); }} />}
         {sel && removalReasonOpen && <RemovalReasonDialog open={removalReasonOpen} title={sel.title} pub={pub} draft={sel} canReuseIdea={canReuse} reusing={reusing} onReuseIdea={() => void reuseIdea(sel)} onClose={() => setRemovalReasonOpen(false)} />}
         {revisionFor && <RevisionBaseDialog unpublish={pub?.isPublished} storyId={revisionFor.story.storyId} defaultVersionId={revisionFor.defaultVersionId} busy={revising} onClose={() => setRevisionFor(null)} onConfirm={(versionId) => void confirmRevision(versionId)} />}
-        {sel && ratingOpen && <StoryRatingDialog storyId={sel.storyId} title={sel.title} mode="creator" onClose={() => setRatingOpen(false)} />}
+        {canRate && sel && ratingOpen && <StoryRatingDialog storyId={sel.storyId} title={sel.title} mode="creator" onClose={() => setRatingOpen(false)} />}
       </StoryDetailDock>
     </AsideContext.Provider>
   );

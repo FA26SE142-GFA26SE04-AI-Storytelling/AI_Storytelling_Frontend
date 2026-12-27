@@ -81,6 +81,12 @@ vi.mock('@/app/services/paymentService', () => ({
   notifyCreatorQuotaChanged: host.notifyCreatorQuotaChanged,
 }));
 
+const access = vi.hoisted(() => ({ ready: true, state: 'Allowed' }));
+vi.mock('@/app/features/staff/staffAccess', () => ({
+  useAccess: (code: string) => ({ state: code === 'quota.creator.view' ? access.state : 'Hidden', reason: null }),
+  useAccessReady: () => access.ready,
+}));
+
 vi.mock('@/app/lib/motion', () => ({
   usePop: () => ({ current: null }),
 }));
@@ -127,10 +133,21 @@ function render(props: { kind: 'ai' | 'submit'; onBuy?: () => void }) {
 
 afterEach(() => {
   host.reset();
+  Object.assign(access, { ready: true, state: 'Allowed' });
   vi.clearAllMocks();
 });
 
 describe('CreatorQuotaChip', () => {
+  it.each([{ ready: true, state: 'Hidden' }, { ready: false, state: 'Allowed' }])('không gọi API khi thiếu quyền hoặc chưa tải xong quyền: %o', async (now) => {
+    Object.assign(access, now);
+    host.creatorQuota.mockResolvedValue({ success: true, data: { aiCredits: { totalRemaining: 5 } } });
+    render({ kind: 'ai' });
+    window.dispatchEvent(new Event(CREATOR_QUOTA_CHANGED));
+    await tick();
+    expect(render({ kind: 'ai' })).toBeNull();
+    expect(host.creatorQuota).not.toHaveBeenCalled();
+  });
+
   it('Test A: totalRemaining = 0 (aiCredits) shows "Còn 0 lượt AI" and "Mua thêm" button, clicking calls onBuy', async () => {
     host.creatorQuota.mockResolvedValue({
       success: true,

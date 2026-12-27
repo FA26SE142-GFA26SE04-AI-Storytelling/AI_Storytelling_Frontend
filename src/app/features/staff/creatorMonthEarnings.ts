@@ -6,6 +6,7 @@ import type { AdminCreatorStatisticsRow } from "@/app/types/creatorAdmin";
 export const STATS_PERMISSION = "report.business.view";
 export const PAYOUT_PERMISSION = "creator.payout.manage";
 export const AUDIT_PERMISSION = "audit.view";
+export const TIER_PERMISSION = "creator.tier.manage";
 
 export type MonthEarnings = ReadonlyMap<number, AdminCreatorStatisticsRow>;
 export type MonthEarningsResult = { rows: MonthEarnings | null; forbidden: boolean; message: string };
