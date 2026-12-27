@@ -15,7 +15,7 @@ export const defaultFilters: ReadingFilters = {
   query: '',
   ageBand: '',
   genre: undefined,
-  status: 'published',
+  status: 'all',
 };
 export const defaultSort: ReadingSort = { key: 'validReads', direction: 'desc' };
 export const unclassifiedGenre = 'Chưa phân loại';
@@ -32,6 +32,11 @@ export function storyReadingAgeLabel(story: Pick<CreatorStoryReadingDto, 'ageBan
 
 export function ageBandOptionLabel(ageBand: string): string {
   return `Nhóm ${ageBandLabel(ageBand)}`;
+}
+
+/** `genre: null` là đang lọc truyện chưa phân loại, `undefined` là không lọc. */
+export function hasActiveFilters({ query, ageBand, genre, status }: ReadingFilters): boolean {
+  return query.trim() !== '' || ageBand !== '' || genre !== undefined || status !== 'all';
 }
 
 export function filterStories(stories: readonly CreatorStoryReadingDto[], filters: ReadingFilters) {

@@ -73,6 +73,7 @@ Hàm `metric(value: number, previous: number | null): StatMetric` (cùng file ho
 - Trả `changePercent = (value − previous) / previous × 100`.
 - Khi `previous` là `null` hoặc `0`, trả `changePercent = null`. `changeState` của `KpiCard` sẽ tự hiện "Mới" hoặc "—".
 - Tỉ lệ (`completionRate`) cũng so tương đối như số đếm. Đây là quyết định của Claude, mục 12.
+  - **Cập nhật 27/12/2026:** tỉ lệ nay so theo điểm phần trăm (`rateMetric`). Xem `2026-12-27-creator-statistics-clarity-design.md`.
 
 Kỳ cho tab Lượt đọc, khi đang xem riêng một truyện, cũng so sánh với `storyId` đó.
 
@@ -231,6 +232,8 @@ Ban đầu chỉ số này là "Thu nhập mỗi 1.000 lượt", kiểu RPM củ
 
 Góc tiêu đề ghi tổng số lần. Tab này **có so sánh**: gọi thêm `content` cho kỳ trước. Dưới khối có dòng "Tổng {n} lần, {▲▼ %} so với {nhãn kỳ trước}", định dạng giống pill của `KpiCard` (dùng `changeState`).
 
+> **Cập nhật 27/12/2026:** nhãn thay đổi của dòng tổng dùng màu trung tính, không xanh/đỏ. Xem `2026-12-27-creator-statistics-clarity-design.md`.
+
 **Khối phụ:** thẻ "Lượt còn lại" gồm hai dòng kv:
 - Lượt tạo truyện AI (`remainingAiCredits`);
 - Lượt gửi duyệt (`remainingSubmitCredits`).
@@ -356,7 +359,7 @@ Nếu một test cũ hỏng vì hành vi mới theo spec, dừng lại và báo,
 ## 12. Quyết định của Claude (người dùng chưa duyệt riêng)
 
 - **Tab Tổng quan là tab mặc định.** "Nhận tiền" giữ nguyên ở cuối.
-- **Tỉ lệ đọc xong so sánh tương đối (%)**, không so theo điểm phần trăm, để cùng cách hiển thị với `KpiCard`.
+- **Tỉ lệ đọc xong so sánh tương đối (%)**, không so theo điểm phần trăm, để cùng cách hiển thị với `KpiCard`. **Cập nhật 27/12/2026:** đã đổi sang điểm phần trăm, xem `2026-12-27-creator-statistics-clarity-design.md`.
 - **Không cache dữ liệu giữa các tab:** đổi tab thì tải lại, như hiện nay, để tránh lộ dữ liệu khi đổi tài khoản.
 - **"Việc nên làm" không có dòng "truyện bị yêu cầu sửa"**, vì API không có số hiện tại.
 - **Thêm chỉ số "Thu nhập mỗi lượt hợp lệ"**, tính hoàn toàn từ API sẵn có. Bản đầu là "mỗi 1.000 lượt"; người dùng đã duyệt đổi ngày 03/12/2026 (mục 7.3).

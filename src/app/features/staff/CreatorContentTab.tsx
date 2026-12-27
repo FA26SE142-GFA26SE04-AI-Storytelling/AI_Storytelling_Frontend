@@ -70,7 +70,6 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
   const previousTotal = previous ? submissionOutcomes(previous).reduce((sum, { value }) => sum + value, 0) : null;
   const change = changeState(metric(total, previousTotal));
   const direction = change.kind === 'up' ? '▲' : change.kind === 'down' ? '▼' : '';
-  const color = change.kind === 'up' ? ' is-good' : change.kind === 'down' ? ' is-bad' : '';
   const statuses = [
     { label: 'Đã xuất bản', value: data.published },
     { label: 'Chờ duyệt', value: data.pendingReview },
@@ -116,7 +115,7 @@ export default function CreatorContentTab({ period, go }: { period: Period; go?:
               {previousLabel && (
                 <>
                   {', '}
-                  <span className={`kpi-card-change kpi-card-change--${change.kind}${color}`}>
+                  <span className={`kpi-card-change kpi-card-change--${change.kind}`}>
                     {direction && <span>{direction}</span>}{change.text}
                   </span>
                   {' '}so với {previousLabel}

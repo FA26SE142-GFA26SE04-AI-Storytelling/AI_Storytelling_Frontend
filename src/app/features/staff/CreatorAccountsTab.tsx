@@ -13,7 +13,7 @@ import { showToast } from "@/app/lib/toast";
 import { CreatorDeactivationDialog } from "./CreatorDeactivationDialog";
 import { CreatorPartnerTierDialog } from "./CreatorPartnerTierDialog";
 import { CreatorPayoutHistoryDialog } from "./CreatorPayoutHistoryDialog";
-import { AUDIT_PERMISSION, PAYOUT_PERMISSION, STATS_PERMISSION, loadMonthEarnings, type MonthEarnings } from "./creatorMonthEarnings";
+import { AUDIT_PERMISSION, PAYOUT_PERMISSION, STATS_PERMISSION, TIER_PERMISSION, loadMonthEarnings, type MonthEarnings } from "./creatorMonthEarnings";
 import { useAccess } from "./staffAccess";
 import { adminCreatorService as svc, creatorAccountDisplayStatus, type CreatorAccount, type CreatorAccountStatus } from "@/app/services/adminCreatorService";
 import type { PagedResult } from "@/app/types/story";
@@ -32,6 +32,7 @@ export function CreatorAccountsTab() {
   const canManagePayouts = useAccess(PAYOUT_PERMISSION).state !== "Hidden";
   const canStats = useAccess(STATS_PERMISSION).state !== "Hidden";
   const canAudit = useAccess(AUDIT_PERMISSION).state !== "Hidden";
+  const canTier = useAccess(TIER_PERMISSION).state !== "Hidden";
   const [status, setStatus] = useState<CreatorAccountStatus | "">("");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
@@ -117,7 +118,7 @@ export function CreatorAccountsTab() {
                 {showEarnings && <td data-label="Thu nhập tháng này">{month ? <b>{money(month.estimatedEarningsVnd)}</b> : "—"}</td>}
                 <td data-label="Đăng nhập gần nhất">{fmt(c.lastLoginAt)}</td>
                 <td data-label="" style={{ whiteSpace: "nowrap" }}>
-                  <button className="btn btn-s" aria-label="Cấp đối tác" title="Cấp đối tác" onClick={() => setTierOf(c)}><Award className="ic" /></button>
+                  {canTier && <button className="btn btn-s" aria-label="Cấp đối tác" title="Cấp đối tác" onClick={() => setTierOf(c)}><Award className="ic" /></button>}
                   {(canStats || canManagePayouts) && (c.status === "Active" || c.status === "Suspended") && (
                     <button type="button" className="btn btn-g" aria-label="Thu nhập" title="Thu nhập" onClick={() => setPayoutsOf(c)}><Wallet className="ic" /></button>
                   )}
@@ -133,7 +134,7 @@ export function CreatorAccountsTab() {
           {list && list.items.length === 0 && <tr><td colSpan={showEarnings ? 8 : 7} className="sub">Không có nhà sáng tạo nội dung phù hợp.</td></tr>}
         </tbody>
       </table>
-      {tierOf && <CreatorPartnerTierDialog creator={tierOf} onClose={() => setTierOf(null)} />}
+      {canTier && tierOf && <CreatorPartnerTierDialog creator={tierOf} onClose={() => setTierOf(null)} />}
       {list && <Pager page={list.pageIndex} totalPages={list.totalPages} hasPrev={list.hasPreviousPage} hasNext={list.hasNextPage} onPage={setPage} />}
     </div>
     {payoutsOf && <CreatorPayoutHistoryDialog

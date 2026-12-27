@@ -12,7 +12,7 @@ vi.mock('react', async (original) => ({
 }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: env.user }) }));
 vi.mock('@/app/context/WorkspaceDataContext', () => ({ useWorkspaceData: () => ({ children: [] }) }));
-vi.mock('@/app/features/staff/staffAccess', () => ({ useAccessLookup: () => () => ({ state: 'Hidden' }) }));
+vi.mock('@/app/features/staff/staffAccess', () => ({ useAccessLookup: () => () => ({ state: 'Hidden' }), useAccessReady: () => true }));
 vi.mock('@/app/hooks/usePageState', () => ({ usePageState: () => [1, () => {}] }));
 vi.mock('@/app/hooks/useRealtimeActivity', () => ({ useRealtimeActivity: (_: string[], fn: () => void) => { env.realtime = fn; } }));
 vi.mock('@/app/lib/urlQuery', () => ({ useUrlQuery: () => [new URLSearchParams(env.tab ? { tab: env.tab } : {}), () => {}] }));

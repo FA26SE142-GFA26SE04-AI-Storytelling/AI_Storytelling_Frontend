@@ -42,6 +42,8 @@ function CreatorBand({ quota, kind, canBuyAi, canBuySubmits }: { quota: CreatorQ
 type Props = {
   /** null = đang tải hoặc tải lỗi. */
   quota: CreatorQuotaDto | null;
+  /** false: không có quyền xem lượt, chỉ hiện các gói đang bán. */
+  showQuota: boolean;
   error: boolean;
   /** Gói đang bán cho Creator; null = đang tải. */
   plans: SubscriptionPlanDto[] | null;
@@ -52,7 +54,7 @@ type Props = {
 };
 
 /** Khung chọn gói của Creator, cùng hình thức với trang phụ huynh. Không giữ state. */
-export default function CreatorPlans({ quota, error, plans, busy, labelOf, onBuy }: Props) {
+export default function CreatorPlans({ quota, showQuota, error, plans, busy, labelOf, onBuy }: Props) {
   const main = plans?.filter((plan) => plan.planType !== 'AddOn') ?? [];
   const monthly = main.some((plan) => plan.planType === 'CreatorMonthly');
   const order = { ai: 0, submits: 1, reads: 2, other: 3 };
@@ -63,9 +65,9 @@ export default function CreatorPlans({ quota, error, plans, busy, labelOf, onBuy
   const currentPlan = main.find(isCurrent);
 
   return <div className="pp-panel">
-    {error ? <p className="notice warn" data-inline-notice>Chưa tải được lượt của bạn. Hãy tải lại trang.</p>
+    {showQuota && (error ? <p className="notice warn" data-inline-notice>Chưa tải được lượt của bạn. Hãy tải lại trang.</p>
       : <CreatorBand quota={quota} kind={currentPlan ? creatorLook(currentPlan).kind : 'create'}
-        canBuyAi={buyable.some((plan) => plan.aiCredits > 0)} canBuySubmits={buyable.some((plan) => (plan.submitCredits ?? 0) > 0)} />}
+        canBuyAi={buyable.some((plan) => plan.aiCredits > 0)} canBuySubmits={buyable.some((plan) => (plan.submitCredits ?? 0) > 0)} />)}
 
     {plans === null && <p className="sub">Đang tải…</p>}
     {plans?.length === 0 && <p className="notice warn" data-inline-notice>Hiện chưa có gói nào đang bán.</p>}

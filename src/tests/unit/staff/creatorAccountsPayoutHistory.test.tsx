@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   payoutAccess: "Allowed",
   statsAccess: "Hidden",
   auditAccess: "Hidden",
+  tierAccess: "Allowed",
   state: new Map<number, unknown>(),
   cursor: 0,
   effects: [] as (() => void | (() => void))[],
@@ -44,7 +45,8 @@ vi.mock("@/app/features/staff/staffAccess", () => ({
   useAccess: (code: string) => ({
     state: code === "creator.payout.manage" ? mocks.payoutAccess
       : code === "report.business.view" ? mocks.statsAccess
-        : code === "audit.view" ? mocks.auditAccess : "Hidden",
+        : code === "audit.view" ? mocks.auditAccess
+          : code === "creator.tier.manage" ? mocks.tierAccess : "Hidden",
   }),
 }));
 vi.mock("@/app/lib/motion", () => ({ useRiseIn: () => null }));
@@ -118,6 +120,7 @@ describe("CreatorAccountsTab earnings", () => {
     mocks.payoutAccess = "Allowed";
     mocks.statsAccess = "Hidden";
     mocks.auditAccess = "Hidden";
+    mocks.tierAccess = "Allowed";
     mocks.creators.mockResolvedValue({
       success: true,
       data: {
@@ -183,6 +186,12 @@ describe("CreatorAccountsTab earnings", () => {
 
     expect(payoutButton(tab, active)).toBeDefined();
     expect(mocks.payoutOverview).not.toHaveBeenCalled();
+  });
+
+  it("shows Cấp đối tác only with the tier permission", async () => {
+    expect(buttonOf(await loadAccounts(), active, "Cấp đối tác")).toBeDefined();
+    mocks.tierAccess = "Hidden";
+    expect(buttonOf(renderTab(), active, "Cấp đối tác")).toBeUndefined();
   });
 
   it("adds the monthly earnings column and Partner pill, matching rows by creator id", async () => {

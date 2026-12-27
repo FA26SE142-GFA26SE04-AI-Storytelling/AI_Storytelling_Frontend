@@ -73,3 +73,8 @@ export function previousPeriod(period: Period, today: Date): ComparisonPeriod | 
 export function metric(value: number, previous: number | null): StatMetric {
   return { value, previous, changePercent: previous ? ((value - previous) / previous) * 100 : null };
 }
+
+/** Tỉ lệ 0..1 đổi sang thang 0..100 để `KpiCard points` hiện thay đổi theo điểm phần trăm. */
+export function rateMetric(rate: number, previous: number | null): StatMetric {
+  return metric(rate * 100, previous === null ? null : previous * 100);
+}

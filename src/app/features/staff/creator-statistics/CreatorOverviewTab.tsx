@@ -11,7 +11,7 @@ import type { MonthPeriod, Period } from '@/app/lib/monthPeriods';
 import { creatorStatisticsService } from '@/app/services/creatorStatisticsService';
 import { CreatorTodoList } from './CreatorTodoList';
 import { earningsSubline, topStories } from './creatorStatsMetrics';
-import { metric } from './creatorStatsPeriods';
+import { metric, rateMetric } from './creatorStatsPeriods';
 import { useCreatorPeriodStats } from './useCreatorPeriodStats';
 
 export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
@@ -69,8 +69,9 @@ export function CreatorOverviewTab({ period, months, go, onOpenTab }: {
             />
             <KpiCard
               label="Tỉ lệ đọc xong"
-              metric={metric(reads.completionRate, previousReads?.completionRate ?? null)}
-              format={pct}
+              metric={rateMetric(reads.completionRate, previousReads?.completionRate ?? null)}
+              points
+              format={(value) => pct(value / 100)}
               {...comparisonProps}
             />
             <KpiCard

@@ -21,6 +21,11 @@ describe('canOpenPage', () => {
     expect(canOpenPage('Moderator', 'gray-zone', new Set(['review.gray_zone', 'moderation.queue.process']))).toBe(true);
   });
 
+  it('opens the removal records with the report permission its API asks for', () => {
+    expect(canOpenPage('Moderator', 'removal-records', new Set(['moderation.report.review']))).toBe(true);
+    expect(canOpenPage('Moderator', 'removal-records', new Set(['moderation.queue.process']))).toBe(false);
+  });
+
   it('opens a page with tabs when any of its permissions is held', () => {
     expect(canOpenPage('Administrator', 'creators', new Set(['creator.payout.manage']))).toBe(true);
     expect(canOpenPage('Administrator', 'creators', new Set(['audit.view']))).toBe(false);
