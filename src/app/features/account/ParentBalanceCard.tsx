@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreatorPayoutsTab } from '@/app/features/staff/CreatorPayoutsTab';
+import { useAccess, useAccessReady } from '@/app/features/staff/staffAccess';
 import { creatorSelfService } from '@/app/services/creatorAdminService';
 import { subscribeActivity } from '@/app/services/notificationRealtime';
 
@@ -12,6 +13,8 @@ type Money = { balance: number; hasHistory: boolean };
  * Người chưa từng có thu nhập không thấy gì, kể cả khi tải lỗi.
  */
 export default function ParentBalanceCard() {
+  const allowed = useAccess('parent.payout.view_own').state !== 'Hidden';
+  const enabled = useAccessReady() && allowed;
   const [money, setMoney] = useState<Money | null>(null);
 
   // Hai lần tải có thể chồng nhau: phản hồi của lần gọi trước không được đè lên lần gọi sau.
@@ -25,11 +28,11 @@ export default function ParentBalanceCard() {
     shown.current = call;
     setMoney({ balance: r.data.balanceVnd, hasHistory: r.data.payouts.length > 0 || r.data.earnings.length > 0 });
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (enabled) void load(); }, [enabled, load]);
   // Kỳ thu nhập cuối chốt sau khi tính năng ngừng: thẻ hiện lên mà không cần tải lại trang.
-  useEffect(() => subscribeActivity(['creator_payouts'], () => { void load(); }), [load]);
+  useEffect(() => (enabled ? subscribeActivity(['creator_payouts'], () => { void load(); }) : undefined), [enabled, load]);
 
-  if (!money || (money.balance === 0 && !money.hasHistory)) return null;
+  if (!enabled || !money || (money.balance === 0 && !money.hasHistory)) return null;
   return (
     <section className="acc-card parent-balance">
       <h3 className="display" style={{ margin: 0 }}>Số dư thu nhập</h3>

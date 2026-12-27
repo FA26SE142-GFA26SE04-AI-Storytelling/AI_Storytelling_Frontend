@@ -11,7 +11,7 @@ import IconButton from '@/app/components/IconButton';
 import Pager from '@/app/components/Pager';
 import SafeImage from '@/app/components/SafeImage';
 import { showToast } from '@/app/lib/toast';
-import { useAccessLookup } from '@/app/features/staff/staffAccess';
+import { useAccessLookup, useAccessReady } from '@/app/features/staff/staffAccess';
 import { paymentService } from '@/app/services/paymentService';
 import { subscribeNotifications } from '@/app/services/notificationRealtime';
 import type { CreatorQuotaDto, MyQuotaDto, PagedResult, PaymentStatus, PaymentTransactionDto, SubscriptionPlanDto } from '@/app/types/backendContracts';
@@ -92,7 +92,9 @@ function PayDialog({ tx, paidNote, priceChanged, onClose, onPaid }: { tx: Paymen
 
 /** Trang "Nâng cấp gói" (Luồng 2, F-03, F-05): gói đang dùng và lượt còn lại, các gói đang bán, lịch sử giao dịch. */
 export default function PaymentSection({ audience = 'parent' }: { audience?: 'parent' | 'creator' }) {
-  const canQuota = useAccessLookup()('quota.parent.view').state !== 'Hidden';
+  const canQuota = useAccessLookup()(audience === 'creator' ? 'quota.creator.view' : 'quota.parent.view').state !== 'Hidden';
+  const accessReady = useAccessReady();
+  const waiting = audience === 'creator' && !accessReady;
   const [quota, setQuota] = useState<MyQuotaDto | null>(null);
   const [creatorQuota, setCreatorQuota] = useState<CreatorQuotaDto | null>(null);
   const [creatorError, setCreatorError] = useState(false);
@@ -108,13 +110,14 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   const reload = useCallback(() => setRev((n) => n + 1), []);
 
   useEffect(() => {
+    if (waiting) return;
     const c = new AbortController(); let alive = true;
     if (audience === 'creator') {
-      void Promise.all([paymentService.creatorQuota(c.signal), paymentService.plans(c.signal)]).then(([q, p]) => {
+      void Promise.all([canQuota ? paymentService.creatorQuota(c.signal) : null, paymentService.plans(c.signal)]).then(([q, p]) => {
         if (!alive) return;
-        setCreatorQuota(q.success ? q.data : null);
-        setCreatorError(!q.success);
-        if (!q.success) showToast(q.message, 'err');
+        setCreatorQuota(q?.success ? q.data : null);
+        setCreatorError(q?.success === false);
+        if (q?.success === false) showToast(q.message, 'err');
         setPlans(creatorPlans(p.data ?? []));
         if (!p.success) showToast(p.message, 'err');
       });
@@ -127,7 +130,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
       });
     }
     return () => { alive = false; c.abort(); };
-  }, [rev, audience, canQuota]);
+  }, [rev, audience, canQuota, waiting]);
   useEffect(() => {
     const c = new AbortController(); let alive = true;
     void paymentService.myTransactions(page, 10, c.signal).then((r) => { if (alive) setHistory(r.success ? r.data : null); });
@@ -138,7 +141,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   // Chỉ phụ huynh được gợi ý mua lẻ; gói gộp có lượt gửi duyệt không còn bán cho họ (xem ParentPlans).
   const aiAddOn = plans?.filter((plan) => plan.planType === 'AddOn' && plan.aiCredits > 0 && !(audience !== 'creator' && plan.submitCredits) && plan.isPurchasable)
     .sort((a, b) => a.priceVnd - b.priceVnd)[0];
-  const actionOf = (plan: SubscriptionPlanDto) => (audience === 'creator' ? action(plan, creatorCurrent, creatorError) : action(plan, quota, !canQuota));
+  const actionOf = (plan: SubscriptionPlanDto) => (audience === 'creator' ? action(plan, creatorCurrent, creatorError || !canQuota) : action(plan, quota, !canQuota));
 
   const txPlan = tx && plans?.find((plan) => plan.id === tx.planId);
   const paidNote = (txPlan && actionOf(txPlan).paid) || APPLIED_NOTE;
@@ -176,7 +179,7 @@ export default function PaymentSection({ audience = 'parent' }: { audience?: 'pa
   return <section className="sec plan-page" style={{ gap: 24 }}>
     <h3 className="display" style={{ margin: 0, textAlign: 'center' }}>{audience === 'creator' ? 'Gói và lượt' : 'Nâng cấp gói'}</h3>
 
-    {audience === 'creator' && <CreatorPlans quota={creatorQuota} error={creatorError} plans={plans} busy={busy} labelOf={(p) => actionOf(p).label} onBuy={review} />}
+    {audience === 'creator' && <CreatorPlans quota={creatorQuota} showQuota={canQuota} error={creatorError} plans={plans} busy={busy} labelOf={(p) => actionOf(p).label} onBuy={review} />}
 
     {audience === 'parent' && <ParentPlans quota={quota} showQuota={canQuota} plans={plans} hint={exhaustedHint} busy={busy}
       isCurrent={(p) => !!quota?.plan && changeOf(p, quota.plan) === 'Renew'} labelOf={(p) => actionOf(p).label} onBuy={review} />}

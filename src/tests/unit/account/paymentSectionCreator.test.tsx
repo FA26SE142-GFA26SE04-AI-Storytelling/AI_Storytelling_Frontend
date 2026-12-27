@@ -77,7 +77,11 @@ const host = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/app/features/staff/staffAccess', () => ({ useAccessLookup: () => () => ({ state: 'Allowed', reason: null }) }));
+const access = vi.hoisted(() => ({ ready: true, hidden: [] as string[] }));
+vi.mock('@/app/features/staff/staffAccess', () => ({
+  useAccessLookup: () => (code: string) => ({ state: access.hidden.includes(code) ? 'Hidden' : 'Allowed', reason: null }),
+  useAccessReady: () => access.ready,
+}));
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
   useState: host.useState,
@@ -249,6 +253,7 @@ describe('PaymentSection for Creator', () => {
 
   afterEach(() => {
     host.reset();
+    Object.assign(access, { ready: true, hidden: [] });
     vi.clearAllMocks();
   });
 
@@ -447,6 +452,41 @@ describe('PaymentSection for Creator', () => {
     const text = allText(confirmOf(tree, 'Gói Creator'));
     expect(text).toContain('Mua góiGói Creator');
     expect(text).not.toMatch(/Bắt đầu|Dùng ngay/);
+  });
+
+  it('thiếu quyền xem lượt: không gọi API, không báo lỗi, vẫn bán gói nhưng không hứa ngày bắt đầu', async () => {
+    access.hidden = ['quota.creator.view'];
+    const tree = await show([{ ...monthlyPlan, changeType: 'Renew' }]);
+    const text = allText(tree);
+    expect(host.creatorQuota).not.toHaveBeenCalled();
+    expect(host.showToast).not.toHaveBeenCalled();
+    expect(text).not.toContain('Chưa tải được lượt của bạn');
+    expect(text).not.toContain('Gói đang dùng');
+    const box = allText(confirmOf(tree, 'Gói Creator'));
+    expect(box).toContain('Mua góiGói Creator');
+    expect(box).not.toMatch(/Bắt đầu|Dùng ngay/);
+  });
+
+  it('quyền tải xong sau khi mở trang: chờ rồi gọi mỗi API một lần', async () => {
+    access.ready = false;
+    await show([monthlyPlan]);
+    expect(host.creatorQuota).not.toHaveBeenCalled();
+    expect(host.plans).not.toHaveBeenCalled();
+    access.ready = true;
+    await show([monthlyPlan]);
+    expect(host.creatorQuota).toHaveBeenCalledTimes(1);
+    expect(host.plans).toHaveBeenCalledTimes(1);
+  });
+
+  it('phụ huynh không phải tải lại gói khi quyền tải xong', async () => {
+    access.ready = false;
+    render('parent');
+    await tick();
+    Object.assign(access, { ready: true, hidden: ['quota.creator.view'] });
+    render('parent');
+    await tick();
+    expect(host.plans).toHaveBeenCalledTimes(1);
+    expect(host.myQuota).toHaveBeenCalledTimes(1);
   });
 
   it('không có gói nào đang bán thì báo rõ', async () => {

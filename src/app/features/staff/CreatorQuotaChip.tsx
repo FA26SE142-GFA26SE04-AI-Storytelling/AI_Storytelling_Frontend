@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { WandSparkles, Send, CreditCard } from 'lucide-react';
 import { paymentService, CREATOR_QUOTA_CHANGED } from '@/app/services/paymentService';
 import { usePop } from '@/app/lib/motion';
+import { useAccess, useAccessReady } from './staffAccess';
 import '@/app/styles/features/staff/CreatorQuotaChip.css';
 
 export default function CreatorQuotaChip({
@@ -13,10 +14,13 @@ export default function CreatorQuotaChip({
   kind: 'ai' | 'submit';
   onBuy?: () => void;
 }) {
+  const allowed = useAccess('quota.creator.view').state !== 'Hidden';
+  const enabled = useAccessReady() && allowed;
   const [remaining, setRemaining] = useState<number | null>(null);
   const countRef = usePop<HTMLElement>(remaining);
 
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     let ctrl: AbortController | null = null;
 
@@ -50,9 +54,9 @@ export default function CreatorQuotaChip({
       ctrl?.abort();
       window.removeEventListener(CREATOR_QUOTA_CHANGED, fetchQuota);
     };
-  }, [kind]);
+  }, [kind, enabled]);
 
-  if (remaining === null) {
+  if (!enabled || remaining === null) {
     return null;
   }
 

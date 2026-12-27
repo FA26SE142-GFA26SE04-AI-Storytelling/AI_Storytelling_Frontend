@@ -30,7 +30,7 @@ export const PAGE_REQUIREMENTS: Record<StaffRole, Record<string, PageRequirement
     events: [['event.manage', 'event.operate']],
     queue: [QUEUE, 'review.public_story'],
     published: ['moderation.published.view'],
-    'removal-records': [QUEUE],
+    'removal-records': ['moderation.report.review'],
     'gray-zone': [QUEUE, 'review.gray_zone'],
     'content-reports': [QUEUE, 'moderation.report.review'],
     'story-ratings': [QUEUE, 'moderation.rating.moderate'],

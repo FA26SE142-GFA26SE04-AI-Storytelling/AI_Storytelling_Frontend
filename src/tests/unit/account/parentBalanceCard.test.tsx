@@ -2,11 +2,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ParentBalanceCard from '@/app/features/account/ParentBalanceCard';
 import { createHost } from '../helpers/hookHost';
 
+const access = vi.hoisted(() => ({ ready: true, state: 'Allowed' }));
 const api = vi.hoisted(() => ({ revenue: vi.fn(), payouts: vi.fn(), listeners: new Set<() => void>() }));
 vi.mock('react', async (original) => {
   const { hooks } = await import('../helpers/hookHost');
   return { ...(await original<typeof import('react')>()), ...hooks, useMemo: (make: () => unknown) => make() };
 });
+vi.mock('@/app/features/staff/staffAccess', () => ({
+  useAccess: (code: string) => ({ state: code === 'parent.payout.view_own' ? access.state : 'Hidden', reason: null }),
+  useAccessReady: () => access.ready,
+}));
 vi.mock('@/app/services/creatorStatisticsService', () => ({ creatorStatisticsService: { revenue: api.revenue } }));
 vi.mock('@/app/services/creatorAdminService', async (original) => ({ ...(await original<object>()), creatorSelfService: { payouts: api.payouts } }));
 vi.mock('@/app/services/notificationRealtime', () => ({
@@ -25,7 +30,7 @@ const paid = { payoutId: 1, transferredOn: '2026-12-01', amountVnd: 20000, bankT
 let host: ReturnType<typeof createHost>;
 const settle = async () => { for (let i = 0; i < 4; i++) await host.settle(); };
 const open = async () => { host = createHost(() => <ParentBalanceCard />); await settle(); };
-beforeEach(() => { vi.clearAllMocks(); api.listeners.clear(); });
+beforeEach(() => { vi.clearAllMocks(); api.listeners.clear(); Object.assign(access, { ready: true, state: 'Allowed' }); });
 afterEach(() => host.unmount());
 
 it('không hiện gì khi đang tải, khi lỗi và khi chưa từng có thu nhập', async () => {
@@ -104,4 +109,24 @@ it('lần tải lại bị lỗi thì vẫn nhận phản hồi trước đó', 
   answerFirst(overview({ balanceVnd: 35000 }));
   await settle();
   expect(host.text()).toContain('Số dư thu nhập');
+});
+
+it('thiếu quyền xem chi trả: không gọi API, không hiện thẻ, kể cả khi có thông báo chi trả', async () => {
+  access.state = 'Hidden';
+  api.payouts.mockResolvedValue(overview({ balanceVnd: 35000 }));
+  await open();
+  api.listeners.forEach((run) => run());
+  await settle();
+  expect(api.payouts).not.toHaveBeenCalled();
+  expect(host.nodes()).toHaveLength(0);
+});
+
+it('quyền tải xong sau khi mở trang: chờ rồi mới gọi API', async () => {
+  access.ready = false;
+  api.payouts.mockResolvedValue(overview());
+  await open();
+  expect(api.payouts).not.toHaveBeenCalled();
+  access.ready = true;
+  await settle();
+  expect(api.payouts).toHaveBeenCalledTimes(1);
 });
