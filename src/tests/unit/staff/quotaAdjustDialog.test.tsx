@@ -36,12 +36,14 @@ vi.mock('react', async (importOriginal) => ({
   useState: host.useState,
 }));
 vi.mock('@/app/components/Dialog', () => ({
-  default: ({ children }: { children: ReactNode }) => <div className="dlg">{children}</div>,
+  default: ({ title, children }: { title: string; children: ReactNode }) => <div className="dlg"><h2>{title}</h2>{children}</div>,
 }));
 vi.mock('@/app/lib/confirm', () => ({ confirmDialog: host.confirmDialog }));
 vi.mock('@/app/services/paymentService', () => ({ adminPaymentService: { adjust: host.adjust } }));
 
 import QuotaAdjustDialog from '@/app/features/staff/QuotaAdjustDialog';
+import QuotaSummary from '@/app/features/staff/QuotaSummary';
+import type { MyQuotaDto } from '@/app/types/backendContracts';
 
 type El = import('react').ReactElement<Record<string, unknown>>;
 
@@ -68,9 +70,13 @@ function text(tree: ReactNode): string {
 const onClose = vi.fn();
 const onDone = vi.fn();
 
-function render() {
+const QUOTA: MyQuotaDto = {
+  plan: null, nextPlan: null, trialCredits: 1, cycleCredits: 3, addOnCredits: 0, otherCredits: 0, totalRemaining: 4,
+};
+
+function render(quota: MyQuotaDto = QUOTA) {
   host.begin();
-  return expand(<QuotaAdjustDialog userId={3} name="Nguyễn Văn Bình" onClose={onClose} onDone={onDone} />);
+  return expand(<QuotaAdjustDialog userId={3} name="Nguyễn Văn Bình" quota={quota} onClose={onClose} onDone={onDone} />);
 }
 
 const notices = (tree: ReactNode) => find(tree, (el) => String(el.props.className ?? '').split(' ').includes('notice'));
@@ -137,6 +143,54 @@ describe('QuotaAdjustDialog', () => {
     expect(host.adjust).not.toHaveBeenCalled();
     expect(notices(tree)).toHaveLength(0);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuotaAdjustDialog balance', () => {
+  beforeEach(() => {
+    host.reset();
+    host.adjust.mockReset();
+    host.confirmDialog.mockReset();
+    host.confirmDialog.mockResolvedValue(true);
+  });
+  const deduct = (amount: string) => {
+    (button(render(), 'Trừ bớt').props.onClick as () => void)();
+    (input(render()).props.onChange as (e: unknown) => void)({ target: { value: amount } });
+    (textarea(render()).props.onChange as (e: unknown) => void)({ target: { value: 'Thu hồi' } });
+    return render();
+  };
+
+  it('names the AI story credits, the current balance and only the sources that have credits', () => {
+    const shown = text(render());
+    expect(shown).toContain('Điều chỉnh lượt tạo truyện AI · Nguyễn Văn Bình');
+    expect(shown).toContain('Còn lại: 4 lượt');
+    expect(shown).toContain('Sau khi cấp: 5 lượt');
+    expect(shown).toContain('Gói tháng 3 · Dùng thử 1');
+    expect(shown).not.toContain('Gói bổ sung');
+    expect(shown).toContain('Không ảnh hưởng lượt đọc thư viện');
+  });
+
+  it('shows the balance after a deduction and which credits go first', async () => {
+    const tree = deduct('3');
+    expect(text(tree)).toContain('Sau khi trừ: 1 lượt');
+    expect(text(tree)).toContain('Lượt sắp hết hạn bị trừ trước');
+    host.adjust.mockResolvedValue({ success: true, message: '' });
+    await (button(tree, 'Lưu').props.onClick as () => Promise<void>)();
+    expect(host.confirmDialog).toHaveBeenCalledWith('Trừ 3 lượt tạo truyện AI của Nguyễn Văn Bình? Sau khi trừ còn 1 lượt.');
+  });
+
+  it('allows deducting everything but not more than the balance', () => {
+    expect(button(deduct('4'), 'Lưu').props.disabled).toBe(false);
+    const tree = deduct('5');
+    expect(button(tree, 'Lưu').props.disabled).toBe(true);
+    expect(text(tree)).toContain('Chỉ còn 4 lượt để trừ');
+    expect(text(tree)).not.toContain('Sau khi trừ');
+  });
+
+  it('counts credits without their own group as other credits so the sources add up to the total', () => {
+    const quota = { ...QUOTA, otherCredits: 1, totalRemaining: 7 };
+    expect(text(render(quota))).toContain('Gói tháng 3 · Dùng thử 1 · Lượt khác 3');
+    expect(text(expand(<QuotaSummary q={quota} />))).toContain('1 · 3');
   });
 });
 
