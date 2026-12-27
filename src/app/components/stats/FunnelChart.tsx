@@ -41,19 +41,20 @@ export default function FunnelChart({ steps, title }: { steps: StatFunnelStep[];
   return (
     <div className="funnel-chart" ref={barsRef}>
       <h3 className="sec-h">{title}</h3>
+      <p className="funnel-chart-note">Phần trăm so với bước đầu</p>
       <ol className="funnel-chart-list">
         {rows.map(({ key, label, value, ofFirst, stepRate }, index) => (
           <li key={key}>
-            {stepRate !== null && (
+            {index > 0 && (
               <div className="funnel-chart-transition">
                 <ArrowDown size={14} aria-hidden="true" />
-                <span>Chuyển tiếp {stepRate}</span>
+                <span>{stepRate === null ? 'Nhiều hơn bước trước' : `Chuyển tiếp ${stepRate}`}</span>
               </div>
             )}
             <div className="funnel-chart-row">
               <span>{label}</span>
               <strong>{count(value)}</strong>
-              <span className="funnel-chart-rate">{ofFirst} so với bước đầu</span>
+              <span className="funnel-chart-rate">{ofFirst}</span>
             </div>
             <div className="funnel-chart-track" aria-hidden="true">
               <div className="funnel-chart-axis">

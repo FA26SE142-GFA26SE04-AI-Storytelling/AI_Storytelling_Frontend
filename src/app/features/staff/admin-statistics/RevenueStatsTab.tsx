@@ -1,6 +1,6 @@
 import RevenueTransactionsChart from '@/app/components/stats/RevenueTransactionsChart';
 import SeriesChart from '@/app/components/stats/SeriesChart';
-import { count, money } from '@/app/components/stats/statFormat';
+import { count, money, shortMoney } from '@/app/components/stats/statFormat';
 import type { AdminStatsBase, RevenueStats, RevenueStatsQuery, StatOption, StatSeriesPoint } from '@/app/types/adminStatistics';
 import RevenueCreatorPayouts from './RevenueCreatorPayouts';
 import RevenuePlanTable from './RevenuePlanTable';
@@ -64,6 +64,7 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       previous={values.previousSeries?.map(({ bucketStart, bucketEnd, values: pointValues }) => ({ bucketStart, bucketEnd, value: pointValues.platformProfit ?? 0 }))}
       groupBy={values.groupBy}
       format={money}
+      axisFormat={shortMoney}
       label="Lợi nhuận nền tảng"
     />;
   };

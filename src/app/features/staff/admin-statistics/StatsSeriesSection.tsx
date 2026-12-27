@@ -5,9 +5,10 @@ import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import type { StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
 import { useRiseIn } from '@/app/lib/motion';
 import { previousLabel } from '@/app/lib/statPeriods';
+import { lastIsPartial, todayIso } from '@/app/components/stats/chartParts';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { formatMetric, INVERT_KEYS, isAllZero, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
+import { formatAxis, formatMetric, INVERT_KEYS, isAllZero, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
@@ -58,6 +59,7 @@ export default function StatsSeriesSection<K extends string>({
         }))}
         groupBy={groupBy}
         format={format(metric)}
+        axisFormat={(value) => formatAxis(metric, value)}
         label={labels?.[metric] ?? SUMMARY_LABEL[metric]}
       />}
     </section>
@@ -153,6 +155,7 @@ export function StatsTabResults({
                   showChange={data.summary[key].previous !== null}
                   series={metricSeries(data.series, key)}
                   previousSeries={metricSeries(data.previousSeries, key)}
+                  partial={lastIsPartial(data.series, todayIso())}
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
                   points={POINT_KEYS.has(key)}

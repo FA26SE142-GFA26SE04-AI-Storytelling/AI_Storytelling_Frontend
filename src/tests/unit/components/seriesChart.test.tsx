@@ -16,7 +16,7 @@ describe('SeriesChart', () => {
     expect(html).not.toMatch(/min-width:\s*[1-9]/);
   });
 
-  it('uses the layout width to thin month labels and contain the tooltip', () => {
+  it('uses the layout width to thin month labels and keep them inside the frame', () => {
     const monthly = Array.from({ length: 12 }, (_, index) => {
       const date = `2026-${String(index + 1).padStart(2, '0')}-01`;
       return { bucketStart: date, bucketEnd: date, value: index + 1 };
@@ -28,8 +28,8 @@ describe('SeriesChart', () => {
     const atWidth = (width: number) => {
       const layout = chartLayout(width, monthly, 'month', String);
       if (!layout) throw new Error('Expected layout for monthly data');
-      expect(layout.tipX).toBeGreaterThanOrEqual(0);
-      expect(layout.tipX).toBeLessThanOrEqual(width - layout.tipWidth);
+      expect(Math.min(...layout.plotted.map((point) => point.labelX))).toBeGreaterThan(0);
+      expect(Math.max(...layout.plotted.map((point) => point.labelX))).toBeLessThan(width);
       return layout.plotted.filter((point) => point.axisLabel !== null).length;
     };
 
@@ -92,7 +92,6 @@ describe('SeriesChart', () => {
     const previous = points.map((point) => ({ ...point, value: 0 }));
     const layout = chartLayout(320, points, 'week', String, null, previous);
     expect(layout?.active.tooltip).toBe('30/11/2026 – 03/12/2026: 12 · kỳ trước 0');
-    expect(layout!.tipX + layout!.tipWidth).toBeLessThanOrEqual(320);
     const html = renderToStaticMarkup(
       <SeriesChart points={points} previous={previous} groupBy="week" format={String} kind="bar" label="Lượt AI" />,
     );
@@ -108,4 +107,77 @@ describe('SeriesChart', () => {
     const html = renderToStaticMarkup(<SeriesChart points={points} groupBy="week" format={String} label="Lượt AI" />);
     expect(html).not.toContain('Kỳ trước');
   });
+});
+
+const days = [3, 5, 4].map((value, index) => {
+  const date = `2026-11-0${index + 1}`;
+  return { bucketStart: date, bucketEnd: date, value };
+});
+
+describe('đoạn chưa hết kỳ', () => {
+  it('tách đoạn cuối khỏi đường chính khi ngày cuối là hôm nay', () => {
+    const layout = chartLayout(760, days, 'day', String, null, undefined, '2026-11-03')!;
+    const [a, b, c] = layout.plotted;
+    expect(layout.line).toBe(`M ${a.x} ${a.y} L ${b.x} ${b.y}`);
+    expect(layout.partialLine).toBe(`M ${b.x} ${b.y} L ${c.x} ${c.y}`);
+    expect(c.tooltip).toBe('03/11/2026: 4 · chưa hết ngày');
+  });
+
+  it('kỳ đã qua thì vẽ liền toàn bộ', () => {
+    const layout = chartLayout(760, days, 'day', String, null, undefined, '2026-11-04')!;
+    expect(layout.partialLine).toBeNull();
+    expect(layout.line.match(/L/g)).toHaveLength(2);
+    expect(layout.plotted[2].tooltip).toBe('03/11/2026: 4');
+  });
+
+  it('chú giải nêu đoạn nét đứt, chỉ khi có', () => {
+    const render = (today: string) => renderToStaticMarkup(
+      <SeriesChart points={days} groupBy="week" format={String} label="Lượt đọc" today={today} />);
+    expect(render('2026-11-03')).toContain('Chưa hết tuần');
+    expect(render('2026-11-03')).toContain('series-chart-partial-line');
+    expect(render('2026-11-04')).not.toContain('Chưa hết tuần');
+  });
+
+  it('một điểm duy nhất chưa hết kỳ không lỗi', () => {
+    const html = renderToStaticMarkup(
+      <SeriesChart points={days.slice(0, 1)} groupBy="day" format={String} label="Lượt đọc" today="2026-11-01" />);
+    expect(html).toContain('series-chart-dot');
+    expect(html).not.toContain('NaN');
+  });
+});
+
+it('chú thích là một dòng nằm trên vùng vẽ, không che trục', () => {
+  const html = renderToStaticMarkup(<SeriesChart points={points} groupBy="week" format={String} label="Lượt AI" />);
+  expect(html).not.toContain('series-chart-tooltip');
+  expect(html).toMatch(/class="series-chart-readout"[^>]*>30\/11\/2026 – 03\/12\/2026: 12</);
+  expect(html.indexOf('series-chart-readout')).toBeLessThan(html.indexOf('<svg'));
+});
+
+it('nhãn tuần cuối không bị cắt ở mép phải', () => {
+  const weeks = Array.from({ length: 26 }, (_, i) => ({
+    bucketStart: `2026-${String(1 + Math.floor(i / 4)).padStart(2, '0')}-01`, bucketEnd: `2026-${String(1 + Math.floor(i / 4)).padStart(2, '0')}-07`, value: i,
+  }));
+  for (const width of [300, 710, 1100]) {
+    const labels = chartLayout(width, weeks, 'week', String)!.plotted.filter((point) => point.axisLabel !== null);
+    for (const { labelX } of labels) {
+      expect(labelX - 40).toBeGreaterThanOrEqual(0);
+      expect(labelX + 40).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+it('trục dùng định dạng gọn, chú thích vẫn đủ số', () => {
+  const html = renderToStaticMarkup(<SeriesChart points={[{ ...points[0], value: 2_000_000 }]} groupBy="week"
+    format={(n) => `${n} đ`} axisFormat={(n) => `${n / 1e6} tr`} label="Lợi nhuận" />);
+  expect(html).toContain('>2 tr<');
+  expect(html).toContain('2000000 đ');
+});
+
+it.each([
+  [[580_000, -30_725], [-200_000, 0, 200_000, 400_000, 600_000]],
+  [[5, -30], [-30, -20, -10, 0, 10]],
+  [[-3, -8], [-8, -6, -4, -2, 0]],
+])('giá trị âm dùng chung bước với phần dương nên nhãn không chồng nhau (%j)', (values, ticks) => {
+  const layout = chartLayout(375, days.slice(0, 2).map((day, i) => ({ ...day, value: values[i] })), 'day', String)!;
+  expect(layout.ticks).toEqual(ticks);
 });

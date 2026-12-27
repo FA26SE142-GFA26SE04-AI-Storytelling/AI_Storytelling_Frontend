@@ -1,5 +1,5 @@
 import type { StatMetric } from '@/app/types/adminStatistics';
-import { count, money } from '@/app/components/stats/statFormat';
+import { count, money, shortMoney } from '@/app/components/stats/statFormat';
 
 export const SUMMARY_LABEL: Record<string, string> = {
   activeParents: 'Phụ huynh hoạt động',
@@ -100,6 +100,10 @@ export function formatMetric(key: string, value: number): string {
   }
   return count(value);
 }
+
+/** Số trên trục biểu đồ: tiền viết gọn ('2 tr'), chỉ số khác giữ như formatMetric. */
+export const formatAxis = (key: string, value: number): string =>
+  MONEY_KEYS.has(key) ? shortMoney(value) : formatMetric(key, value);
 
 export function optionsOf(labels: Record<string, string>) {
   return Object.entries(labels).map(([value, label]) => ({ value, label }));

@@ -390,3 +390,15 @@
 /* Tab Lỗi AI: mã gốc dài, phải xuống dòng được trong ô hẹp */
 .admin-ai-error-name { display: grid; gap: 2px; min-width: 0; }
 .admin-ai-error-name .sub { overflow-wrap: anywhere; }
+/* Tiêu đề khối: thẳng lề với nội dung và đủ lớn để phân biệt các khối. */
+.admin-stats-section .sec-h,
+.admin-stats-facts .sec-h {
+  padding: 0;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.admin-stats-section .ranked-bars > .sec-h,
+.admin-stats-facts .ranked-bars > .sec-h { margin-block-end: 10px; }
+.admin-stats-section .funnel-chart > .sec-h { margin-block-end: 2px; }
+.admin-stats-side { gap: 22px; }

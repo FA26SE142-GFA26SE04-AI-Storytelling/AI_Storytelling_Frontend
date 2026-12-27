@@ -86,6 +86,8 @@ type KpiCardProps = {
   previousLabel: string;
   series?: number[];
   previousSeries?: number[] | null;
+  /** Mốc cuối của `series` chưa hết kỳ: vẽ nét đứt. */
+  partial?: boolean;
   hero?: boolean;
   invert?: boolean;
   /** Chỉ số là tỉ lệ phần trăm: hiện mức thay đổi theo điểm phần trăm. */
@@ -104,6 +106,7 @@ export default function KpiCard({
   previousLabel,
   series,
   previousSeries,
+  partial = false,
   hero = false,
   invert = false,
   points = false,
@@ -148,7 +151,7 @@ export default function KpiCard({
       {sub && <span className="kpi-card-context">{sub}</span>}
       <div className="kpi-card-trend">
         {series && series.length >= 2 && (
-          <Sparkline values={series} previous={previousSeries ?? undefined} label={`Xu hướng ${label}`} />
+          <Sparkline values={series} previous={previousSeries ?? undefined} partial={partial} label={`Xu hướng ${label}`} />
         )}
       </div>
     </article>
