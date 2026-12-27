@@ -679,6 +679,7 @@ describe('Creator Statistics Tabs', () => {
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
+      expect(tooltip?.props.title).toContain('trích từ tiền Gói Đọc (hiện nay 30%) và Gói Sáng tạo (hiện nay 10%) theo tỷ lệ lúc mua gói');
     });
 
     it('ranks story shares against the whole income, not only the top five', async () => {
