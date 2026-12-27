@@ -162,7 +162,8 @@ const NAV: Record<StaffRole, NavEntry[]> = {
     { label: "Kiểm duyệt & an toàn", icon: ShieldAlert, items: ["queue", "gray-zone", "content-reports", "story-ratings", "removal-requests", "templates"] },
     { label: "Thư viện", icon: LibraryBig, items: ["published", "removal-records"] },
     { label: "Công cụ", icon: ListChecks, items: ["rubrics", "authoring-guides", "catalog", "badges"] },
-    { label: "Hoạt động & thống kê", icon: ChartColumn, items: ["events", "stats"] },
+    // Sự kiện & Quà tạm ẩn với Moderator; trang vẫn mở được từ thông báo.
+    "stats",
   ],
   // Sự kiện tạm ẩn với Creator.
   ContentCreator: ["library", "create-ai", "create-manual", "my-stories", "content-reports", "stats"],

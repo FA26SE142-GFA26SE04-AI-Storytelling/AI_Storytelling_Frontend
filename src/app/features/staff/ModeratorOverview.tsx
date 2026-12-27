@@ -16,7 +16,6 @@ import {
   Route,
   ShieldAlert,
   Star,
-  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import type * as B from "@/app/types/backendContracts";
@@ -316,11 +315,6 @@ export default function ModeratorOverview({ go }: CreatorPageProps) {
               {canOpen("published") && (
                 <button type="button" className="btn btn-s" onClick={() => go("published")}>
                   <LibraryBig className="ic" />Rà soát thư viện
-                </button>
-              )}
-              {canOpen("events") && (
-                <button type="button" className="btn btn-s" onClick={() => go("events")}>
-                  <Trophy className="ic" />Sự kiện & Quà
                 </button>
               )}
             </div>
