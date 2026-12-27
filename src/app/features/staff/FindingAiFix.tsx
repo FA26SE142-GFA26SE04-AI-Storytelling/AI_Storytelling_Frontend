@@ -34,8 +34,9 @@ export interface FragmentField { path: FragmentPath; label: string; value: strin
 const READ_ONLY_KEYS = new Set(['term', 'type']);
 /** Khóa không hiển thị: số thứ tự không phải thứ Creator cần so sánh. */
 const HIDDEN_KEYS = new Set(['sortOrder']);
+const MULTILINE_KEYS = new Set(['text', 'description', 'lessonMessage', 'lesson', 'explanation', 'prompt']);
 const LABELS: Record<string, string> = {
-  text: 'Đoạn văn', title: 'Tiêu đề', lesson: 'Bài học', term: 'Từ cần giải nghĩa', definition: 'Giải nghĩa', example: 'Ví dụ',
+  text: 'Đoạn văn', title: 'Tiêu đề', description: 'Mô tả truyện', lessonMessage: 'Bài học cho bé', lesson: 'Bài học', term: 'Từ cần giải nghĩa', definition: 'Giải nghĩa', example: 'Ví dụ',
   type: 'Loại câu hỏi', question: 'Câu hỏi', choices: 'Lựa chọn', correctAnswer: 'Đáp án đúng', hint: 'Gợi ý', explanation: 'Giải thích',
   prompt: 'Câu dẫn', targetLabel: 'Vật cần tìm', matchFeedback: 'Phản hồi khi đúng', noMatchFeedback: 'Phản hồi khi chưa đúng',
   waitFeedback: 'Phản hồi khi chờ', feedback: 'Phản hồi', options: 'Lựa chọn', counterpoint: 'Ý kiến khác',
@@ -58,7 +59,7 @@ export function fragmentFields(json: Record<string, unknown>, interaction?: B.Fi
   const visit = (value: unknown, path: FragmentPath, label: string, key: string, index?: number, locked = false) => {
     if (typeof value === 'string') {
       const suffix = index === undefined ? '' : ` ${index + 1}`;
-      fields.push({ path, label: `${label}${suffix}`, value, readOnly: locked || READ_ONLY_KEYS.has(key), multiline: key === 'text' || key === 'lesson' || key === 'explanation' || key === 'prompt' });
+      fields.push({ path, label: `${label}${suffix}`, value, readOnly: locked || READ_ONLY_KEYS.has(key), multiline: MULTILINE_KEYS.has(key) });
     } else if (Array.isArray(value)) {
       value.forEach((item, i) => visit(item, [...path, i], typeof item === 'object' ? optionLabels.get(sortOrderOf(item)) ?? `Lựa chọn ${i + 1}` : LABELS[key] ?? key, key, i));
     } else if (value && typeof value === 'object') {

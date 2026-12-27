@@ -319,11 +319,20 @@ describe('Bài học cho bé ở bước duyệt', () => {
     expect(editor(null)).toMatch(/<input class="inp display" maxLength="200" value="Cáo nhỏ"/);
   });
 
-  it('sửa một bài học; câu tóm tắt nằm trong mục thu gọn', () => {
+  it('sửa được mô tả truyện, tối đa 1000 ký tự; máy chủ cũ không trả mô tả thì không hiện ô', () => {
+    const withDescription = (description?: string | null) => renderToStaticMarkup(
+      <StoryEditor story={{ ...story, description }} actor="creator" busy={false} onSave={() => {}} onCancel={() => {}} />);
+    expect(withDescription('Cáo nhỏ đi chợ.')).toMatch(/Mô tả truyện<\/span><textarea[^>]*maxLength="1000"[^>]*>Cáo nhỏ đi chợ\.<\/textarea>/);
+    expect(withDescription(null)).toContain('Mô tả truyện');
+    expect(withDescription(undefined)).not.toContain('Mô tả truyện');
+  });
+
+  it('chỉ sửa Bài học cho bé; câu bài học ngắn chỉ còn với truyện cũ không có phần này', () => {
     expect(editor('Cáo nhỏ đã chia bánh.')).toContain('Cáo nhỏ đã chia bánh.</textarea>');
     expect(editor('')).toContain('Bài học cho bé');
-    expect(editor('')).toMatch(/<details[^>]*><summary>Câu tóm tắt bài học hiện ở thư viện.*Biết chia sẻ/s);
+    expect(editor('Cáo nhỏ đã chia bánh.')).not.toContain('Biết chia sẻ');
+    expect(editor('')).not.toContain('Biết chia sẻ');
     expect(editor(null)).not.toContain('Bài học cho bé');
-    expect(editor(null)).not.toContain('<details');
+    expect(editor(null)).toContain('Biết chia sẻ</textarea>');
   });
 });

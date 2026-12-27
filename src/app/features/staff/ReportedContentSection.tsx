@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
+import { lessonToShow } from '@/app/lib/storyRules';
 import { PartMarker } from './ChangePartsEditor';
 import type { ChangePartDraft } from './changeRequestOptions';
 import LearningMaterials from './LearningMaterials';
@@ -45,6 +46,7 @@ export default function ReportedContentSection({
   /** Ảnh bìa lấy từ hàng đợi (gói báo cáo không kèm ảnh bìa). */
   coverUrl?: string | null;
 }) {
+  const lesson = lessonToShow(d.version?.lessonMessage, d.version?.lesson);
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const [viewed, setViewed] = useState<ReadonlySet<number>>(() => new Set());
   const sortedScenes = d.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex);
@@ -80,11 +82,10 @@ export default function ReportedContentSection({
           {d.story.labels.map(l => <span key={l.code} className="pill ok">{l.displayName}</span>)}
         </div>
       )}
-      {(d.story.description || d.version?.lesson || d.version?.lessonMessage) && (
+      {(d.story.description || lesson.text) && (
         <div className="mod-brief-pair">
           {d.story.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={d.story.description} />}
-          {d.version?.lesson && <ManuscriptCard variant="brief" label="Bài học" text={d.version.lesson} />}
-          {d.version?.lessonMessage && <ManuscriptCard variant="brief" label="Bài học cho bé" text={d.version.lessonMessage} />}
+          {lesson.text && <ManuscriptCard variant="brief" label={lesson.label} text={lesson.text} />}
         </div>
       )}
 

@@ -199,6 +199,9 @@ describe('Findings UI', () => {
     expect(html(finding({ partType: 'scene_audio', snapshot: { url: 'javascript:alert(1)' } }))).not.toContain('<audio');
     expect(html(finding({ partType: 'cover', snapshot: { coverImageUrl: 'https://cdn.example/c.png' } }))).toContain('c.png');
     expect(html(finding({ partType: 'metadata', snapshot: { title: 'Tên truyện', lesson: 'Biết ơn' } }))).toContain('Biết ơn');
+    const merged = html(finding({ partType: 'metadata', snapshot: { title: 'Tên truyện', lesson: 'Biết ơn', lessonMessage: 'Bé nhớ cảm ơn bà nhé.' } }));
+    expect(merged).toContain('Bé nhớ cảm ơn bà nhé.');
+    expect(merged).not.toContain('Biết ơn');
     expect(html(finding({ partType: 'quiz', snapshot: { question: 'Ai nấu cháo?', choices: '["Bà","Ông"]', correctAnswer: 'Bà' } }))).toContain('Bà / Ông');
     expect(html(finding({ partType: 'vocabulary', snapshot: { term: 'ấm áp', definition: 'Dễ chịu' } }))).toContain('Dễ chịu');
     expect(findingLocationLabel(finding())).toBe('Cảnh 1 · Chữ của cảnh');

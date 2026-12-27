@@ -4,6 +4,7 @@ import SafeImage from '@/app/components/SafeImage';
 import type { ReactNode } from 'react';
 import { Check, ShieldCheck } from 'lucide-react';
 import { coverFor } from '@/app/lib/storyView';
+import { lessonToShow } from '@/app/lib/storyRules';
 import { readingLevelBadgeText } from '@/app/lib/guardian';
 import ModerationEvidence, { ModerationFlagHeader } from './ModerationEvidence';
 import { formatFlagName } from './moderationFlagDisplay';
@@ -71,7 +72,7 @@ const formatVocabularyLevel = (raw?: string | null) => {
 
 /** Thông tin chung của truyện: ảnh bìa, độ tuổi, mức đọc, thể loại, dàn ý, mô tả, bài học. */
 export function StoryFacts({ d }: { d: B.PublicReviewPackageDto }) {
-  const lesson = d.story.moralLesson || d.version.lesson;
+  const lesson = lessonToShow(d.version.lessonMessage, d.story.moralLesson || d.version.lesson);
   return <div className="st-group"><b className="st-group-title">Thông tin truyện</b>
     <div className="pr-facts">
       <div className="pr-cover" role="img" aria-label="Ảnh bìa" style={{ background: coverFor(resolveCover(d)) }} />
@@ -90,8 +91,7 @@ export function StoryFacts({ d }: { d: B.PublicReviewPackageDto }) {
     />
     <div className="mod-brief-pair">
       {d.story.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={d.story.description} />}
-      <ManuscriptCard variant="brief" label="Bài học" text={lesson} emptyText="Nhà sáng tạo chưa ghi bài học." />
-      {d.version.lessonMessage && <ManuscriptCard variant="brief" label="Bài học cho bé" text={d.version.lessonMessage} />}
+      <ManuscriptCard variant="brief" label={lesson.label} text={lesson.text} emptyText="Nhà sáng tạo chưa ghi bài học." />
     </div>
   </div>;
 }

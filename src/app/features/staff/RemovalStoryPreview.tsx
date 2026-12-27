@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpenText, Check } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
+import { lessonToShow } from '@/app/lib/storyRules';
 import { moderationService } from '@/app/services/moderationService';
 import { SceneCardShell } from './ModerationInspectionPrimitives';
 import { Warn } from './PublicReviewEvidence';
@@ -88,6 +89,7 @@ export default function RemovalStoryPreview({
     );
   }
 
+  const lesson = lessonToShow(story?.version?.lessonMessage, story?.version?.lesson);
   return (
     <div className="st-group">
       <b className="st-group-title row">
@@ -111,8 +113,8 @@ export default function RemovalStoryPreview({
           {story.story.description && (
             <div className="st-quote"><small>Mô tả</small><p>{story.story.description}</p></div>
           )}
-          {story.version?.lesson && (
-            <div className="st-quote"><small>Bài học</small><p>{story.version.lesson}</p></div>
+          {lesson.text && (
+            <div className="st-quote"><small>{lesson.label}</small><p>{lesson.text}</p></div>
           )}
           {scenes.length > 0 ? (
             <div className="st-scenes">

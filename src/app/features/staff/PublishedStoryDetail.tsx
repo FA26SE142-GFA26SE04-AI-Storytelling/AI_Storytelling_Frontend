@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import type * as B from '@/app/types/backendContracts';
 import { coverFor } from '@/app/lib/storyView';
+import { lessonToShow } from '@/app/lib/storyRules';
 import { useRiseIn } from '@/app/lib/motion';
 import LearningMaterials from './LearningMaterials';
 import ReviewPicture from './ReviewPicture';
@@ -29,6 +30,7 @@ export default function PublishedStoryDetail({
   const [tab, setTab] = useState<Tab>('all');
   const riseRef = useRiseIn<HTMLDivElement>('.st-group', [story.story.storyId], { delay: 40, distance: 10 });
   const s = story.story;
+  const lesson = lessonToShow(story.version?.lessonMessage, story.version?.lesson);
   const scenes = story.scenes.slice().sort((a, b) => a.sceneIndex - b.sceneIndex);
   const hide = (t: Tab) => (tab === 'all' || tab === t ? '' : ' mod-hidden-section');
 
@@ -61,7 +63,7 @@ export default function PublishedStoryDetail({
         </div>
         <div className="mod-brief-pair">
           {s.description && <ManuscriptCard variant="brief" label="Mô tả truyện" text={s.description} />}
-          <ManuscriptCard variant="brief" label="Bài học" text={story.version?.lesson} emptyText="Chưa ghi bài học." />
+          <ManuscriptCard variant="brief" label={lesson.label} text={lesson.text} emptyText="Chưa ghi bài học." />
         </div>
       </div>
 

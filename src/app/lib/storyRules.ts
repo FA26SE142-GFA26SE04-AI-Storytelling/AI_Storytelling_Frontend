@@ -33,6 +33,10 @@ export const OUTPUT_MODE: Record<StoryOutputMode, { label: string; hint: string 
   learning: { label: "Kèm học liệu", hint: "Có truyện, tranh, giọng đọc cùng từ vựng, câu đố và tương tác lúc nghe theo kế hoạch của truyện." },
   reading_media_only: { label: "Chỉ đọc/nghe", hint: "Có truyện, tranh và giọng đọc; không tạo từ vựng, câu đố hoặc tương tác lúc nghe." },
 };
+/** Một bài học duy nhất để hiện: đoạn bé sẽ nghe; câu bài học ngắn chỉ dùng cho truyện không có đoạn đó. */
+export const lessonToShow = (lessonMessage?: string | null, lesson?: string | null): { label: string; text: string } =>
+  lessonMessage?.trim() ? { label: "Bài học cho bé", text: lessonMessage.trim() } : { label: "Bài học", text: lesson?.trim() ?? "" };
+
 export const isReadingOnly = (mode?: string | null) => mode === "reading_media_only";
 
 /** Backend báo hết lượt sinh lại dạng "REGENERATION_LIMIT_REACHED: <câu tiếng Việt>": bỏ mã, giữ câu cho toast. */
