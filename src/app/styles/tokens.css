@@ -53,9 +53,8 @@
   --chart-orange: #f97316;
   --chart-coral: #ef6f6c;
   --chart-sky: var(--sky);
-  /* Nét chính và nét phụ của biểu đồ thống kê: tương phản ít nhất 3:1 với nền ở cả hai theme */
+  /* Màu nét chính của biểu đồ thống kê: tương phản ít nhất 3:1 với nền ở cả hai theme */
   --chart-main: #1f8a55;
-  --chart-second: #0369a1;
 
   /* Hiệu ứng */
   --shadow: #1f3a2d;
@@ -128,7 +127,6 @@
   --chart-coral: #ff8a80;
   --chart-sky: #5cc4fa;
   --chart-main: #2bb070;
-  --chart-second: #3ba6e6;
 
   --shadow: #000000;
   --tooltip: #e8f4ec;

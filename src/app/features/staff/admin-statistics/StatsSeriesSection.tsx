@@ -8,7 +8,7 @@ import { previousLabel } from '@/app/lib/statPeriods';
 import { lastIsPartial, todayIso } from '@/app/components/stats/chartParts';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { formatAxis, formatMetric, INVERT_KEYS, isAllZero, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
+import { chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
@@ -52,10 +52,10 @@ export default function StatsSeriesSection<K extends string>({
       </div>
       {renderSeries?.(metric) ?? <SeriesChart
         points={series.map(({ bucketStart, bucketEnd, values }) => ({
-          bucketStart, bucketEnd, value: values[metric],
+          bucketStart, bucketEnd, value: chartValue(metric, values),
         }))}
         previous={previousSeries?.map(({ bucketStart, bucketEnd, values }) => ({
-          bucketStart, bucketEnd, value: values[metric],
+          bucketStart, bucketEnd, value: chartValue(metric, values),
         }))}
         groupBy={groupBy}
         format={format(metric)}
@@ -153,12 +153,13 @@ export function StatsTabResults({
                   format={(value) => formatMetric(key, value)}
                   previousLabel={comparison}
                   showChange={data.summary[key].previous !== null}
-                  series={metricSeries(data.series, key)}
+                  series={NO_TREND_KEYS.has(key) ? undefined : metricSeries(data.series, key)}
                   previousSeries={metricSeries(data.previousSeries, key)}
                   partial={lastIsPartial(data.series, todayIso())}
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
                   points={POINT_KEYS.has(key)}
+                  realZero={key === 'repeatRate' && (data.summary.buyingParents?.previous ?? 0) > 0}
                   sub={subtitles?.[key]}
                   className={cardClassName?.(key, data.summary[key])}
                 />

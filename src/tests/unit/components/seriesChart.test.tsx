@@ -181,3 +181,25 @@ it.each([
   const layout = chartLayout(375, days.slice(0, 2).map((day, i) => ({ ...day, value: values[i] })), 'day', String)!;
   expect(layout.ticks).toEqual(ticks);
 });
+
+describe('mốc không có dữ liệu', () => {
+  const gap = (values: (number | null)[]) => chartLayout(760, values.map((value, i) => {
+    const day = `2026-11-0${i + 1}`;
+    return { bucketStart: day, bucketEnd: day, value };
+  }), 'day', String)!;
+
+  it('ngắt đường thay vì vẽ về 0', () => {
+    const { line, plotted } = gap([5, 6, null, 7, 8]);
+    expect(line.match(/M/g)).toHaveLength(2);
+    expect(line).not.toContain(`${plotted[2].x} `);
+    expect(plotted[2].tooltip).toContain('chưa có dữ liệu');
+  });
+
+  it('mốc đứng một mình vẫn thấy được', () => {
+    expect(gap([null, 6, null]).plotted.map(({ alone }) => alone)).toEqual([false, true, false]);
+  });
+
+  it('không có mốc nào có dữ liệu thì không lỗi', () => {
+    expect(gap([null, null]).line).toBe('');
+  });
+});

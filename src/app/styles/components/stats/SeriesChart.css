@@ -137,7 +137,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.series-chart-panel-title {
+.revenue-transactions-value {
   fill: var(--text);
   font-size: var(--fs-sm);
   font-weight: 700;
@@ -155,17 +155,19 @@
   fill: var(--chart-main);
 }
 
-.revenue-transactions-count-bar {
-  fill: var(--chart-second);
+/* Viền màu nền quanh chữ để đường kẻ ngang không cắt qua số. */
+.revenue-transactions-point:not(.on) text {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
 }
 
-/* Cột đang chọn: tô dải nền xuyên cả hai khung để thấy cùng một ngày. */
+/* Cột đang chọn: tô dải nền phía sau. */
 .revenue-transactions-point.on .series-chart-hit {
   fill: color-mix(in srgb, var(--chart-main) 16%, transparent);
 }
 
 .revenue-transactions-point.is-partial .revenue-transactions-bar,
-.revenue-transactions-point.is-partial .revenue-transactions-count-bar,
 .series-chart-point.is-partial .series-chart-bar {
   fill-opacity: .3;
   stroke: currentColor;
