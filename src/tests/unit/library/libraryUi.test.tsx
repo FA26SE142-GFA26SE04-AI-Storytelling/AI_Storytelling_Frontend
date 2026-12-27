@@ -23,6 +23,8 @@ import LibraryStoriesFilterBar from "@/app/features/library/LibraryStoriesFilter
 import LibraryStoriesView from "@/app/features/library/LibraryStoriesView";
 import LibraryRoadmapsView from "@/app/features/library/LibraryRoadmapsView";
 import LibraryWorkspace, { Preview, Shelf, ShelfRow } from "@/app/features/library/LibraryWorkspace";
+import { PreviewLessonPage } from "@/app/features/library/PreviewLearning";
+import { previewEndPages } from "@/app/features/library/usePreviewLearning";
 import type { ChildProfile } from "@/app/types/childProfile";
 
 function makeStory(overrides: Partial<Omit<StoryCard, "raw">> & { raw?: Partial<StoryCard["raw"]> } = {}): StoryCard {
@@ -165,6 +167,31 @@ describe("Library UI components", () => {
     expect(html).toContain("Báo cáo nội dung");
     expect(html).toContain("4,5 · 12 đánh giá");
     expect(html).toContain("Xem đánh giá của phụ huynh");
+  });
+
+  it("shows the full \"Bài học cho bé\" and falls back to the short lesson for older stories", () => {
+    const render = (lessonMessage?: string | null) => renderToStaticMarkup(
+      <LibraryDetailShell story={makeStory({ creator: true, raw: { lessonMessage } })} onClose={() => {}} rating={{ averageRating: null, ratingCount: 0 }}>
+        <button type="button">Đóng</button>
+      </LibraryDetailShell>,
+    );
+    const full = render("Bé ơi, Ếch con đã biết sẻ chia. Mình cùng làm như bạn ấy nhé!");
+    expect(full).toContain("Bài học cho bé");
+    expect(full).toContain("Mình cùng làm như bạn ấy nhé!");
+    expect(full).not.toContain("Luôn tò mò và sẻ chia cùng bạn bè.");
+    for (const old of [null, undefined, ""]) {
+      expect(render(old)).toContain("Luôn tò mò và sẻ chia cùng bạn bè.");
+      expect(render(old)).not.toContain("Bài học cho bé");
+    }
+  });
+
+  it("previews the lesson right after the story, before the quiz", () => {
+    expect(previewEndPages("Bé ơi, chia sẻ thật vui.", 5)).toEqual(["lesson", "quiz"]);
+    expect(previewEndPages("Bé ơi, chia sẻ thật vui.", 0)).toEqual(["lesson"]);
+    expect(previewEndPages("", 5)).toEqual(["quiz"]);
+    const html = renderToStaticMarkup(<PreviewLessonPage text="Bé ơi, chia sẻ thật vui." />);
+    expect(html).toContain("Bài học cho bé");
+    expect(html).toContain("Bé ơi, chia sẻ thật vui.");
   });
 
   it("LibraryDetailShell (Thư viện Creator) shows custom actions and a read-only rating line", () => {

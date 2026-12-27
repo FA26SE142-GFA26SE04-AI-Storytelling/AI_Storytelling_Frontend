@@ -46,6 +46,12 @@ export function learningByPage(
   return result;
 }
 
+/** Các trang sau truyện, đúng thứ tự bé gặp: bài học rồi câu đố. Truyện cũ không có "Bài học cho bé" thì bé không có trang này. */
+export const previewEndPages = (lesson: string, quizCount: number): ("lesson" | "quiz")[] => [
+  ...(lesson ? (["lesson"] as const) : []),
+  ...(quizCount > 0 ? (["quiz"] as const) : []),
+];
+
 export function usePreviewLearning(story: PreviewStory, loadContent?: () => Promise<string>): {
   ages: number[];
   age: number | null;

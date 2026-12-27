@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, Headphones } from "lucide-react";
+import { CircleHelp, Headphones, Sparkles } from "lucide-react";
 import { ArtifactItems } from "@/app/features/review/ArtifactList";
 import ListeningItemDetails from "@/app/features/review/ListeningItemDetails";
 import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type QuizQuestionDto } from "@/app/types/aiStory";
@@ -44,6 +44,19 @@ export function PreviewLearningCards({ items }: { items: ListeningInteractionDto
         </section>
       ))}
     </div>
+  );
+}
+
+/** Đoạn bé nghe ngay sau khi đọc xong, trước phần cảm xúc và câu đố. */
+export function PreviewLessonPage({ text }: { text: string }) {
+  return (
+    <section className="preview-quiz">
+      <h3 className="display preview-quiz-title">
+        <Sparkles className="ic" aria-hidden="true" /> Bài học cho bé
+      </h3>
+      <p className="sub" style={{ margin: 0 }}>Bé nghe đoạn này ngay sau khi đọc xong, trước phần cảm xúc và câu đố.</p>
+      <p className="preview-lesson-text">{text}</p>
+    </section>
   );
 }
 

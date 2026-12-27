@@ -92,5 +92,6 @@
 .preview-learning-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
 .preview-quiz { display: flex; flex-direction: column; gap: 12px; border-radius: 14px; padding: 16px; background: var(--surface); }
 .preview-body > .preview-quiz { overflow-y: auto; }
+.preview-lesson-text { margin: 0; font-family: var(--font-story); font-size: var(--fs-lg); line-height: 1.7; white-space: pre-line; }
 .preview-quiz-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-xl); }
 
