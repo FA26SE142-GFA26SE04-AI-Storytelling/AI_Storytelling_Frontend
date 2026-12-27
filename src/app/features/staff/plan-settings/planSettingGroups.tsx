@@ -75,6 +75,7 @@ export const PLAN_SETTING_GROUPS: readonly PlanSettingGroup[] = [
     fields: [
       { key: "readingFundPercent", label: "Quỹ trên Gói Đọc" },
       { key: "creativeFundPercent", label: "Quỹ trên Gói Sáng tạo" },
+      { key: "addOnFundPercent", label: "Quỹ trên Gói bổ sung có lượt đọc" },
       { key: "minimumPayoutVnd", label: "Mức chi tối thiểu cho tác giả" },
       { key: "creatorPeriodCloseDay", label: "Ngày chốt kỳ thu nhập hằng tháng" },
       { key: "payoutAccountChangeHoldDays", label: "Số ngày tạm giữ chi trả sau khi Creator đổi thông tin nhận tiền" },

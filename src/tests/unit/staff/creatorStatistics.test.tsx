@@ -220,6 +220,7 @@ const readingFixture: CreatorReadingStatisticsDto = {
 const revenueFixture: CreatorRevenueStatisticsDto = {
   readingFundRate: 0.3,
   creativeFundRate: 0.1,
+  addOnFundRate: 0.25,
   minimumReadSeconds: 30,
   validReadsPerStoryPerChildPerDay: 3,
   validReadsPerChildPerDay: 10,
@@ -679,7 +680,7 @@ describe('Creator Statistics Tabs', () => {
       const [tooltip] = nodes(tree, (node) => node.type === 'span' && node.props.className === 'info-tip');
       expect(tooltip?.props.title).toContain('mỗi gia đình tối đa 200 lượt mỗi tháng');
       expect(tooltip?.props.title).toContain('chia đều theo những ngày gói còn hạn trong kỳ');
-      expect(tooltip?.props.title).toContain('trích từ tiền Gói Đọc (hiện nay 30%) và Gói Sáng tạo (hiện nay 10%) theo tỷ lệ lúc mua gói');
+      expect(tooltip?.props.title).toContain('trích từ tiền Gói Đọc (hiện nay 30%), Gói Sáng tạo (hiện nay 10%) và Gói bổ sung có lượt đọc (hiện nay 25%) theo tỷ lệ lúc mua');
     });
 
     it('ranks story shares against the whole income, not only the top five', async () => {

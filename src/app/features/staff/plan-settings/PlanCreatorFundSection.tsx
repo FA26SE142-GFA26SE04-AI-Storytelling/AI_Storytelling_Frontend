@@ -36,6 +36,17 @@ export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSec
           onChange={(raw) => onChange("creativeFundPercent", raw === "" ? "" : Math.floor(Number(raw)))}
           required
         />
+        {draft.addOnFundPercent !== undefined && (
+          <PlanNumberField
+            label="Quỹ trên Gói bổ sung có lượt đọc (%) * (0–100)"
+            min={0}
+            max={100}
+            suffix="%"
+            value={draft.addOnFundPercent}
+            onChange={(raw) => onChange("addOnFundPercent", raw === "" ? "" : Math.floor(Number(raw)))}
+            required
+          />
+        )}
         <PlanNumberField
           label="Mức chi tối thiểu cho tác giả (đ) * (0 = không giới hạn)"
           min={0}
@@ -64,7 +75,7 @@ export default function PlanCreatorFundSection({ draft, onChange }: PlanQuotaSec
         />
       </div>
       <div className="cp-field">
-        <small>Gói bổ sung có lượt đọc cũng góp quỹ: theo tỷ lệ Gói Đọc, hoặc theo tỷ lệ Gói Sáng tạo nếu gói có thêm lượt AI. Gói bổ sung không có lượt đọc thì không góp. Đổi tỷ lệ chỉ áp dụng cho giao dịch tạo sau khi lưu; gói đã mua giữ tỷ lệ cũ đến hết chu kỳ.</small>
+        <small>Gói bổ sung không có lượt đọc (ví dụ gói chỉ thêm truyện AI hoặc hồ sơ bé) thì không góp quỹ. Đổi tỷ lệ chỉ áp dụng cho giao dịch tạo sau khi lưu; gói đã mua giữ tỷ lệ cũ.</small>
       </div>
     </div>
   );

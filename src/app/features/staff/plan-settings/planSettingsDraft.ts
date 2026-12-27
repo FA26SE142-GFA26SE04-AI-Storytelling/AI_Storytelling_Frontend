@@ -7,6 +7,7 @@ import { partnerCriteriaFields } from "./PlanPartnerCriteriaSection";
 export interface DraftState {
   readingFundPercent: number | string;
   creativeFundPercent: number | string;
+  addOnFundPercent?: number | string;
   minimumPayoutVnd: number | string;
   creatorPeriodCloseDay: number | string;
   payoutAccountChangeHoldDays: number | string;
@@ -68,7 +69,7 @@ const AI_PRICE_KEYS: ReadonlySet<keyof DraftState> = new Set([
 ]);
 
 /** Backend cũ chưa có trường này: không hiện ô, không kiểm tra, không gửi lên. */
-const OPTIONAL_KEYS: readonly string[] = AI_MEDIA_PRICE_KEYS;
+const OPTIONAL_KEYS: readonly string[] = [...AI_MEDIA_PRICE_KEYS, "addOnFundPercent"];
 const isMissingField = (draft: DraftState, key: keyof DraftState) => draft[key] === undefined && OPTIONAL_KEYS.includes(key);
 
 export const DEFAULT_PARTNER_CRITERIA = {
@@ -82,6 +83,7 @@ export const DEFAULT_PARTNER_CRITERIA = {
 export const SETTINGS_KEYS: (keyof UpdatePlanSettingsRequest)[] = [
   "readingFundPercent",
   "creativeFundPercent",
+  "addOnFundPercent",
   "minimumPayoutVnd",
   "creatorPeriodCloseDay",
   "payoutAccountChangeHoldDays",
@@ -121,6 +123,7 @@ export function toDraft(settings: PlanSettings): DraftState {
   return {
     readingFundPercent: settings.readingFundPercent,
     creativeFundPercent: settings.creativeFundPercent,
+    addOnFundPercent: settings.addOnFundPercent,
     minimumPayoutVnd: settings.minimumPayoutVnd,
     creatorPeriodCloseDay: settings.creatorPeriodCloseDay,
     payoutAccountChangeHoldDays: settings.payoutAccountChangeHoldDays ?? 0,
@@ -188,6 +191,7 @@ function isValidInteger(val: unknown, min: number, max = Infinity): boolean {
 const INTEGER_RANGES: Partial<Record<keyof DraftState, readonly [number, number?]>> = {
   readingFundPercent: [0, 100],
   creativeFundPercent: [0, 100],
+  addOnFundPercent: [0, 100],
   minimumPayoutVnd: [0, MAX_MINIMUM_PAYOUT_VND],
   creatorPeriodCloseDay: [1, MAX_CREATOR_PERIOD_CLOSE_DAY],
   payoutAccountChangeHoldDays: [0, MAX_PAYOUT_ACCOUNT_CHANGE_HOLD_DAYS],
@@ -262,6 +266,7 @@ export function toRequest(draft: DraftState): UpdatePlanSettingsRequest {
   return {
     readingFundPercent: Math.floor(Number(draft.readingFundPercent)),
     creativeFundPercent: Math.floor(Number(draft.creativeFundPercent)),
+    addOnFundPercent: optionalNumber(draft.addOnFundPercent),
     minimumPayoutVnd: Math.floor(Number(draft.minimumPayoutVnd)),
     creatorPeriodCloseDay: Math.floor(Number(draft.creatorPeriodCloseDay)),
     payoutAccountChangeHoldDays: Number(draft.payoutAccountChangeHoldDays),
