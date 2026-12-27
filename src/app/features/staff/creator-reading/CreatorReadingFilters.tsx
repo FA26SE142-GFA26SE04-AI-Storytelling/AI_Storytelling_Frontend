@@ -53,9 +53,9 @@ export function CreatorReadingFilters({
         Trạng thái
         <select className="inp" aria-label="Trạng thái" value={filters.status}
           onChange={(event) => onChange({ ...filters, status: event.target.value as ReadingFilters['status'] })}>
+          <option value="all">Tất cả</option>
           <option value="published">Đang xuất bản</option>
           <option value="unpublished">Đã gỡ</option>
-          <option value="all">Tất cả</option>
         </select>
       </label>
     </div>

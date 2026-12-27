@@ -3,6 +3,7 @@ import {
   defaultFilters,
   defaultSort,
   filterStories,
+  hasActiveFilters,
   storyReadingAgeLabel,
   ageBandOptionLabel,
   sortStories,
@@ -57,8 +58,21 @@ describe('bộ lọc lượt đọc', () => {
     expect(filterStories(stories, { ...defaultFilters, query })).toEqual([bachDang]);
   });
 
+  it('mặc định và ô tìm chỉ có khoảng trắng thì không coi là đang lọc', () => {
+    expect(hasActiveFilters(defaultFilters)).toBe(false);
+    expect(hasActiveFilters({ ...defaultFilters, query: '  ' })).toBe(false);
+  });
+
+  it.each([
+    { query: 'sen' }, { ageBand: '6-8' }, { genre: 'Lịch sử' }, { genre: null },
+    { status: 'published' as const }, { status: 'unpublished' as const },
+  ])('coi %o là đang lọc', (filter) => {
+    expect(hasActiveFilters({ ...defaultFilters, ...filter })).toBe(true);
+  });
+
   it('kết hợp bộ lọc độ tuổi, thể loại và trạng thái', () => {
-    expect(filterStories(stories, defaultFilters)).toEqual([bachDang]);
+    expect(filterStories(stories, defaultFilters)).toEqual(stories);
+    expect(filterStories(stories, { ...defaultFilters, status: 'published' })).toEqual([bachDang]);
     const all = { ...defaultFilters, status: 'all' } as const;
     expect(filterStories(stories, all)).toEqual(stories);
     expect(filterStories(stories, { ...all, ageBand: '6-8' })).toEqual([damSen]);
