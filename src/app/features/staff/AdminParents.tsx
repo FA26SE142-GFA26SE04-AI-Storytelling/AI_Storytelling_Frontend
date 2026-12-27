@@ -220,8 +220,7 @@ export function AdminParents() {
         </div>
       </>}
     </Dialog>}
-    {quotaOpen && selected && <ParentQuotaDialog userId={selected.id} name={selected.fullName || selected.username} onClose={() => setQuotaOpen(false)}
-      onChanged={() => setReload((current) => current + 1)} />}
+    {quotaOpen && selected && <ParentQuotaDialog userId={selected.id} name={selected.fullName || selected.username} onClose={() => setQuotaOpen(false)} />}
     {locking && <Dialog title="Khóa tài khoản" onClose={closeLock} className="st-dlg">
       <p>{LOCK_WARNING}</p>
       <ReasonField label="Lý do khóa" value={reason} onChange={setReason} />

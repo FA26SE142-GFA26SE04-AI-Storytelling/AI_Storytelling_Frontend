@@ -17,10 +17,6 @@
 /* Thông báo lỗi trong form (ví dụ hộp Điều chỉnh lượt) và hàng nút ngay sau nó trải hết chiều ngang, không chiếm một ô lưới. */
 .st-form > .notice { grid-column: 1 / -1; margin: 0; }
 .st-form > .notice + .row { grid-column: 1 / -1; }
-/* Số lượt AI hiện có và sau khi điều chỉnh, ở đầu hộp Điều chỉnh lượt. */
-.quota-now { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); font-size: var(--fs-sm); }
-.quota-now small { color: var(--muted); font-size: var(--fs-xs); }
-.quota-now .over { color: var(--danger); font-weight: 700; }
 .st-split { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; min-height: 0; }
 .st-list { display: flex; flex-direction: column; gap: 6px; }
 .st-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; width: 100%; }

@@ -76,7 +76,7 @@ export function AdminQuota() {
         </table>
         {history && <Pager page={history.pageIndex} totalPages={history.totalPages} hasPrev={history.hasPreviousPage} hasNext={history.hasNextPage} onPage={setPage} />}
       </div>
-      {open && parent && quota && <QuotaAdjustDialog userId={parent.id} name={parentLabel(parent)} quota={quota} onClose={() => setOpen(false)} onDone={load} />}
+      {open && parent && <QuotaAdjustDialog userId={parent.id} name={parentLabel(parent)} onClose={() => setOpen(false)} onDone={load} />}
     </Page>
   );
 }

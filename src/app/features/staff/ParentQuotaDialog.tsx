@@ -18,7 +18,7 @@ export function ParentQuotaButton({ onClick }: { onClick: () => void }) {
 }
 
 /** Lượt tạo truyện của một phụ huynh (tách theo nguồn) và điều chỉnh lượt nếu có quyền. */
-export default function ParentQuotaDialog({ userId, name, onClose, onChanged }: { userId: number; name: string; onClose: () => void; onChanged: () => void }) {
+export default function ParentQuotaDialog({ userId, name, onClose }: { userId: number; name: string; onClose: () => void }) {
   const access = useAccess("quota.manage");
   const [quota, setQuota] = useState<MyQuotaDto | null>(null);
   const [adjusting, setAdjusting] = useState(false);
@@ -29,11 +29,11 @@ export default function ParentQuotaDialog({ userId, name, onClose, onChanged }: 
   }, [userId]);
   useEffect(() => { void load(); }, [load]);
   return <>
-    <Dialog title={`Lượt tạo truyện AI · ${name}`} onClose={onClose}>
+    <Dialog title={`Lượt tạo truyện · ${name}`} onClose={onClose}>
       {!quota ? <p className="sub" role="status">Đang tải lượt tạo truyện…</p> : <QuotaSummary q={quota} />}
       {quota && (access.state === "Allowed" || access.state === "Limited") && <div className="row"><span className="grow" />
         <button type="button" className="btn btn-p" onClick={() => setAdjusting(true)}><SlidersHorizontal className="ic" />Điều chỉnh lượt</button></div>}
     </Dialog>
-    {adjusting && quota && <QuotaAdjustDialog userId={userId} name={name} quota={quota} onClose={() => setAdjusting(false)} onDone={() => { onChanged(); return load(); }} />}
+    {adjusting && <QuotaAdjustDialog userId={userId} name={name} onClose={() => setAdjusting(false)} onDone={load} />}
   </>;
 }
