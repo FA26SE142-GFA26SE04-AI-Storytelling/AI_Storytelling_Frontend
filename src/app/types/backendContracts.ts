@@ -3667,7 +3667,7 @@ export interface CreatorReadingStatisticsDto {
 export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
-  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
+  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'addOnFundRate'?: number; 'minimumReadSeconds': number;
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
   'validReadsPerFamilyPerMonth': number;

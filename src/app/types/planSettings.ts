@@ -62,6 +62,8 @@ export interface PlanSettings {
   readingFundPercent: number;
   /** Tỷ lệ phần trăm phân bổ cho quỹ sáng tạo */
   creativeFundPercent: number;
+  /** Tỷ lệ phần trăm phân bổ cho quỹ của gói bổ sung có lượt đọc; backend cũ không trả */
+  addOnFundPercent?: number;
   /** Số dư tối thiểu để Creator được chi (VND); 0 = không có mức tối thiểu */
   minimumPayoutVnd: number;
   /** Ngày trong tháng (1–28, giờ Việt Nam) chốt kỳ thu nhập Creator của tháng trước */

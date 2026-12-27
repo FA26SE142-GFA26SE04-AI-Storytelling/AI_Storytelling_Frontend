@@ -129,7 +129,7 @@ describe("chọn nhóm", () => {
 });
 
 describe("ghi chú quỹ của gói bổ sung", () => {
-  const NOTE = "Gói bổ sung có lượt đọc cũng góp quỹ: theo tỷ lệ Gói Đọc, hoặc theo tỷ lệ Gói Sáng tạo nếu gói có thêm lượt AI. Gói bổ sung không có lượt đọc thì không góp. Đổi tỷ lệ chỉ áp dụng cho giao dịch tạo sau khi lưu; gói đã mua giữ tỷ lệ cũ đến hết chu kỳ.";
+  const NOTE = "Gói bổ sung không có lượt đọc (ví dụ gói chỉ thêm truyện AI hoặc hồ sơ bé) thì không góp quỹ. Đổi tỷ lệ chỉ áp dụng cho giao dịch tạo sau khi lưu; gói đã mua giữ tỷ lệ cũ.";
   it("hiện ở nhóm Thu nhập tác giả", async () => {
     env.group = "author-income";
     await open(OPERATE, PAY);
@@ -139,7 +139,7 @@ describe("ghi chú quỹ của gói bổ sung", () => {
     env.group = "valid-reads";
     await open(OPERATE, PAY);
     expect(child()?.value).toBe(10);
-    expect(host.text()).not.toContain("Gói bổ sung có lượt đọc cũng góp quỹ");
+    expect(host.text()).not.toContain("Gói bổ sung không có lượt đọc");
   });
 });
 

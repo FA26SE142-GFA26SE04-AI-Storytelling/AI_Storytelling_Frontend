@@ -71,7 +71,7 @@ describe("lưu", () => {
     expect(env.onState).toHaveBeenLastCalledWith({ groupId: "author-income", status: null, dirty: false, saving: false });
   });
 
-  it("gửi đủ 38 số", async () => {
+  it("gửi đủ 39 số", async () => {
     await open("free-benefits");
     await type("Lượt AI dùng thử", "25");
     await submit();
@@ -83,6 +83,7 @@ describe("lưu", () => {
     ["valid-reads", [["Số lượt mỗi truyện / trẻ / ngày", "4"], ["Số lượt mỗi trẻ / ngày", "7"], ["Số lượt mỗi gia đình / tháng", "50"]],
       { validReadsPerStoryPerChildPerDay: 4, validReadsPerChildPerDay: 7, validReadsPerFamilyPerMonth: 50 }],
     ["author-income", [["Số ngày tạm giữ chi trả", "0"]], { payoutAccountChangeHoldDays: 0 }],
+    ["author-income", [["Quỹ trên Gói bổ sung có lượt đọc", "0"]], { addOnFundPercent: 0 }],
     ["partner-criteria", [["Số ngày tính", "45"], ["Số truyện bị gỡ vì vi phạm tối đa", "2"]], { partnerWindowDays: 45, partnerMaxViolationRemovals: 2 }],
     ["ai-cost", [["Ngân sách token mỗi lượt", "300000"], ["Giá token vào", "7600.5"], ["Giá ảnh tạo ra", "1560000"],
       ["Giá giọng đọc tạo ra", "234000"], ["Giá nghe lại giọng đọc", "416"]],
@@ -96,6 +97,15 @@ describe("lưu", () => {
     await submit();
     const { updatedAt: _updatedAt, ...rest } = planSettings;
     expect(env.updateSettings).toHaveBeenCalledWith({ ...rest, ...changed });
+  });
+
+  it("backend cũ chưa có tỷ lệ gói bổ sung: không hiện ô, không gửi lên, vẫn lưu được ô khác", async () => {
+    const { addOnFundPercent: _addOn, ...old } = planSettings;
+    await open("author-income", old);
+    expect(field("Quỹ trên Gói bổ sung có lượt đọc")).toBeUndefined();
+    await type("Quỹ trên Gói Đọc", "35");
+    await submit();
+    expect(env.updateSettings.mock.calls[0][0]).toMatchObject({ readingFundPercent: 35, addOnFundPercent: undefined });
   });
 
   it("không tải lại được bản mới nhất thì không lưu, giữ số đang sửa", async () => {
@@ -119,6 +129,7 @@ describe("lưu", () => {
   it.each([
     ["partner-criteria", "Số ngày tính", "29"], ["partner-criteria", "Số truyện bị gỡ vì vi phạm tối đa", "51"],
     ["valid-reads", "Số lượt mỗi truyện / trẻ / ngày", "0"], ["valid-reads", "Số lượt mỗi truyện / trẻ / ngày", "11"],
+    ["author-income", "Quỹ trên Gói bổ sung có lượt đọc", "101"], ["author-income", "Quỹ trên Gói bổ sung có lượt đọc", ""],
     ["author-income", "Số ngày tạm giữ chi trả", "31"], ["free-benefits", "Số hồ sơ bé tối đa", "0"],
     ["ai-cost", "Giá token ra", "62500.123"], ["regeneration", "Dàn ý (lần)", "99"],
   ])("%s / %s = %s: báo ô sai, không có nút Lưu", async (id, label, value) => {

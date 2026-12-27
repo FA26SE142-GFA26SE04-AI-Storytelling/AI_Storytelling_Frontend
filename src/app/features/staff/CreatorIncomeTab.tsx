@@ -52,7 +52,8 @@ export function CreatorIncomeTab({
   const earningsInfo = `Chỉ lượt đọc hết truyện và đọc ít nhất ${data.minimumReadSeconds} giây được tính. `
     + `Mỗi trẻ tối đa ${data.validReadsPerStoryPerChildPerDay} lượt mỗi truyện mỗi ngày và ${data.validReadsPerChildPerDay} lượt mỗi ngày, `
     + `mỗi gia đình tối đa ${data.validReadsPerFamilyPerMonth} lượt mỗi tháng. `
-    + `Quỹ nhà sáng tạo trích từ tiền Gói Đọc (hiện nay ${pct(data.readingFundRate)}) và Gói Sáng tạo (hiện nay ${pct(data.creativeFundRate)}) theo tỷ lệ lúc mua gói, chia đều theo những ngày gói còn hạn trong kỳ.`
+    + `Quỹ nhà sáng tạo trích từ tiền Gói Đọc (hiện nay ${pct(data.readingFundRate)}), Gói Sáng tạo (hiện nay ${pct(data.creativeFundRate)}) và Gói bổ sung có lượt đọc${data.addOnFundRate === undefined ? '' : ` (hiện nay ${pct(data.addOnFundRate)})`} theo tỷ lệ lúc mua. `
+    + 'Phần của gói tháng chia đều theo những ngày gói còn hạn trong kỳ; phần của gói bổ sung tính trọn vào ngày thanh toán.'
     + ` Ngày đã chốt hiện đúng số đã cộng vào số dư. Ngày chưa chốt là ước tính, gồm cả hôm nay.`
     + ' Truyện bị gỡ & khóa vì vi phạm mất toàn bộ lượt hợp lệ của tháng bị gỡ; truyện được yêu cầu chỉnh sửa vẫn giữ lượt đọc trước lúc bị ẩn.';
 

@@ -2,6 +2,7 @@
 
 - **Ngày:** 2026-12-27
 - **Trạng thái:** Đã duyệt và triển khai ngày 2026-12-27 (Claude code theo cho phép riêng cho task này)
+- **Đã được thay:** câu ghi chú và quy tắc tỷ lệ ở đây được thay bởi `AI_Storytelling_Backend/docs/superpowers/specs/2026-12-27-addon-fund-rate-design.md` (gói bổ sung có ô tỷ lệ riêng)
 - **Phạm vi:** Chỉ Frontend, trang Cấu hình hệ thống → Thu nhập tác giả.
 - **Không đụng:** Backend, API, database, Mobile, cách tính quỹ.
 

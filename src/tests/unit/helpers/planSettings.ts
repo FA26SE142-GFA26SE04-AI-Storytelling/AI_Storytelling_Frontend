@@ -1,9 +1,10 @@
 import type { PlanSettings } from "@/app/types/planSettings";
 
-/** Bộ 38 giá trị mẫu của `/Payment/admin/settings`. */
+/** Bộ 39 giá trị mẫu của `/Payment/admin/settings`. */
 export const planSettings: PlanSettings = {
   readingFundPercent: 40,
   creativeFundPercent: 10,
+  addOnFundPercent: 25,
   minimumPayoutVnd: 0,
   creatorPeriodCloseDay: 1,
   payoutAccountChangeHoldDays: 3,
