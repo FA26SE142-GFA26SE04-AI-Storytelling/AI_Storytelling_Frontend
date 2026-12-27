@@ -67,7 +67,7 @@ export const childProfileService = {
 
   /** Bước 1.8b — khôi phục hồ sơ đã lưu trữ về Active (chỉ Owner). Mã Easy Login cũ không dùng lại được, phải tạo mới. */
   restoreChildProfile(id: number): Promise<ApiResponse<ChildProfile>> {
-    return apiRequest(`/ChildProfile/${id}/restore`, 'Không khôi phục được hồ sơ.', { method: 'PATCH' });
+    return apiRequest(`/ChildProfile/${id}/restore`, 'Không khôi phục được hồ sơ.', { method: 'PATCH', body: {} });
   },
 
   /** Lịch sử thay đổi của hồ sơ bé (chỉ Owner). */
