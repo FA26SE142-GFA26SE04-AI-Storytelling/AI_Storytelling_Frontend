@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { customPeriod, presetPeriod, type PeriodPreset } from '@/app/lib/monthPeriods';
-import { chartPeriodNote, periodMonthKey, metric, previousPeriod } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
+import { chartPeriodNote, periodMonthKey, metric, previousPeriod, rateMetric } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 
 describe('previousPeriod', () => {
   it.each([
@@ -35,6 +35,19 @@ it.each([[15, 10, 50], [5, 10, -50], [10, 10, 0], [10, 0, null], [10, null, null
     expect(metric(value, previous)).toEqual({ value, previous, changePercent });
   },
 );
+
+describe('rateMetric', () => {
+  it('đổi tỉ lệ 0..1 sang thang 0..100', () => {
+    const { value, previous } = rateMetric(0.6, 0.5);
+    expect(value).toBeCloseTo(60);
+    expect(previous).toBeCloseTo(50);
+  });
+
+  it('giữ trường hợp không có kỳ trước và kỳ trước bằng 0', () => {
+    expect(rateMetric(0.5, null)).toEqual({ value: 50, previous: null, changePercent: null });
+    expect(rateMetric(0.5, 0)).toEqual({ value: 50, previous: 0, changePercent: null });
+  });
+});
 
 describe('monthly chart helpers', () => {
   it('highlights the month containing a single-month period only', () => {

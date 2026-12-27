@@ -19,10 +19,10 @@ import type { CreatorReadingStatisticsDto, CreatorStoryReadingDto } from '@/app/
 import { CreatorReadingFilters } from '@/app/features/staff/creator-reading/CreatorReadingFilters';
 import { CreatorReadingTable } from '@/app/features/staff/creator-reading/CreatorReadingTable';
 import {
-  defaultFilters, defaultSort, filterStories, sortStories, sumStories, type SortKey,
+  defaultFilters, defaultSort, filterStories, hasActiveFilters, sortStories, sumStories, type SortKey,
 } from '@/app/features/staff/creator-reading/readingFilters';
 import { readingFunnel } from '@/app/features/staff/creator-statistics/creatorStatsMetrics';
-import { chartPeriodNote, metric, periodMonthKey } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
+import { chartPeriodNote, metric, periodMonthKey, rateMetric } from '@/app/features/staff/creator-statistics/creatorStatsPeriods';
 import { useCreatorPeriodStats } from '@/app/features/staff/creator-statistics/useCreatorPeriodStats';
 import '@/app/styles/features/staff/CreatorReadingTab.css';
 
@@ -151,9 +151,9 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
 
       {empty ? <StatsEmpty /> : (
         <>
-          {!selection?.story && filters.status === 'published' && (
+          {!selection?.story && hasActiveFilters(filters) && (
             <p className="creator-reading-chart-note">
-              Chỉ tính truyện đang xuất bản. Chọn trạng thái “Tất cả” để tính cả truyện đã gỡ.
+              Các ô số và phễu chỉ tính truyện khớp bộ lọc. Biểu đồ 6 tháng tính tất cả truyện.
             </p>
           )}
           <div className="crs-kpis">
@@ -179,10 +179,11 @@ export function CreatorReadingTab({ period, months }: { period: Period; months: 
             />
             <KpiCard
               label="Tỉ lệ đọc xong"
-              metric={metric(totals.completionRate, previousTotals?.completionRate ?? null)}
+              metric={rateMetric(totals.completionRate, previousTotals?.completionRate ?? null)}
+              points
               previousLabel={previousLabel ?? ''}
               showChange={Boolean(previousLabel)}
-              format={pct}
+              format={(value) => pct(value / 100)}
             />
           </div>
 

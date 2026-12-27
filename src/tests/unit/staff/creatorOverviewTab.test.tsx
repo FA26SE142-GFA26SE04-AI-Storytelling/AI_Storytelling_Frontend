@@ -315,6 +315,17 @@ it('tải kỳ hiện tại và kỳ trước cho lượt đọc và thu nhập'
   }
 });
 
+it('hiện thay đổi của tỉ lệ đọc xong theo điểm phần trăm', async () => {
+  host.reading.mockImplementation(async (start: string) => ({
+    success: true,
+    data: { ...readingFixture, completionRate: start === testPeriod.start ? 0.6 : 0.5 },
+  }));
+  const [rate] = nodes(await loadOverview(), (node) => node.props.label === 'Tỉ lệ đọc xong' && node.props.metric !== undefined);
+  expect(allText(rate)).toContain('60%');
+  expect(allText(rate)).toContain('10,0 điểm');
+  expect(allText(rate)).not.toContain('20,0 %');
+});
+
 it('mở truyện của tôi từ việc cần gửi duyệt', async () => {
   const [button] = nodes(await loadOverview(), (node) =>
     node.type === 'button' && allText(node).includes('truyện đã sẵn sàng'));

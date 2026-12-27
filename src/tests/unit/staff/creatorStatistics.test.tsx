@@ -461,12 +461,13 @@ describe('Creator Statistics Tabs', () => {
       expect(allText(ageCells[0])).toBe('7 tuổi');
     });
 
-    it('mặc định ẩn truyện đã gỡ, chọn tất cả thì hiện và tính lại tổng', async () => {
+    it('mặc định hiện cả truyện đã gỡ, chọn đang xuất bản thì ẩn và tính lại tổng', async () => {
       host.reading.mockResolvedValue({
         success: true,
         data: {
           ...readingFixture,
           views: 200,
+          validReads: 43,
           stories: [
             readingFixture.stories[1],
             { ...readingFixture.stories[0], storyId: 3, title: 'Truyện đã gỡ', isPublished: false },
@@ -479,21 +480,24 @@ describe('Creator Statistics Tabs', () => {
       const tree = renderReading();
       const titles = (view: ReactNode) =>
         nodes(view, (node) => node.type === 'td' && node.props['data-label'] === 'Truyện').map(allText);
-      expect(titles(tree)).toEqual(['Ếch con', 'Đầm sen']);
-      expect(allText(tree)).toContain('120');
+      expect(titles(tree)).toContain('Truyện đã gỡ');
+      expect(allText(tree)).toContain('200');
+      // Chưa lọc thì khớp tổng của API, là số Tổng quan đang hiện.
+      const [validReads] = nodes(tree, (node) => node.props.label === 'Lượt đọc hợp lệ' && node.props.metric !== undefined);
+      expect(validReads.props.metric).toMatchObject({ value: 43 });
       const [status] = nodes(tree, (node) => node.type === 'select' && node.props['aria-label'] === 'Trạng thái');
-      (status.props.onChange as (event: unknown) => void)({ target: { value: 'all' } });
-      const all = renderReading();
-      expect(titles(all)).toContain('Truyện đã gỡ');
-      expect(allText(all)).toContain('200');
+      (status.props.onChange as (event: unknown) => void)({ target: { value: 'published' } });
+      const published = renderReading();
+      expect(titles(published)).toEqual(['Ếch con', 'Đầm sen']);
+      expect(allText(published)).toContain('120');
     });
 
-    it('ghi rõ khi số tổng chỉ tính truyện đang xuất bản và gọi tỉ lệ cùng tên với Tổng quan', async () => {
-      const note = 'Chỉ tính truyện đang xuất bản.';
+    it('ghi rõ khi số tổng chỉ tính truyện khớp bộ lọc và gọi tỉ lệ cùng tên với Tổng quan', async () => {
+      const note = 'Các ô số và phễu chỉ tính truyện khớp bộ lọc. Biểu đồ 6 tháng tính tất cả truyện.';
       renderReading();
       await tick();
       const tree = renderReading();
-      expect(allText(tree)).toContain(note);
+      expect(allText(tree)).not.toContain(note);
       const labels = nodes(tree, (node) => node.props.metric !== undefined).map((node) => node.props.label);
       expect(labels).toEqual(['Lượt đọc hợp lệ', 'Lượt xem', 'Đọc xong', 'Tỉ lệ đọc xong']);
 
@@ -502,7 +506,7 @@ describe('Creator Statistics Tabs', () => {
         (status.props.onChange as (event: unknown) => void)({ target: { value } });
         return renderReading();
       };
-      expect(allText(setStatus(tree, 'unpublished'))).not.toContain(note);
+      expect(allText(setStatus(tree, 'unpublished'))).toContain(note);
       expect(allText(setStatus(tree, 'all'))).not.toContain(note);
 
       // Đang xem riêng một truyện thì số tổng chỉ của truyện đó, không còn theo bộ lọc.
@@ -511,6 +515,30 @@ describe('Creator Statistics Tabs', () => {
       const [detail] = nodes(published, (node) => node.type === 'button' && allText(node) === 'Xem riêng');
       (detail.props.onClick as () => void)();
       expect(allText(renderReading())).not.toContain(note);
+    });
+
+    it('xếp lựa chọn trạng thái với "Tất cả" đứng đầu', async () => {
+      renderReading();
+      await tick();
+      const [status] = nodes(renderReading(), (node) => node.type === 'select' && node.props['aria-label'] === 'Trạng thái');
+      expect(nodes(status, (node) => node.type === 'option').map(allText)).toEqual(['Tất cả', 'Đang xuất bản', 'Đã gỡ']);
+    });
+
+    it('hiện thay đổi của tỉ lệ đọc xong theo điểm phần trăm', async () => {
+      const [story] = readingFixture.stories;
+      host.reading.mockImplementation(async (start: string) => ({
+        success: true,
+        data: {
+          ...readingFixture,
+          stories: [{ ...story, views: 100, completedReadings: start === testPeriod.start ? 60 : 50 }],
+        },
+      }));
+      renderReading();
+      await tick();
+      const [rate] = nodes(renderReading(), (node) => node.props.label === 'Tỉ lệ đọc xong' && node.props.metric !== undefined);
+      expect(allText(rate)).toContain('60%');
+      expect(allText(rate)).toContain('10,0 điểm');
+      expect(allText(rate)).not.toContain('20,0 %');
     });
 
     it('giữ tổng và biểu đồ của truyện xem riêng khi bộ lọc ẩn dòng', async () => {
@@ -811,6 +839,19 @@ describe('Creator Statistics Tabs', () => {
   });
 
   describe('CreatorContentTab', () => {
+    it.each([[3, '▲'], [20, '▼']])('tổng gửi duyệt so với kỳ trước (%i lần được duyệt) hiện %s, không có màu tốt/xấu', async (approved, arrow) => {
+      host.content.mockImplementation(async (start: string) => ({
+        success: true,
+        data: { ...contentFixture, submissionsApproved: start === testPeriod.start ? 5 : approved },
+      }));
+      renderContent();
+      await tick();
+      const [change] = nodes(renderContent(), (node) =>
+        node.type === 'span' && String(node.props.className).startsWith('kpi-card-change '));
+      expect(allText(change)).toContain(arrow);
+      expect(change.props.className).not.toMatch(/is-good|is-bad/);
+    });
+
     it('uses the configured partner progress window in the InfoTip', async () => {
       host.content.mockResolvedValue({
         success: true,
