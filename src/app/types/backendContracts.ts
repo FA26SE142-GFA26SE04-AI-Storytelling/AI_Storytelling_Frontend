@@ -1939,6 +1939,8 @@ export interface SavedStoryVersionDto {
   isCurrent: boolean;
   content: string | null;
   lesson: string | null;
+  /** Backend cũ không trả trường này. */
+  lessonMessage?: string | null;
 }
 export interface PublicVersionComparisonDto {
   'findingMarks': FindingChangeMarkDto[];

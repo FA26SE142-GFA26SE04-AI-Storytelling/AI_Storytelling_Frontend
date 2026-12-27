@@ -188,8 +188,9 @@ export function StoryView({ story, selection, selectable, showSafetyWarnings = t
   );
 }
 
-/** Khớp StoryVersion.TitleMaxLength và LessonMessageMaxLength ở Backend. */
+/** Khớp StoryVersion.TitleMaxLength, Story.DescriptionMaxLength và StoryVersion.LessonMessageMaxLength ở Backend. */
 const TITLE_MAX = 200;
+const DESCRIPTION_MAX = 1000;
 const LESSON_MESSAGE_MAX = 600;
 
 /** Bài học của truyện, đúng đoạn bé sẽ nghe sau khi đọc xong. Truyện cũ không có đoạn này thì chỉ hiện câu bài học ngắn. */
@@ -211,44 +212,47 @@ type EditorProps = {
   actor: 'parent' | 'creator';
   assistanceRevisionToken?: string | null;
   busy: boolean;
-  onSave: (draft: { title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: AssistanceReference[] }) => void;
+  onSave: (draft: { title: string; description?: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: AssistanceReference[] }) => void;
   onCancel: () => void;
 };
 
 /** Chỉnh bản nháp; gợi ý AI chỉ được lưu khi người dùng áp dụng và xác nhận. */
 export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSave, onCancel }: EditorProps) {
-  const [draft, setDraft] = useState({ title: story.title, content: story.content, lesson: story.lesson, lessonMessage: story.lessonMessage ?? undefined });
+  const [draft, setDraft] = useState({ title: story.title, description: story.description === undefined ? undefined : story.description ?? "", content: story.content, lesson: story.lesson, lessonMessage: story.lessonMessage ?? undefined });
   const [selection, setSelection] = useState<AssistanceSelection | null>(null);
   const [references, setReferences] = useState<AssistanceReference[]>([]);
-  const dirty = draft.title !== story.title || draft.content !== story.content || draft.lesson !== story.lesson || draft.lessonMessage !== (story.lessonMessage ?? undefined);
-  const shortLesson = (label: string) => (
-    <label className="field"><span className="lbl">{label}</span>
-      <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
-  );
+  const dirty = draft.title !== story.title || (draft.description !== undefined && draft.description !== (story.description ?? "")) || draft.content !== story.content || draft.lesson !== story.lesson || draft.lessonMessage !== (story.lessonMessage ?? undefined);
+  // Đã có mô tả thì không để trống được; truyện vốn chưa có mô tả thì không bắt buộc.
+  const descriptionMissing = !!story.description?.trim() && !draft.description?.trim();
   const messageMissing = draft.lessonMessage !== undefined && !draft.lessonMessage.trim();
 
   return (
     <div className="story-editor">
       <label className="field"><span className="lbl">Tiêu đề</span>
         <input className="inp display" maxLength={TITLE_MAX} value={draft.title} disabled={busy} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+      {draft.description !== undefined && (
+        <label className="field"><span className="lbl">Mô tả truyện</span>
+          <textarea className="inp" rows={3} maxLength={DESCRIPTION_MAX} value={draft.description} disabled={busy} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+          <span className="hint">Đoạn giới thiệu ngắn hiện ở thư viện, giúp bé và phụ huynh biết truyện nói về điều gì.</span></label>
+      )}
       <label className="field"><span className="lbl">Nội dung (mỗi đoạn một dòng)</span>
         <textarea className="inp" rows={18} value={draft.content} disabled={busy} onChange={(e) => setDraft({ ...draft, content: e.target.value })}
           onSelect={e => { const t=e.currentTarget; setSelection({snapshot:{title:draft.title,content:t.value},start:t.selectionStart,length:t.selectionEnd-t.selectionStart}); }} /></label>
-      {draft.lessonMessage === undefined ? shortLesson("Bài học") : (<>
+      {/* Câu bài học ngắn đã duyệt ở dàn ý (bước 3), chỉ sửa ở đây với truyện cũ không có "Bài học cho bé". */}
+      {draft.lessonMessage === undefined ? (
+        <label className="field"><span className="lbl">Bài học</span>
+          <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
+      ) : (
         <label className="field"><span className="lbl">Bài học cho bé</span>
           <textarea className="inp" rows={5} maxLength={LESSON_MESSAGE_MAX} value={draft.lessonMessage} disabled={busy} onChange={(e) => setDraft({ ...draft, lessonMessage: e.target.value })} />
           <span className="hint">Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–5 câu ngắn: nhân vật đã làm gì, kết quả ra sao và bé học được gì.</span></label>
-        <details className="lesson-short">
-          <summary>Câu tóm tắt bài học hiện ở thư viện</summary>
-          {shortLesson("Tóm tắt bài học")}
-        </details>
-      </>)}
+      )}
       {assistanceRevisionToken && <AssistancePanel actor={actor} story={{storyId:story.storyId,selectedVersionId:story.versionId,revisionToken:assistanceRevisionToken}}
         snapshot={{title:draft.title,content:draft.content}} selection={selection} disabled={busy}
         onApply={(next,reference) => {setDraft({...draft,...next});setSelection(null);setReferences(previous=>[...previous.filter(r=>r.taskId!==reference.taskId||r.stepId!==reference.stepId),reference]);}} />}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn btn-g" disabled={busy} onClick={onCancel}><X className="ic" />Huỷ</button>
-        <button className="btn btn-p" disabled={busy || !dirty || messageMissing || !draft.content.trim() || !draft.title.trim()} onClick={() => onSave({...draft,assistanceReferences:references})}><Save className="ic" />Lưu bản sửa</button>
+        <button className="btn btn-p" disabled={busy || !dirty || descriptionMissing || messageMissing || !draft.content.trim() || !draft.title.trim()} onClick={() => onSave({...draft,assistanceReferences:references})}><Save className="ic" />Lưu bản sửa</button>
       </div>
     </div>
   );

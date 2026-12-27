@@ -5,6 +5,8 @@ export type Author = 'parent' | 'creator';
 export type SavedVersion = {
   id: number; versionNo: number; title: string; editType: string; createdAt: string;
   isCurrent: boolean; content: string; lesson?: string | null;
+  /** Backend cũ không trả trường này. */
+  lessonMessage?: string | null;
   /** false: bản lưu cũ cùng số phiên bản, không hiện trong danh sách chọn. */
   showInList?: boolean;
 };

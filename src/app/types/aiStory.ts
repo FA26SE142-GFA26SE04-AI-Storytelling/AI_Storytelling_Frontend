@@ -224,6 +224,8 @@ export interface StoryReviewDto {
   outputMode?: StoryOutputMode | string;
   versionId: number;
   title: string;
+  /** Mô tả ngắn hiện ở thư viện; backend cũ không trả trường này. */
+  description?: string | null;
   content: string;
   lesson: string;
   /** Lời nhắn bé nghe sau khi đọc xong; null khi truyện không có phần này, chuỗi rỗng khi còn thiếu. */
@@ -291,7 +293,7 @@ export interface PartialEditRequestDto {
   selection: { start: number; endExclusive: number; text: string };
   instruction: string;
 }
-export interface UpdateStoryReviewRequestDto { versionId: number; title: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
+export interface UpdateStoryReviewRequestDto { versionId: number; title: string; description?: string; content: string; lesson: string; lessonMessage?: string; assistanceReferences?: import('./backendContracts').AssistanceReference[] }
 export interface UpdateVocabularyRequestDto { versionId: number; items: VocabularyItemDto[] }
 export interface UpdateQuizRequestDto { versionId: number; items: QuizQuestionDto[] }
 export interface GenerateArtifactsRequestDto {

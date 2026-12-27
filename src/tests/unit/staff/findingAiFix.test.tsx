@@ -42,6 +42,12 @@ describe('fragmentFields', () => {
       { path: ['text'], label: 'Đoạn văn', value: 'Bé chạy.', readOnly: false, multiline: true },
     ]);
   });
+  it('thông tin chung: sửa được tiêu đề, mô tả và bài học cho bé; phần truyện không có thì ẩn', () => {
+    const fields = fragmentFields({ title: 'Cơn mưa', description: 'Minh đi học.', lessonMessage: 'Bé nhớ mang ô.', lesson: null });
+    expect(fields.map(f => [f.label, f.multiline, f.readOnly])).toEqual([
+      ['Tiêu đề', false, false], ['Mô tả truyện', true, false], ['Bài học cho bé', true, false],
+    ]);
+  });
   it('khóa từ cần giải nghĩa và loại câu hỏi, bỏ qua giá trị rỗng và số', () => {
     const vocabulary = fragmentFields({ term: 'mưa', definition: 'Nước rơi từ trời', example: null });
     expect(vocabulary.find(f => f.path[0] === 'term')?.readOnly).toBe(true);

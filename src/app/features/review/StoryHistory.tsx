@@ -5,6 +5,7 @@ import { History } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import { storyHistoryService, type Author, type SavedVersion } from '@/app/services/storyHistoryService';
 import type { PublicVersionComparisonDto } from '@/app/types/backendContracts';
+import { lessonToShow } from '@/app/lib/storyRules';
 import VersionComparison from '@/app/features/staff/VersionComparison';
 
 type Props = {actor: Author; storyId: number};
@@ -44,6 +45,7 @@ function HistoryBody({actor,storyId}:Props) {
   if(!list)return <p role="status">Đang tải các bản đã lưu…</p>;
   const chosen=list.find(v=>v.id===current);
   if(!chosen)return <p>Chưa có bản nội dung nào được lưu.</p>;
+  const lesson=lessonToShow(chosen.lessonMessage,chosen.lesson);
   const older=list.filter(v=>v.versionNo<chosen.versionNo);
   return <div className="vh-history">
     <p className="sub">{list.length} bản đã lưu · Chỉ xem. Thay đổi chưa lưu chưa có trong lịch sử.</p>
@@ -59,7 +61,7 @@ function HistoryBody({actor,storyId}:Props) {
     </div>
     <details key={current+'-'+base} open={!base}>
       <summary>Đọc V{chosen.versionNo} · {chosen.title}</summary>
-      {chosen.lesson && <p><b>Bài học</b> · {chosen.lesson}</p>}
+      {lesson.text && <p><b>{lesson.label}</b> · {lesson.text}</p>}
       <div className="vh-preview">{chosen.content}</div>
     </details>
     {base>0 && <Compare key={base+'-'+current} actor={actor} storyId={storyId} from={base} to={current}/>}

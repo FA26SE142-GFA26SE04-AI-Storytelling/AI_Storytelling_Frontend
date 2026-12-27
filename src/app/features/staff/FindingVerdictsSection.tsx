@@ -8,7 +8,7 @@ import { SceneImageCompare, sceneImagesOf } from './FindingImageFix';
 import { wordDiff } from '@/app/features/review/versionDiff';
 import { coverFor, splitCover } from '@/app/lib/storyView';
 import '@/app/styles/features/version-history.css';
-import { quizAnswerText, quizTypeLabel } from '@/app/lib/storyRules';
+import { lessonToShow, quizAnswerText, quizTypeLabel } from '@/app/lib/storyRules';
 import { LISTENING_TYPE_LABELS, listeningOptionLabels, listeningPromptLabel } from '@/app/types/aiStory';
 import type * as B from '@/app/types/backendContracts';
 import { parseChoices } from './changeRequestOptions';
@@ -82,15 +82,16 @@ export function FindingPreview({ finding }: { finding: B.ModerationFindingDto })
           {cover ? <SafeImage className="st-finding-img" src={cover} alt="Ảnh bìa" /> : <p>Truyện chưa có ảnh bìa hoặc không còn xem được ảnh bìa.</p>}
         </div>
       );
-    case 'metadata':
+    case 'metadata': {
+      const lesson = lessonToShow(text(snapshot, 'lessonMessage'), text(snapshot, 'lesson'));
       return (
         <div className="st-quote st-finding-preview">
           <Line label="Tiêu đề" value={text(snapshot, 'title')} />
           <Line label="Mô tả" value={text(snapshot, 'description')} />
-          <Line label="Bài học" value={text(snapshot, 'lesson')} />
-          <Line label="Bài học cho bé" value={text(snapshot, 'lessonMessage')} />
+          <Line label={lesson.label} value={lesson.text} />
         </div>
       );
+    }
     case 'vocabulary':
       return (
         <div className="st-quote st-finding-preview">
