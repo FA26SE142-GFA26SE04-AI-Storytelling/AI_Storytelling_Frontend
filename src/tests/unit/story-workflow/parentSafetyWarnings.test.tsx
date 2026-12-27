@@ -327,12 +327,16 @@ describe('Bài học cho bé ở bước duyệt', () => {
     expect(withDescription(undefined)).not.toContain('Mô tả truyện');
   });
 
-  it('chỉ sửa Bài học cho bé; câu bài học ngắn chỉ còn với truyện cũ không có phần này', () => {
+  it('chỉ sửa Bài học cho bé; truyện cũ chưa có phần này thì viết thêm được, câu bài học ngắn vẫn sửa được', () => {
     expect(editor('Cáo nhỏ đã chia bánh.')).toContain('Cáo nhỏ đã chia bánh.</textarea>');
     expect(editor('')).toContain('Bài học cho bé');
     expect(editor('Cáo nhỏ đã chia bánh.')).not.toContain('Biết chia sẻ');
     expect(editor('')).not.toContain('Biết chia sẻ');
-    expect(editor(null)).not.toContain('Bài học cho bé');
-    expect(editor(null)).toContain('Biết chia sẻ</textarea>');
+    for (const old of [null, undefined]) {
+      expect(editor(old)).toContain('Biết chia sẻ</textarea>');
+      expect(editor(old)).toMatch(/Bài học cho bé<\/span><textarea[^>]*maxLength="600"[^>]*><\/textarea>/);
+      expect(editor(old)).toContain('Truyện này chưa có phần này');
+    }
+    expect(editor('')).not.toContain('Truyện này chưa có phần này');
   });
 });

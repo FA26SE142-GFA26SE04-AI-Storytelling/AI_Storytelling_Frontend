@@ -224,7 +224,9 @@ export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSav
   const dirty = draft.title !== story.title || (draft.description !== undefined && draft.description !== (story.description ?? "")) || draft.content !== story.content || draft.lesson !== story.lesson || draft.lessonMessage !== (story.lessonMessage ?? undefined);
   // Đã có mô tả thì không để trống được; truyện vốn chưa có mô tả thì không bắt buộc.
   const descriptionMissing = !!story.description?.trim() && !draft.description?.trim();
-  const messageMissing = draft.lessonMessage !== undefined && !draft.lessonMessage.trim();
+  // Truyện cũ chưa có "Bài học cho bé": viết thêm hay không tuỳ người duyệt, để trống thì giữ câu bài học ngắn.
+  const oldStory = story.lessonMessage === null || story.lessonMessage === undefined;
+  const messageMissing = !oldStory && !draft.lessonMessage?.trim();
 
   return (
     <div className="story-editor">
@@ -239,14 +241,13 @@ export function StoryEditor({ story, actor, assistanceRevisionToken, busy, onSav
         <textarea className="inp" rows={18} value={draft.content} disabled={busy} onChange={(e) => setDraft({ ...draft, content: e.target.value })}
           onSelect={e => { const t=e.currentTarget; setSelection({snapshot:{title:draft.title,content:t.value},start:t.selectionStart,length:t.selectionEnd-t.selectionStart}); }} /></label>
       {/* Câu bài học ngắn đã duyệt ở dàn ý (bước 3), chỉ sửa ở đây với truyện cũ không có "Bài học cho bé". */}
-      {draft.lessonMessage === undefined ? (
+      {oldStory && (
         <label className="field"><span className="lbl">Bài học</span>
           <textarea className="inp" rows={2} value={draft.lesson} disabled={busy} onChange={(e) => setDraft({ ...draft, lesson: e.target.value })} /></label>
-      ) : (
-        <label className="field"><span className="lbl">Bài học cho bé</span>
-          <textarea className="inp" rows={5} maxLength={LESSON_MESSAGE_MAX} value={draft.lessonMessage} disabled={busy} onChange={(e) => setDraft({ ...draft, lessonMessage: e.target.value })} />
-          <span className="hint">Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–5 câu ngắn: nhân vật đã làm gì, kết quả ra sao và bé học được gì.</span></label>
       )}
+      <label className="field"><span className="lbl">Bài học cho bé</span>
+        <textarea className="inp" rows={5} maxLength={LESSON_MESSAGE_MAX} value={draft.lessonMessage ?? ""} disabled={busy} onChange={(e) => setDraft({ ...draft, lessonMessage: oldStory && !e.target.value.trim() ? undefined : e.target.value })} />
+        <span className="hint">{oldStory && "Truyện này chưa có phần này. Khi bạn viết thêm, phần này thay cho câu “Bài học” ở trên. "}Bé nghe đoạn này ngay sau khi đọc xong. Nên viết 3–5 câu ngắn: nhân vật đã làm gì, kết quả ra sao và bé học được gì.</span></label>
       {assistanceRevisionToken && <AssistancePanel actor={actor} story={{storyId:story.storyId,selectedVersionId:story.versionId,revisionToken:assistanceRevisionToken}}
         snapshot={{title:draft.title,content:draft.content}} selection={selection} disabled={busy}
         onApply={(next,reference) => {setDraft({...draft,...next});setSelection(null);setReferences(previous=>[...previous.filter(r=>r.taskId!==reference.taskId||r.stepId!==reference.stepId),reference]);}} />}
