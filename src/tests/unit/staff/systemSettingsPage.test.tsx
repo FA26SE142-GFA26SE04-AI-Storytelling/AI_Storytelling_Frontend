@@ -128,6 +128,21 @@ describe("chọn nhóm", () => {
   });
 });
 
+describe("ghi chú quỹ của gói bổ sung", () => {
+  const NOTE = "Gói bổ sung có lượt đọc cũng góp quỹ: theo tỷ lệ Gói Đọc, hoặc theo tỷ lệ Gói Sáng tạo nếu gói có thêm lượt AI. Gói bổ sung không có lượt đọc thì không góp. Đổi tỷ lệ chỉ áp dụng cho giao dịch gói bổ sung tạo sau đó.";
+  it("hiện ở nhóm Thu nhập tác giả", async () => {
+    env.group = "author-income";
+    await open(OPERATE, PAY);
+    expect(host.text()).toContain(NOTE);
+  });
+  it("không hiện ở nhóm Lượt đọc hợp lệ", async () => {
+    env.group = "valid-reads";
+    await open(OPERATE, PAY);
+    expect(child()?.value).toBe(10);
+    expect(host.text()).not.toContain("Gói bổ sung có lượt đọc cũng góp quỹ");
+  });
+});
+
 describe("đang sửa dở", () => {
   beforeEach(async () => { env.group = "valid-reads"; await open(OPERATE, PAY); await edit(); });
 
