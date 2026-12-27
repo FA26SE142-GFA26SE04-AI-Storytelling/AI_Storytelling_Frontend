@@ -962,18 +962,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--ok-ink);
 }
-.lib-detail-moral-h .ic { width: 14px; height: 14px; }
+.lib-detail-moral-h .ic { width: 16px; height: 16px; }
 .lib-detail-moral p {
   margin: 0;
   font-family: var(--font-story);
-  font-size: var(--fs-sm);
-  line-height: 1.58;
+  font-size: var(--fs-md);
+  line-height: 1.68;
   color: var(--text);
   text-wrap: pretty;
+  white-space: pre-line;
 }
 
 /* Hàng nút thao tác trong hộp chi tiết */

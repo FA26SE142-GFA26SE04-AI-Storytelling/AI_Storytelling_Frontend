@@ -21,6 +21,7 @@ import Dialog from "@/app/components/Dialog";
 import PartnerBadge from "@/app/components/PartnerBadge";
 import StoryHandoverButton from "@/app/features/kid/StoryHandoverButton";
 import type { WorkspaceProps } from "@/app/components/shell/nav";
+import { lessonToShow } from "@/app/lib/storyRules";
 import { storyAgeLabel, type StoryCard } from "@/app/lib/storyView";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import { StarRating } from "@/app/components/StarRating";
@@ -61,6 +62,7 @@ export function LibraryDetailShell({
   children: ReactNode;
 }) {
   const detailRef = useRef<HTMLDivElement>(null);
+  const lesson = lessonToShow(story.raw.lessonMessage, story.raw.moralLesson);
   const hasViews = typeof story.viewCount === "number" && !Number.isNaN(story.viewCount);
   const hasFavorites = typeof story.favoriteCount === "number" && !Number.isNaN(story.favoriteCount);
   const ratingSummary =
@@ -175,16 +177,16 @@ export function LibraryDetailShell({
             </p>
           )}
 
-          {(story.raw.description || story.raw.moralLesson) && (
+          {(story.raw.description || lesson.text) && (
             <div className="lib-detail-prose">
               {story.raw.description && <p className="lib-detail-desc">{story.raw.description}</p>}
-              {story.raw.moralLesson && (
+              {lesson.text && (
                 <div className="lib-detail-moral">
                   <span className="lib-detail-moral-h">
                     <Sparkles className="ic" aria-hidden="true" />
-                    Bài học
+                    {lesson.label}
                   </span>
-                  <p>{story.raw.moralLesson}</p>
+                  <p>{lesson.text}</p>
                 </div>
               )}
             </div>

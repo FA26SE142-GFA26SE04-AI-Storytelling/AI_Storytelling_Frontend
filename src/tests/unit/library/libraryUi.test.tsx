@@ -167,6 +167,22 @@ describe("Library UI components", () => {
     expect(html).toContain("Xem đánh giá của phụ huynh");
   });
 
+  it("shows the full \"Bài học cho bé\" and falls back to the short lesson for older stories", () => {
+    const render = (lessonMessage?: string | null) => renderToStaticMarkup(
+      <LibraryDetailShell story={makeStory({ creator: true, raw: { lessonMessage } })} onClose={() => {}} rating={{ averageRating: null, ratingCount: 0 }}>
+        <button type="button">Đóng</button>
+      </LibraryDetailShell>,
+    );
+    const full = render("Bé ơi, Ếch con đã biết sẻ chia. Mình cùng làm như bạn ấy nhé!");
+    expect(full).toContain("Bài học cho bé");
+    expect(full).toContain("Mình cùng làm như bạn ấy nhé!");
+    expect(full).not.toContain("Luôn tò mò và sẻ chia cùng bạn bè.");
+    for (const old of [null, undefined, ""]) {
+      expect(render(old)).toContain("Luôn tò mò và sẻ chia cùng bạn bè.");
+      expect(render(old)).not.toContain("Bài học cho bé");
+    }
+  });
+
   it("LibraryDetailShell (Thư viện Creator) shows custom actions and a read-only rating line", () => {
     const html = renderToStaticMarkup(
       <LibraryDetailShell story={makeStory({ creator: true, viewCount: 5, favoriteCount: 2 })} onClose={() => {}} rating={{ averageRating: 4, ratingCount: 3 }}>

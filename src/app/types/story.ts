@@ -12,6 +12,8 @@ export interface StoryDto {
   /** Tên các chủ đề đã gắn cho truyện (xếp theo tên); thiếu trường (API cũ) coi như rỗng. */
   categories?: string[];
   moralLesson?: string | null;
+  /** "Bài học cho bé" của bản hiện hành; null/không có (truyện cũ, API cũ) thì dùng `moralLesson`. */
+  lessonMessage?: string | null;
   ageBand: string;
   /** Tuổi cụ thể (6–10) truyện được viết cho; null/không có với truyện chưa có tuổi cụ thể (chỉ có nhóm tuổi). */
   targetAge?: number | null;
