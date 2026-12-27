@@ -436,3 +436,33 @@ describe('RevenueStatsTab', () => {
     expect(text).not.toContain('Chi trả tác giả');
   });
 });
+
+describe('thẻ dễ hiểu nhầm', () => {
+  const cardText = (tree: ReturnType<typeof render>, label: string) =>
+    textOf(tree.find((node) => node.type === 'article' && textOf(node).startsWith(label)));
+  const plan = (planType: string, paidTransactions: number) => ({
+    planId: paidTransactions, planName: planType, planType, paidTransactions, revenueVnd: 1, creatorFundVnd: 0, profitVnd: 1, marginPercent: 100,
+  });
+
+  it('phụ huynh trả phí nói rõ không gồm giao dịch của nhà sáng tạo', async () => {
+    const tree = await loadFixture({ ...fixture, planDetails: [plan('CreatorPack', 8), plan('Reading', 6)] });
+    expect(cardText(tree, 'Phụ huynh trả phí')).toContain('không gồm 8 giao dịch của nhà sáng tạo');
+  });
+
+  it('không có giao dịch của nhà sáng tạo thì không ghi gì thêm', async () => {
+    const tree = await loadFixture({ ...fixture, planDetails: [plan('Reading', 6)] });
+    expect(cardText(tree, 'Phụ huynh trả phí')).not.toContain('nhà sáng tạo');
+  });
+
+  it.each([[5, '75,0 điểm'], [0, 'Mới']])('tỉ lệ mua lại từ 0%% khi kỳ trước có %i phụ huynh hiện "%s"', async (previousBuyers, text) => {
+    const tree = await loadFixture({ ...fixture, summary: { ...fixture.summary,
+      buyingParents: { value: 4, previous: previousBuyers, changePercent: null },
+      repeatRate: { value: 75, previous: 0, changePercent: null } } });
+    expect(cardText(tree, 'Tỉ lệ mua lại')).toContain(text);
+  });
+
+  it.each([[4, 'lệch 4 đ do số lẻ khi chia quỹ'], [707400, 'đã cộng lại 707.400 đ quỹ chưa phân phối']])('quỹ chưa phân phối %i đ', async (value, text) => {
+    const tree = await loadFixture({ ...fixture, summary: { ...fixture.summary, undistributedFund: metric(value) } });
+    expect(cardText(tree, 'Lợi nhuận nền tảng')).toContain(text);
+  });
+});

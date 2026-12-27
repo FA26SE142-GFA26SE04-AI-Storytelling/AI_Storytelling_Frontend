@@ -15,6 +15,9 @@ export const DEFAULT_REVENUE_FILTERS: RevenueFilters = { planIds: [], planTypes:
 
 const keys = ['revenue', 'creatorFund', 'platformProfit', 'buyingParents', 'averageOrderValue', 'repeatRate'];
 const metrics = ['revenue', 'platformProfit'] as const;
+const CREATOR_PLAN_TYPES = ['CreatorMonthly', 'CreatorPack'];
+/** Dưới mức này chỉ là số lẻ còn dư khi chia quỹ, không gọi là quỹ chưa phân phối. */
+const FUND_REMAINDER_VND = 1000;
 
 export function RevenueStatsFilters({ filters, onFilters, planOptions }: {
   filters: RevenueFilters;
@@ -57,6 +60,7 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
         points={values.series.map((point) => revenuePoint(point))}
         previous={values.previousSeries?.map((point) => revenuePoint(point))}
         groupBy={values.groupBy}
+        autoGroup={props.filter.groupBy === 'auto'}
       />;
     }
     return <SeriesChart
@@ -68,6 +72,10 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       label="Lợi nhuận nền tảng"
     />;
   };
+  const creatorTransactions = data?.planDetails
+    ?.filter(({ planType }) => CREATOR_PLAN_TYPES.includes(planType))
+    .reduce((total, { paidTransactions }) => total + paidTransactions, 0) ?? 0;
+  const undistributed = data?.summary.undistributedFund?.value ?? 0;
   return (
     <StatsTabResults
       {...props}
@@ -82,14 +90,11 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       subtitles={data ? {
         revenue: `từ ${count(data.summary.paidTransactions?.value ?? 0)} giao dịch đã thanh toán`,
         creatorFund: `Phần trích từ các gói của phụ huynh, chia theo ngày dùng.${hasPlanFilter ? '' : ' Ngày đã chốt lấy đúng quỹ lúc chốt.'}`,
+        ...(creatorTransactions > 0 && { buyingParents: `không gồm ${count(creatorTransactions)} giao dịch của nhà sáng tạo` }),
         ...(data.summary.repeatBuyingParents && {
           repeatRate: `${count(data.summary.repeatBuyingParents.value)} trên ${count(data.summary.buyingParents?.value ?? 0)} phụ huynh đã mua từ 2 lần`,
         }),
-        platformProfit: data.summary.undistributedFund && data.summary.undistributedFund.value > 0
-          ? `Doanh thu trừ quỹ tác giả, đã cộng lại ${money(data.summary.undistributedFund.value)} quỹ chưa phân phối. Chưa trừ chi phí vận hành.`
-          : hasPlanFilter
-            ? 'Doanh thu trừ quỹ tác giả của các gói đang lọc. Chưa trừ chi phí vận hành.'
-            : 'Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.',
+        platformProfit: profitNote(undistributed, hasPlanFilter),
       } : undefined}
     >
       {data && (
@@ -101,6 +106,18 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       )}
     </StatsTabResults>
   );
+}
+
+function profitNote(undistributed: number, hasPlanFilter: boolean) {
+  if (undistributed >= FUND_REMAINDER_VND) {
+    return `Doanh thu trừ quỹ tác giả, đã cộng lại ${money(undistributed)} quỹ chưa phân phối. Chưa trừ chi phí vận hành.`;
+  }
+  if (undistributed > 0) {
+    return `Doanh thu trừ quỹ tác giả (lệch ${money(undistributed)} do số lẻ khi chia quỹ). Chưa trừ chi phí vận hành.`;
+  }
+  return hasPlanFilter
+    ? 'Doanh thu trừ quỹ tác giả của các gói đang lọc. Chưa trừ chi phí vận hành.'
+    : 'Doanh thu trừ quỹ tác giả, chưa trừ chi phí vận hành.';
 }
 
 /** Còn giao dịch hoặc tiền chi trả trong kỳ thì vẫn hiện tab, dù mọi thẻ bằng 0 (ví dụ còn nợ tác giả). */

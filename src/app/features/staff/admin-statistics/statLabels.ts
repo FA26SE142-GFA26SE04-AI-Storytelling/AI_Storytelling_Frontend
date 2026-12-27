@@ -221,6 +221,17 @@ export const AI_MEDIA_OPERATION_LABEL: Record<string, string> = {
 /** Chỉ số là tỉ lệ 0–100: mức thay đổi hiện theo điểm phần trăm. */
 export const POINT_KEYS = new Set(['repeatRate', 'approvalRate', 'quizAccuracy']);
 
+/** Trung bình và tỉ lệ: ngày không có dữ liệu được API trả 0 nên không vẽ đường nhỏ trong thẻ. */
+export const NO_TREND_KEYS: ReadonlySet<string> = new Set([
+  'repeatRate', 'averageOrderValue', 'approvalRate', 'avgReviewHours', 'avgMinutesPerChild', 'quizAccuracy',
+]);
+
+/** Tỉ lệ trả lời đúng của mốc không có bé nào đọc là chưa có dữ liệu, không phải 0%. */
+export function chartValue(metric: string, values: Record<string, number>): number | null {
+  const noReading = values.activeChildren === 0 && values.completedReadings === 0;
+  return metric === 'quizAccuracy' && values.quizAccuracy === 0 && noReading ? null : values[metric];
+}
+
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);
 }

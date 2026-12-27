@@ -33,7 +33,12 @@ export function funnelRows(steps: StatFunnelStep[]) {
   });
 }
 
-export default function FunnelChart({ steps, title }: { steps: StatFunnelStep[]; title: string }) {
+export default function FunnelChart({ steps, title, unit }: {
+  steps: StatFunnelStep[];
+  title: string;
+  /** Phễu đếm cái gì, khi khối khác trong tab đếm theo đơn vị khác. */
+  unit?: string;
+}) {
   const rows = funnelRows(steps);
   const barSizes = rows.map(({ widthPct }) => `${Math.max(0, Math.min(widthPct, 100))}%`);
   const barsRef = useGrowBars<HTMLDivElement>('.funnel-chart-fill', [JSON.stringify(rows.map(({ key }, index) => [key, barSizes[index]]))]);
@@ -41,7 +46,7 @@ export default function FunnelChart({ steps, title }: { steps: StatFunnelStep[];
   return (
     <div className="funnel-chart" ref={barsRef}>
       <h3 className="sec-h">{title}</h3>
-      <p className="funnel-chart-note">Phần trăm so với bước đầu</p>
+      <p className="funnel-chart-note">{unit && `Đếm theo ${unit}. `}Phần trăm so với bước đầu</p>
       <ol className="funnel-chart-list">
         {rows.map(({ key, label, value, ofFirst, stepRate }, index) => (
           <li key={key}>

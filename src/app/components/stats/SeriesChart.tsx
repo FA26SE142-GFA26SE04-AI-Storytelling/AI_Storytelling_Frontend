@@ -7,7 +7,10 @@ import { axisWidth, bucketLabel, dayLabel, lastIsPartial, PARTIAL_LABEL, todayIs
 import { niceScale } from './statFormat';
 import '@/app/styles/components/stats/SeriesChart.css';
 
-type ChartPoint = Pick<StatSeriesPoint, 'bucketStart' | 'bucketEnd'> & { value: number };
+type ChartPoint = Pick<StatSeriesPoint, 'bucketStart' | 'bucketEnd'> & {
+  /** null: mốc không có dữ liệu để tính, đường bị ngắt ở đó thay vì vẽ về 0. */
+  value: number | null;
+};
 
 function axisLabel(point: ChartPoint, groupBy: StatGroupBy) {
   if (groupBy === 'month') return `${point.bucketStart.slice(5, 7)}/${point.bucketStart.slice(0, 4)}`;
@@ -19,8 +22,20 @@ const height = 270;
 const top = 14;
 const bottom = 236;
 
-const toPath = (points: { x: number; y: number }[]) =>
+type Coordinate = { x: number; y: number };
+
+const toPath = (points: Coordinate[]) =>
   points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+
+/** Tách thành các đoạn liền nhau, ngắt ở mốc không có dữ liệu. */
+function toRuns<T extends Coordinate & { value: number | null }>(points: T[]): T[][] {
+  const runs: T[][] = [[]];
+  for (const point of points) {
+    if (point.value === null) runs.push([]);
+    else runs[runs.length - 1].push(point);
+  }
+  return runs.filter((run) => run.length > 0);
+}
 
 export function chartLayout(
   width: number,
@@ -34,11 +49,12 @@ export function chartLayout(
 ) {
   if (!points.length) return null;
 
-  const values = points.map((point) => point.value);
+  const values = points.map((point) => point.value ?? 0);
   const previousValues = previous?.slice(0, points.length).map((point) => point.value) ?? [];
+  const previousNumbers = previousValues.map((value) => value ?? 0);
   const currentMax = Math.max(...values);
-  const max = Math.max(currentMax, ...previousValues);
-  const min = Math.min(...values, ...previousValues);
+  const max = Math.max(currentMax, ...previousNumbers);
+  const min = Math.min(...values, ...previousNumbers);
   // Một bước chia cho cả hai phía của mức 0, theo phía dài hơn: phần âm nhỏ không sinh ra nhãn chồng nhau.
   const tickStep = niceScale(Math.max(max, -min)).ticks[1];
   const above = Math.max(0, Math.ceil(max / tickStep));
@@ -57,16 +73,18 @@ export function chartLayout(
   // Cộng 24px để nhãn ở mép dịch vào trong vẫn không chạm nhãn bên cạnh.
   const tickStride = Math.ceil((labelWidth + 24) / step);
   const partial = lastIsPartial(points, today);
+  const valueText = (value: number | null) => (value === null ? 'chưa có dữ liệu' : format(value));
   const plotted = points.map((point, index) => {
     const x = left + (index + 0.5) * step;
     return {
       ...point,
       x,
-      y: yAt(point.value),
+      y: yAt(point.value ?? 0),
+      alone: point.value !== null && (points[index - 1]?.value ?? null) === null && (points[index + 1]?.value ?? null) === null,
       labelX: Math.min(width - labelWidth / 2, Math.max(labelWidth / 2, x)),
       axisLabel: index % tickStride === 0 ? axisLabel(point, groupBy) : null,
-      tooltip: `${bucketLabel(point)}: ${format(point.value)}`
-        + (index < previousValues.length ? ` · kỳ trước ${format(previousValues[index])}` : '')
+      tooltip: `${bucketLabel(point)}: ${valueText(point.value)}`
+        + (index < previousValues.length ? ` · kỳ trước ${valueText(previousValues[index])}` : '')
         + (partial && index === points.length - 1 ? ` · chưa ${PARTIAL_LABEL[groupBy]}` : ''),
     };
   });
@@ -74,12 +92,13 @@ export function chartLayout(
     ?? plotted.find((point) => point.value === currentMax)
     ?? plotted[0];
   const complete = partial ? plotted.slice(0, -1) : plotted;
-  const line = toPath(complete);
-  const partialLine = partial && plotted.length > 1 ? toPath(plotted.slice(-2)) : null;
-  const previousLine = toPath(previousValues.map((value, index) => ({ x: plotted[index].x, y: yAt(value) }))) || null;
-  const area = complete.length > 1
-    ? `${line} L ${complete[complete.length - 1].x} ${baseline} L ${complete[0].x} ${baseline} Z`
-    : '';
+  const runs = toRuns(complete);
+  const line = runs.map(toPath).join(' ');
+  const partialLine = partial && plotted.length > 1 && plotted.slice(-2).every(({ value }) => value !== null) ? toPath(plotted.slice(-2)) : null;
+  const previousLine = toRuns(previousValues.map((value, index) => ({ value, x: plotted[index].x, y: yAt(value ?? 0) })))
+    .map(toPath).join(' ') || null;
+  const area = runs.filter((run) => run.length > 1)
+    .map((run) => `${toPath(run)} L ${run[run.length - 1].x} ${baseline} L ${run[0].x} ${baseline} Z`).join(' ');
 
   return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area };
 }
@@ -146,7 +165,7 @@ export default function SeriesChart({
             <path d={previousLine} className="series-chart-previous-line" aria-hidden="true" />
           )}
           {previousLine && previous?.length && (points.length === 1 || previous.length === 1) ? (
-            <circle className="series-chart-previous-dot" cx={plotted[0].x} cy={yAt(previous[0].value)} r={3} aria-hidden="true" />
+            <circle className="series-chart-previous-dot" cx={plotted[0].x} cy={yAt(previous[0].value ?? 0)} r={3} aria-hidden="true" />
           ) : null}
           {kind === 'area' && (
             <>
@@ -181,7 +200,7 @@ export default function SeriesChart({
                     rx={2}
                   />
                 )}
-                {kind === 'area' && (selected || unfinished || points.length === 1) && (
+                {kind === 'area' && point.value !== null && (selected || unfinished || point.alone) && (
                   <circle className="series-chart-dot" cx={point.x} cy={point.y} r={selected ? 5 : 4} />
                 )}
                 {point.axisLabel !== null && (

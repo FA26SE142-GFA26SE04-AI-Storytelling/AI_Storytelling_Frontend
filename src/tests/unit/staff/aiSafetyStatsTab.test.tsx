@@ -76,3 +76,7 @@ it('hiện lỗi và nút thử lại trong tab', () => {
   expect(html).toContain('role="alert"');
   expect(html).toContain('Thử lại');
 });
+
+it('phễu ghi rõ đếm theo yêu cầu, khác thẻ đếm theo truyện', () => {
+  expect(render(1)).toContain('Đếm theo yêu cầu tạo truyện');
+});
