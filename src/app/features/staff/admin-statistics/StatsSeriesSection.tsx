@@ -1,6 +1,7 @@
 import type { GoTo } from '@/app/features/staff/adminTodo';
 import { useState, type JSX, type ReactNode } from 'react';
 import KpiCard from '@/app/components/stats/KpiCard';
+import type { StatDetail } from '@/app/components/stats/StatDetailButton';
 import StatsEmpty from '@/app/components/stats/StatsEmpty';
 import type { StatsFilterValue } from '@/app/components/stats/StatsFilterBar';
 import { useRiseIn } from '@/app/lib/motion';
@@ -96,6 +97,7 @@ export function StatsTabResults({
   metricLabels,
   summaryLabels,
   cardClassName,
+  details,
   notice,
   hasOtherData = false,
   footer,
@@ -115,6 +117,8 @@ export function StatsTabResults({
   metricLabels?: Record<string, string>;
   summaryLabels?: Record<string, string>;
   cardClassName?: (key: string, metric: AdminStatsBase['summary'][string]) => string | undefined;
+  /** Nơi xem chi tiết của từng KPI; KPI không có ở đây thì thẻ không bấm được. */
+  details?: Partial<Record<string, StatDetail>>;
   /** Ghi chú đặt trên lưới số liệu (ví dụ cảnh báo dữ liệu chưa đủ); không truyền thì không hiện gì. */
   notice?: ReactNode;
   /** Mọi KPI bằng 0 nhưng khối phụ vẫn có số cần xem (báo cáo nội dung, tiền còn nợ): không hiện trạng thái trống. */
@@ -162,6 +166,7 @@ export function StatsTabResults({
                   realZero={key === 'repeatRate' && (data.summary.buyingParents?.previous ?? 0) > 0}
                   sub={subtitles?.[key]}
                   className={cardClassName?.(key, data.summary[key])}
+                  detail={details?.[key]}
                 />
               ))}
               <StatsSeriesSection

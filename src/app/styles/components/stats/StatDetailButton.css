@@ -1,0 +1,44 @@
+/* Nút phủ kín thẻ số liệu (KpiCard, StatCard): cả thẻ bấm được, mũi tên ở góc báo có trang chi tiết. */
+.kpi-card:has(> .stat-detail),
+.stat-card:has(> .stat-detail) {
+  position: relative;
+}
+
+.stat-detail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.stat-detail:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+}
+
+.stat-detail:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.kpi-card:has(> .stat-detail) .kpi-card-label {
+  padding-right: 24px;
+}
+
+/* Số liệu không khung: mũi tên nằm giữa, bên phải số. */
+.stat-plain:has(> .stat-detail) {
+  padding: 6px 32px 6px 8px;
+}
+
+.stat-plain > .stat-detail {
+  align-items: center;
+  padding: 0 8px;
+}

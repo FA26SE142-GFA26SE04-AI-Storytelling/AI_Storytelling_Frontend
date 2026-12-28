@@ -44,6 +44,9 @@ export const SUMMARY_LABEL: Record<string, string> = {
   systemErrors: 'Lỗi hệ thống',
 };
 
+/** Tên trang mở ra khi bấm số liệu phụ huynh. */
+export const PARENTS_PLACE = 'Tài khoản phụ huynh';
+
 const MONEY_KEYS: ReadonlySet<string> = new Set([
   'revenue', 'averageOrderValue', 'creatorFund', 'platformProfit', 'totalCostVnd', 'costPerCompletedStoryVnd', 'costVnd',
 ]);

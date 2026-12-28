@@ -76,6 +76,7 @@ vi.mock('@/app/services/adminStatisticsService', () => ({
     getOverview: host.getOverview, getLearning: host.getLearning, getAiSafety: host.getAiSafety,
   },
 }));
+vi.mock('@/app/features/staff/staffAccess', () => ({ useAccess: () => ({ state: 'Enabled', reason: null }) }));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.showToast }));
 vi.mock('@/app/lib/motion', () => ({

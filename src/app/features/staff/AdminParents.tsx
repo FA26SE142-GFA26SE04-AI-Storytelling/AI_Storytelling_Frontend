@@ -6,6 +6,7 @@ import Pager from "@/app/components/Pager";
 import Select, { type SelectOption } from "@/app/components/Select";
 import { formatVnDate, formatVnDateTime } from "@/app/features/events/eventTime";
 import { confirmDialog } from "@/app/lib/confirm";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { adminParentService as svc, type ParentAccountStatus, type ParentPlanFilter } from "@/app/services/adminParentService";
 import type { PagedResult, ParentAccountDetailDto, ParentAccountDto, ParentCycleDto } from "@/app/types/backendContracts";
 import { PayPill } from "./AdminSystem";
@@ -57,7 +58,9 @@ function CycleTable({ title, cycles }: { title: string; cycles: ParentCycleDto[]
 }
 
 export function AdminParents() {
-  const [status, setStatus] = useState<ParentAccountStatus | "">("");
+  // Bộ lọc trạng thái nằm trên URL để trang Thống kê mở thẳng danh sách đã khóa.
+  const [query, setQuery] = useUrlQuery();
+  const status = STATUS_FILTER.find(({ value }) => value === query.get("status"))?.value ?? "";
   const [plan, setPlan] = useState<ParentPlanFilter | "">("");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
@@ -135,7 +138,7 @@ export function AdminParents() {
     <div className="st-filters">
       <input className="inp" style={{ flex: "1 1 200px", maxWidth: 320 }} placeholder="Tìm tên, tên đăng nhập, email"
         aria-label="Tìm phụ huynh" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
-      <Select ariaLabel="Lọc trạng thái" value={status} options={STATUS_FILTER} onChange={(value) => { setStatus(value); setPage(1); }} />
+      <Select ariaLabel="Lọc trạng thái" value={status} options={STATUS_FILTER} onChange={(value) => { setQuery({ status: value || null }); setPage(1); }} />
       <Select ariaLabel="Lọc gói" value={plan} options={PLAN_FILTER} onChange={(value) => { setPlan(value); setPage(1); }} />
     </div>
     {!selected && <Notice note={note} />}
