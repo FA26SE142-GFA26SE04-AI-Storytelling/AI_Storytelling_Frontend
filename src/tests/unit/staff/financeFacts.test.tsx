@@ -51,7 +51,7 @@ it('khối Tài khoản không lặp số đăng ký mới và số hoạt độ
   expect(html).not.toContain('Đang hoạt động');
 });
 
-it('bấm số ở khối Tài khoản thì mở trang Tài khoản phụ huynh; Bị khoá mở sẵn bộ lọc đã khoá', () => {
+it('bấm số ở khối Tài khoản thì mở trang Tài khoản phụ huynh; Bị khoá và Hồ sơ bé mở sẵn bộ lọc', () => {
   const go = vi.fn();
   const open = (label: string) => facts(AccountFacts({ accounts, go })).find((props) => props.label === label)!.detail!.onOpen();
   open('Tổng phụ huynh');
@@ -59,6 +59,6 @@ it('bấm số ở khối Tài khoản thì mở trang Tài khoản phụ huynh;
   open('Bị khoá');
   expect(go).toHaveBeenLastCalledWith('parents', null, { status: 'Suspended' });
   open('Hồ sơ bé');
-  expect(go).toHaveBeenLastCalledWith('parents');
+  expect(go).toHaveBeenLastCalledWith('parents', null, { children: 'yes' });
   expect(renderToStaticMarkup(<AccountFacts accounts={accounts} />)).not.toContain('<button');
 });

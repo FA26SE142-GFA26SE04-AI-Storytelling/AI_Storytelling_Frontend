@@ -7,7 +7,7 @@ export type ParentPlanFilter = "Free" | "Reading" | "Creative";
 const PARENTS = "/admin/parents";
 
 export const adminParentService = {
-  list: (q: { status?: ParentAccountStatus; plan?: ParentPlanFilter; search?: string; pageIndex: number; pageSize: number }) =>
+  list: (q: { status?: ParentAccountStatus; plan?: ParentPlanFilter; hasChildren?: boolean; search?: string; pageIndex: number; pageSize: number }) =>
     apiRequest<PagedResult<ParentAccountDto>>(`${PARENTS}${apiQuery(q)}`, "Không tải được danh sách tài khoản phụ huynh."),
   get: (id: number) =>
     apiRequest<ParentAccountDetailDto>(`${PARENTS}/${id}`, "Không tải được thông tin tài khoản phụ huynh."),

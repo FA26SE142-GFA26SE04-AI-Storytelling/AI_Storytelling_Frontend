@@ -1580,8 +1580,17 @@ export interface ParentAccountDto {
   childProfileCount: number;
 }
 
+/** Quản trị chỉ xem tuổi và trạng thái của bé, không có tên. */
+export interface ParentChildProfileDto {
+  age: number | null;
+  ageBand: string;
+  status: string;
+}
+
 export interface ParentAccountDetailDto extends ParentAccountDto {
   activeChildProfileCount: number;
+  /** Thiếu khi backend cũ chưa trả danh sách. */
+  childProfiles?: ParentChildProfileDto[];
   currentCycle: ParentCycleDto | null;
   upcomingCycles: ParentCycleDto[];
   cycleHistory: ParentCycleDto[];
