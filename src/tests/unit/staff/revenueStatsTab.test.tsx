@@ -466,3 +466,51 @@ describe('thẻ dễ hiểu nhầm', () => {
     expect(cardText(tree, 'Lợi nhuận nền tảng')).toContain(text);
   });
 });
+
+describe('giao dịch trong kỳ', () => {
+  const list = (length: number, payersVisible = true) => ({
+    totalCount: length,
+    payersVisible,
+    items: Array.from({ length }, (_, i) => ({
+      id: i + 1, paidAt: `2026-11-${String(28 - i).padStart(2, '0')}T20:00:00Z`, planName: 'Gói Đọc', planType: 'Reading',
+      amountVnd: 49000, payerName: payersVisible ? `Người mua ${i + 1}` : null,
+    })),
+  });
+  const planDetails = [
+    { planId: 1, planName: 'Gói Đọc', planType: 'Reading', paidTransactions: 8, revenueVnd: 392000, creatorFundVnd: 0, profitVnd: 392000, marginPercent: 100 },
+    { planId: 2, planName: 'Gói cũ', planType: 'Legacy', paidTransactions: 0, revenueVnd: 0, creatorFundVnd: 500, profitVnd: -500, marginPercent: null },
+  ];
+  const breakdown = (tree: ReturnType<typeof render>) =>
+    textOf(tree.find((node) => node.props.className === 'admin-revenue-breakdown'));
+
+  it('hiện 6 giao dịch mới nhất, bấm nút thì hiện đủ', async () => {
+    const tree = await loadFixture({ ...fixture, planDetails, transactions: list(8) });
+    expect(breakdown(tree)).toContain('28/11/2026Người mua 1Gói Đọc49.000 đ');
+    expect(breakdown(tree)).not.toContain('Người mua 7');
+    button(tree, 'Xem thêm 2 giao dịch').onClick!();
+    const expanded = render();
+    expect(breakdown(expanded)).toContain('Người mua 8');
+    button(expanded, 'Thu gọn');
+  });
+
+  it('thanh theo gói chỉ gồm gói có bán trong kỳ', async () => {
+    const text = breakdown(await loadFixture({ ...fixture, planDetails, transactions: list(1) }));
+    expect(text).toContain('Gói Đọc · 8 giao dịch392.000 đ');
+    expect(text).not.toContain('Gói cũ');
+  });
+
+  it('không có quyền xem người mua thì bỏ cả cột', async () => {
+    expect(breakdown(await loadFixture({ ...fixture, planDetails, transactions: list(2, false) }))).not.toContain('Người mua');
+  });
+
+  it('backend cũ chưa trả danh sách thì ẩn khối này', async () => {
+    const tree = await loadFixture({ ...fixture, planDetails });
+    expect(textOf(tree[0])).not.toContain('Giao dịch trong kỳ');
+  });
+
+  it('xem lợi nhuận thì không lặp khối doanh thu', async () => {
+    const tree = await loadFixture({ ...fixture, planDetails, transactions: list(2) });
+    button(tree, 'Lợi nhuận nền tảng').onClick!();
+    expect(textOf(render()[0])).not.toContain('Giao dịch trong kỳ');
+  });
+});

@@ -285,6 +285,47 @@
   font-size: var(--fs-xs);
 }
 
+/* Dưới biểu đồ doanh thu: thanh theo gói bên trái, danh sách giao dịch bên phải. */
+.admin-revenue-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px 32px;
+  padding-block-start: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-revenue-transactions {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.admin-revenue-transactions .admin-revenue-table-scroll {
+  width: 100%;
+}
+
+/* Chỉ cột tiền canh phải; ngày, người mua và gói là chữ nên canh trái. */
+.admin-revenue-transactions :is(th, td):not(:last-child) {
+  text-align: start;
+}
+
+.admin-revenue-transactions td:last-child {
+  font-weight: 700;
+}
+
+/* Tên dài xuống dòng để cột Số tiền luôn nằm trong màn hình hẹp. */
+.admin-revenue-transactions td:not(:first-child, :last-child) {
+  white-space: normal;
+}
+
+@media (width < 1100px) {
+  .admin-revenue-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .admin-revenue-table-scroll {
   min-width: 0;
   overflow-x: auto;
