@@ -49,13 +49,14 @@ export function AiCreditFacts({ revenue }: { revenue: RevenueStatisticsDto }) {
 export function AccountFacts({ accounts, go }: { accounts: UserAccountStatisticsDto; go?: GoTo }) {
   const parents = go && { place: PARENTS_PLACE, onOpen: () => go('parents') };
   const locked = go && { place: PARENTS_PLACE, onOpen: () => go('parents', null, { status: 'Suspended' }) };
+  const withChildren = go && { place: PARENTS_PLACE, onOpen: () => go('parents', null, { children: 'yes' }) };
   return (
     <div className="st-card admin-stats-facts admin-stats-full">
       <Group title="Tài khoản">
         <StatCard plain icon={Users} label="Tổng phụ huynh" value={count(accounts.totalParentAccounts)} detail={parents} />
         <StatCard plain icon={UserX} label="Bị khoá" value={count(accounts.lockedOrDisabledAccounts)}
           tone={accounts.lockedOrDisabledAccounts > 0 ? 'gold' : 'default'} detail={locked} />
-        <StatCard plain icon={Baby} label="Hồ sơ bé" value={count(accounts.childProfiles)} detail={parents} />
+        <StatCard plain icon={Baby} label="Hồ sơ bé" value={count(accounts.childProfiles)} detail={withChildren} />
       </Group>
     </div>
   );

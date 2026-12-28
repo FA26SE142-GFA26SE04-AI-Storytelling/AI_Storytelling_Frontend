@@ -50,6 +50,7 @@ export const STAFF_STATUS: Record<string, [string, string]> = {
   locked: ["wait", "Khoá đăng nhập"], suspended: ["flag", "Tạm khoá"], unverified: ["draft", "Chưa xác thực"],
   // AccountStatus và CreatorApplicationStatus của backend (tài khoản và đơn đăng ký Content Creator).
   Registered: ["draft", "Chưa xác thực email"], AwaitingApproval: ["wait", "Chờ duyệt"], AwaitingResubmit: ["flag", "Bị từ chối, chờ nộp lại"], Active: ["ok", "Đang hoạt động"], Suspended: ["flag", "Đã vô hiệu hoá"],
+  PasswordResetPending: ["wait", "Chờ đặt lại mật khẩu"],
   Pending: ["wait", "Chờ duyệt"], Approved: ["ok", "Đã duyệt"], Rejected: ["flag", "Bị từ chối"],
 };
 export function Pill({ status }: { status: string }) {
