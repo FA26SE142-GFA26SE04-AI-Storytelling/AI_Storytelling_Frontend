@@ -467,6 +467,14 @@ describe('thẻ dễ hiểu nhầm', () => {
   });
 });
 
+it('biểu đồ lợi nhuận cộng dồn tới đúng số trên thẻ', async () => {
+  const tree = await loadFixture({ ...fixture, summary: { ...fixture.summary, platformProfit: metric(87004) } });
+  button(tree, 'Lợi nhuận nền tảng').onClick!();
+  const text = textOf(render()[0]);
+  expect(text).toContain('Lợi nhuận nền tảng cộng dồn từ đầu kỳ');
+  expect(text).toContain('+87.000 đ (doanh thu 99.000 đ, trừ quỹ tác giả 12.000 đ) · 3 giao dịch · cộng dồn 87.004 đ');
+});
+
 describe('giao dịch trong kỳ', () => {
   const list = (length: number, payersVisible = true) => ({
     totalCount: length,
