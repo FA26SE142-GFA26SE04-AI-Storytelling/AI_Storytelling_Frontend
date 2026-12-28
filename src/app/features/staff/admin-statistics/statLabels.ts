@@ -1,4 +1,4 @@
-import type { StatMetric } from '@/app/types/adminStatistics';
+import type { StatMetric, StatSeriesPoint } from '@/app/types/adminStatistics';
 import { count, money, shortMoney } from '@/app/components/stats/statFormat';
 
 export const SUMMARY_LABEL: Record<string, string> = {
@@ -229,12 +229,34 @@ export const NO_TREND_KEYS: ReadonlySet<string> = new Set([
   'repeatRate', 'averageOrderValue', 'approvalRate', 'avgReviewHours', 'avgMinutesPerChild', 'quizAccuracy',
 ]);
 
-/** Tỉ lệ trả lời đúng của mốc không có bé nào đọc là chưa có dữ liệu, không phải 0%. */
+/** Tỉ lệ trả lời đúng của mốc không có câu trả lời nào là chưa có dữ liệu, không phải 0%. */
 export function chartValue(metric: string, values: Record<string, number>): number | null {
-  const noReading = values.activeChildren === 0 && values.completedReadings === 0;
-  return metric === 'quizAccuracy' && values.quizAccuracy === 0 && noReading ? null : values[metric];
+  // Backend cũ chưa trả quizAnswers: chỉ biết chắc khi mốc đó không có bé nào đọc.
+  const noAnswers = values.quizAnswers === undefined
+    ? values.activeChildren === 0 && values.completedReadings === 0
+    : values.quizAnswers === 0;
+  return metric === 'quizAccuracy' && values.quizAccuracy === 0 && noAnswers ? null : values[metric];
 }
 
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);
 }
+
+/** Chỉ số trong thẻ khác tên với chỉ số theo thời gian ở tab Chi phí AI. */
+export const CARD_SERIES_KEY: Record<string, string> = { totalCostVnd: 'costVnd', totalTokens: 'tokens' };
+
+/** "Cả kỳ: 80 · Kỳ trước: 57" cho biểu đồ của `metric`; chỉ số không có tổng thì null. */
+export function periodTotal(metric: string, summary: Record<string, StatMetric>): string | null {
+  const card = Object.keys(CARD_SERIES_KEY).find((key) => CARD_SERIES_KEY[key] === metric) ?? metric;
+  const total = summary[card];
+  if (!total) return null;
+  return `Cả kỳ: ${formatMetric(card, total.value)}`
+    + (total.previous === null ? '' : ` · Kỳ trước: ${formatMetric(card, total.previous)}`)
+    // Người gặp lỗi ở nhiều ngày có mặt ở nhiều cột, nên cộng các cột có thể lớn hơn tổng.
+    + (metric === 'affectedUsers' ? ' (mỗi người tính một lần)' : '');
+}
+
+/** Một mốc của biểu đồ doanh thu cộng dồn. */
+export const revenuePoint = ({ bucketStart, bucketEnd, values }: StatSeriesPoint) => ({
+  bucketStart, bucketEnd, value: values.revenue ?? 0, paidTransactions: values.paidTransactions,
+});

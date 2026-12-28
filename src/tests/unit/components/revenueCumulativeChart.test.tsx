@@ -132,3 +132,12 @@ describe('lợi nhuận: có ngày âm vì trừ quỹ tác giả', () => {
     expect(html).toContain('27/12/2026: không có giao dịch, trừ quỹ tác giả 1.026 đ · cộng dồn');
   });
 });
+
+it('không có số giao dịch thì vẫn đánh dấu ngày có tiền và không ghi "không có giao dịch"', () => {
+  const points = sparse.map(({ bucketStart, bucketEnd, value }) => ({ bucketStart, bucketEnd, value }));
+  const html = renderToStaticMarkup(<RevenueCumulativeChart points={points} groupBy="day" today={today} />);
+  expect(cumulativeLayout(1000, points, null, 'day', today).steps).toHaveLength(9);
+  expect(html).toContain('05/12/2026: +198.000 đ · cộng dồn 494.000 đ');
+  expect(html).toContain('06/12/2026: không có doanh thu · cộng dồn 494.000 đ');
+  expect(html).not.toContain('giao dịch');
+});

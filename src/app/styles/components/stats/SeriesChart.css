@@ -103,12 +103,26 @@
   border-top-style: dotted;
 }
 
+.series-chart-legend .is-partial-bar {
+  width: 1em;
+  height: .9em;
+  border: 1px dashed var(--chart-main);
+  background: color-mix(in srgb, var(--chart-main) 30%, transparent);
+}
+
 .series-chart-legend .is-previous {
   border-top: 1.5px solid var(--muted);
 }
 
 .series-chart-point.on .series-chart-bar {
   stroke: var(--text);
+}
+
+.series-chart-value {
+  fill: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .series-chart-hit {

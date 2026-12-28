@@ -8,7 +8,7 @@ import RevenueTransactionHealth from './RevenueTransactionHealth';
 import RevenueTransactionList from './RevenueTransactionList';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import StatsMultiSelect from './StatsMultiSelect';
-import { optionsOf, PLAN_TYPE_LABEL } from './statLabels';
+import { optionsOf, PLAN_TYPE_LABEL, revenuePoint } from './statLabels';
 
 export type RevenueFilters = Required<Pick<RevenueStatsQuery, 'planIds' | 'planTypes'>>;
 
@@ -60,8 +60,8 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
       return (
         <>
           <RevenueCumulativeChart
-            points={values.series.map((point) => revenuePoint(point))}
-            previous={values.previousSeries?.map((point) => revenuePoint(point))}
+            points={values.series.map(revenuePoint)}
+            previous={values.previousSeries?.map(revenuePoint)}
             groupBy={values.groupBy}
           />
           {data?.transactions && (
@@ -142,15 +142,6 @@ function hasTransactionsOrPayouts(data: RevenueStats | null) {
   if (!data) return false;
   const { paymentSuccessRate: _rate, ...health } = data.transactionHealth ?? { paymentSuccessRate: null };
   return Object.values({ ...health, ...data.creatorPayouts }).some((value) => Number(value) > 0);
-}
-
-function revenuePoint(point: StatSeriesPoint) {
-  return {
-    bucketStart: point.bucketStart,
-    bucketEnd: point.bucketEnd,
-    value: point.values.revenue ?? 0,
-    paidTransactions: point.values.paidTransactions ?? 0,
-  };
 }
 
 /** Quỹ tính bằng phần chênh với doanh thu, nên đã trừ đi quỹ chưa phân phối được cộng lại. */

@@ -1,8 +1,9 @@
 import FunnelChart from '@/app/components/stats/FunnelChart';
+import RevenueCumulativeChart from '@/app/components/stats/RevenueCumulativeChart';
 import { useAccess } from '@/app/features/staff/staffAccess';
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import { AccountFactsBlock } from './FinanceFacts';
-import { PARENTS_PLACE } from './statLabels';
+import { PARENTS_PLACE, revenuePoint } from './statLabels';
 import { StatsTabResults, type StatsTabProps } from './StatsSeriesSection';
 import { toCommonQuery, useAdminStats } from './useAdminStats';
 
@@ -21,6 +22,9 @@ export function OverviewStatsTab({ onTab, ...props }: StatsTabProps & { onTab: (
         {...result}
         keys={keys}
         metrics={metrics}
+        renderSeries={(metric, data) => (metric === 'revenue' ? (
+          <RevenueCumulativeChart points={data.series.map(revenuePoint)} previous={data.previousSeries?.map(revenuePoint)} groupBy={data.groupBy} />
+        ) : undefined)}
         details={{
           activeParents: go && { place: PARENTS_PLACE, onOpen: () => go('parents') },
           activeChildren: learning,

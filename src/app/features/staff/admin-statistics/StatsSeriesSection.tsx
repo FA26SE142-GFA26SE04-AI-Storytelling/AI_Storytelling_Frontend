@@ -9,11 +9,14 @@ import { previousLabel } from '@/app/lib/statPeriods';
 import { lastIsPartial, todayIso } from '@/app/components/stats/chartParts';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
-import { chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, POINT_KEYS, SUMMARY_LABEL } from './statLabels';
+import {
+  CARD_SERIES_KEY, chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, periodTotal, POINT_KEYS, SUMMARY_LABEL,
+} from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
   series,
   previousSeries,
+  summary,
   groupBy,
   metrics,
   metric,
@@ -25,6 +28,8 @@ export default function StatsSeriesSection<K extends string>({
 }: {
   series: StatSeriesPoint[];
   previousSeries?: StatSeriesPoint[] | null;
+  /** Số của cả kỳ, để ghi tổng trên biểu đồ. */
+  summary: AdminStatsBase['summary'];
   groupBy: StatGroupBy;
   metrics: readonly K[];
   metric: K;
@@ -35,6 +40,10 @@ export default function StatsSeriesSection<K extends string>({
   /** Không có khối bên cạnh thì biểu đồ chiếm trọn hàng. */
   wide?: boolean;
 }): JSX.Element {
+  // Số đếm từng mốc rời nhau nên vẽ cột; tỉ lệ vẽ đường và so được từng mốc với kỳ trước.
+  const isRate = POINT_KEYS.has(metric);
+  const custom = renderSeries?.(metric);
+  const total = custom ? null : periodTotal(metric, summary);
   return (
     <section className={`pane admin-stats-section admin-stats-series${wide ? ' admin-stats-full' : ''}`}>
       <h3 className="sec-h">Biểu đồ theo thời gian</h3>
@@ -51,13 +60,15 @@ export default function StatsSeriesSection<K extends string>({
           </button>
         ))}
       </div>
-      {renderSeries?.(metric) ?? <SeriesChart
+      {total && <p className="admin-stats-series-total">{total}</p>}
+      {custom ?? <SeriesChart
+        kind={isRate ? 'area' : 'bar'}
         points={series.map(({ bucketStart, bucketEnd, values }) => ({
           bucketStart, bucketEnd, value: chartValue(metric, values),
         }))}
-        previous={previousSeries?.map(({ bucketStart, bucketEnd, values }) => ({
+        previous={isRate ? previousSeries?.map(({ bucketStart, bucketEnd, values }) => ({
           bucketStart, bucketEnd, value: chartValue(metric, values),
-        }))}
+        })) : undefined}
         groupBy={groupBy}
         format={format(metric)}
         axisFormat={(value) => formatAxis(metric, value)}
@@ -74,8 +85,8 @@ export type StatsTabProps = {
   onShowAll?: () => void;
 };
 
-function metricSeries(points: StatSeriesPoint[] | null, key: string) {
-  return points?.every(({ values }) => Object.hasOwn(values, key))
+function metricSeries(points: StatSeriesPoint[], key: string) {
+  return points.every(({ values }) => Object.hasOwn(values, key))
     ? points.map(({ values }) => values[key])
     : undefined;
 }
@@ -113,6 +124,7 @@ export function StatsTabResults({
   side?: ReactNode;
   children?: ReactNode;
   gridClassName?: string;
+  /** Biểu đồ riêng của một chỉ số; trả undefined thì dùng biểu đồ mặc định. */
   renderSeries?: (metric: string, data: AdminStatsBase) => ReactNode;
   metricLabels?: Record<string, string>;
   summaryLabels?: Record<string, string>;
@@ -157,8 +169,7 @@ export function StatsTabResults({
                   format={(value) => formatMetric(key, value)}
                   previousLabel={comparison}
                   showChange={data.summary[key].previous !== null}
-                  series={NO_TREND_KEYS.has(key) ? undefined : metricSeries(data.series, key)}
-                  previousSeries={metricSeries(data.previousSeries, key)}
+                  series={NO_TREND_KEYS.has(key) ? undefined : metricSeries(data.series, CARD_SERIES_KEY[key] ?? key)}
                   partial={lastIsPartial(data.series, todayIso())}
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
@@ -172,6 +183,7 @@ export function StatsTabResults({
               <StatsSeriesSection
                 series={data.series}
                 previousSeries={data.previousSeries}
+                summary={data.summary}
                 groupBy={data.groupBy}
                 metrics={metrics}
                 metric={metric}

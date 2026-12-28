@@ -86,7 +86,6 @@ type KpiCardProps = {
   format?: (value: number) => string;
   previousLabel: string;
   series?: number[];
-  previousSeries?: number[] | null;
   /** Mốc cuối của `series` chưa hết kỳ: vẽ nét đứt. */
   partial?: boolean;
   hero?: boolean;
@@ -110,7 +109,6 @@ export default function KpiCard({
   format = count,
   previousLabel,
   series,
-  previousSeries,
   partial = false,
   hero = false,
   invert = false,
@@ -158,7 +156,7 @@ export default function KpiCard({
       {sub && <span className="kpi-card-context">{sub}</span>}
       <div className="kpi-card-trend">
         {series && series.length >= 2 && (
-          <Sparkline values={series} previous={previousSeries ?? undefined} partial={partial} label={`Xu hướng ${label}`} />
+          <Sparkline values={series} partial={partial} label={`Xu hướng ${label}`} />
         )}
       </div>
       {detail && <StatDetailButton label={label} {...detail} />}

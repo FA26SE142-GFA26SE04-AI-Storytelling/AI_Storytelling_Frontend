@@ -73,6 +73,8 @@ export function chartLayout(
   // Cộng 24px để nhãn ở mép dịch vào trong vẫn không chạm nhãn bên cạnh.
   const tickStride = Math.ceil((labelWidth + 24) / step);
   const partial = lastIsPartial(points, today);
+  // Số trên cột: chỉ ghi khi số dài nhất vẫn vừa một cột, để các số không chồng nhau.
+  const showValues = Math.max(...values.map((value) => axisFormat(value).length)) * 7.5 + 4 <= step;
   const valueText = (value: number | null) => (value === null ? 'chưa có dữ liệu' : format(value));
   const plotted = points.map((point, index) => {
     const x = left + (index + 0.5) * step;
@@ -100,7 +102,7 @@ export function chartLayout(
   const area = runs.filter((run) => run.length > 1)
     .map((run) => `${toPath(run)} L ${run[run.length - 1].x} ${baseline} L ${run[0].x} ${baseline} Z`).join(' ');
 
-  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area };
+  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area, showValues };
 }
 
 export default function SeriesChart({
@@ -132,14 +134,16 @@ export default function SeriesChart({
 
   const layout = chartLayout(width, points, groupBy, format, activeKey, previous, today, axisFormat);
   if (!layout) return <p className="series-chart-empty">Không có dữ liệu</p>;
-  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area } = layout;
+  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area, showValues } = layout;
+  // Cột cuối bằng 0 thì không có gì để chú thích.
+  const partialLegend = partial && (kind === 'area' || plotted[plotted.length - 1].value !== 0);
 
   return (
     <div className="series-chart" ref={chartRef}>
-      {(previousLine || partial) && (
+      {(previousLine || partialLegend) && (
         <div className="series-chart-legend">
-          <span><span aria-hidden="true" />Kỳ này</span>
-          {partial && <span><span className="is-partial" aria-hidden="true" />Chưa {PARTIAL_LABEL[groupBy]}</span>}
+          {(previousLine || kind === 'area') && <span><span aria-hidden="true" />Kỳ này</span>}
+          {partialLegend && <span><span className={kind === 'bar' ? 'is-partial-bar' : 'is-partial'} aria-hidden="true" />Chưa {PARTIAL_LABEL[groupBy]}</span>}
           {previousLine && <span><span className="is-previous" aria-hidden="true" />Kỳ trước</span>}
         </div>
       )}
@@ -160,7 +164,7 @@ export default function SeriesChart({
               <text className="series-chart-axis" x={left - 8} y={yAt(tick) + 4} textAnchor="end">{(axisFormat ?? format)(tick)}</text>
             </g>
           ))}
-          <line className="series-chart-guide" x1={active.x} x2={active.x} y1={top} y2={bottom} />
+          {kind === 'area' && <line className="series-chart-guide" x1={active.x} x2={active.x} y1={top} y2={bottom} />}
           {previousLine && (
             <path d={previousLine} className="series-chart-previous-line" aria-hidden="true" />
           )}
@@ -190,15 +194,22 @@ export default function SeriesChart({
                 className={`series-chart-point${selected ? ' on' : ''}${unfinished ? ' is-partial' : ''}`}
               >
                 <rect className="series-chart-hit" x={point.x - step / 2} y={top} width={step} height={height - top} />
-                {kind === 'bar' && (
-                  <rect
-                    className="series-chart-bar"
-                    x={point.x - barWidth / 2}
-                    y={Math.min(point.y, baseline)}
-                    width={barWidth}
-                    height={Math.max(1, Math.abs(point.y - baseline))}
-                    rx={2}
-                  />
+                {kind === 'bar' && !!point.value && (
+                  <>
+                    <rect
+                      className="series-chart-bar"
+                      x={point.x - barWidth / 2}
+                      y={Math.min(point.y, baseline - 2)}
+                      width={barWidth}
+                      height={Math.max(2, Math.abs(point.y - baseline))}
+                      rx={2}
+                    />
+                    {showValues && (
+                      <text className="series-chart-value" x={point.x} y={Math.max(11, Math.min(point.y, baseline - 2) - 5)} textAnchor="middle">
+                        {(axisFormat ?? format)(point.value)}
+                      </text>
+                    )}
+                  </>
                 )}
                 {kind === 'area' && point.value !== null && (selected || unfinished || point.alone) && (
                   <circle className="series-chart-dot" cx={point.x} cy={point.y} r={selected ? 5 : 4} />
