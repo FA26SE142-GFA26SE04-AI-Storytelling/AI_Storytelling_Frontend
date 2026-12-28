@@ -5,8 +5,8 @@ import RevenueCumulativeChart, { cumulativeLayout } from '@/app/components/stats
 const days = (length: number, sales: Record<number, [number, number]>, from = Date.UTC(2026, 10, 29)) =>
   Array.from({ length }, (_, i) => {
     const day = new Date(from + i * 86_400_000).toISOString().slice(0, 10);
-    const [revenue, paidTransactions] = sales[i] ?? [0, 0];
-    return { bucketStart: day, bucketEnd: day, revenue: revenue * 1000, paidTransactions };
+    const [value, paidTransactions] = sales[i] ?? [0, 0];
+    return { bucketStart: day, bucketEnd: day, value: value * 1000, paidTransactions };
   });
 /** Tiền từng ngày trên taletale.site ngày 28/12/2026: 9 trên 30 ngày có giao dịch. */
 const sparse = days(30, {
@@ -58,6 +58,19 @@ describe('cumulativeLayout', () => {
     expect(layout.endX).toBeLessThan(layout.right);
   });
 
+  it('ngày API trả kèm giờ vẫn tính cả giao dịch hôm nay', () => {
+    const fromApi = sparse.map((point, i) => ({
+      ...point,
+      bucketStart: `${point.bucketStart}T00:00:00`,
+      bucketEnd: `${point.bucketEnd}T00:00:00`,
+      ...(i === 29 && { value: 19_000, paidTransactions: 1 }),
+    }));
+    const layout = layoutOf(1000, fromApi);
+    expect(layout.total).toBe(1_611_000);
+    expect(layout.steps.at(-1)?.label?.text).toBe('+19k');
+    expect(layoutOf(1000, fromApi, null, '2026-12-27').reached).toBe(29);
+  });
+
   it('kỳ trước dài hơn hoặc ngắn hơn vẫn giữ đúng tổng', () => {
     expect(layoutOf(1000, sparse.slice(0, 10), previous).previousTotal).toBe(297_000);
     expect(layoutOf(1000, sparse, previous.slice(0, 10)).previousTotal).toBe(99_000);
@@ -85,5 +98,37 @@ describe('RevenueCumulativeChart', () => {
 
   it('không so sánh thì không có đường kỳ trước', () => {
     expect(renderToStaticMarkup(<RevenueCumulativeChart points={sparse} groupBy="day" today={today} />)).not.toContain('kỳ trước');
+  });
+});
+
+describe('lợi nhuận: có ngày âm vì trừ quỹ tác giả', () => {
+  /** Quỹ 1.026 đ mỗi ngày, trừ vào doanh thu của ngày đó. */
+  const toProfit = (points: typeof sparse) => points.map((point) => ({ ...point, value: point.value - 1026, fund: 1026 }));
+  const profit = toProfit(sparse);
+
+  it('chỉ chấm ngày có giao dịch, ngày không bán không có nhãn', () => {
+    expect(layoutOf(1000, profit).steps).toHaveLength(9);
+  });
+
+  it('điểm cuối lấy đúng số trên thẻ dù cộng từng ngày lệch vài đồng', () => {
+    const { totals, total, previousTotal } = cumulativeLayout(1000, profit, toProfit(previous), 'day', today, { total: 1_561_238, previousTotal: 266_230 });
+    expect(total).toBe(1_561_238);
+    expect(totals.at(-1)).toBe(1_561_238);
+    expect(previousTotal).toBe(266_230);
+  });
+
+  it('âm rất nhỏ thì không thêm vạch âm, âm nhiều thì có', () => {
+    expect(Math.min(...layoutOf(1000, profit, toProfit(previous)).ticks)).toBe(0);
+    const loss = cumulativeLayout(1000, toProfit(days(30, {})), null, 'day', today);
+    expect(Math.min(...loss.ticks)).toBeLessThanOrEqual(loss.total);
+    expect(loss.yAt(loss.total)).toBeGreaterThan(loss.yAt(0));
+    expect(loss.line).not.toContain('NaN');
+  });
+
+  it('dòng chi tiết nói rõ phần trừ quỹ', () => {
+    const html = renderToStaticMarkup(<RevenueCumulativeChart name="Lợi nhuận" points={profit} groupBy="day" today={today} />);
+    expect(html).toContain('Lợi nhuận cộng dồn từ đầu kỳ');
+    expect(html).toContain('05/12/2026: +196.974 đ (doanh thu 198.000 đ, trừ quỹ tác giả 1.026 đ) · 2 giao dịch · cộng dồn');
+    expect(html).toContain('27/12/2026: không có giao dịch, trừ quỹ tác giả 1.026 đ · cộng dồn');
   });
 });

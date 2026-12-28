@@ -1,7 +1,6 @@
 import RankedBars from '@/app/components/stats/RankedBars';
 import RevenueCumulativeChart from '@/app/components/stats/RevenueCumulativeChart';
-import SeriesChart from '@/app/components/stats/SeriesChart';
-import { count, money, shortMoney } from '@/app/components/stats/statFormat';
+import { count, money } from '@/app/components/stats/statFormat';
 import type { AdminStatsBase, RevenueStats, RevenueStatsQuery, StatOption, StatSeriesPoint } from '@/app/types/adminStatistics';
 import RevenueCreatorPayouts from './RevenueCreatorPayouts';
 import RevenuePlanTable from './RevenuePlanTable';
@@ -74,13 +73,13 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
         </>
       );
     }
-    return <SeriesChart
-      points={values.series.map(({ bucketStart, bucketEnd, values: pointValues }) => ({ bucketStart, bucketEnd, value: pointValues.platformProfit ?? 0 }))}
-      previous={values.previousSeries?.map(({ bucketStart, bucketEnd, values: pointValues }) => ({ bucketStart, bucketEnd, value: pointValues.platformProfit ?? 0 }))}
+    return <RevenueCumulativeChart
+      name="Lợi nhuận nền tảng"
+      points={values.series.map(profitPoint)}
+      previous={values.previousSeries?.map(profitPoint)}
       groupBy={values.groupBy}
-      format={money}
-      axisFormat={shortMoney}
-      label="Lợi nhuận nền tảng"
+      total={values.summary.platformProfit?.value}
+      previousTotal={values.summary.platformProfit?.previous}
     />;
   };
   const creatorTransactions = data?.planDetails
@@ -149,7 +148,13 @@ function revenuePoint(point: StatSeriesPoint) {
   return {
     bucketStart: point.bucketStart,
     bucketEnd: point.bucketEnd,
-    revenue: point.values.revenue ?? 0,
+    value: point.values.revenue ?? 0,
     paidTransactions: point.values.paidTransactions ?? 0,
   };
+}
+
+/** Quỹ tính bằng phần chênh với doanh thu, nên đã trừ đi quỹ chưa phân phối được cộng lại. */
+function profitPoint(point: StatSeriesPoint) {
+  const value = point.values.platformProfit ?? 0;
+  return { ...revenuePoint(point), value, fund: (point.values.revenue ?? 0) - value };
 }
