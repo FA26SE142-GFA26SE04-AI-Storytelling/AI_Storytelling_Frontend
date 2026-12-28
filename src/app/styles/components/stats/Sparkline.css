@@ -7,8 +7,7 @@
 
 .kpi-sparkline-current,
 .kpi-sparkline-partial,
-.kpi-sparkline-end,
-.kpi-sparkline-previous {
+.kpi-sparkline-end {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -18,12 +17,6 @@
 .kpi-sparkline-partial {
   stroke: var(--chart-main);
   stroke-width: 2;
-}
-
-.kpi-sparkline-previous {
-  stroke: var(--muted);
-  stroke-width: 1;
-  opacity: .7;
 }
 
 .kpi-sparkline-partial {

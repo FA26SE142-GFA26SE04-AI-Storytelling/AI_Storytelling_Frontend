@@ -22,24 +22,17 @@ export function sparkPath(values: number[], width: number, height: number): stri
 
 export default function Sparkline({
   values,
-  previous,
   partial = false,
   label,
 }: {
   values: number[];
-  previous?: number[];
   /** Mốc cuối chưa hết kỳ: đoạn cuối vẽ nét đứt. */
   partial?: boolean;
   label: string;
 }) {
   if (values.length < 2 || !values.every(Number.isFinite)) return null;
 
-  const prior = previous?.slice(0, values.length) ?? [];
-  const hasPrior = prior.length >= 2 && prior.every(Number.isFinite);
-  const combined = hasPrior ? [...values, ...prior] : values;
-  const min = Math.min(...combined);
-  const max = Math.max(...combined);
-  const currentPoints = points(values, WIDTH, HEIGHT, min, max);
+  const currentPoints = points(values, WIDTH, HEIGHT, Math.min(...values), Math.max(...values));
   const end = currentPoints[currentPoints.length - 1];
   const beforeEnd = currentPoints[currentPoints.length - 2];
 
@@ -51,13 +44,6 @@ export default function Sparkline({
       role="img"
       aria-label={label}
     >
-      {hasPrior && (
-        <path
-          className="kpi-sparkline-previous"
-          d={toPath(points(prior, WIDTH * (prior.length - 1) / (values.length - 1), HEIGHT, min, max))}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
       <path className="kpi-sparkline-current" d={toPath(partial ? currentPoints.slice(0, -1) : currentPoints)} vectorEffect="non-scaling-stroke" />
       {partial && (
         <line className="kpi-sparkline-partial" x1={beforeEnd.x} y1={beforeEnd.y} x2={end.x} y2={end.y} vectorEffect="non-scaling-stroke" />

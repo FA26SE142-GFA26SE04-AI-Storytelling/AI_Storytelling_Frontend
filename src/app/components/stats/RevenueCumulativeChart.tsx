@@ -11,7 +11,8 @@ export type RevenuePoint = {
   bucketEnd: string;
   /** Số tiền tăng (hoặc giảm) trong mốc: doanh thu hay lợi nhuận. */
   value: number;
-  paidTransactions: number;
+  /** Bỏ trống khi API không trả số giao dịch (tab Toàn cảnh). */
+  paidTransactions?: number;
   /** Quỹ tác giả đã trừ trong `value`; chỉ có ở biểu đồ lợi nhuận. */
   fund?: number;
 };
@@ -84,7 +85,7 @@ export function cumulativeLayout(
 
   // Nhãn "+99k" đặt phía trên bên trái chấm, vướng thì xuống dưới bên phải, vẫn vướng thì bỏ (xem ở dòng chi tiết).
   const taken: Box[] = ticks.map((tick) => ({ x1: 0, x2: left - 6, y1: yAt(tick) - 8, y2: yAt(tick) + 6 }));
-  const dots = totals.flatMap((total, index) => (points[index].paidTransactions > 0 && points[index].value !== 0 ? [{ index, total, x: xAt(index), y: yAt(total) }] : []));
+  const dots = totals.flatMap((total, index) => ((points[index].paidTransactions ?? 1) > 0 && points[index].value !== 0 ? [{ index, total, x: xAt(index), y: yAt(total) }] : []));
   taken.push(...dots.map(({ x, y }) => ({ x1: x - 5, x2: x + 5, y1: y - 5, y2: y + 5 })));
   const steps = dots.map((dot) => {
     const text = signed(points[dot.index].value, shortMoney);
@@ -137,7 +138,7 @@ export default function RevenueCumulativeChart({
   const detail = (index: number) => {
     const { value, paidTransactions, fund = 0 } = points[index];
     const fundText = fund > 0 ? `trừ quỹ tác giả ${money(fund)}` : '';
-    const change = paidTransactions > 0
+    const change = paidTransactions === undefined ? (value === 0 ? 'không có doanh thu' : signed(value, money)) : paidTransactions > 0
       ? `${signed(value, money)}${fundText && ` (doanh thu ${money(value + fund)}, ${fundText})`} · ${count(paidTransactions)} giao dịch`
       : `không có giao dịch${fundText && `, ${fundText}`}`;
     return `${bucketLabel(points[index])}: ${change}`

@@ -203,3 +203,27 @@ describe('mốc không có dữ liệu', () => {
     expect(gap([null, null]).line).toBe('');
   });
 });
+
+describe('dạng cột', () => {
+  const bars = (length: number, value = (i: number) => i) => Array.from({ length }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
+    return { bucketStart: day, bucketEnd: day, value: value(i) };
+  });
+  const render = (points: ReturnType<typeof bars>, today = '2027-01-01') => renderToStaticMarkup(
+    <SeriesChart points={points} groupBy="day" kind="bar" format={String} label="Lượt đọc" today={today} />);
+
+  it('ghi số trên từng cột có dữ liệu, ngày bằng 0 không vẽ cột', () => {
+    const html = render(bars(4, (i) => [22, 0, 7, 0][i]));
+    expect([...html.matchAll(/class="series-chart-value"[^>]*>([^<]+)</g)].map(([, text]) => text)).toEqual(['22', '7']);
+    expect(html.match(/class="series-chart-bar"/g)).toHaveLength(2);
+  });
+
+  it('cột quá hẹp so với số thì bỏ hết số thay vì để chồng nhau', () => {
+    expect(render(bars(30, () => 123_456))).not.toContain('series-chart-value');
+  });
+
+  it('chỉ chú thích cột chưa hết ngày khi cột đó có số', () => {
+    expect(render(bars(3), '2026-11-03')).toContain('Chưa hết ngày');
+    expect(render(bars(3, (i) => 2 - i), '2026-11-03')).not.toContain('Chưa hết ngày');
+  });
+});
