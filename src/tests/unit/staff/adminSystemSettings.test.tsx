@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingList, filterSettings, operationalNav, splitDescription } from "@/app/features/staff/AdminSystemSettings";
+import { GroupScope, SettingList, filterSettings, operationalNav, splitDescription } from "@/app/features/staff/AdminSystemSettings";
 import { HistoryTable, SystemSettingEditDialog, settingDraft } from "@/app/features/staff/SystemSettingDialogs";
 import { SystemSettingsNav, resolveGroup } from "@/app/features/staff/SystemSettingsNav";
 import { canOpenPage } from "@/app/features/staff/staffPageAccess";
@@ -103,6 +103,21 @@ describe("SystemSettingsNav", () => {
     expect(html).toContain("lucide-book-open");
     expect(html).toContain("lucide-package");
     expect(html).not.toContain("lucide-sliders-horizontal");
+  });
+});
+
+describe("GroupScope", () => {
+  it("says which AI step each retry limit covers, and that media is not covered", () => {
+    const html = renderToStaticMarkup(<GroupScope group="AiRetry" />);
+    const rows = [...html.matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map((m) => [m[1], m[2]]);
+    expect(rows.map(([step]) => step)).toEqual(["Dàn ý, viết truyện", "Học liệu, sửa độ dễ đọc", "Ảnh, giọng đọc"]);
+    expect(rows[0][1]).toContain("lỗi liên tiếp");
+    expect(rows[1][1]).toContain("đếm chung");
+    expect(rows[2][1]).toContain("Không áp dụng");
+  });
+
+  it("adds nothing to the other groups", () => {
+    expect(renderToStaticMarkup(<GroupScope group="Moderation" />)).toBe("");
   });
 });
 
