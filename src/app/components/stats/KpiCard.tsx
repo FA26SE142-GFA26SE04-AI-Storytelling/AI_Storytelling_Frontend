@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '@/app/lib/motion';
 import type { StatMetric } from '@/app/types/adminStatistics';
 import InfoTip from '@/app/components/InfoTip';
 import Sparkline from './Sparkline';
+import StatDetailButton, { type StatDetail } from './StatDetailButton';
 import { count } from './statFormat';
 import '@/app/styles/components/stats/KpiCard.css';
 
@@ -99,6 +100,8 @@ type KpiCardProps = {
   showChange?: boolean;
   info?: string;
   className?: string;
+  /** Có thì cả thẻ bấm được để mở nơi xem chi tiết. */
+  detail?: StatDetail;
 };
 
 export default function KpiCard({
@@ -118,6 +121,7 @@ export default function KpiCard({
   showChange = true,
   info,
   className,
+  detail,
 }: KpiCardProps) {
   const displayValue = useCountUp(metric.value);
   const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
@@ -157,6 +161,7 @@ export default function KpiCard({
           <Sparkline values={series} previous={previousSeries ?? undefined} partial={partial} label={`Xu hướng ${label}`} />
         )}
       </div>
+      {detail && <StatDetailButton label={label} {...detail} />}
     </article>
   );
 }

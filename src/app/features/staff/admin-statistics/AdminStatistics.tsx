@@ -114,7 +114,7 @@ export function AdminStatistics({ go }: { go?: GoTo } = {}) {
         <StatsFilterBar value={filter} onChange={changeCommonFilter} meta={meta} {...filterProps} />
         <StatTabs label="Thống kê" items={[...tabs]} value={tab} onChange={(id) => setTab(id as Tab)} />
         <div role="tabpanel" aria-label={label}>
-          {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
+          {tab === 'overview' && <OverviewStatsTab {...tabProps} onTab={setTab} />}
           {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
           {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
           {tab === 'aiCost' && <AiCostStatsTab {...tabProps} filters={aiCost} />}
