@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { UseAIStoryInputFlowResult } from '@/app/features/story-workflow/useAIStoryInputFlow';
+import type { StatusSnapshot } from '@/app/features/story-workflow/generationSnapshot';
 
 vi.mock('react', async importActual => ({ ...await importActual<typeof import('react')>(),
   useState: <T,>(initial: T) => [initial, vi.fn()] }));
+const childContext = vi.hoisted(() => ({ load: vi.fn((): unknown => null) }));
+vi.mock('@/app/features/studio/useChildStoryContext', () => ({ useChildStoryContext: childContext.load }));
 vi.mock('@/app/lib/motion', () => ({ useRiseIn: () => null, useSwap: () => null }));
 vi.mock('@/app/features/story-workflow/CreditFailureActions', () => ({
   CreditFailureActions: ({ onRetry }: { onRetry?: () => void }) => onRetry ? <button onClick={onRetry}>Thử lại</button> : <p>Không thử lại</p>,
@@ -126,5 +129,41 @@ describe('provider access failure UI', () => {
     expect(html).toContain('Đã dừng do lỗi');
     expect(html).toContain('Truyện #55');
     expect(html).not.toContain('Đang mở lại truyện đã lưu');
+  });
+
+  describe('khung thông tin bé khi mở lại truyện đang viết', () => {
+    const panel = (saved: unknown, props: Partial<Parameters<typeof StudioPlan>[0]> = {}) => {
+      childContext.load.mockClear();
+      childContext.load.mockReturnValueOnce(saved);
+      return renderToStaticMarkup(<StudioPlan
+        flow={{ context: null, values: null, errorMessage: null } as UseAIStoryInputFlowResult}
+        stage="generating" storyId={905} snapshot={{ outline: { storyId: 905, childProfileId: 7 }, generation: null } as unknown as StatusSnapshot}
+        errorCode={null} timedOut={false} statusError={null} refresh={() => {}} onOutlineApproved={() => {}} onOutlineChanged={() => {}}
+        kidName="Bé An" onOpenStory={() => {}} {...props} />);
+    };
+    const saved = {
+      maximumLength: 990, defaultVocabularyLevel: 'level_2', requiredApprovalMode: 'AlwaysManual',
+      interests: [], allowedCategoryCodes: [], blockedCategoryCodes: ['WAR_CONFLICT'],
+    };
+
+    it('hiện giới hạn của đúng bé có truyện', () => {
+      const html = panel(saved);
+      expect(childContext.load).toHaveBeenCalledWith(7);
+      expect(html).toContain('990 từ');
+      expect(html).toContain('Chủ đề bị chặn');
+      expect(html).not.toContain('Chưa có thông tin hồ sơ');
+    });
+
+    it('chưa tải được thì chỉ ghi số truyện, không báo thiếu hồ sơ', () => {
+      const html = panel(null);
+      expect(html).toContain('Truyện #905');
+      expect(html).not.toContain('Chưa có thông tin hồ sơ');
+    });
+
+    it('bước AI lỗi thì vẫn ưu tiên báo lỗi', () => {
+      const html = panel(saved, { errorCode: 'AI_PROVIDER_ACCESS_DENIED' });
+      expect(html).toContain('notice err');
+      expect(html).not.toContain('990 từ');
+    });
   });
 });
