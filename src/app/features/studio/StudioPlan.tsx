@@ -16,6 +16,7 @@ import StageProgress from "./StageProgress";
 import PondBackdrop from "@/app/components/brand/PondBackdrop";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { useSwap } from "@/app/lib/motion";
+import { useChildStoryContext } from "./useChildStoryContext";
 import { providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 import type { ErrorSource, OutlineProgressDto } from '@/app/types/aiStory';
 
@@ -145,6 +146,10 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
   const blocked = stage === "blocked";
   const statusLabel = blocked ? "Ý tưởng bị chặn" : errorCode ? "Đã dừng do lỗi" : stage === "stopped" ? "Đã dừng" : "AI đang làm";
 
+  // Mở lại truyện đang viết thì luồng nhập ý tưởng không có thông tin bé: lấy theo bé thật của truyện. Đang có lỗi thì khung này báo lỗi.
+  const savedContext = useChildStoryContext(flow.context ? null : snapshot?.outline?.childProfileId ?? null);
+  const context = flow.context ?? (errorCode || statusError || flow.errorMessage ? null : savedContext);
+
   const tabActions = useTabActions();
   return (
     <>
@@ -207,25 +212,25 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
       <AsidePane title={kidName} icon={ShieldCheck} actions={onChangeKid && (
         <button className="btn btn-g aside-toggle" onClick={onChangeKid} title="Đổi bé" aria-label={`Đổi bé, đang tạo cho ${kidName}`}><UserRoundPen className="ic" /></button>
       )}>
-          {flow.context ? (
+          {context ? (
             <>
               <div className="kv">
-                <div><small>Độ dài tối đa</small><b>{flow.context.maximumLength.toLocaleString("vi-VN")} từ</b></div>
-                <div><small>Từ vựng</small><b>{flow.context.defaultVocabularyLevel.replace("level_", "Mức ")}</b></div>
-                <div><small>Chế độ duyệt</small><b>{/auto/i.test(flow.context.requiredApprovalMode) ? "Tự duyệt" : "Duyệt tay"}</b></div>
+                <div><small>Độ dài tối đa</small><b>{context.maximumLength.toLocaleString("vi-VN")} từ</b></div>
+                <div><small>Từ vựng</small><b>{context.defaultVocabularyLevel.replace("level_", "Mức ")}</b></div>
+                <div><small>Chế độ duyệt</small><b>{/auto/i.test(context.requiredApprovalMode) ? "Tự duyệt" : "Duyệt tay"}</b></div>
                 <div><small>Ngôn ngữ</small><b>Tiếng Việt</b></div>
               </div>
               <ChildTopicRules
-                interests={flow.context.interests}
-                allowed={flow.context.allowedCategoryCodes}
-                blocked={flow.context.blockedCategoryCodes}
+                interests={context.interests}
+                allowed={context.allowedCategoryCodes}
+                blocked={context.blockedCategoryCodes}
               />
             </>
           ) : errorCode ? <div role="status">
             {storyId !== null && <p className="sub">Truyện #{storyId}</p>}
             <p className="notice err" data-inline-notice>{providerFailureMessage(errorCode) ?? 'Tác vụ tạo truyện đã thất bại. Xem thông báo ở khung chính để biết bước tiếp theo.'}</p>
           </div> : statusError || flow.errorMessage ? <p className="notice err" role="status" data-inline-notice>Chưa tải được thông tin truyện. {statusError || flow.errorMessage}</p>
-            : storyId !== null && snapshot ? <p className="sub">Truyện #{storyId}. Chưa có thông tin hồ sơ để hiển thị.</p>
+            : storyId !== null && snapshot ? <p className="sub">Truyện #{storyId}</p>
             : <p className="sub">{storyId ? 'Đang mở lại truyện đã lưu…' : 'Đang tải…'}</p>}
       </AsidePane>
     </>
