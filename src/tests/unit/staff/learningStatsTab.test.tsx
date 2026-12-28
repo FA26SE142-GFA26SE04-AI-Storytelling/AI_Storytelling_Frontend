@@ -114,3 +114,12 @@ it('hiện số lượt đọc theo độ tuổi, giữ thứ tự độ tuổi'
   expect(html.indexOf('6-8 tuổi')).toBeGreaterThan(-1);
   expect(html.indexOf('6-8 tuổi')).toBeLessThan(html.indexOf('9-12 tuổi'));
 });
+
+it('thẻ trung bình và tỉ lệ không có đường nhỏ, vì ngày trống bị vẽ thành 0', () => {
+  const series = ['2026-11-01', '2026-11-02'].map((day) => ({
+    bucketStart: day, bucketEnd: day,
+    values: { completedReadings: 1, avgMinutesPerChild: 3, quizAccuracy: 50, wordsCollected: 2, activeChildren: 1 },
+  }));
+  const html = render(1, false, { series });
+  expect([...html.matchAll(/aria-label="Xu hướng ([^"]*)"/g)].map(([, label]) => label)).toEqual(['Lượt đọc hoàn thành', 'Từ mới đã học']);
+});

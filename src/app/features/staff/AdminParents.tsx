@@ -6,8 +6,10 @@ import Pager from "@/app/components/Pager";
 import Select, { type SelectOption } from "@/app/components/Select";
 import { formatVnDate, formatVnDateTime } from "@/app/features/events/eventTime";
 import { confirmDialog } from "@/app/lib/confirm";
+import { AGE_BANDS, childStatus } from "@/app/lib/guardian";
+import { useUrlQuery } from "@/app/lib/urlQuery";
 import { adminParentService as svc, type ParentAccountStatus, type ParentPlanFilter } from "@/app/services/adminParentService";
-import type { PagedResult, ParentAccountDetailDto, ParentAccountDto, ParentCycleDto } from "@/app/types/backendContracts";
+import type { PagedResult, ParentAccountDetailDto, ParentAccountDto, ParentChildProfileDto, ParentCycleDto } from "@/app/types/backendContracts";
 import { PayPill } from "./AdminSystem";
 import ParentQuotaDialog, { ParentQuotaButton } from "./ParentQuotaDialog";
 import { Notice, Page, Pill, ReasonField, useAction } from "./ui";
@@ -26,6 +28,11 @@ const PLAN_FILTER: SelectOption<ParentPlanFilter | "">[] = [
   { value: "Reading", label: "Gói Đọc" },
   { value: "Creative", label: "Gói Sáng tạo" },
 ];
+const CHILDREN_FILTER: SelectOption<"yes" | "no" | "">[] = [
+  { value: "", label: "Tất cả hồ sơ bé" },
+  { value: "yes", label: "Có hồ sơ bé" },
+  { value: "no", label: "Chưa có hồ sơ bé" },
+];
 const CYCLE_STATUS: Record<string, string> = {
   Scheduled: "Chờ bắt đầu", Active: "Đang hoạt động", Superseded: "Đã thay thế", Expired: "Hết hạn",
 };
@@ -34,6 +41,8 @@ const cycleLimitLabel = ({ newLibraryStoriesLimit, libraryLimitRule }: ParentCyc
     ? "Không giới hạn"
     : `${newLibraryStoriesLimit} ${libraryLimitRule === "Reads" || libraryLimitRule === "Opens" ? "lượt đọc" : "truyện mới"}`;
 const cycleDates = (cycle: ParentCycleDto) => `${formatVnDate(cycle.startAt)} – ${formatVnDate(cycle.endAt)}`;
+const childAge = ({ age, ageBand }: ParentChildProfileDto) =>
+  age === null ? AGE_BANDS.find(({ id }) => id === ageBand)?.label ?? "—" : `${age} tuổi`;
 const accountStatus = (status: string) => status === "Suspended" ? "suspended" : status;
 
 function CycleTable({ title, cycles }: { title: string; cycles: ParentCycleDto[] }) {
@@ -57,7 +66,10 @@ function CycleTable({ title, cycles }: { title: string; cycles: ParentCycleDto[]
 }
 
 export function AdminParents() {
-  const [status, setStatus] = useState<ParentAccountStatus | "">("");
+  // Bộ lọc trạng thái và hồ sơ bé nằm trên URL để trang Thống kê mở thẳng danh sách cần xem.
+  const [query, setQuery] = useUrlQuery();
+  const status = STATUS_FILTER.find(({ value }) => value === query.get("status"))?.value ?? "";
+  const children = CHILDREN_FILTER.find(({ value }) => value === query.get("children"))?.value ?? "";
   const [plan, setPlan] = useState<ParentPlanFilter | "">("");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
@@ -84,7 +96,7 @@ export function AdminParents() {
 
   useEffect(() => {
     let active = true;
-    void svc.list({ status: status || undefined, plan: plan || undefined, search, pageIndex: page, pageSize: 20 }).then((result) => {
+    void svc.list({ status: status || undefined, plan: plan || undefined, hasChildren: children ? children === "yes" : undefined, search, pageIndex: page, pageSize: 20 }).then((result) => {
       if (!active) return;
       const lastPage = Math.max(1, result.data?.totalPages ?? 1);
       if (result.success && result.data && page > lastPage) {
@@ -97,7 +109,7 @@ export function AdminParents() {
       setListError(result.success ? "" : result.message);
     });
     return () => { active = false; };
-  }, [status, plan, search, page, reload]);
+  }, [status, plan, children, search, page, reload]);
 
   const selectedId = selected?.id;
   useEffect(() => {
@@ -135,8 +147,9 @@ export function AdminParents() {
     <div className="st-filters">
       <input className="inp" style={{ flex: "1 1 200px", maxWidth: 320 }} placeholder="Tìm tên, tên đăng nhập, email"
         aria-label="Tìm phụ huynh" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
-      <Select ariaLabel="Lọc trạng thái" value={status} options={STATUS_FILTER} onChange={(value) => { setStatus(value); setPage(1); }} />
+      <Select ariaLabel="Lọc trạng thái" value={status} options={STATUS_FILTER} onChange={(value) => { setQuery({ status: value || null }); setPage(1); }} />
       <Select ariaLabel="Lọc gói" value={plan} options={PLAN_FILTER} onChange={(value) => { setPlan(value); setPage(1); }} />
+      <Select ariaLabel="Lọc hồ sơ bé" value={children} options={CHILDREN_FILTER} onChange={(value) => { setQuery({ children: value || null }); setPage(1); }} />
     </div>
     {!selected && <Notice note={note} />}
     <Notice note={listError ? { ok: false, text: listError } : null} />
@@ -182,6 +195,25 @@ export function AdminParents() {
           <div>Lý do khóa: {detail.lockReason ?? "—"}</div>
           <div>Thời điểm khóa: {formatVnDateTime(detail.lockedAt)}</div>
         </>}
+        {detail.childProfiles && <section>
+          <h3 className="sec-h">Hồ sơ bé</h3>
+          <div className="st-scroll">
+            <table className="st-table stack-table">
+              <thead><tr><th>Bé</th><th>Tuổi</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                {detail.childProfiles.map((child, index) => {
+                  const { label, tone } = childStatus(child.status);
+                  return <tr key={index}>
+                    <td data-label="Bé">Bé {index + 1}</td>
+                    <td data-label="Tuổi">{childAge(child)}</td>
+                    <td data-label="Trạng thái"><span className={`pill ${tone}`}>{label}</span></td>
+                  </tr>;
+                })}
+                {!detail.childProfiles.length && <tr><td colSpan={3} className="sub">Chưa có hồ sơ bé.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>}
         <section>
           <h3 className="sec-h">Chu kỳ hiện tại</h3>
           <div>{detail.currentPlanName}{detail.currentCycle && ` · ${cycleDates(detail.currentCycle)}`}</div>

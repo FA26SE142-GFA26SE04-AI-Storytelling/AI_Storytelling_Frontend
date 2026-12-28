@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '@/app/lib/motion';
 import type { StatMetric } from '@/app/types/adminStatistics';
 import InfoTip from '@/app/components/InfoTip';
 import Sparkline from './Sparkline';
+import StatDetailButton, { type StatDetail } from './StatDetailButton';
 import { count } from './statFormat';
 import '@/app/styles/components/stats/KpiCard.css';
 
@@ -19,12 +20,12 @@ const oneDecimal = (change: number) => Math.abs(change).toLocaleString('vi-VN', 
 });
 
 /** `points`: chỉ số là tỉ lệ phần trăm, hiện hiệu số theo điểm phần trăm thay vì phần trăm của phần trăm. */
-export function changeState({ value, previous, changePercent }: StatMetric, points = false): {
+export function changeState({ value, previous, changePercent }: StatMetric, points = false, realZero = false): {
   kind: ChangeKind;
   text: string;
 } {
   if (previous === null) return { kind: 'none', text: '—' };
-  if (points && previous !== 0) {
+  if (points && (previous !== 0 || realZero)) {
     const diff = Math.round((value - previous) * 10) / 10;
     return { kind: directionOf(diff), text: `${oneDecimal(diff)} điểm` };
   }
@@ -85,16 +86,21 @@ type KpiCardProps = {
   format?: (value: number) => string;
   previousLabel: string;
   series?: number[];
-  previousSeries?: number[] | null;
+  /** Mốc cuối của `series` chưa hết kỳ: vẽ nét đứt. */
+  partial?: boolean;
   hero?: boolean;
   invert?: boolean;
   /** Chỉ số là tỉ lệ phần trăm: hiện mức thay đổi theo điểm phần trăm. */
   points?: boolean;
+  /** Kỳ trước bằng 0% thật (có dữ liệu để tính), không phải chưa có dữ liệu: vẫn hiện mức tăng thay vì "Mới". */
+  realZero?: boolean;
   sub?: string;
   unit?: string;
   showChange?: boolean;
   info?: string;
   className?: string;
+  /** Có thì cả thẻ bấm được để mở nơi xem chi tiết. */
+  detail?: StatDetail;
 };
 
 export default function KpiCard({
@@ -103,20 +109,22 @@ export default function KpiCard({
   format = count,
   previousLabel,
   series,
-  previousSeries,
+  partial = false,
   hero = false,
   invert = false,
   points = false,
+  realZero = false,
   sub,
   unit,
   showChange = true,
   info,
   className,
+  detail,
 }: KpiCardProps) {
   const displayValue = useCountUp(metric.value);
   const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
   const spokenValue = valueText.replace(/ đ$/, ' đồng');
-  const change = changeState(metric, points);
+  const change = changeState(metric, points, realZero);
   const directional = change.kind === 'up' || change.kind === 'down';
   const color = directional
     ? ((change.kind === 'up') !== invert ? 'is-good' : 'is-bad')
@@ -148,9 +156,10 @@ export default function KpiCard({
       {sub && <span className="kpi-card-context">{sub}</span>}
       <div className="kpi-card-trend">
         {series && series.length >= 2 && (
-          <Sparkline values={series} previous={previousSeries ?? undefined} label={`Xu hướng ${label}`} />
+          <Sparkline values={series} partial={partial} label={`Xu hướng ${label}`} />
         )}
       </div>
+      {detail && <StatDetailButton label={label} {...detail} />}
     </article>
   );
 }

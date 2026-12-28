@@ -88,6 +88,23 @@ export type RevenueStats = Omit<AdminStatsBase, 'summary'> & {
   creatorPayouts?: RevenueCreatorPayouts;
   planDetails?: RevenuePlanDetail[];
   transactionHealth?: RevenueTransactionHealth;
+  /** Backend cũ không trả. */
+  transactions?: RevenueTransactions;
+};
+
+export type RevenueTransactions = {
+  totalCount: number;
+  /** false: người xem không có quyền quản lý thanh toán nên không có tên người mua. */
+  payersVisible: boolean;
+  /** Tối đa 100 giao dịch mới nhất trong kỳ. */
+  items: {
+    id: number;
+    paidAt: string;
+    planName: string;
+    planType: string;
+    amountVnd: number;
+    payerName: string | null;
+  }[];
 };
 
 export type RevenueCreatorPayouts = {

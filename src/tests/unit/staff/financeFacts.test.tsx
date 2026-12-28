@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { AccountFacts, AiCreditFacts } from '@/app/features/staff/admin-statistics/FinanceFacts';
@@ -34,6 +35,10 @@ it('khối lượt AI hiện số đã cấp, đã dùng và nguồn, không l�
   }
 });
 
+type FactProps = { children?: ReactNode; label?: string; detail?: { onOpen: () => void } };
+const facts = (node: ReactNode): FactProps[] => Children.toArray(node).flatMap((child) =>
+  isValidElement<FactProps>(child) ? [child.props, ...facts(child.props.children)] : []);
+
 const accounts: UserAccountStatisticsDto = {
   periodStart: '2026-11-01', periodEnd: '2026-11-30', totalParentAccounts: 50, newAccounts: 4,
   activeAccounts: 30, lockedOrDisabledAccounts: 0, childProfiles: 77,
@@ -44,4 +49,16 @@ it('khối Tài khoản không lặp số đăng ký mới và số hoạt độ
   for (const text of ['Tổng phụ huynh', 'Bị khoá', 'Hồ sơ bé', '77']) expect(html).toContain(text);
   expect(html).not.toContain('Đăng ký mới');
   expect(html).not.toContain('Đang hoạt động');
+});
+
+it('bấm số ở khối Tài khoản thì mở trang Tài khoản phụ huynh; Bị khoá và Hồ sơ bé mở sẵn bộ lọc', () => {
+  const go = vi.fn();
+  const open = (label: string) => facts(AccountFacts({ accounts, go })).find((props) => props.label === label)!.detail!.onOpen();
+  open('Tổng phụ huynh');
+  expect(go).toHaveBeenLastCalledWith('parents');
+  open('Bị khoá');
+  expect(go).toHaveBeenLastCalledWith('parents', null, { status: 'Suspended' });
+  open('Hồ sơ bé');
+  expect(go).toHaveBeenLastCalledWith('parents', null, { children: 'yes' });
+  expect(renderToStaticMarkup(<AccountFacts accounts={accounts} />)).not.toContain('<button');
 });
