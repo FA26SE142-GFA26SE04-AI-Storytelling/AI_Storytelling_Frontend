@@ -50,6 +50,21 @@
   stroke-dasharray: 3 6;
 }
 
+/* Bắc qua mốc không có dữ liệu: mảnh và nhạt hơn đường chính, vạch dài hơn nét "chưa hết kỳ". */
+.series-chart-gap-line {
+  fill: none;
+  stroke: var(--chart-main);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 6;
+  opacity: .7;
+  pointer-events: none;
+}
+
+.series-chart-gap-line.is-previous {
+  stroke: var(--muted);
+  opacity: .6;
+}
+
 .series-chart-dot,
 .series-chart-bar {
   fill: var(--chart-main);
@@ -101,6 +116,10 @@
 
 .series-chart-legend .is-partial {
   border-top-style: dotted;
+}
+
+.series-chart-legend .is-gap {
+  border-top: 1.5px dashed var(--chart-main);
 }
 
 .series-chart-legend .is-partial-bar {

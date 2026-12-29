@@ -10,6 +10,8 @@ import '@/app/styles/components/stats/SeriesChart.css';
 type ChartPoint = Pick<StatSeriesPoint, 'bucketStart' | 'bucketEnd'> & {
   /** null: mốc không có dữ liệu để tính, đường bị ngắt ở đó thay vì vẽ về 0. */
   value: number | null;
+  /** Ghi thêm sau giá trị trong chú thích, ví dụ số câu trả lời của một tỉ lệ. */
+  note?: string;
 };
 
 function axisLabel(point: ChartPoint, groupBy: StatGroupBy) {
@@ -35,6 +37,12 @@ function toRuns<T extends Coordinate & { value: number | null }>(points: T[]): T
     else runs[runs.length - 1].push(point);
   }
   return runs.filter((run) => run.length > 0);
+}
+
+/** Đoạn bắc qua khoảng trống giữa hai mốc có dữ liệu; vẽ nét đứt để không đọc nhầm là có số ở giữa. */
+function toGapPath(points: (Coordinate & { value: number | null })[]): string | null {
+  const runs = toRuns(points);
+  return runs.slice(1).map((run, index) => toPath([runs[index][runs[index].length - 1], run[0]])).join(' ') || null;
 }
 
 export function chartLayout(
@@ -75,18 +83,18 @@ export function chartLayout(
   const partial = lastIsPartial(points, today);
   // Số trên cột: chỉ ghi khi số dài nhất vẫn vừa một cột, để các số không chồng nhau.
   const showValues = Math.max(...values.map((value) => axisFormat(value).length)) * 7.5 + 4 <= step;
-  const valueText = (value: number | null) => (value === null ? 'chưa có dữ liệu' : format(value));
+  const valueText = ({ value, note }: Pick<ChartPoint, 'value' | 'note'>) =>
+    (value === null ? 'chưa có dữ liệu' : `${format(value)}${note ? ` (${note})` : ''}`);
   const plotted = points.map((point, index) => {
     const x = left + (index + 0.5) * step;
     return {
       ...point,
       x,
       y: yAt(point.value ?? 0),
-      alone: point.value !== null && (points[index - 1]?.value ?? null) === null && (points[index + 1]?.value ?? null) === null,
       labelX: Math.min(width - labelWidth / 2, Math.max(labelWidth / 2, x)),
       axisLabel: index % tickStride === 0 ? axisLabel(point, groupBy) : null,
-      tooltip: `${bucketLabel(point)}: ${valueText(point.value)}`
-        + (index < previousValues.length ? ` · kỳ trước ${valueText(previousValues[index])}` : '')
+      tooltip: `${bucketLabel(point)}: ${valueText(point)}`
+        + (previous && index < previousValues.length ? ` · kỳ trước ${valueText(previous[index])}` : '')
         + (partial && index === points.length - 1 ? ` · chưa ${PARTIAL_LABEL[groupBy]}` : ''),
     };
   });
@@ -97,12 +105,18 @@ export function chartLayout(
   const runs = toRuns(complete);
   const line = runs.map(toPath).join(' ');
   const partialLine = partial && plotted.length > 1 && plotted.slice(-2).every(({ value }) => value !== null) ? toPath(plotted.slice(-2)) : null;
-  const previousLine = toRuns(previousValues.map((value, index) => ({ value, x: plotted[index].x, y: yAt(value ?? 0) })))
-    .map(toPath).join(' ') || null;
+  const gapLine = toGapPath(plotted);
+  const previousPlotted = previousValues.map((value, index) => ({ value, x: plotted[index].x, y: yAt(value ?? 0) }));
+  const previousLine = toRuns(previousPlotted).map(toPath).join(' ') || null;
+  const previousGapLine = toGapPath(previousPlotted);
+  // Có khoảng trống thì chấm từng mốc có dữ liệu, để phân biệt số thật với đoạn nối.
+  const showDots = points.some(({ value }) => value === null);
+  const previousDots = previousPlotted.length === 1 || points.length === 1 || previousValues.includes(null)
+    ? previousPlotted.filter(({ value }) => value !== null) : [];
   const area = runs.filter((run) => run.length > 1)
     .map((run) => `${toPath(run)} L ${run[run.length - 1].x} ${baseline} L ${run[0].x} ${baseline} Z`).join(' ');
 
-  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area, showValues };
+  return { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, gapLine, previousLine, previousGapLine, previousDots, showDots, area, showValues };
 }
 
 export default function SeriesChart({
@@ -134,16 +148,17 @@ export default function SeriesChart({
 
   const layout = chartLayout(width, points, groupBy, format, activeKey, previous, today, axisFormat);
   if (!layout) return <p className="series-chart-empty">Không có dữ liệu</p>;
-  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, previousLine, area, showValues } = layout;
+  const { left, right, ticks, yAt, baseline, step, barWidth, plotted, active, partial, line, partialLine, gapLine, previousLine, previousGapLine, previousDots, showDots, area, showValues } = layout;
   // Cột cuối bằng 0 thì không có gì để chú thích.
   const partialLegend = partial && (kind === 'area' || plotted[plotted.length - 1].value !== 0);
 
   return (
     <div className="series-chart" ref={chartRef}>
-      {(previousLine || partialLegend) && (
+      {(previousLine || partialLegend || (kind === 'area' && gapLine)) && (
         <div className="series-chart-legend">
           {(previousLine || kind === 'area') && <span><span aria-hidden="true" />Kỳ này</span>}
           {partialLegend && <span><span className={kind === 'bar' ? 'is-partial-bar' : 'is-partial'} aria-hidden="true" />Chưa {PARTIAL_LABEL[groupBy]}</span>}
+          {kind === 'area' && (gapLine || previousGapLine) && <span><span className="is-gap" aria-hidden="true" />Qua mốc chưa có dữ liệu</span>}
           {previousLine && <span><span className="is-previous" aria-hidden="true" />Kỳ trước</span>}
         </div>
       )}
@@ -168,12 +183,14 @@ export default function SeriesChart({
           {previousLine && (
             <path d={previousLine} className="series-chart-previous-line" aria-hidden="true" />
           )}
-          {previousLine && previous?.length && (points.length === 1 || previous.length === 1) ? (
-            <circle className="series-chart-previous-dot" cx={plotted[0].x} cy={yAt(previous[0].value ?? 0)} r={3} aria-hidden="true" />
-          ) : null}
+          {previousGapLine && <path d={previousGapLine} className="series-chart-gap-line is-previous" aria-hidden="true" />}
+          {previousDots.map(({ x, y }) => (
+            <circle key={x} className="series-chart-previous-dot" cx={x} cy={y} r={3} aria-hidden="true" />
+          ))}
           {kind === 'area' && (
             <>
               <path d={area} fill={`url(#${gradientId})`} />
+              {gapLine && <path d={gapLine} className="series-chart-gap-line" />}
               <path d={line} className="series-chart-line" />
               {partialLine && <path d={partialLine} className="series-chart-partial-line" />}
             </>
@@ -211,7 +228,7 @@ export default function SeriesChart({
                     )}
                   </>
                 )}
-                {kind === 'area' && point.value !== null && (selected || unfinished || point.alone) && (
+                {kind === 'area' && point.value !== null && (selected || unfinished || showDots) && (
                   <circle className="series-chart-dot" cx={point.x} cy={point.y} r={selected ? 5 : 4} />
                 )}
                 {point.axisLabel !== null && (

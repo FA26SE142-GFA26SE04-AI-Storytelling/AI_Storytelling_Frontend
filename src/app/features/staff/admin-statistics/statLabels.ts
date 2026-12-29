@@ -229,6 +229,10 @@ export const NO_TREND_KEYS: ReadonlySet<string> = new Set([
   'repeatRate', 'averageOrderValue', 'approvalRate', 'avgReviewHours', 'avgMinutesPerChild', 'quizAccuracy',
 ]);
 
+/** Số câu trả lời đi kèm tỉ lệ trả lời đúng của một mốc, để biết tỉ lệ dựa trên bao nhiêu câu. */
+export const chartNote = (metric: string, { quizAnswers }: Record<string, number>): string | undefined =>
+  (metric === 'quizAccuracy' && quizAnswers ? `${formatMetric('quizAnswers', quizAnswers)} câu trả lời` : undefined);
+
 /** Tỉ lệ trả lời đúng của mốc không có câu trả lời nào là chưa có dữ liệu, không phải 0%. */
 export function chartValue(metric: string, values: Record<string, number>): number | null {
   // Backend cũ chưa trả quizAnswers: chỉ biết chắc khi mốc đó không có bé nào đọc.
