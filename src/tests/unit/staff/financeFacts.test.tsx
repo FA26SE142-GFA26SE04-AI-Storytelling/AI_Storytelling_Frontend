@@ -24,9 +24,9 @@ const revenue: RevenueStatisticsDto = {
 
 it('khối lượt AI hiện số đã cấp, đã dùng và nguồn, không lặp số của tab Doanh thu', () => {
   const html = renderToStaticMarkup(<AiCreditFacts revenue={revenue} />);
-  for (const text of ['Lượt tạo truyện AI', 'Tổng lượt AI đã cấp', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng',
-    'Gồm cả lượt cấp từ trước kỳ', 'Lượt đã cấp theo nguồn', 'Chu kỳ gói tháng', 'Mua Gói bổ sung',
-    'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)', 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
+  for (const text of ['Lượt tạo truyện AI', 'Tổng lượt AI được cộng', 'Bằng tổng các nguồn bên dưới', 'Lượt AI đã dùng',
+    'Gồm cả lượt có từ trước kỳ', 'Lượt được cộng đến từ đâu', 'Gói tháng', 'Gói bổ sung',
+    'Gói nhà sáng tạo mua một lần (đã ngừng bán)', 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
     'Không áp dụng bộ lọc phạm vi.']) {
     expect(html).toContain(text);
   }
