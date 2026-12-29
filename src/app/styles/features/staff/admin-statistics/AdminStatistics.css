@@ -438,6 +438,7 @@
 /* Tab Lỗi AI: mã gốc dài, phải xuống dòng được trong ô hẹp */
 .admin-ai-error-name { display: grid; gap: 2px; min-width: 0; }
 .admin-ai-error-name .sub { overflow-wrap: anywhere; }
+.admin-ai-error-name summary { width: fit-content; cursor: pointer; color: var(--muted); font-size: var(--fs-xs); }
 /* Tiêu đề khối: thẳng lề với nội dung và đủ lớn để phân biệt các khối. */
 .admin-stats-section .sec-h,
 .admin-stats-facts .sec-h {
