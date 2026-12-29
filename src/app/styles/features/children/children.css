@@ -974,6 +974,9 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 
 /* Chủ đề an toàn: mỗi nhóm là một thẻ gập/mở, danh sách bên trong dạng lưới thẻ bo tròn thoáng. */
 .cat-rules { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; }
+/* Chủ đề vừa thích vừa bị chặn: ở trang An toàn thì dính trên đầu danh sách để thấy ngay khi đang bấm Chặn ở dưới. */
+.blocked-favorites p { margin: 0 0 8px; }
+.safety-tab .blocked-favorites { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; background: color-mix(in srgb, var(--gold) 18%, var(--surface)); }
 .cat-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
 .cat-summary .sub { margin: 0; font-size: var(--fs-sm); }
 .cat-tally { display: flex; flex-wrap: wrap; gap: 6px; }

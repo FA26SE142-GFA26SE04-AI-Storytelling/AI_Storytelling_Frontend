@@ -9,18 +9,19 @@ import Dialog from "@/app/components/Dialog";
 import IconButton from "@/app/components/IconButton";
 import { showToast } from "@/app/lib/toast";
 import { childProfileService } from "@/app/services/childProfileService";
-import type { ApprovalMode, ContentCategory, PolicyRule, SafetyPolicy } from "@/app/types/childProfile";
+import type { ApprovalMode, ContentCategory, LearningProfile, PolicyRule, SafetyPolicy } from "@/app/types/childProfile";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import type { ChildProfile } from "@/app/types/childProfile";
 import { useRiseIn } from "@/app/lib/motion";
 import { LEVEL_MODE_STORY_CAP, defaultReadingLevel, effectiveStoryLength, fmtDate, presetBlocked, storyLengthFor, storyLengthRange, storyLengthUpperBound } from "@/app/lib/guardian";
-import { CategoryRules, ConsentBlock, keptPolicyFields, normalizeRule, rulesToRequest } from "@/app/features/children/SafetyBlocks";
+import { BlockedFavoritesNotice, CategoryRules, ConsentBlock, keptPolicyFields, normalizeRule, rulesToRequest } from "@/app/features/children/SafetyBlocks";
 import { useMyRole } from "@/app/features/children/useMyRole";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 import { CHILD_FEATURE_TOGGLES, readChildFeatures, type ChildFeatureFlags } from "./childFeatures";
 import StorytellingSettingsSection, { AiConsentRenewal } from "./StorytellingSettingsSection";
 import { saveFailure } from "./autoSave";
-import { describeTopicChanges } from "@/app/features/children/topicRules";
+import { learningFrom, learningRequest } from "@/app/features/children/LearningForm";
+import { blockedFavorites, describeTopicChanges } from "@/app/features/children/topicRules";
 import { AI_INTENT_CONSENT, AI_INTENT_CONSENT_VERSION, AI_INTENT_LABEL, aiConsentNeedsRenewal, childPreferenceSummary, readStorytellingSettings, storytellingRequest, type StorytellingSettings } from "./storytellingSettings";
 
 const MODES: { id: ApprovalMode; b: string; s: string }[] = [
@@ -75,6 +76,9 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
   // Độ dài truyện: false = theo mức đọc (số tự đổi), true = phụ huynh tự chỉnh `len`.
   const [lenCustom, setLenCustom] = useState(false);
   const [level, setLevel] = useState(1);
+  /** Hồ sơ học tập của bé, để báo chủ đề yêu thích đang bị chặn. */
+  const [learning, setLearning] = useState<LearningProfile | null>(null);
+  const [removingFavorites, setRemovingFavorites] = useState(false);
   const [gate, setGate] = useState(true);
   const [interactive, setInteractive] = useState(true);
   const [features, setFeatures] = useState<ChildFeatureFlags>(() => readChildFeatures(null));
@@ -160,6 +164,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
       const lvl = lp.success && lp.data ? lp.data.readingLevel : defaultReadingLevel(childAge ?? "");
       setCats(active);
       setLevel(lvl);
+      setLearning(lp.success ? lp.data : null);
       apply(p.success ? p.data : null, active, childAge ?? "", lvl);
       setLoading(false);
     });
@@ -242,6 +247,23 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
 
   if (!child) return <p className="sub">Chưa có hồ sơ bé.</p>;
 
+  const conflicts = blockedFavorites(cats, rules, learning ? learningFrom(learning, child.ageBand).favorites : []);
+  const removeConflicts = async () => {
+    if (!await confirmDialog(`Bỏ ${conflicts.length} chủ đề đang bị chặn khỏi “Bé thích đọc về” của ${child.nickname}?`)) return;
+    setRemovingFavorites(true);
+    // Lưu hồ sơ học tập là ghi đè cả hồ sơ: đọc bản mới nhất rồi mới bỏ, để không mất thay đổi ở nơi khác.
+    const fresh = await childProfileService.getLearningProfile(child.id);
+    const value = fresh.success && fresh.data ? learningFrom(fresh.data, child.ageBand) : null;
+    const res = value
+      ? await childProfileService.setLearningProfile(child.id, learningRequest({ ...value, favorites: value.favorites.filter((t) => !conflicts.includes(t)) }))
+      : fresh;
+    setRemovingFavorites(false);
+    if (!res.success || !res.data) { showToast(res.message || "Chưa bỏ được chủ đề khỏi sở thích. Vui lòng thử lại.", "err"); return; }
+    const saved = res.data;
+    // Đã chuyển sang bé khác trong lúc lưu thì không ghi đè hồ sơ đang hiện.
+    setLearning((cur) => (cur && cur.childProfileId !== saved.childProfileId ? cur : saved));
+    showToast("Đã bỏ các chủ đề bị chặn khỏi sở thích của bé.", "ok");
+  };
   const levelLen = storyLengthFor(child.ageBand, level);
   // Phụ huynh chỉ được hạ độ dài: 300 … mặc định theo tuổi và mức đọc (backend từ chối số ngoài khoảng này).
   const lenRange = storyLengthRange(child.ageBand, level);
@@ -329,6 +351,7 @@ export default function SafetyWorkspace({ child }: { child: ChildProfile | null 
                   <button className="btn btn-s" disabled={saving} onClick={() => void reapplyPreset()}>Áp dụng</button>
                 </div>
               )}
+              <BlockedFavoritesNotice topics={conflicts} disabled={removingFavorites} onRemove={isOwner ? () => void removeConflicts() : undefined} />
               <CategoryRules cats={cats} rules={rules} onChange={setRules} disabled={!canEdit} />
             </section>
 

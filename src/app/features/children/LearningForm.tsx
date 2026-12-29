@@ -6,7 +6,7 @@ import type { ContentCategory, LearningProfile, ReadingMode, SetLearningProfileR
 import type { RoadmapSkillCatalogDto } from "@/app/types/backendContracts";
 import { childProfileService } from "@/app/services/childProfileService";
 import { AGE_BANDS, READING_LEVELS, READING_MODES, countWords, defaultReadingLevel, defaultReadingMode, groupCategories, levelAboveAge, storyLengthFor, type CategoryGroupId } from "@/app/lib/guardian";
-import { GroupIcon } from "./SafetyBlocks";
+import { BlockedFavoritesNotice, GroupIcon } from "./SafetyBlocks";
 
 /** `targetSkills`: mã kỹ năng mục tiêu đọc hiểu (cùng danh mục kỹ năng của lộ trình). */
 export type LearningValue = { readingLevel: number; readingMode: ReadingMode; targetSkills: string[]; favorites: string[] };
@@ -184,8 +184,8 @@ function LevelInfo({ level, ageBand }: { level: number; ageBand?: string }) {
 }
 
 /** Bước 1.3 — mức đọc, chế độ đọc, mục tiêu đọc hiểu, chủ đề yêu thích. */
-/** `age`: tuổi cụ thể của bé, quyết định danh sách kỹ năng mục tiêu. */
-export default function LearningForm({ value, onChange, disabled, ageBand, age }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string; age?: number | null }) {
+/** `age`: tuổi cụ thể của bé, quyết định danh sách kỹ năng mục tiêu. `blockedTopics`: chủ đề yêu thích đang bị chặn ở phần An toàn. */
+export default function LearningForm({ value, onChange, disabled, ageBand, age, blockedTopics = [] }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string; age?: number | null; blockedTopics?: string[] }) {
   const suggestions = useTopicSuggestions(ageBand);
   const uid = useId();
   const [activeGroup, setActiveGroup] = useState<CategoryGroupId | null>(null);
@@ -270,6 +270,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand, age }
             </div>
           )}
         </div>
+        <BlockedFavoritesNotice topics={blockedTopics} onRemove={disabled ? undefined : () => removeTopics(blockedTopics)} />
         {!disabled && (
           <>
             {suggestions.length > 0 && (() => {

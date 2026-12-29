@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CategoryRules } from '@/app/features/children/SafetyBlocks';
-import { describeTopicChanges, groupChange } from '@/app/features/children/topicRules';
+import { BlockedFavoritesNotice, CategoryRules } from '@/app/features/children/SafetyBlocks';
+import { blockedFavorites, describeTopicChanges, groupChange } from '@/app/features/children/topicRules';
 import type { ContentCategory } from '@/app/types/childProfile';
 
 const cat = (id: number, displayName: string): ContentCategory =>
@@ -42,6 +42,28 @@ describe('group buttons', () => {
     const all = { 1: 'Blocked', 6: 'Blocked', 9: 'Blocked' } as const;
     expect(groupChange(all, genres, 'Blocked', 'Thể loại').confirm)
       .toBe('Bỏ chặn cả 3 chủ đề nhóm Thể loại? Truyện thuộc các chủ đề này sẽ không còn bị chặn.');
+  });
+});
+
+describe('favorite topics that are blocked', () => {
+  it('finds a favorite whose topic is blocked, ignoring case, spaces and matching the code too', () => {
+    expect(blockedFavorites(genres, { 9: 'Blocked' }, ['Động vật', ' lịch sử ', 'c9', 'Khủng long'])).toEqual([' lịch sử ', 'c9']);
+  });
+
+  it('counts topics left unchosen as blocked once any topic is allowed, but keeps topics the parent typed', () => {
+    expect(blockedFavorites(genres, { 1: 'Allowed' }, ['Động vật', 'Gia đình', 'Khủng long'])).toEqual(['Gia đình']);
+  });
+
+  it('reports nothing when there are no rules', () => {
+    expect(blockedFavorites(genres, {}, ['Động vật', 'Lịch sử'])).toEqual([]);
+  });
+
+  it('shows the topics with a remove button, only a warning without one, and nothing without a conflict', () => {
+    const html = renderToStaticMarkup(<BlockedFavoritesNotice topics={['Bắt nạt']} onRemove={() => {}} />);
+    expect(html).toContain('Bắt nạt');
+    expect(html).toContain('Bỏ khỏi sở thích');
+    expect(renderToStaticMarkup(<BlockedFavoritesNotice topics={['Bắt nạt']} />)).not.toContain('<button');
+    expect(renderToStaticMarkup(<BlockedFavoritesNotice topics={[]} onRemove={() => {}} />)).toBe('');
   });
 });
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Ban, BookOpen, Check, ChevronDown, GraduationCap, Heart, ShieldAlert, Tag, type LucideIcon } from "lucide-react";
+import { Ban, BookOpen, Check, ChevronDown, GraduationCap, Heart, ShieldAlert, Tag, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ContentCategory, PolicyRule, SafetyPolicy, SetSafetyPolicyRequest } from "@/app/types/childProfile";
 import { CONSENT_ITEMS, groupCategories, type CategoryGroupId } from "@/app/lib/guardian";
 import { confirmDialog } from "@/app/lib/confirm";
-import { groupChange } from "./topicRules";
+import { groupChange, names } from "./topicRules";
 
 const RULES: { id: PolicyRule; label: string; chosen: string; doing: string; Icon: LucideIcon }[] = [
   { id: "Allowed", label: "Cho phép", chosen: "Đã cho phép", doing: "Đang cho phép", Icon: Check },
@@ -114,6 +114,20 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Báo chủ đề vừa nằm trong "Bé thích đọc về" vừa bị chặn. Chỉ nhắc, không cản lưu: phần chặn luôn được ưu tiên. */
+export function BlockedFavoritesNotice({ topics, onRemove, disabled }: { topics: string[]; /** Không có thì chỉ báo, không hiện nút. */ onRemove?: () => void; disabled?: boolean }) {
+  if (topics.length === 0) return null;
+  return (
+    <div className="notice warn blocked-favorites" role="status" data-inline-notice>
+      <TriangleAlert className="ic" aria-hidden />
+      <div>
+        <p><b>{names(topics)}</b> đang nằm trong “Bé thích đọc về” nhưng bị chặn ở phần An toàn. Phần chặn được ưu tiên, nên truyện cho bé sẽ không theo chủ đề này.</p>
+        {onRemove && <button type="button" className="btn btn-s" disabled={disabled} onClick={onRemove}>Bỏ khỏi sở thích</button>}
+      </div>
     </div>
   );
 }
