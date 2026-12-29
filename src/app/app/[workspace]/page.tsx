@@ -27,7 +27,14 @@ function WorkspaceRouteInner() {
 
   const { map, ready } = useMyAccess(user && !isStaffRole(user.role) ? user.id : null, workspace);
 
+  // Mã QR của bé lưu từ bản cũ dẫn tới /app/children?kid=<mã>: đưa bé vào góc đọc thay vì đòi người lớn đăng nhập.
+  const kidCode = searchParams.get("kid");
+
   useEffect(() => {
+    if (kidCode) {
+      router.replace(`/kid?code=${encodeURIComponent(kidCode)}`);
+      return;
+    }
     if (isLoading) return;
     if (!user) {
       router.replace("/login");
@@ -41,9 +48,9 @@ function WorkspaceRouteInner() {
     if (!isValidWorkspace) {
       router.replace(appWorkspaceRoute(workspace));
     }
-  }, [isLoading, user, isValidWorkspace, workspace, router]);
+  }, [kidCode, isLoading, user, isValidWorkspace, workspace, router]);
 
-  if (isLoading || !user) return <div className="splash">Đang kiểm tra phiên đăng nhập…</div>;
+  if (kidCode || isLoading || !user) return <div className="splash">Đang kiểm tra phiên đăng nhập…</div>;
   if (user.role === "ContentCreator" && user.status === "AwaitingApproval") return <CreatorApplicantScreen />;
   if (isStaffRole(user.role)) return <div className="splash">Đang chuyển khu vực nhân viên…</div>;
 

@@ -7,14 +7,16 @@ import { confirmDialog } from "@/app/lib/confirm";
 import InfoTip from "@/app/components/InfoTip";
 import Dialog from "@/app/components/Dialog";
 import { useAuth } from "@/app/context/AuthContext";
+import { showToast } from "@/app/lib/toast";
+import { childAccessService } from "@/app/services/childAccessService";
 import { childProfileService } from "@/app/services/childProfileService";
 import { readingScheduleService } from "@/app/services/readingScheduleService";
 import type { ContentCategory, PolicyRule } from "@/app/types/childProfile";
 import BirthMonthYearField from "./BirthMonthYearField";
 import { AGE_BANDS, AVATARS, CHILD_AGES, SCHOOL_GRADES, ageBandOfAge, birthMatchesAge, avatarOf, LEVEL_MODE_STORY_CAP, defaultReadingLevel, defaultReadingMode, presetBlocked, storyLengthFor, storyLengthRange, storyLengthUpperBound } from "@/app/lib/guardian";
 import LearningForm, { learningFrom, learningRequest, type LearningValue } from "./LearningForm";
-import { BlockedFavoritesNotice, CategoryRules, ConsentBlock, keptPolicyFields, rulesToRequest } from "./SafetyBlocks";
-import { blockedFavorites } from "./topicRules";
+import { CategoryRules, ConsentBlock, FavoriteConflictsNotice, keptPolicyFields, rulesToRequest } from "./SafetyBlocks";
+import { allowTopics, favoriteConflicts } from "./topicRules";
 import { readChildDraft, removeChildDraft, writeChildDraft, type TimeDraft } from "./childrenIntent";
 import { scheduleFrom, scheduleRequest, sectionOfError } from "./readingScheduleForm";
 import TimeHabitsSections, { type SectionError } from "./TimeHabitsSections";
@@ -22,8 +24,11 @@ import TimeHabitsSections, { type SectionError } from "./TimeHabitsSections";
 const STEPS = ["Thông tin bé", "Hồ sơ học tập", "An toàn", "Thời gian & thói quen", "Xác nhận"];
 const TIME_STEP = 3;
 
-/** Bước 1.2 → 1.2b → 1.3 → Thời gian & thói quen (bỏ qua được) → 1.4 → 1.8: tạo hồ sơ bé và kích hoạt. */
-export default function CreateChildWizard({ onDone, onCancel }: { onDone: (childId: number) => void; onCancel: () => void }) {
+/**
+ * Bước 1.2 → 1.2b → 1.3 → Thời gian & thói quen (bỏ qua được) → 1.4 → 1.8: tạo hồ sơ bé và kích hoạt.
+ * Kích hoạt xong thì tạo luôn mã QR đăng nhập; `onDone` có `showQr` để trang cha mở thẳng mã đó.
+ */
+export default function CreateChildWizard({ onDone, onCancel }: { onDone: (childId: number, showQr?: boolean) => void; onCancel: () => void }) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   // Tải lại trang giữa chừng: điền lại các ô từ bản nháp trong sessionStorage (trừ ô "Đồng ý").
@@ -40,8 +45,10 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
   const [learning, setLearning] = useState<LearningValue>(() => draft?.learning ?? learningFrom(null, "Age_6_8"));
   const [cats, setCats] = useState<ContentCategory[]>([]);
   const [rules, setRules] = useState<Record<number, PolicyRule | undefined>>(draft?.rules ?? {});
-  /** Chủ đề bé thích nhưng đang bị chặn ở bước An toàn. */
-  const conflicts = blockedFavorites(cats, rules, learning.favorites);
+  /** Chủ đề bé thích nhưng không đọc được theo bước An toàn. */
+  const conflicts = favoriteConflicts(cats, rules, learning.favorites);
+  const allowConflicts = (ids: number[]) => setRules((cur) => allowTopics(cur, ids));
+  const allowedCount = cats.filter((c) => rules[c.id] === "Allowed").length;
   const [gate, setGate] = useState(draft?.gate ?? true);
   // Độ dài truyện: chưa kéo thì theo gợi ý của nhóm tuổi + mức đọc (đổi mức là đổi theo); kéo rồi thì giữ số phụ huynh chọn.
   const [customLen, setCustomLen] = useState<number | undefined>(draft?.maxLength);
@@ -186,9 +193,13 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
         if (!sp.success) { setErr(sp.message || "Không lưu được cài đặt an toàn."); return; }
         const act = await childProfileService.activateChildProfile(id);
         if (!act.success) { setErr(act.message || "Đã lưu hồ sơ nhưng chưa kích hoạt được."); return; }
+        // Hồ sơ đã dùng được, nên lỗi tạo mã không giữ phụ huynh lại form: trang mã QR có nút tạo lại.
+        const qr = await childAccessService.generateEasyLogin(id);
+        if (qr.success) showToast(`Đã tạo hồ sơ và mã QR cho ${nickname.trim()}.`, "ok");
+        else showToast(`Đã tạo hồ sơ cho ${nickname.trim()} nhưng chưa tạo được mã QR. Bấm Tạo mã QR để thử lại.`, "warn");
       }
       if (uid !== null) removeChildDraft(uid);
-      onDone(id);
+      onDone(id, agreed);
     } finally {
       setBusy(false);
     }
@@ -257,7 +268,7 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
           </div>
         )}
 
-        {step === 1 && <LearningForm value={learning} onChange={setLearning} ageBand={ageBand} age={age} blockedTopics={conflicts} />}
+        {step === 1 && <LearningForm value={learning} onChange={setLearning} ageBand={ageBand} age={age} conflicts={conflicts} onAllowTopics={allowConflicts} />}
 
         {step === 2 && (
           <div className="wiz-split wiz-safety">
@@ -267,8 +278,8 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
               <CategoryRules cats={cats} rules={rules} onChange={setRules} />
             </div>
             <div className="wiz-pane">
-            <BlockedFavoritesNotice topics={conflicts}
-              onRemove={() => setLearning((l) => ({ ...l, favorites: l.favorites.filter((t) => !conflicts.includes(t)) }))} />
+            <FavoriteConflictsNotice conflicts={conflicts} onAllow={allowConflicts}
+              onRemove={(topics) => setLearning((l) => ({ ...l, favorites: l.favorites.filter((t) => !topics.includes(t)) }))} />
             <div className="field">
               <span className="lbl row" style={{ justifyContent: "space-between" }}>Độ dài truyện <b style={{ color: "var(--text)" }}>{fmt(maxLen)} từ</b></span>
               <input type="range" className="range" min={lenRange.min} max={lenRange.max} step={lenRange.step}
@@ -330,7 +341,9 @@ export default function CreateChildWizard({ onDone, onCancel }: { onDone: (child
               <div><small>Tuổi</small><b>{age !== null ? `${age} tuổi (nhóm ${AGE_BANDS.find((a) => a.id === ageBand)?.label})` : AGE_BANDS.find((a) => a.id === ageBand)?.label}</b></div>
               <div><small>Mức đọc</small><b>Mức {learning.readingLevel}</b></div>
               <div><small>Độ dài truyện</small><b>{fmt(maxLen)} từ</b></div>
-              <div><small>Chủ đề bị chặn</small><b>{Object.values(rules).filter((r) => r === "Blocked").length}</b></div>
+              {allowedCount > 0
+                ? <div><small>Chủ đề bé được đọc</small><b>Chỉ {allowedCount} chủ đề đã Cho phép</b></div>
+                : <div><small>Chủ đề bị chặn</small><b>{Object.values(rules).filter((r) => r === "Blocked").length}</b></div>}
               <div><small>Thời gian &amp; thói quen</small><b>{skipTime || !time ? "Cài sau" : "Đã thiết lập"}</b></div>
             </div>
             {(skipTime || !time) && <p className="notice wiz-note"><Lightbulb className="ic" aria-hidden />Bạn đã bỏ qua Thời gian &amp; thói quen. Có thể cài sau trong tab Thời gian &amp; thói quen của bé.</p>}

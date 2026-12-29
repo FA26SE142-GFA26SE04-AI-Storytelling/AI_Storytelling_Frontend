@@ -5,7 +5,7 @@ import { Ban, BookOpen, Check, ChevronDown, GraduationCap, Heart, ShieldAlert, T
 import type { ContentCategory, PolicyRule, SafetyPolicy, SetSafetyPolicyRequest } from "@/app/types/childProfile";
 import { CONSENT_ITEMS, groupCategories, type CategoryGroupId } from "@/app/lib/guardian";
 import { confirmDialog } from "@/app/lib/confirm";
-import { groupChange, names } from "./topicRules";
+import { clearAllowed, groupChange, names, type FavoriteConflicts } from "./topicRules";
 
 const RULES: { id: PolicyRule; label: string; chosen: string; doing: string; Icon: LucideIcon }[] = [
   { id: "Allowed", label: "Cho phép", chosen: "Đã cho phép", doing: "Đang cho phép", Icon: Check },
@@ -39,19 +39,29 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
     if (confirm && !(await confirmDialog(confirm))) return;
     onChange(next);
   };
+  const openAll = async () => {
+    const { next, confirm } = clearAllowed(cats, rules);
+    if (await confirmDialog(confirm)) onChange(next);
+  };
   return (
     <div className="cat-rules">
       <div className={`cat-summary${limited ? " is-limited" : ""}`} aria-live="polite">
         <p className="sub">
           {!limited
             ? "Bé được đọc mọi chủ đề, trừ chủ đề bạn bấm Chặn."
-            : `Bé chỉ được đọc ${allowedCount} chủ đề đã Cho phép. ${impliedCount} chủ đề chưa chọn (viền nét đứt) cũng bị chặn. Muốn chỉ chặn vài chủ đề, hãy bỏ hết Cho phép.`}
+            : `Bé chỉ được đọc ${allowedCount} chủ đề đã Cho phép.${impliedCount > 0 ? ` ${impliedCount} chủ đề chưa chọn thì bé không đọc được.` : ""}`}
         </p>
         {(allowedCount > 0 || blockedCount > 0) && (
           <div className="cat-tally">
             {allowedCount > 0 && <span className="cat-pill allow"><Check className="ic" aria-hidden />Cho phép {allowedCount}</span>}
             {blockedCount > 0 && <span className="cat-pill block"><Ban className="ic" aria-hidden />Chặn {blockedCount}</span>}
             {impliedCount > 0 && <span className="cat-pill implied"><Ban className="ic" aria-hidden />Chưa chọn {impliedCount}</span>}
+          </div>
+        )}
+        {limited && !disabled && (
+          <div className="cat-open-all">
+            <span className="sub">Chỉ muốn chặn vài chủ đề?</span>
+            <button type="button" className="btn btn-s" onClick={() => void openAll()}>Bỏ hết Cho phép</button>
           </div>
         )}
       </div>
@@ -76,7 +86,7 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
                     {g.items.length} chủ đề
                     {allowed > 0 && <> · <span className="t-allow">cho phép {allowed}</span></>}
                     {blocked > 0 && <> · <span className="t-block">chặn {blocked}</span></>}
-                    {implied > 0 && <> · <span className="t-block">chưa chọn {implied} (bị chặn)</span></>}
+                    {implied > 0 && <> · <span className="t-block">chưa chọn {implied} (bé không đọc được)</span></>}
                   </small>
                 </span>
                 <ChevronDown className="ic cat-chevron" aria-hidden />
@@ -95,7 +105,10 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
                 const rule = rules[c.id];
                 return (
                   <div key={c.id} className={`cat-row${rule === "Allowed" ? " is-allowed" : rule === "Blocked" ? " is-blocked" : limited ? " is-implied" : ""}`}>
-                    <span className="cat-name">{c.displayName}</span>
+                    <span className="cat-name">
+                      {c.displayName}
+                      {limited && !rule && <small className="cat-state"><Ban className="ic" aria-hidden />Bé không đọc được</small>}
+                    </span>
                     <div className="seg cat-seg" role="group" aria-label={`Quy tắc cho ${c.displayName}`}>
                       {RULES.map((r) => {
                         const on = rule === r.id;
@@ -118,16 +131,47 @@ export function CategoryRules({ cats, rules, onChange, disabled }: {
   );
 }
 
-/** Báo chủ đề vừa nằm trong "Bé thích đọc về" vừa bị chặn. Chỉ nhắc, không cản lưu: phần chặn luôn được ưu tiên. */
-export function BlockedFavoritesNotice({ topics, onRemove, disabled }: { topics: string[]; /** Không có thì chỉ báo, không hiện nút. */ onRemove?: () => void; disabled?: boolean }) {
-  if (topics.length === 0) return null;
+/**
+ * Báo chủ đề bé thích nhưng không đọc được, tách hai trường hợp: phụ huynh đã bấm Chặn, và chưa chọn trong khi đã có chủ đề Cho phép.
+ * Chỉ nhắc, không cản lưu. Không truyền onRemove / onAllow thì không hiện nút tương ứng.
+ */
+export function FavoriteConflictsNotice({ conflicts, onRemove, onAllow, disabled }: {
+  conflicts: FavoriteConflicts;
+  onRemove?: (topics: string[]) => void;
+  onAllow?: (categoryIds: number[]) => void;
+  disabled?: boolean;
+}) {
+  const { blocked, unchosen, allowable } = conflicts;
+  if (blocked.length === 0 && unchosen.length === 0) return null;
+  const removeButton = (topics: string[]) => onRemove && (
+    <button type="button" className="btn btn-s" disabled={disabled} onClick={() => onRemove(topics)}>Bỏ khỏi sở thích</button>
+  );
   return (
-    <div className="notice warn blocked-favorites" role="status" data-inline-notice>
-      <TriangleAlert className="ic" aria-hidden />
-      <div>
-        <p><b>{names(topics)}</b> đang nằm trong “Bé thích đọc về” nhưng bị chặn ở phần An toàn. Phần chặn được ưu tiên, nên truyện cho bé sẽ không theo chủ đề này.</p>
-        {onRemove && <button type="button" className="btn btn-s" disabled={disabled} onClick={onRemove}>Bỏ khỏi sở thích</button>}
-      </div>
+    <div className="fav-conflicts" role="status">
+      {unchosen.length > 0 && (
+        <div className="notice warn" data-inline-notice data-kind="unchosen">
+          <TriangleAlert className="ic" aria-hidden />
+          <div>
+            <p>Bé thích <b>{names(unchosen)}</b> nhưng chưa đọc được, vì phần An toàn đang chỉ cho đọc các chủ đề đã Cho phép.</p>
+            {onAllow && allowable.length < unchosen.length && <p>Chủ đề cảnh báo an toàn cần được cho phép từng cái trong danh sách.</p>}
+            <div className="fav-conflict-acts">
+              {onAllow && allowable.length > 0 && (
+                <button type="button" className="btn btn-s" disabled={disabled} onClick={() => onAllow(allowable)}>Cho phép {allowable.length} chủ đề này</button>
+              )}
+              {removeButton(unchosen)}
+            </div>
+          </div>
+        </div>
+      )}
+      {blocked.length > 0 && (
+        <div className="notice warn" data-inline-notice data-kind="blocked">
+          <TriangleAlert className="ic" aria-hidden />
+          <div>
+            <p>Bé thích <b>{names(blocked)}</b> nhưng phần An toàn đã Chặn. Phần chặn được ưu tiên, nên truyện cho bé sẽ không theo chủ đề này.</p>
+            <div className="fav-conflict-acts">{removeButton(blocked)}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { childProfileService } from "@/app/services/childProfileService";
 import type { ChildProfile, ContentCategory } from "@/app/types/childProfile";
 import LearningForm, { learningFrom, learningRequest, type LearningValue } from "./LearningForm";
 import { normalizeRule } from "./SafetyBlocks";
-import { blockedFavorites, type TopicRules } from "./topicRules";
+import { favoriteConflicts, type TopicRules } from "./topicRules";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 
 /** Bước 1.3 — sửa hồ sơ học tập. Owner hoặc người có quyền "Sửa mức đọc". */
@@ -87,7 +87,7 @@ export default function LearningTab({ child, canEdit, onSaved }: { child: ChildP
   return (
     <div className="sec" style={{ gap: 16 }}>
       <div style={{ position: "relative" }}>
-        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} age={child.age} blockedTopics={blockedFavorites(topicRules.cats, topicRules.rules, value.favorites)} />
+        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} age={child.age} conflicts={favoriteConflicts(topicRules.cats, topicRules.rules, value.favorites)} />
       </div>
       {canEdit && (dirty || saved2 || exists) && (
         <div className="row" style={{ gap: 10 }}>
