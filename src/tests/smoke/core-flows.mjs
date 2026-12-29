@@ -93,6 +93,7 @@ async function shots(page, name, scope = 'body') {
 /** API giả cho mọi trường hợp. Trả `undefined` thì rơi xuống 404 "chức năng không nằm trong smoke test". */
 /** Trạng thái giờ đọc backend trả cho app của bé (signal, /me). */
 const timeStatus = (state, patch = {}) => ({ state, endReason: null, endsAt: null, graceEndsAt: null, breakUntil: null, breakActivity: null, nextAllowedAt: null, bedtimeAt: null, screenMinutesUsed: null, screenMinutesLimit: null, message: null, ...patch });
+const qrSecret = 'fixture-secret-'.repeat(3);
 const inFuture = (ms) => new Date(Date.now() + ms).toISOString();
 
 /** Cấu hình thời gian & thói quen backend trả khi bé chưa lưu lần nào: gợi ý theo tuổi 6–8. */
@@ -110,7 +111,8 @@ function api({ path, method, body, url, state }) {
     case path.startsWith('/Auth/sessions/') && method === 'DELETE': state.revoked = Number(path.split('/').pop()); return null;
     case path === '/Notification/unread-count': return 0;
     case path === '/Notification/paged': return paged([]);
-    case path === '/ChildProfile/mine': return state.kids ?? [sen, lan];
+    case path === '/ChildProfile/mine': return [...(state.kids ?? [sen, lan]), ...(state.activated ? [{ ...sen, id: 12, nickname: state.createdKid.nickname }] : [])];
+    case path === '/LearningProfile/target-skills': return { age: Number(url.searchParams.get('age')), domains: [roadmapDomain] };
     case path === '/ChildProfile' && method === 'POST': state.createdKid = body; return { ...sen, id: 12, nickname: body.nickname, status: 'Draft' };
     case path === '/ChildProfile/12/activate': state.activated = true; return { ...sen, id: 12, status: 'Active' };
     case path === '/ReadingSchedule/10' && method === 'GET': return state.readingSchedule ?? suggestedSchedule;
@@ -190,6 +192,10 @@ function api({ path, method, body, url, state }) {
     case /^\/ParentStorySummary\/10\/3\/questions\/\d+\/answered$/.test(path): state.answered = body; return { questionId: Number(path.split('/')[5]), answeredAt: body.answered ? now : null };
     case path === '/ParentStorySummary/10/3' && method === 'DELETE': state.summaryDeleted = true; return null;
     // Cho bé đọc truyện này (Luồng 1c)
+    case path === '/ChildAccessCredential/12/easylogin' && method === 'POST':
+      if (state.qrFails) return { __httpStatus: 500, message: 'Fixture: lỗi tạo mã.' };
+      state.qrMade = (state.qrMade ?? 0) + 1; return { secret: qrSecret, createdAt: now };
+    case path === '/ChildAccessCredential/12': return { childProfileId: 12, hasEasyLogin: !!state.qrMade, easyLoginCreatedAt: state.qrMade ? now : null, secret: state.qrMade ? qrSecret : null };
     case path === '/ChildAccessCredential/story-handover': return { storyId: Number(url.searchParams.get('storyId')), suggestedChildProfileId: 10, children: [{ childProfileId: 10, nickname: 'Bé Sen', canRead: true, skipCode: null, message: null }, { childProfileId: 11, nickname: 'Bé Lan', canRead: false, skipCode: 'wrong_age', message: 'Truyện không hợp nhóm tuổi của bé.' }] };
     case path === '/ChildAccessCredential/10/handover-story': state.handover = body; return { childProfileId: 10, avatarId: 'frog', accessToken: 'child-fixture', expiresInSeconds: 3600, storyId: body.storyId };
     // Phía bé
@@ -1277,6 +1283,14 @@ try {
     await page.keyboard.press('Escape');
     await page.locator('#brief-topic').fill('Ếch con đi hội Trung thu');
     assert(await page.locator('button.brief-go').isEnabled(), 'Có sẵn thể loại mặc định thì gửi được');
+    // Chủ đề ngoài danh sách: gõ rồi bấm Enter là dùng, không gửi form.
+    await trigger.click();
+    await page.getByLabel('Tìm hoặc tự nhập chủ đề').fill('Khủng long');
+    await page.getByRole('button', { name: 'Dùng chủ đề “Khủng long”' }).waitFor();
+    await shots(page, 'StudioCustomGenre', '.genre-picker');
+    await page.keyboard.press('Enter');
+    assert.equal((await trigger.innerText()).trim(), 'Khủng long', 'Chủ đề tự nhập được đưa vào ô');
+    assert(await page.locator('button.brief-go').isEnabled(), 'Chủ đề tự nhập gửi được');
   });
 
   await smoke('CreateChildConsentPopup', 'Parent', async ({ page, state }) => {
@@ -1303,7 +1317,11 @@ try {
     await page.getByRole('button', { name: 'Tạo hồ sơ', exact: true }).click();
     await dlg.getByRole('checkbox').check();
     await activate.click();
-    await page.waitForTimeout(800);
+    // Tạo xong mở thẳng mã QR của bé, không phải tự vào hồ sơ để tạo.
+    await page.getByRole('img', { name: 'Mã QR đăng nhập của Bé Thử', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Cho bé đọc trên máy này', exact: true }).waitFor();
+    assert.equal(state.qrMade, 1, 'Chỉ tạo một mã QR');
+    await shots(page, 'CreateChildQr', '.children-main');
     assert.equal(state.createdKid?.nickname, 'Bé Thử');
     assert.equal(state.safetyPut?.consentRecorded, true, 'Đồng ý thì lưu cài đặt an toàn kèm đồng ý');
     assert.equal(state.activated, true, 'Đồng ý thì kích hoạt hồ sơ');

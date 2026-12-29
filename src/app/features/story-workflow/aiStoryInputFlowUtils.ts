@@ -169,11 +169,14 @@ export function vocabularyTone(level: VocabularyLevel, defaultLevel: VocabularyL
   return n(level) < n(defaultLevel) ? 'familiar' : n(level) > n(defaultLevel) ? 'extended' : 'default';
 }
 
+/** Thể loại điền sẵn khi mở form mới. */
+export const DEFAULT_GENRE = 'Phiêu lưu';
+
 export function createDefaultFormValues(context: AIStoryInputContextDto): AIStoryInputFormValues {
   const interest = context.interests[0];
   return {
     topic: interest ? `Chuyến phiêu lưu của những người bạn về chủ đề ${interest}` : '',
-    genre: 'Phiêu lưu',
+    genre: DEFAULT_GENRE,
     lesson: 'Lòng dũng cảm và sự sẻ chia cùng bạn bè',
     // Không điền sẵn nhân vật: nhân vật chỉ đến từ người dùng hoặc nút Gợi ý, không gửi kèm ngầm.
     charactersText: '',

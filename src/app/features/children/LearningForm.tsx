@@ -6,7 +6,8 @@ import type { ContentCategory, LearningProfile, ReadingMode, SetLearningProfileR
 import type { RoadmapSkillCatalogDto } from "@/app/types/backendContracts";
 import { childProfileService } from "@/app/services/childProfileService";
 import { AGE_BANDS, READING_LEVELS, READING_MODES, countWords, defaultReadingLevel, defaultReadingMode, groupCategories, levelAboveAge, storyLengthFor, type CategoryGroupId } from "@/app/lib/guardian";
-import { GroupIcon } from "./SafetyBlocks";
+import { FavoriteConflictsNotice, GroupIcon } from "./SafetyBlocks";
+import { NO_CONFLICTS, type FavoriteConflicts } from "./topicRules";
 
 /** `targetSkills`: mã kỹ năng mục tiêu đọc hiểu (cùng danh mục kỹ năng của lộ trình). */
 export type LearningValue = { readingLevel: number; readingMode: ReadingMode; targetSkills: string[]; favorites: string[] };
@@ -184,8 +185,8 @@ function LevelInfo({ level, ageBand }: { level: number; ageBand?: string }) {
 }
 
 /** Bước 1.3 — mức đọc, chế độ đọc, mục tiêu đọc hiểu, chủ đề yêu thích. */
-/** `age`: tuổi cụ thể của bé, quyết định danh sách kỹ năng mục tiêu. */
-export default function LearningForm({ value, onChange, disabled, ageBand, age }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string; age?: number | null }) {
+/** `age`: tuổi cụ thể của bé, quyết định danh sách kỹ năng mục tiêu. `conflicts`: chủ đề yêu thích bé không đọc được theo phần An toàn; `onAllowTopics`: cho phép chúng, chỉ có khi nơi dùng sửa được phần An toàn. */
+export default function LearningForm({ value, onChange, disabled, ageBand, age, conflicts = NO_CONFLICTS, onAllowTopics }: { value: LearningValue; onChange: (v: LearningValue) => void; disabled?: boolean; ageBand?: string; age?: number | null; conflicts?: FavoriteConflicts; onAllowTopics?: (categoryIds: number[]) => void }) {
   const suggestions = useTopicSuggestions(ageBand);
   const uid = useId();
   const [activeGroup, setActiveGroup] = useState<CategoryGroupId | null>(null);
@@ -242,7 +243,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand, age }
           {READING_MODES.map((m) => (
             <label key={m.id} className={`opt${value.readingMode === m.id ? " on" : ""}`}>
               <input type="radio" name="reading-mode" disabled={disabled} checked={value.readingMode === m.id} onChange={() => set({ readingMode: m.id })} />
-              <span title={m.hint}><b>{m.label}</b></span>
+              <span><b>{m.label}</b><small>{m.hint}</small></span>
             </label>
           ))}
         </div>
@@ -270,6 +271,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand, age }
             </div>
           )}
         </div>
+        <FavoriteConflictsNotice conflicts={conflicts} onRemove={disabled ? undefined : removeTopics} onAllow={onAllowTopics} />
         {!disabled && (
           <>
             {suggestions.length > 0 && (() => {

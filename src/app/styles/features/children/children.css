@@ -974,6 +974,15 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 
 /* Chủ đề an toàn: mỗi nhóm là một thẻ gập/mở, danh sách bên trong dạng lưới thẻ bo tròn thoáng. */
 .cat-rules { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; }
+/* Chủ đề bé thích nhưng không đọc được: ở trang An toàn thì dính trên đầu danh sách để thấy ngay khi đang chọn ở dưới. */
+.fav-conflicts { display: flex; flex-direction: column; gap: 8px; }
+.fav-conflicts p { margin: 0 0 8px; }
+.fav-conflict-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.safety-tab .fav-conflicts { margin-bottom: 10px; }
+.safety-tab .fav-conflicts .notice { background: color-mix(in srgb, var(--gold) 18%, var(--surface)); }
+@container (min-width: 640px) {
+  .safety-tab .fav-conflicts { position: sticky; top: 0; z-index: 2; }
+}
 .cat-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
 .cat-summary .sub { margin: 0; font-size: var(--fs-sm); }
 .cat-tally { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -984,7 +993,8 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .cat-pill.implied { border: 1px dashed color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
 /* Đang ở chế độ "chỉ cho phép": khung nhắc nền vàng, chữ rõ để phụ huynh biết chủ đề chưa chọn cũng bị chặn. */
 .cat-summary.is-limited { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 20%, var(--paper)); }
-.cat-summary.is-limited .sub { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.cat-summary.is-limited > .sub { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.cat-open-all { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 
 .cat-group { border: 1px solid var(--line); border-radius: 20px; background: var(--paper); overflow: hidden; transition: border-color .15s; }
 .cat-group.open { border-color: var(--line-2); }
@@ -1010,15 +1020,17 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .cat-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); transition: background-color .15s, border-color .15s; }
 .cat-row.is-allowed { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 16%, var(--paper)); }
 .cat-row.is-blocked { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 8%, var(--paper)); }
-/* Chưa chọn nhưng bị chặn ngầm vì đang "chỉ cho phép": viền đỏ nét đứt. */
+/* Chưa chọn nhưng bị chặn ngầm vì đang "chỉ cho phép": viền đỏ nét đứt, có dòng "Bé không đọc được" dưới tên. */
 .cat-row.is-implied { border-style: dashed; border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .cat-row.is-implied .cat-name { color: var(--muted); }
 .cat-name { font-size: var(--fs-sm); font-weight: 700; min-width: 0; }
+.cat-state { display: flex; align-items: center; gap: 4px; margin-top: 1px; color: var(--danger); font-size: var(--fs-xs); font-weight: 600; }
+.cat-state .ic { width: 12px; height: 12px; flex: none; }
 .cat-seg { flex: none; width: 216px; }
 /* Chỉ ô đã chọn có nền; khung và ô chưa chọn không viền, không nền (ghi đè .tab-pane .seg / .wizard .seg). */
 .cat-rules .seg.cat-seg { padding: 0; background: transparent; border: none; box-shadow: none; gap: 4px; }
 .cat-seg button { border-radius: 9px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-.cat-rules .cat-seg button:not(.on) { color: var(--faint); font-weight: 600; background: transparent; border: none; box-shadow: none; }
+.cat-rules .cat-seg button:not(.on) { color: var(--muted); font-weight: 600; background: transparent; border: none; box-shadow: none; }
 .cat-rules .cat-seg button:not(.on):not(:disabled):hover { color: var(--text); }
 .cat-rules .cat-seg button.on { font-weight: 800; }
 .cat-rules .cat-seg button .ic { width: 14px; height: 14px; flex: none; }
@@ -1027,8 +1039,8 @@ table.inv code { font-weight: 800; letter-spacing: 1px; }
 .cat-rules .cat-seg button.on.is-block { background: color-mix(in srgb, var(--danger) 22%, var(--paper)); color: var(--danger); box-shadow: none; }
 .cat-rules .cat-seg button:disabled { cursor: default; }
 
-/* Đủ rộng thì chia danh sách chủ đề thành hai cột thẻ; hẹp thì tên chủ đề nằm trên, nút gạt chiếm cả hàng. */
-@container (min-width: 640px) {
+/* Đủ rộng thì chia danh sách chủ đề thành hai cột thẻ (hẹp hơn thì tên bị xuống dòng); rất hẹp thì tên chủ đề nằm trên, nút gạt chiếm cả hàng. */
+@container (min-width: 820px) {
   .cat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 400px) {

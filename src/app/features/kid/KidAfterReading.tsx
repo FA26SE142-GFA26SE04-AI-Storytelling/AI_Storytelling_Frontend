@@ -64,6 +64,16 @@ export function afterTitle(page: AfterPage, tale: boolean): string {
 }
 
 const LESSON_TITLE = 'Bài học từ truyện';
+const LESSON_INTRO = `${LESSON_TITLE}. `;
+
+/** Chữ giao cho máy đọc: file thu sẵn đã có câu mở đầu, giọng máy thì phải tự nói "Bài học từ truyện". */
+export const lessonSpeech = (text: string, recorded: boolean) => recorded ? text : LESSON_INTRO + text;
+
+/** Vị trí chữ đang đọc trong bài học trên màn; đang nói câu mở đầu thì chưa tô chữ nào. */
+export function lessonCharAt(charIndex: number | null, recorded: boolean): number | null {
+  if (charIndex === null || recorded) return charIndex;
+  return charIndex < LESSON_INTRO.length ? null : charIndex - LESSON_INTRO.length;
+}
 
 /** Bài học nói với bé, tự đọc to một lần (tô chữ đang đọc). Bé bấm "Tiếp theo" lúc nào cũng được, không phải nghe hết. */
 export function KidLesson({ text, at, speaking, onReplay, onNext }: { text: string; at: number | null; speaking: boolean; onReplay: () => void; onNext: () => void }) {
@@ -154,7 +164,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
   const timings = useMemo(() => parseWordTimings(lessonWordTimingsJson ?? null)
     .map(t => ({ word: t.word, startMs: t.start * 1000, endMs: (t.end ?? t.start + 0.4) * 1000 })), [lessonWordTimingsJson]);
   const sayLesson = useCallback(() => {
-    if (lesson) speak(lesson, { audioUrl: lessonAudioUrl, timings, rate: 0.85 });
+    if (lesson) speak(lessonSpeech(lesson, !!lessonAudioUrl), { audioUrl: lessonAudioUrl, timings, rate: 0.85 });
   }, [lesson, lessonAudioUrl, timings, speak]);
   useEffect(() => {
     if (cur !== 'lesson' || !lesson) return;
@@ -186,7 +196,7 @@ export default function KidAfterReading({ token, completed, scenes = [], onLibra
     </div>}
     <div className="kid-after-page" ref={swap}>
       {lesson && <div hidden={cur !== 'lesson'}>
-        <KidLesson text={lesson} at={cur === 'lesson' ? charIndex : null} speaking={speaking} onReplay={sayLesson} onNext={onNext} />
+        <KidLesson text={lesson} at={cur === 'lesson' ? lessonCharAt(charIndex, !!lessonAudioUrl) : null} speaking={speaking} onReplay={sayLesson} onNext={onNext} />
       </div>}
       {voiceOn && <div hidden={cur !== 'retell'}>
         <AskTitle text={afterTitle('retell', tale)} onSay={say} speaking={speaking} />

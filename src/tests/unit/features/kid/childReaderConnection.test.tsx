@@ -2,7 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ start: vi.fn(), content: vi.fn(), signal: vi.fn(), progress: vi.fn() }));
+const api = vi.hoisted(() => ({ start: vi.fn(), content: vi.fn(), signal: vi.fn(), progress: vi.fn(), complete: vi.fn() }));
 vi.mock("@/app/services/childReadingService", () => ({ childReadingService: api, childNotebookService: {} }));
 vi.mock("@/app/services/notificationRealtime", () => ({ subscribeChildActivity: () => () => {} }));
 vi.mock("@/app/lib/useAuthedMediaUrl", () => ({ prefetchMedia: () => null }));
@@ -60,6 +60,67 @@ afterEach(async () => {
   narrating.value = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("giọng đọc bài học khi bé đọc xong", () => {
+  const lesson = { sessionId: 44, storyId: 116, scenes: [scene(0)], vocabulary: [], lessonMessage: "Cáo đã chia bánh.", lessonAudioUrl: null, lessonWordTimingsJson: null };
+  beforeEach(async () => {
+    api.content.mockResolvedValue(ok(lesson));
+    api.progress.mockResolvedValue(ok({ page: 1, readingMode: "ReadFirst" }));
+    api.complete.mockReset().mockResolvedValue(ok({ sessionId: 44, expGained: 0, newBadges: [] }));
+    await act(async () => { await reader.open({ storyId: 116 }); });
+  });
+
+  it("file vừa tạo xong trong lúc bé đọc thì dùng ngay", async () => {
+    api.content.mockResolvedValue(ok({ ...lesson, lessonAudioUrl: "https://cdn.test/lesson.mp3", lessonWordTimingsJson: "[]" }));
+    await act(async () => { await reader.complete(); });
+    expect(reader.done).toBe(true);
+    expect(reader.content).toMatchObject({ lessonAudioUrl: "https://cdn.test/lesson.mp3", lessonWordTimingsJson: "[]" });
+  });
+
+  it("máy chủ lỗi hoặc trả lời quá chậm thì bé vẫn đọc xong bình thường", async () => {
+    for (const slow of [() => Promise.reject(new Error("mạng")), () => new Promise(() => {})]) {
+      await act(async () => { await reader.open({ storyId: 116 }); });
+      api.content.mockImplementationOnce(slow);
+      await act(async () => { const finished = reader.complete(); await vi.advanceTimersByTimeAsync(2_500); await finished; });
+      expect(reader.done).toBe(true);
+      expect(reader.content?.lessonAudioUrl).toBeNull();
+    }
+  });
+});
+
+describe("chế độ đọc trong hồ sơ của bé", () => {
+  const voiced = { ...scene(0), segments: [{ segmentId: 1, segmentOrder: 0, text: "Chữ", audioUrl: "https://cdn.test/a.mp3", wordTimingsJson: null }] };
+  const reopen = async (started: object, scenes: object[]) => {
+    api.start.mockResolvedValue(ok({ sessionId: 45, storyId: 116, lastPage: 1, resumed: false, lastReadingMode: null, ...started }));
+    api.content.mockResolvedValue(ok({ sessionId: 45, storyId: 116, scenes, vocabulary: [] }));
+    await act(async () => { await reader.open({ storyId: 116 }); });
+  };
+
+  it("Nghe là chính: tự kể khi mở truyện và ghi lần đọc là nghe", async () => {
+    await reopen({ preferredReadingMode: "ListenFirst" }, [voiced, scene(1)]);
+    expect(reader).toMatchObject({ autoNarrate: true, mode: "ListenFirst" });
+  });
+
+  it("Nghe là chính nhưng truyện chưa có giọng kể thì không tự kể", async () => {
+    await reopen({ preferredReadingMode: "ListenFirst" }, [scene(0), scene(1)]);
+    expect(reader).toMatchObject({ autoNarrate: false, mode: "ReadFirst" });
+  });
+
+  it("Tự đọc: không tự kể, lần đọc mới không dính lần nghe trước", async () => {
+    await reopen({ preferredReadingMode: "ReadFirst", lastReadingMode: "ListenFirst" }, [voiced]);
+    expect(reader).toMatchObject({ autoNarrate: false, mode: "ReadFirst" });
+  });
+
+  it("Tự đọc: đọc tiếp phiên dở đã nghe thì vẫn ghi là nghe", async () => {
+    await reopen({ preferredReadingMode: "ReadFirst", lastReadingMode: "ListenFirst", resumed: true }, [voiced]);
+    expect(reader).toMatchObject({ autoNarrate: false, mode: "ListenFirst" });
+  });
+
+  it("máy chủ cũ chưa trả chế độ đọc thì giữ như trước, không tự kể", async () => {
+    await reopen({}, [voiced]);
+    expect(reader).toMatchObject({ autoNarrate: false, mode: "ReadFirst" });
+  });
 });
 
 describe("màn đọc khi mất máy chủ", () => {

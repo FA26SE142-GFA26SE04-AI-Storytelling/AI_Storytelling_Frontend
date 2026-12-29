@@ -5,6 +5,9 @@ const PAD = 40;
 const QUIET = 4; // lề trắng quanh mã (số ô) để máy quét nhận ra mã
 const TEXT_BOX = 150;
 
+/** Link trong mã QR của bé. Phải là trang chủ: chỉ trang chủ nhận ?kid=<mã> rồi mở góc đọc, trang quản lý thì đòi người lớn đăng nhập. */
+export const kidLink = (secret: string, origin: string) => `${origin}/?kid=${encodeURIComponent(secret)}`;
+
 /** Tên tệp ảnh QR theo tên bé, bỏ dấu tiếng Việt để mọi máy đều lưu được: "Bé An" → "ma-qr-be-an.png". */
 export function qrFileName(nickname: string): string {
   const slug = nickname

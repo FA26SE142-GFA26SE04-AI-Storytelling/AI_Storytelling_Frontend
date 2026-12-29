@@ -35,7 +35,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** Luồng 1 — khu quản lý hồ sơ bé ("Con của tôi", Bước 1.9). */
-export default function ChildrenWorkspace(_props: WorkspaceProps) {
+export default function ChildrenWorkspace({ onKid }: WorkspaceProps) {
   const { user } = useAuth();
   const { children: kids, reloadChildren } = useWorkspaceData();
   const [slots, setSlots] = useState<ReadingSlotsDto | null>(null);
@@ -175,7 +175,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
           </div>
         )}
         {mode === "create" && !atLimit && (
-          <CreateChildWizard onDone={(id) => void open(id)} onCancel={() => setMode("view")} />
+          <CreateChildWizard onDone={(id, showQr) => void open(id, showQr ? "access" : "profile")} onCancel={() => setMode("view")} />
         )}
         {mode === "view" && !child && (
           <div className="empty"><Frog size={110} mood="think" /><b className="display">Chưa có hồ sơ bé</b><span>Thêm hồ sơ để bắt đầu.</span></div>
@@ -191,7 +191,7 @@ export default function ChildrenWorkspace(_props: WorkspaceProps) {
                   {tab === "learning" && <LearningTab key={child.id} child={child} canEdit={isOwner} onSaved={() => void reloadChildren()} />}
                   {tab === "safety" && <SafetyTab key={child.id} child={child} />}
                   {tab === "time" && <TimeHabitsTab key={child.id} child={child} canEdit={isOwner} />}
-                  {tab === "access" && <AccessTab key={child.id} child={child} />}
+                  {tab === "access" && <AccessTab key={child.id} child={child} onKid={onKid} />}
               </div>
             </div>
           </>
