@@ -8,6 +8,7 @@ vi.mock('@/app/lib/confirm', () => ({ confirmDialog: vi.fn(async () => true) }))
 vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { approveOutline: mocks.approveOutline } }));
 vi.mock('@/app/features/story-workflow/approveSlot', () => ({ useRegisterApprove: () => false }));
 vi.mock('@/app/features/studio/OutlineHistory', () => ({ default: () => null }));
+vi.mock('next/link', () => ({ default: (props: Record<string, unknown>) => ({ type: 'a', props, key: null }) }));
 import OutlinePanel from '@/app/features/studio/OutlinePanel';
 
 const EXHAUSTED = 'Truyện này đã dùng hết lượt AI cho lần tạo này.';
@@ -48,4 +49,15 @@ describe('OutlinePanel: dùng thêm lượt khi hết ngân sách', () => {
     expect(host.text()).toContain('Bạn đã hết lượt.');
     expect(host.text()).toContain(EXHAUSTED);
   });
+});
+
+it('OutlinePanel: tài khoản hết lượt thì mời mua thêm lượt', async () => {
+  mocks.get.mockResolvedValue({ success: true, data: { ...budget, exhausted: true, outOfCredits: true } });
+  const host = createHost(() => <OutlinePanel storyId={1} version={version} regeneration={{ used: 0, limit: 3, remaining: 3 }}
+    editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />);
+  await host.settle();
+  expect(host.find((type, props) => type === 'a' && props.href === '/app/account-payment')?.children).toBe('Mua thêm lượt');
+  expect(host.button('Dùng thêm 1 lượt')).toBeUndefined();
+  expect(host.button('Viết lại (còn 3)')).toBeUndefined();
+  host.unmount();
 });
