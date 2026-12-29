@@ -39,7 +39,7 @@ it('hiện đúng ba KPI, không lặp số đã có trong bảng', () => {
   const html = render([row()]);
   const labels = [...html.matchAll(/<article class="kpi-card[^"]*" aria-label="([^"]*)"/g)]
     .map(([, label]) => label.replace(/ \d.*$/, ''));
-  expect(labels).toEqual(['Lần lỗi', 'Người gặp lỗi', 'Lỗi hệ thống']);
+  expect(labels).toEqual(['Lỗi đã ghi nhận', 'Người gặp lỗi', 'Lỗi hệ thống']);
   expect(html).toContain('admin-stats-three-cards');
   expect(html).toContain('Lỗi theo nguồn');
   expect(html).not.toContain('Lỗi theo bước');
@@ -53,8 +53,20 @@ it('bảng hiện tên lỗi, bước, nguồn, số lượng và mã gốc kèm
   expect(html).toContain('data-label="Truyện">6<');
 });
 
-it('ghi rõ giới hạn của số liệu', () => {
+it('mã kỹ thuật nằm trong phần chi tiết, mặc định đóng', () => {
   const html = render([row()]);
+  expect(html).toMatch(/<details[^>]*><summary[^>]*>Chi tiết kỹ thuật<\/summary>[^/]*GEMINI_IMAGE_HTTP_429 \(10\)[^/]*<\/small><\/details>/);
+  expect(html).not.toMatch(/<details[^>]* open/);
+});
+
+it('dòng không có mã lỗi thì không có phần chi tiết', () => {
+  expect(render([row({ codes: [] })])).not.toContain('<details');
+});
+
+it('ghi rõ giới hạn của số liệu ở đầu tab, trước các thẻ', () => {
+  const html = render([row()]);
+  expect(html).toContain('không phải tổng số lỗi hay tỉ lệ lỗi');
+  expect(html.indexOf('không phải tổng số lỗi')).toBeLessThan(html.indexOf('kpi-card'));
   expect(html).toContain('Lỗi đã bị ghi đè khi thử lại có thể không có ở đây.');
   expect(html).toContain('Yêu cầu bị chặn vì nội dung không phù hợp nằm ở tab AI &amp; an toàn.');
 });

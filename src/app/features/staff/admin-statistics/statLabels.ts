@@ -38,7 +38,7 @@ export const SUMMARY_LABEL: Record<string, string> = {
   toppedUp: 'Lượt dùng thêm',
   abandonedCharged: 'Bỏ dở bị trừ lượt',
   abandonedRefunded: 'Bỏ dở được trả lượt',
-  totalErrors: 'Lần lỗi',
+  totalErrors: 'Lỗi đã ghi nhận',
   affectedUsers: 'Người gặp lỗi',
   affectedStories: 'Truyện bị ảnh hưởng',
   systemErrors: 'Lỗi hệ thống',

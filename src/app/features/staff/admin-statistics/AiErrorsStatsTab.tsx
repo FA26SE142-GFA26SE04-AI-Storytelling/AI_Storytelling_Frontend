@@ -47,13 +47,15 @@ export function AiErrorsStatsTab({ filters, ...props }: StatsTabProps & { filter
       keys={keys}
       metrics={metrics}
       gridClassName="admin-stats-three-cards"
+      notice={data && (
+        <p className="hint">Đây là số lỗi còn được lưu, không phải tổng số lỗi hay tỉ lệ lỗi. Lỗi đã bị ghi đè khi thử lại có thể không có ở đây. Yêu cầu bị chặn vì nội dung không phù hợp nằm ở tab AI &amp; an toàn.</p>
+      )}
       side={data && <RankedBars rows={data.bySource} title="Lỗi theo nguồn" format={count} sort={false}
         labelOf={(key, label) => FAILURE_SOURCE_LABEL[key] ?? label} />}
     >
       {data && (
         <section className="pane admin-stats-section admin-stats-full">
           <h3 className="sec-h">Lỗi hay gặp</h3>
-          <p className="sub">Chỉ tính lỗi còn được lưu. Lỗi đã bị ghi đè khi thử lại có thể không có ở đây. Yêu cầu bị chặn vì nội dung không phù hợp nằm ở tab AI &amp; an toàn.</p>
           <AiErrorTable rows={data.rows} />
         </section>
       )}
