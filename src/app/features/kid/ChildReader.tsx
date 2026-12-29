@@ -89,7 +89,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   /** Trang đang hiện: tranh nào (scene = sceneIndex của cảnh, i = thứ tự tranh trong cảnh). Đổi cảnh thì về tranh đầu. */
   const [pic,setPic]=useState<{scene:number;i:number}>({scene:-1,i:0});
   const captionRef=useRef<HTMLDivElement>(null);
-  const rec=useRecorder(1_000_000);
+  // Khớp ReadAloudPolicy.MaxAudioBytes của Backend: khoảng 55 giây, đủ cho một đoạn đã gộp.
+  const rec=useRecorder(1_400_000);
   const recReset=rec.reset;
   const [aloudState,setAloudState]=useState<'idle'|'recording'|'busy'>('idle');
   const [aloudResult,setAloudResult]=useState<ReadAloudResult|null>(null);

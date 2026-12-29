@@ -375,6 +375,21 @@
 .studio-scene-controls .studio-audio-row { flex-wrap: nowrap; align-items: center; gap: 10px; }
 .studio-scene-controls .studio-audio-row audio { flex: 1 1 auto; min-width: 0; width: auto; }
 .studio-scene-controls .studio-audio-row .icon-only { flex: none; }
+/* Khung nền để chữ nhỏ không lẫn với chấm bi của bàn làm việc. */
+.studio-listen { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 16px; }
+.studio-narration { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 12px; }
+.studio-narration .icon-only { flex: none; }
+.studio-narration .range { flex: 1 1 auto; width: auto; min-width: 0; }
+.studio-narration-time { flex: none; font-variant-numeric: tabular-nums; }
+.studio-audio-parts > summary { display: flex; align-items: center; gap: 6px; padding: 10px 0 0; cursor: pointer; list-style: none; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.studio-audio-parts > summary::-webkit-details-marker { display: none; }
+.studio-audio-parts > summary:hover { color: var(--text); }
+.studio-audio-parts > summary .ic { transition: transform .18s; }
+.studio-audio-parts[open] > summary .ic { transform: rotate(180deg); }
+.studio-audio-parts > div { display: grid; gap: 14px; padding: 12px 0 4px; }
+.studio-audio-part { min-width: 0; }
+.studio-audio-name { margin: 0 0 6px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-audio-name b { color: var(--text); }
 .studio-reload { display: flex; justify-content: flex-end; }
 
 /* Đang vẽ tranh / tạo giọng đọc: con ếch ngồi chờ ở giữa khung tranh và cạnh hàng giọng đọc. */
