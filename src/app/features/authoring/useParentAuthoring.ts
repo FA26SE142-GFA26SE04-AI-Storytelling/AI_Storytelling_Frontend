@@ -61,11 +61,12 @@ export function useParentAuthoring(childId?: number | null) {
     const target = opening.current; if (!target) return false;
     await load(target.id, true, target.anyChild); return true;
   };
-  const execute = async <T,>(call: () => Promise<ApiResponse<T>>): Promise<ApiResponse<T> | undefined> => {
+  /** `quiet`: lệnh thành công thì không báo (đang mở bản nháp, câu báo sẽ bị hiểu là lỗi mở). */
+  const execute = async <T,>(call: () => Promise<ApiResponse<T>>, quiet = false): Promise<ApiResponse<T> | undefined> => {
     if (locked.current) return;
     const run = scope.current; locked.current = true; setBusy(true); setNote('');
     const r = await call(); if (scope.current !== run) return;
-    locked.current = false; setBusy(false); setNote(r.message || (r.success ? 'Đã ghi nhận.' : 'Thao tác chưa hoàn tất.'));
+    locked.current = false; setBusy(false); setNote(quiet && r.success ? '' : r.message || (r.success ? 'Đã ghi nhận.' : 'Thao tác chưa hoàn tất.'));
     if (r.status === 0 || (r.status ?? 0) >= 500) { pending.current = call; setUncertain(true); }
     else { pending.current = null; setUncertain(false); }
     return r;
@@ -73,7 +74,7 @@ export function useParentAuthoring(childId?: number | null) {
   const command = () => ({ operationId: crypto.randomUUID(), revisionToken: draft!.story.revisionToken, baseVersionId: draft!.story.selectedVersionId });
   const create = async (title: string) => {
     const body: B.CreateParentDraftRequest = { operationId: crypto.randomUUID(), childProfileId: childId ?? null, title, language: 'vi', purpose: 'free', experienceMode: 'reading' };
-    const r = await execute(() => api.create(body));
+    const r = await execute(() => api.create(body), true);
     if (r?.success && r.data) { createdDraftId.current = r.data.story.storyId; await load(createdDraftId.current, true); return true; }
     return false;
   };
@@ -97,7 +98,7 @@ export function useParentAuthoring(childId?: number | null) {
     if (r?.success) await load(id);
     return r;
   };
-  const retry = async () => { if (!pending.current) return; const call = pending.current; const r = await execute(call); if (r?.success) {
+  const retry = async () => { if (!pending.current) return; const call = pending.current; const r = await execute(call, !draft); if (r?.success) {
       const data = r.data as B.ParentDraftDto | B.CreatorContentSavedDto | null;
       const id = data && typeof data === 'object' && 'story' in data ? data.story.storyId : draft?.story.storyId;
       if (id) { if (!draft) createdDraftId.current = id; await load(id,true); }
