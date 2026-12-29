@@ -219,7 +219,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
           {elementsDirty && <div className="notice warn" role="status">Hãy lưu nhân vật và bối cảnh trước khi lưu hoặc viết lại dàn ý.</div>}
           <div className="row">
             {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy || elementsDirty || lessonMissing} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
-            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
+            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { setErr(null); refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
               <RefreshCw className="ic" />
