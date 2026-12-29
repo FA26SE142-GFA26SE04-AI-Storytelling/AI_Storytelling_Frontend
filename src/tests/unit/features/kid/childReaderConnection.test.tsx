@@ -2,7 +2,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ start: vi.fn(), content: vi.fn(), signal: vi.fn(), progress: vi.fn() }));
+const api = vi.hoisted(() => ({ start: vi.fn(), content: vi.fn(), signal: vi.fn(), progress: vi.fn(), complete: vi.fn() }));
 vi.mock("@/app/services/childReadingService", () => ({ childReadingService: api, childNotebookService: {} }));
 vi.mock("@/app/services/notificationRealtime", () => ({ subscribeChildActivity: () => () => {} }));
 vi.mock("@/app/lib/useAuthedMediaUrl", () => ({ prefetchMedia: () => null }));
@@ -60,6 +60,33 @@ afterEach(async () => {
   narrating.value = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("giọng đọc bài học khi bé đọc xong", () => {
+  const lesson = { sessionId: 44, storyId: 116, scenes: [scene(0)], vocabulary: [], lessonMessage: "Cáo đã chia bánh.", lessonAudioUrl: null, lessonWordTimingsJson: null };
+  beforeEach(async () => {
+    api.content.mockResolvedValue(ok(lesson));
+    api.progress.mockResolvedValue(ok({ page: 1, readingMode: "ReadFirst" }));
+    api.complete.mockReset().mockResolvedValue(ok({ sessionId: 44, expGained: 0, newBadges: [] }));
+    await act(async () => { await reader.open({ storyId: 116 }); });
+  });
+
+  it("file vừa tạo xong trong lúc bé đọc thì dùng ngay", async () => {
+    api.content.mockResolvedValue(ok({ ...lesson, lessonAudioUrl: "https://cdn.test/lesson.mp3", lessonWordTimingsJson: "[]" }));
+    await act(async () => { await reader.complete(); });
+    expect(reader.done).toBe(true);
+    expect(reader.content).toMatchObject({ lessonAudioUrl: "https://cdn.test/lesson.mp3", lessonWordTimingsJson: "[]" });
+  });
+
+  it("máy chủ lỗi hoặc trả lời quá chậm thì bé vẫn đọc xong bình thường", async () => {
+    for (const slow of [() => Promise.reject(new Error("mạng")), () => new Promise(() => {})]) {
+      await act(async () => { await reader.open({ storyId: 116 }); });
+      api.content.mockImplementationOnce(slow);
+      await act(async () => { const finished = reader.complete(); await vi.advanceTimersByTimeAsync(2_500); await finished; });
+      expect(reader.done).toBe(true);
+      expect(reader.content?.lessonAudioUrl).toBeNull();
+    }
+  });
 });
 
 describe("chế độ đọc trong hồ sơ của bé", () => {

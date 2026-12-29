@@ -57,6 +57,9 @@ const narratesOnOpen = (session:D.ReadingStarted|null, content:D.ReadingContent|
   session?.preferredReadingMode==='ListenFirst' && !!content?.scenes.some(s=>s.segments.some(g=>!!g.audioUrl));
 
 /** onTimeBlocked: gọi khi backend chặn mở truyện vì giờ đọc (READING_TIME_*), để trang của bé hỏi lại trạng thái ngay. */
+/** Chờ file đọc bài học tối đa chừng này lúc bé đọc xong. */
+const LESSON_WAIT_MS = 2_500;
+
 export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:()=>void) {
   const [session,setSession] = useState<D.ReadingStarted|null>(null);
   const [content,setContent] = useState<D.ReadingContent|null>(null);
@@ -191,11 +194,28 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     const seconds=activeSeconds.current;
     return execute(()=>api.progress(token,session.sessionId,{page:nextPage,readingMode:nextMode,addedSeconds:seconds}),r=>{ activeSeconds.current=Math.max(0,activeSeconds.current-seconds);setPage(r.page); setMode(r.readingMode==='ListenFirst'?'ListenFirst':'ReadFirst'); });
   };
+  /**
+   * File đọc bài học thường tạo xong sau khi bé đã mở truyện: hỏi lại lúc đọc xong để bé nghe đúng giọng kể, không phải giọng máy.
+   * Chờ có hạn; chưa có thì giữ nội dung cũ.
+   */
+  const freshLesson = async () => {
+    if (!session || !content?.lessonMessage) return null;
+    let timer = 0;
+    const late = new Promise<null>(resolve => { timer = window.setTimeout(()=>resolve(null), LESSON_WAIT_MS); });
+    const loaded = await Promise.race([api.content(token, session.sessionId).catch(()=>null), late]);
+    window.clearTimeout(timer);
+    const fresh = loaded?.data;
+    if (!fresh?.lessonAudioUrl || fresh.sessionId !== session.sessionId || fresh.lessonMessage !== content.lessonMessage) return null;
+    return { lessonAudioUrl: fresh.lessonAudioUrl, lessonWordTimingsJson: fresh.lessonWordTimingsJson };
+  };
   const complete = async () => {
     // Đọc xong không mất gì (đọc lại được) nên không hỏi lại; lời chúc nằm trong popup nên không cần toast.
     if (!session || done || !await save()) return;
     if (session.sessionId < 0) { setDone(true); setNote('Bé đã đọc xong truyện!'); return; }
-    await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);onLibrary();});
+    const lesson = freshLesson();
+    let voice: Awaited<typeof lesson> = null;
+    await execute(async ()=>{ const r=await api.complete(token,session.sessionId); voice=await lesson; return r; },
+      r=>{ if (voice) setContent(c=>c?{...c,...voice}:c); setDone(true);setCompleted(r);onLibrary();});
   };
   /** "Chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
   // Trước giờ ngủ (EP-07) luôn coi như Chỉ nghe: không dừng hỏi bài, không tự mở micro.

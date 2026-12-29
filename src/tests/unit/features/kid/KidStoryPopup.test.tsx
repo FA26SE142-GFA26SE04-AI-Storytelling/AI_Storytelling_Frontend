@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import KidAfterReading, { afterPages, afterTitle, KidLesson, TITLE_CLIPS } from "@/app/features/kid/KidAfterReading";
+import KidAfterReading, { afterPages, afterTitle, KidLesson, lessonCharAt, lessonSpeech, TITLE_CLIPS } from "@/app/features/kid/KidAfterReading";
 import { feedbackClips, feedbackOf, questionClips, QuizFeedback } from "@/app/features/kid/KidQuiz";
 import KidStoryPopup from "@/app/features/kid/KidStoryPopup";
 import type { ChildStory, QuizAnswerResult, ReadingCompleted } from "@/app/types/childReading";
@@ -99,6 +99,16 @@ describe("Trang bài học sau khi đọc", () => {
   it("đang đọc vẫn bấm được Tiếp theo; chữ đang đọc được tô", () => {
     expect(lesson(null)).not.toContain('disabled=""');
     expect(lesson(4)).toContain("Cáo <mark>nhỏ</mark> đã chia bánh.");
+  });
+
+  it("giọng máy tự nói câu mở đầu và không tô lệch chữ; file thu sẵn đã có câu đó", () => {
+    const text = "Cáo nhỏ đã chia bánh.";
+    const spoken = lessonSpeech(text, false);
+    expect(spoken).toBe("Bài học từ truyện. Cáo nhỏ đã chia bánh.");
+    expect(lessonCharAt(spoken.indexOf("học"), false)).toBeNull();
+    expect(lessonCharAt(spoken.indexOf("nhỏ"), false)).toBe(text.indexOf("nhỏ"));
+    expect(lessonSpeech(text, true)).toBe(text);
+    expect(lessonCharAt(4, true)).toBe(4);
   });
 });
 
