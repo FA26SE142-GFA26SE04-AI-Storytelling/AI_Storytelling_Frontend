@@ -10,7 +10,7 @@ import { lastIsPartial, todayIso } from '@/app/components/stats/chartParts';
 import SeriesChart from '@/app/components/stats/SeriesChart';
 import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
 import {
-  CARD_SERIES_KEY, chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, periodTotal, POINT_KEYS, SUMMARY_LABEL,
+  CARD_SERIES_KEY, chartNote, chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, periodTotal, POINT_KEYS, SUMMARY_LABEL,
 } from './statLabels';
 
 export default function StatsSeriesSection<K extends string>({
@@ -64,10 +64,10 @@ export default function StatsSeriesSection<K extends string>({
       {custom ?? <SeriesChart
         kind={isRate ? 'area' : 'bar'}
         points={series.map(({ bucketStart, bucketEnd, values }) => ({
-          bucketStart, bucketEnd, value: chartValue(metric, values),
+          bucketStart, bucketEnd, value: chartValue(metric, values), note: chartNote(metric, values),
         }))}
         previous={isRate ? previousSeries?.map(({ bucketStart, bucketEnd, values }) => ({
-          bucketStart, bucketEnd, value: chartValue(metric, values),
+          bucketStart, bucketEnd, value: chartValue(metric, values), note: chartNote(metric, values),
         })) : undefined}
         groupBy={groupBy}
         format={format(metric)}

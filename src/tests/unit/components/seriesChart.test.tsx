@@ -81,6 +81,12 @@ describe('SeriesChart', () => {
     expect(shorter?.active.tooltip).toBe('05/11/2026: 5');
   });
 
+  it('ghi chú của mốc nằm sau giá trị, của cả kỳ này và kỳ trước', () => {
+    const day = { bucketStart: '2026-11-06', bucketEnd: '2026-11-06', value: 50, note: '4 câu' };
+    const layout = chartLayout(320, [day], 'day', String, null, [{ ...day, value: 80, note: '5 câu' }]);
+    expect(layout?.active.tooltip).toBe('06/11/2026: 50 (4 câu) · kỳ trước 80 (5 câu)');
+  });
+
   it('shows a single date for a one-day bucket with comparison', () => {
     const day = { bucketStart: '2026-11-06', bucketEnd: '2026-11-06', value: 11 };
     const previous = { bucketStart: '2026-10-06', bucketEnd: '2026-10-06', value: 10 };
@@ -196,11 +202,45 @@ describe('mốc không có dữ liệu', () => {
   });
 
   it('mốc đứng một mình vẫn thấy được', () => {
-    expect(gap([null, 6, null]).plotted.map(({ alone }) => alone)).toEqual([false, true, false]);
+    expect(render([8, null, 6, null]).match(/class="series-chart-dot"/g)).toHaveLength(2);
   });
 
   it('không có mốc nào có dữ liệu thì không lỗi', () => {
     expect(gap([null, null]).line).toBe('');
+  });
+
+  it('nối hai mốc có dữ liệu ở hai bên khoảng trống bằng nét đứt', () => {
+    const { gapLine, plotted: [, b, , , e] } = gap([5, 6, null, null, 7, 8, null]);
+    expect(gapLine).toBe(`M ${b.x} ${b.y} L ${e.x} ${e.y}`);
+    expect(gap([5, 6, 7]).gapLine).toBeNull();
+    expect(gap([null, 6, null]).gapLine).toBeNull();
+  });
+
+  const render = (values: (number | null)[], previous?: (number | null)[]) => {
+    const toPoints = (list: (number | null)[]) => list.map((value, i) => ({ bucketStart: `2026-11-0${i + 1}`, bucketEnd: `2026-11-0${i + 1}`, value }));
+    return renderToStaticMarkup(<SeriesChart points={toPoints(values)} previous={previous && toPoints(previous)} groupBy="day"
+      format={String} label="Tỉ lệ" today="2027-01-01" />);
+  };
+
+  it('có khoảng trống thì mốc nào có dữ liệu cũng hiện chấm, kèm chú giải', () => {
+    const html = render([5, 6, null, 7, 8]);
+    expect(html.match(/class="series-chart-dot"/g)).toHaveLength(4);
+    expect(html).toContain('series-chart-gap-line');
+    expect(html).toContain('Qua mốc chưa có dữ liệu');
+  });
+
+  it('đủ dữ liệu thì giữ cách vẽ cũ', () => {
+    const html = render([5, 6, 7], [1, 2, 3]);
+    expect(html.match(/class="series-chart-dot"/g)).toHaveLength(1);
+    expect(html).not.toContain('gap-line');
+    expect(html).not.toContain('Qua mốc chưa có dữ liệu');
+    expect(html).not.toContain('series-chart-previous-dot');
+  });
+
+  it('kỳ trước có khoảng trống cũng nối nét đứt và hiện chấm', () => {
+    const html = render([5, 6, 7], [1, null, 3]);
+    expect(html).toContain('series-chart-gap-line is-previous');
+    expect(html.match(/series-chart-previous-dot/g)).toHaveLength(2);
   });
 });
 

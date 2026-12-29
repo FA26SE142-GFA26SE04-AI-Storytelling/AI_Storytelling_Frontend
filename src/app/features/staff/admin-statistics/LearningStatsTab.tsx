@@ -50,13 +50,17 @@ export function LearningStatsTab({ filters, load = adminStatisticsService.getLea
   const result = useAdminStats(load,{ ...toCommonQuery(props.filter), ...filters }, props.filter.range.preset);
   const { data } = result;
   const activeChildren = data?.summary.activeChildren;
+  const quizAnswers = data?.summary.quizAnswers;
   return (
     <StatsTabResults
       {...props}
       {...result}
       keys={keys}
       metrics={metrics}
-      subtitles={activeChildren && { avgMinutesPerChild: `trên ${count(activeChildren.value)} bé` }}
+      subtitles={{
+        ...(activeChildren && { avgMinutesPerChild: `trên ${count(activeChildren.value)} bé` }),
+        ...(quizAnswers && { quizAccuracy: quizAnswers.value ? `trên ${count(quizAnswers.value)} câu trả lời` : 'chưa có câu trả lời' }),
+      }}
       side={data && (
         <>
           <RankedBars rows={data.quizScoreBands} title="Điểm quiz mỗi lượt đọc" format={count} sort={false}
