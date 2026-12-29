@@ -28,14 +28,14 @@ export function AiCreditFacts({ revenue }: { revenue: RevenueStatisticsDto }) {
   return (
     <div className="st-card admin-stats-facts admin-stats-full">
       <Group title="Lượt tạo truyện AI">
-        <StatCard plain icon={Sparkles} label="Tổng lượt AI đã cấp" value={count(revenue.creditsGranted)}
+        <StatCard plain icon={Sparkles} label="Tổng lượt AI được cộng" value={count(revenue.creditsGranted)}
           sub="Bằng tổng các nguồn bên dưới" />
         {/* Lượt dùng trong kỳ có thể lấy từ lô cấp trước kỳ, nên có thể lớn hơn số đã cấp. */}
         <StatCard plain icon={Zap} label="Lượt AI đã dùng" value={count(revenue.creditsUsed)}
-          sub="Gồm cả lượt cấp từ trước kỳ" />
+          sub="Gồm cả lượt có từ trước kỳ" />
         <RankedBars
           rows={revenue.creditsGrantedBySource.map(({ source, credits }) => ({ key: source, label: source, value: credits, share: null }))}
-          title="Lượt đã cấp theo nguồn"
+          title="Lượt được cộng đến từ đâu"
           format={count}
           labelOf={(key, label) => CREDIT_SOURCE_LABEL[key] ?? label}
         />

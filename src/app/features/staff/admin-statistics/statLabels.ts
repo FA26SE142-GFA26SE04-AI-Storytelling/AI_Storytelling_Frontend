@@ -80,12 +80,12 @@ export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chu
 /** Nguồn cấp lượt AI: ghi rõ ai nhận và vì sao, để "Gói nhà sáng tạo" không bị đọc nhầm với "Gói Sáng tạo" của phụ huynh. */
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   Trial: 'Cấp dùng thử (tài khoản mới)',
-  Cycle: 'Chu kỳ gói tháng',
-  AddOn: 'Mua Gói bổ sung',
+  Cycle: 'Gói tháng',
+  AddOn: 'Gói bổ sung',
   Legacy: 'Gói cũ',
   AdminAdjust: 'Admin cấp thêm',
   CreatorMonthly: 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
-  CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
+  CreatorPack: 'Gói nhà sáng tạo mua một lần (đã ngừng bán)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
   RefundGrace: 'Lượt trả lại do lỗi AI (có thời gian dùng thêm)',

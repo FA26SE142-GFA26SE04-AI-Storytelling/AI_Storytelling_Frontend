@@ -61,6 +61,6 @@ describe("nhãn và tác động của gói nhà sáng tạo", () => {
   });
   it("phân biệt gói tháng với gói mua một lần", () => {
     expect(PLAN_TYPE_LABEL).toMatchObject({ CreatorMonthly: "Gói tháng nhà sáng tạo", CreatorPack: "Gói nhà sáng tạo (mua một lần)" });
-    expect(CREDIT_SOURCE_LABEL).toMatchObject({ Cycle: "Chu kỳ gói tháng", AddOn: "Mua Gói bổ sung" });
+    expect(CREDIT_SOURCE_LABEL).toMatchObject({ Cycle: "Gói tháng", AddOn: "Gói bổ sung" });
   });
 });
