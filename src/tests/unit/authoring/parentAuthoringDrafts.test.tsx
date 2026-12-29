@@ -5,7 +5,8 @@ import type { LeaveGuard } from '@/app/lib/leaveGuard';
 
 type Fields = { form: { title: string; content: string }; onChange: (patch: { title?: string; content?: string }) => void };
 const env = vi.hoisted(() => ({ guard: null as null | (() => Promise<boolean> | boolean), confirm: vi.fn(), fields: null as unknown, edit: null as null | ((step: string) => void), kid: 14, kids: [14, 15] }));
-const api = vi.hoisted(() => ({ mine: vi.fn(), get: vi.fn(), versions: vi.fn(), workflow: vi.fn(), create: vi.fn(), moveToTrash: vi.fn() }));
+const api = vi.hoisted(() => ({ mine: vi.fn(), get: vi.fn(), versions: vi.fn(), workflow: vi.fn(), create: vi.fn() }));
+const trash = vi.hoisted(() => ({ move: vi.fn() }));
 
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
@@ -21,6 +22,7 @@ vi.mock('@/app/lib/confirm', () => ({ confirmDialog: env.confirm }));
 vi.mock('@/app/lib/toast', () => ({ showToast: vi.fn() }));
 vi.mock('@/app/lib/motion', () => ({ useRiseIn: () => ({ current: null }) }));
 vi.mock('@/app/services/parentAuthoringService', () => ({ parentAuthoringService: api }));
+vi.mock('@/app/services/storyTrashService', async (original) => ({ ...await original<object>(), storyTrashService: trash }));
 vi.mock('@/app/services/parentPackageService', () => ({ parentPackageService: { list: async () => ({ success: true, data: [] }) } }));
 vi.mock('@/app/features/children/useMyRole', () => ({ useMyRole: () => ({ can: () => true }) }));
 vi.mock('@/app/components/Dialog', () => ({ default: ({ children }: { children: ReactNode }) => children }));
@@ -66,7 +68,7 @@ beforeEach(() => {
   api.get.mockReset().mockImplementation(async (id: number) => ok(draftOf(rows.find((r) => r.id === id)!)));
   api.versions.mockReset().mockImplementation(async (id: number) => ok([{ versionId: id * 10, versionNo: 1, title: 'Thỏ con', content: `Nội dung ${id}`, sourceDeclaration: '', rightsDeclaration: '' }]));
   api.workflow.mockReset().mockResolvedValue(ok([]));
-  api.moveToTrash.mockReset().mockResolvedValue(ok(true));
+  trash.move.mockReset().mockResolvedValue(ok(null));
   api.create.mockReset().mockImplementation(async (body: { childProfileId: number | null }) => {
     const row = { id: 900 + rows.length, child: body.childProfileId }; rows = [row, ...rows]; return ok(draftOf(row));
   });
@@ -202,5 +204,28 @@ describe('Tự viết của phụ huynh: chữ chưa lưu', () => {
     host.button('Bỏ truyện')!.onClick();
     await settle();
     expect(await manuscript()).toBe('Nội dung 6');
+  });
+
+  it('bỏ truyện đã chốt gói cho bé: hỏi thêm một lần rồi mới bỏ', async () => {
+    rows = [{ id: 1, child: 14 }];
+    await open();
+    trash.move.mockResolvedValueOnce({ success: false, status: 409, message: 'Hãy xác nhận', errors: ['STORY_USED_BY_CHILD'], data: null });
+    env.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+    host.button('Bỏ truyện')!.onClick();
+    await settle();
+    expect(env.confirm).toHaveBeenCalledTimes(2);
+    expect(trash.move.mock.calls.at(-1)).toEqual(['parent', 1, true]);
+    expect(go).toHaveBeenCalledWith('created');
+  });
+
+  it('bỏ truyện đã chốt gói nhưng không đồng ý ở lần hỏi thêm: ở lại truyện', async () => {
+    rows = [{ id: 1, child: 14 }];
+    await open();
+    trash.move.mockResolvedValueOnce({ success: false, status: 409, message: 'Hãy xác nhận', errors: ['STORY_USED_BY_CHILD'], data: null });
+    env.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    host.button('Bỏ truyện')!.onClick();
+    await settle();
+    expect(trash.move).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
   });
 });

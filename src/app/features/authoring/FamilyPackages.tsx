@@ -45,11 +45,11 @@ const canConfirm = (p: ParentPackage) => p.status === 'Review' && isCheckEligibl
 const learningDone = (p: ParentPackage) => p.componentStatus?.check === 'Completed' && requested(p).filter((g) => g.key !== 'media').every((g) => p.componentStatus[g.key] === 'Completed');
 
 /** Tóm tắt trạng thái một gói thành [tông, chữ] cho người dùng. */
-function headline(p: ParentPackage): [string, string] {
+export function headline(p: ParentPackage): [string, string] {
   if (p.status === 'PendingCheck' || p.status === 'Checking') return ['wait', 'Đang kiểm tra cho bé'];
   if (p.status === 'Generating' || busyPart(p)) return ['wait', 'Đang tạo học liệu'];
   if (p.status === 'Review') {
-    if (needsGenerate(p)) return ['wait', 'Đạt kiểm tra, chờ tạo học liệu'];
+    if (needsGenerate(p)) return ['wait', needsAssessmentAcknowledgement(p) ? 'Có cảnh báo, chờ tạo học liệu' : 'Đạt kiểm tra, chờ tạo học liệu'];
     return needsAssessmentAcknowledgement(p) ? ['wait', 'Có cảnh báo, cần xác nhận'] : ['wait', 'Chờ bạn xem và chốt'];
   }
   if (p.status === 'Confirmed') return ['ok', 'Đã chốt gói'];
@@ -105,7 +105,7 @@ function LearningSections({ data, storyId, packageId, running, part, bare = fals
 }
 
 /** Bốn phần của bước tạo học liệu (kiểm tra an toàn, từ vựng, câu đố, tương tác), thu gọn sẵn; bấm vào một phần mới hiện chi tiết. */
-function LearningFolds({ storyId, pkg, assessment }: { storyId: number; pkg: ParentPackage; assessment: ReactNode }) {
+export function LearningFolds({ storyId, pkg, assessment }: { storyId: number; pkg: ParentPackage; assessment: ReactNode }) {
   const { data } = usePackagePreview(storyId, pkg);
   const running = RUNNING.includes(pkg.status) || busyPart(pkg);
   const parts = STATUS_GROUP.filter((g) => g.key !== 'media' && pkg.componentStatus?.[g.key] && pkg.componentStatus[g.key] !== 'NotRequested');
@@ -117,8 +117,11 @@ function LearningFolds({ storyId, pkg, assessment }: { storyId: number; pkg: Par
       const body = g.key === 'check' ? assessment
         : data ? <LearningSections data={data} storyId={storyId} packageId={pkg.packageId} running={running} part={g.key as 'vocabulary' | 'quiz' | 'listening'} bare />
         : <p className="sub">Đang tải…</p>;
-      return <details className="fp-fold" key={g.key}>
-        <summary className="ck"><span className={`st ${st === 'Completed' ? 'ok' : 'warn'}`}>{st === 'Completed' ? <Check /> : st === 'Failed' ? <CircleAlert /> : <Circle />}</span>{g.label}<small>{[PART_STATE[st]?.[1] ?? st, n ? `${n}` : null].filter(Boolean).join(' · ')}</small><ChevronDown className="ic fp-fold-chev" aria-hidden /></summary>
+      // Kiểm tra chạy xong nhưng có cảnh báo (hoặc AI không kiểm tra được): không hiện như đã đạt, mở sẵn chi tiết.
+      const warned = g.key === 'check' && st === 'Completed' && needsAssessmentAcknowledgement(pkg);
+      const done = st === 'Completed' && !warned;
+      return <details className="fp-fold" key={g.key} open={warned}>
+        <summary className="ck"><span className={`st ${done ? 'ok' : 'warn'}`}>{done ? <Check /> : warned || st === 'Failed' ? <CircleAlert /> : <Circle />}</span>{g.label}<small>{[warned ? 'có cảnh báo' : PART_STATE[st]?.[1] ?? st, n ? `${n}` : null].filter(Boolean).join(' · ')}</small><ChevronDown className="ic fp-fold-chev" aria-hidden /></summary>
         <div className="fp-fold-body">{body}</div>
       </details>;
     })}</div>

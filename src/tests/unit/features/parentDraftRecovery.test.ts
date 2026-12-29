@@ -60,6 +60,27 @@ describe('parent initial draft recovery', () => {
     expect(host.get).toHaveBeenNthCalledWith(2, 45);
   });
 
+  it('does not show the create success message as an open error while the draft loads', async () => {
+    host.create.mockResolvedValue({ ...ok(draft), message: 'Thao tác thành công.' });
+    let finishGet!: (value: unknown) => void;
+    host.get.mockReturnValueOnce(new Promise((done) => { finishGet = done; }));
+    let hook = await ready(); const creating = hook.create('Truyện của gia đình');
+    await vi.waitFor(() => expect(host.get).toHaveBeenCalled()); hook = RenderParentHook();
+    expect(hook.draft).toBeNull(); expect(hook.note).toBe('');
+    finishGet(ok(draft)); await creating; hook = RenderParentHook();
+    expect(hook.draft?.story.storyId).toBe(45); expect(hook.note).toBe('');
+  });
+
+  it('keeps the success message quiet when an uncertain create is replayed', async () => {
+    host.create.mockResolvedValueOnce({ success: false, status: 0, data: null, message: 'Mất kết nối' })
+      .mockResolvedValueOnce({ ...ok(draft), message: 'Thao tác thành công.' });
+    host.get.mockReturnValueOnce(new Promise(() => {}));
+    let hook = await ready(); await hook.create('Truyện của gia đình'); hook = RenderParentHook();
+    expect(hook.note).toBe('Mất kết nối');
+    void hook.retry(); await vi.waitFor(() => expect(host.get).toHaveBeenCalled()); hook = RenderParentHook();
+    expect(hook.note).toBe('');
+  });
+
   it('replays an uncertain create with the same operation ID', async () => {
     host.create.mockResolvedValueOnce({ success: false, status: 0, data: null, message: 'Mất kết nối' }).mockResolvedValueOnce(ok(draft));
     let hook = await ready(); await hook.create('Truyện của gia đình'); hook = RenderParentHook();
