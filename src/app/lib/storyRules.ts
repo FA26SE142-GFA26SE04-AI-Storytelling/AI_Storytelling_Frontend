@@ -27,6 +27,27 @@ export function genreGroupsFor(cats: ContentCategory[], allowedCodes: string[], 
   return groupCategories(usable).map((g) => ({ id: g.id, label: g.label, names: g.items.map((c) => c.displayName) }));
 }
 
+/**
+ * Lý do không dùng được một thể loại/chủ đề (chọn sẵn hoặc tự nhập) cho bé; null là dùng được. Cùng quy tắc với backend:
+ * tên trùng danh mục phải được phép; tên tự nhập không được chứa tên chủ đề đang bị chặn.
+ */
+export function topicProblem(name: string, cats: ContentCategory[], allowedCodes: string[], blockedCodes: string[]): string | null {
+  const key = (text: string) => text.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  const topic = key(name);
+  if (!topic) return null;
+  const has = (codes: string[], c: ContentCategory) => codes.some((code) => key(code) === key(c.code));
+  const active = cats.filter((c) => c.isActive);
+  const same = active.find((c) => key(c.displayName) === topic || key(c.code) === topic);
+  if (same) {
+    if (same.group === "SafetyWarning" || has(blockedCodes, same)) return `Chủ đề “${same.displayName}” không phù hợp với cài đặt an toàn của bé. Hãy chọn chủ đề khác.`;
+    if (allowedCodes.length > 0 && !has(allowedCodes, same)) return `Chủ đề “${same.displayName}” chưa được Cho phép trong Cài đặt an toàn của bé.`;
+    return null;
+  }
+  const words = ` ${topic.replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  const blocked = active.find((c) => has(blockedCodes, c) && words.includes(` ${key(c.displayName).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
+  return blocked ? `Chủ đề này có “${blocked.displayName}” đang bị chặn trong Cài đặt an toàn của bé.` : null;
+}
+
 
 /** Chế độ đầu ra của truyện (Studio và Nhập truyện có sẵn). */
 export const OUTPUT_MODE: Record<StoryOutputMode, { label: string; hint: string }> = {

@@ -8,12 +8,12 @@ import GenerationOptions from "./GenerationOptions";
 import type { UseAIStoryInputFlowResult } from "@/app/features/story-workflow/useAIStoryInputFlow";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory, TokenQuotaStatus } from "@/app/types/childProfile";
-import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_MAX_PICKS, GENRE_SEPARATOR, GENRES, splitGenres } from "@/app/lib/storyRules";
+import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_MAX_PICKS, GENRE_SEPARATOR, GENRES, splitGenres, topicProblem } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
 import { takeLandingIdea } from "@/app/features/landing/landingIdea";
 import {
   BRIEF_FIELDS, BRIEF_LIMITS, briefFieldErrors, briefFieldOfMessage, type BriefField, CHARACTER_MAX_COUNT, CHARACTER_MAX_LENGTH, characterError, characterList,
-  clampTargetLength, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, vocabularyTone,
+  clampTargetLength, DEFAULT_GENRE, lengthPresets, MIN_TARGET_LENGTH, outputModesOf, vocabularyTone,
   type AIStoryInputFormValues, type LengthPreset,
 } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { OUTPUT_MODE } from "@/app/lib/storyRules";
@@ -118,7 +118,7 @@ export function CharacterFields({ id, value, disabled, showError = true, learnin
 
 /** Bộ chọn thể loại/chủ đề gọn nhẹ thay thế dropdown native dài: hỗ trợ lọc theo nhóm và tìm nhanh. */
 export function GenrePicker({
-  id, value, groups, fallbackGenres, disabled, multiple, onChange,
+  id, value, groups, fallbackGenres, disabled, multiple, customProblem, onChange,
 }: {
   id: string;
   value: string;
@@ -127,6 +127,8 @@ export function GenrePicker({
   disabled?: boolean;
   /** Chọn nhiều thể loại, ghép thành "A, B" (không vượt GENRE_MAX_LENGTH). */
   multiple?: boolean;
+  /** Có thì được tự nhập chủ đề ngoài danh sách; trả về lý do nếu chủ đề đó không dùng được. */
+  customProblem?: (name: string) => string | null;
   onChange: (next: string) => void;
 }) {
   const picked = multiple ? splitGenres(value) : value ? [value] : [];
@@ -159,6 +161,14 @@ export function GenrePicker({
   const visibleNames = q
     ? effectiveGroups.flatMap((g) => g.names).filter((n, i, a) => a.indexOf(n) === i && n.toLowerCase().includes(q))
     : activeGroup?.names ?? [];
+
+  const allNames = effectiveGroups.flatMap((g) => g.names);
+  // Chủ đề tự nhập: chỉ mời dùng khi chữ đang gõ không trùng tên nào trong danh sách.
+  const typed = query.trim().replace(/\s+/g, " ");
+  const exact = allNames.find((n) => n.toLowerCase() === typed.toLowerCase());
+  const custom = customProblem && typed.length >= 2 && !exact ? typed : null;
+  const problem = custom ? customProblem?.(custom) ?? null : null;
+  const pickedCustom = customProblem && !q && value && !allNames.includes(value) ? value : null;
 
   const joinedWith = (n: string) => [...picked, n].join(GENRE_SEPARATOR);
   const pickedIn = (g: GenreGroupItem) => g.names.filter((n) => picked.includes(n)).length;
@@ -200,8 +210,17 @@ export function GenrePicker({
               <input
                 type="text"
                 className="genre-search-inp"
-                placeholder="Tìm nhanh…"
+                placeholder={customProblem ? "Tìm hoặc tự nhập chủ đề…" : "Tìm nhanh…"}
+                aria-label={customProblem ? "Tìm hoặc tự nhập chủ đề" : "Tìm thể loại hoặc chủ đề"}
+                maxLength={customProblem ? GENRE_MAX_LENGTH : undefined}
                 value={query}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  // Không để Enter trong ô tìm gửi cả form.
+                  e.preventDefault();
+                  if (exact && !picked.includes(exact) && !(multiple && (full || joinedWith(exact).length > GENRE_MAX_LENGTH))) pick(exact);
+                  else if (custom && !problem) pick(custom);
+                }}
                 onChange={(e) => setQuery(e.target.value)}
                 autoFocus
               />
@@ -231,8 +250,13 @@ export function GenrePicker({
           )}
 
           <div className="genre-chips">
+            {pickedCustom && (
+              <button type="button" role="option" aria-selected className="chip genre-chip on" onClick={() => setOpen(false)}>
+                <Check size={12} aria-hidden />{pickedCustom} (tự nhập)
+              </button>
+            )}
             {visibleNames.length === 0 ? (
-              <p className="sub" style={{ margin: "4px 2px" }}>Không tìm thấy chủ đề phù hợp.</p>
+              <p className="sub" style={{ margin: "4px 2px" }}>{custom ? "Không có sẵn trong danh sách." : "Không tìm thấy chủ đề phù hợp."}</p>
             ) : (
               visibleNames.map((n) => {
                 const selected = picked.includes(n);
@@ -255,6 +279,9 @@ export function GenrePicker({
               })
             )}
           </div>
+          {custom && (problem
+            ? <p className="genre-custom-err" role="alert"><CircleAlert aria-hidden />{problem}</p>
+            : <button type="button" className="btn btn-s genre-custom" onClick={() => pick(custom)}><Plus className="ic" />Dùng chủ đề “{custom}”</button>)}
         </div>
       )}
     </div>
@@ -284,6 +311,13 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   const genreGroups = context && cats.length > 0 ? genreGroupsFor(cats, context.allowedCategoryCodes, context.blockedCategoryCodes) : [];
   const genreNames = genreGroups.length > 0 ? genreGroups.flatMap((g) => g.names) : GENRES;
 
+  const genreProblem = (name: string) => context ? topicProblem(name, cats, context.allowedCategoryCodes, context.blockedCategoryCodes) : null;
+  // Thể loại điền sẵn mà bé không được đọc thì để trống cho phụ huynh tự chọn.
+  useEffect(() => {
+    if (!locked && values?.genre === DEFAULT_GENRE && genreProblem(DEFAULT_GENRE)) updateValues({ genre: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cats, context, locked, values?.genre]);
+
   // Ý tưởng khách gõ ở trang giới thiệu trước khi có tài khoản (chỉ khi form đang trống).
   const [prefilled, setPrefilled] = useState<"landing" | null>(null);
   useEffect(() => {
@@ -312,11 +346,13 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     focusField(field);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errorMessage]);
-  const blocking = values ? briefFieldErrors(values, true) : {};
+  const genreErr = !locked && values ? genreProblem(values.genre) : null;
+  const blocking = values ? { ...briefFieldErrors(values, true), ...(genreErr ? { genre: genreErr } : {}) } : {};
   const serverField = serverErr && values && values[serverErr.field] === serverErr.value ? serverErr : null;
   const fieldErrors: Partial<Record<BriefField, string>> = {
     ...(serverField ? { [serverField.field]: serverField.message } : {}),
     ...(values ? briefFieldErrors(values, submitted) : {}),
+    ...(genreErr ? { genre: genreErr } : {}),
   };
   const learning = values?.outputMode === "learning";
   const charError = values ? characterError(values.charactersText, learning) : null;
@@ -417,13 +453,14 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
               required: true,
             })}
             <div className="field">
-              <label className="lbl" htmlFor="brief-genre">Thể loại hoặc chủ đề {genreGroups.length > 0 && <InfoTip text={`Chỉ gồm ${genreNames.length} chủ đề ${context?.childNickname ?? "bé"} được phép trong Cài đặt an toàn, chia theo nhóm.`} />}</label>
+              <label className="lbl" htmlFor="brief-genre">Thể loại hoặc chủ đề {genreGroups.length > 0 && <InfoTip text={`Chỉ gồm ${genreNames.length} chủ đề ${context?.childNickname ?? "bé"} được phép trong Cài đặt an toàn, chia theo nhóm. Không có chủ đề bạn muốn thì gõ tên vào ô tìm để tự nhập, AI sẽ viết theo chủ đề đó.`} />}</label>
               <GenrePicker
                 id="brief-genre"
                 value={values.genre}
                 groups={genreGroups}
                 fallbackGenres={GENRES}
                 disabled={locked}
+                customProblem={genreProblem}
                 onChange={(genre) => updateValues({ genre })}
               />
               <FieldError field="genre" message={fieldErrors.genre} />

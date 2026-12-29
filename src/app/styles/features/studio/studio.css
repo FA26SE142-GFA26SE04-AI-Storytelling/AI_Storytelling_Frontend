@@ -465,6 +465,10 @@
 .genre-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; padding: 2px 0; }
 .genre-chip { padding: 5px 11px; font-size: var(--fs-xs); }
 .genre-chip:disabled { opacity: .45; cursor: not-allowed; }
+/* Chủ đề tự nhập: nút dùng chữ đang gõ, hoặc lý do không dùng được. */
+.genre-custom { align-self: flex-start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.genre-custom-err { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--danger); }
+.genre-custom-err svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .genre-chip.on { background: color-mix(in srgb, var(--primary) 16%, var(--paper)); border-color: var(--primary); color: var(--primary-strong); font-weight: 700; }
 /* Khung kết quả đánh giá truyện nhập: viền trên màu vàng nhấn. */
 .import-panel:has(.import-result) { border-top: 4px solid var(--gold); }

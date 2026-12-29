@@ -1277,6 +1277,14 @@ try {
     await page.keyboard.press('Escape');
     await page.locator('#brief-topic').fill('Ếch con đi hội Trung thu');
     assert(await page.locator('button.brief-go').isEnabled(), 'Có sẵn thể loại mặc định thì gửi được');
+    // Chủ đề ngoài danh sách: gõ rồi bấm Enter là dùng, không gửi form.
+    await trigger.click();
+    await page.getByLabel('Tìm hoặc tự nhập chủ đề').fill('Khủng long');
+    await page.getByRole('button', { name: 'Dùng chủ đề “Khủng long”' }).waitFor();
+    await shots(page, 'StudioCustomGenre', '.genre-picker');
+    await page.keyboard.press('Enter');
+    assert.equal((await trigger.innerText()).trim(), 'Khủng long', 'Chủ đề tự nhập được đưa vào ô');
+    assert(await page.locator('button.brief-go').isEnabled(), 'Chủ đề tự nhập gửi được');
   });
 
   await smoke('CreateChildConsentPopup', 'Parent', async ({ page, state }) => {
