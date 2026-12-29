@@ -52,6 +52,10 @@ export async function sendWithFreshPackage<T>(
   return fresh==null||fresh===revision ? first : send(fresh);
 }
 
+/** Bé "Nghe là chính" và truyện có giọng kể: mở truyện là tự kể, bé không phải bấm loa. */
+const narratesOnOpen = (session:D.ReadingStarted|null, content:D.ReadingContent|null) =>
+  session?.preferredReadingMode==='ListenFirst' && !!content?.scenes.some(s=>s.segments.some(g=>!!g.audioUrl));
+
 /** onTimeBlocked: gọi khi backend chặn mở truyện vì giờ đọc (READING_TIME_*), để trang của bé hỏi lại trạng thái ngay. */
 export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:()=>void) {
   const [session,setSession] = useState<D.ReadingStarted|null>(null);
@@ -161,7 +165,8 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!loaded.success || !loaded.data || loaded.data.sessionId!==started.data.sessionId || loaded.data.storyId!==started.data.storyId) { setNote(loaded.message || 'Nội dung không khớp phiên đọc.'); return { ok: false }; }
     const desired=targetPage ?? started.data.lastPage;
     setPage(loaded.data.scenes.some(s=>s.sceneIndex+1===desired)?desired:(loaded.data.scenes[0]?.sceneIndex ?? 0)+1);
-    setMode(started.data.lastReadingMode==='ListenFirst'?'ListenFirst':'ReadFirst');
+    // Lần đọc mới ghi theo cài đặt của bé; đọc tiếp phiên dở thì giữ "Nghe là chính" nếu trong phiên bé đã nghe.
+    setMode(narratesOnOpen(started.data,loaded.data)||started.data.resumed&&started.data.lastReadingMode==='ListenFirst'?'ListenFirst':'ReadFirst');
     setSession(started.data); setContent(reuseMedia(loaded.data));
     return { ok: true };
   };
@@ -314,5 +319,6 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.storytellingWakeCheck(token, session.sessionId, audio, afterReplay, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences,closeTale};
+  const autoNarrate = narratesOnOpen(session,content);
+  return {openLocal,token,session,content,page,mode,autoNarrate,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences,closeTale};
 }

@@ -4,7 +4,7 @@ export interface ChildStory { storyId:number; title:string; coverImageUrl:string
 export interface ChildStoryPage { isLocked:boolean; unlockStoryId:number|null; message:string|null; items:ChildStory[]; totalCount:number; pageIndex:number; pageSize:number }
 export interface ReadingStart { storyId?:number; communitySubmissionId?:number; familyConfirmationId?:number }
 export interface ReadingFlags { isBookmarked:boolean; isFavorited:boolean; listenOnly?:boolean }
-export interface ReadingStarted extends ReadingFlags { sessionId:number; storyId:number; resumed:boolean; lastPage:number; lastReadingMode:string|null }
+export interface ReadingStarted extends ReadingFlags { sessionId:number; storyId:number; resumed:boolean; lastPage:number; lastReadingMode:string|null; /** Chế độ đọc phụ huynh chọn trong hồ sơ của bé; ListenFirst thì tự kể khi mở truyện. */ preferredReadingMode?:ReadingMode|null }
 // ---------- Tương tác khi nghe (mỗi tuổi 6–9 một bộ 5 loại, backend chỉ trả bộ đúng tuổi của bé) ----------
 export type InteractionType = 'Checkpoint'|'RolePlay'|'FillBlank'|'EventOrdering'|'PicturePrediction'
   | 'CharacterLetter'|'WhoSaidIt'                                                  // tuổi 6 (cùng Checkpoint Literal, RolePlay, PicturePrediction)

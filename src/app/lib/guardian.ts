@@ -129,8 +129,8 @@ export const countWords = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’-][
 
 /** Bước 1.3 — chế độ đọc: 6–8 tuổi mặc định nghe là chính, 9–10 tuổi tự đọc. */
 export const READING_MODES: { id: ReadingMode; label: string; hint: string }[] = [
-  { id: "ListenFirst", label: "Nghe là chính", hint: "Tự đọc to cả truyện, chữ to, tranh lớn" },
-  { id: "ReadFirst", label: "Tự đọc", hint: "Bé tự đọc, bấm loa khi cần nghe" },
+  { id: "ListenFirst", label: "Nghe là chính", hint: "Mở truyện là máy tự kể, bé nghe và nhìn theo chữ" },
+  { id: "ReadFirst", label: "Tự đọc", hint: "Bé tự đọc chữ, bấm loa khi muốn nghe" },
 ];
 export const defaultReadingMode = (ageBand: string): ReadingMode => (ageBand === "Age_9_10" ? "ReadFirst" : "ListenFirst");
 

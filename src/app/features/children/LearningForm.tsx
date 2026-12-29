@@ -242,7 +242,7 @@ export default function LearningForm({ value, onChange, disabled, ageBand, age }
           {READING_MODES.map((m) => (
             <label key={m.id} className={`opt${value.readingMode === m.id ? " on" : ""}`}>
               <input type="radio" name="reading-mode" disabled={disabled} checked={value.readingMode === m.id} onChange={() => set({ readingMode: m.id })} />
-              <span title={m.hint}><b>{m.label}</b></span>
+              <span><b>{m.label}</b><small>{m.hint}</small></span>
             </label>
           ))}
         </div>
