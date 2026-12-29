@@ -41,6 +41,8 @@ type Props = {
   onRegenerated?: (progress: OutlineProgressDto) => void;
   /** Vừa dùng thêm 1 lượt cho truyện này. */
   onToppedUp?: () => void;
+  /** Mở trang gói của nhà sáng tạo khi hết lượt. */
+  onBuyCredits?: () => void;
 };
 
 const createOperationKey = () =>
@@ -48,7 +50,7 @@ const createOperationKey = () =>
     ? crypto.randomUUID()
     : `op-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, lastErrorSource, storyElements, editable, reopened = false, visible, onReveal, onApproved, onChanged, onRegenerated, onToppedUp }: Props) {
+export default function OutlinePanel({ storyId, version, regeneration, lastErrorCode, lastErrorSource, storyElements, editable, reopened = false, visible, onReveal, onApproved, onChanged, onRegenerated, onToppedUp, onBuyCredits }: Props) {
   const [draft, setDraft] = useState({ title: "", opening: "", development: "", ending: "", lesson: "" });
   const [busyAction, setBusyAction] = useState<"save" | "regenerate" | "approve" | "elements" | null>(null);
   const elementsOf = (value?: StoryElementsDto | null) => ({ charactersText: joinCharacters(value?.characters ?? []), setting: value?.setting ?? "" });
@@ -219,7 +221,7 @@ export default function OutlinePanel({ storyId, version, regeneration, lastError
           {elementsDirty && <div className="notice warn" role="status">Hãy lưu nhân vật và bối cảnh trước khi lưu hoặc viết lại dàn ý.</div>}
           <div className="row">
             {dirty && <button type="button" className="btn btn-p grow btn-c" disabled={busy || elementsDirty || lessonMissing} onClick={() => void save()}><Save className="ic" />{busyAction === "save" ? "Đang lưu…" : "Lưu chỉnh sửa"}</button>}
-            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} onDone={() => { setErr(null); refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
+            {budget?.exhausted ? <TopUpButton storyId={storyId} className="grow btn-c" disabled={busy} outOfCredits={budget.outOfCredits} onBuyCredits={onBuyCredits} onDone={() => { setErr(null); refreshBudget(); onToppedUp?.(); }} /> : !reopened && <button type="button" className="btn btn-s grow btn-c" disabled={busy || elementsDirty || retryLock !== null || regeneration?.remaining === 0}
               title={regeneration ? `Còn ${regeneration.remaining}/${regeneration.limit} lần viết lại miễn phí` : undefined}
               onClick={() => void regenerate()}>
               <RefreshCw className="ic" />
