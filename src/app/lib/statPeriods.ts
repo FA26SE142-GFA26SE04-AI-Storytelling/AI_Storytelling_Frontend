@@ -60,10 +60,12 @@ export function allTimeRange({ dataStartDate, today }: StatsMeta): StatRange {
   return { preset: 'all', from: dataStartDate < earliest ? earliest : dataStartDate, to: today };
 }
 
-export function previousLabel(preset: StatPreset, { from, to }: StatPeriod): string {
+/** `current`: kỳ đang xem; kỳ trước rơi vào năm khác thì nhãn ghi cả năm. */
+export function previousLabel(preset: StatPreset, { from, to }: StatPeriod, current?: StatPeriod): string {
   if (preset === 'last7') return '7 ngày trước đó';
   if (preset === 'last30') return '30 ngày trước đó';
-  const formatDay = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  const withYear = current !== undefined && from.slice(0, 4) !== current.to.slice(0, 4);
+  const formatDay = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}${withYear ? `/${date.slice(0, 4)}` : ''}`;
   return `kỳ liền trước (${formatDay(from)}–${formatDay(to)})`;
 }
 

@@ -76,3 +76,27 @@ it('ngày có bé đọc nhưng không trả lời quiz là chưa có dữ liệ
   // Backend cũ chưa trả số câu trả lời.
   expect(chartValue('quizAccuracy', day)).toBe(0);
 });
+
+const yearResults = (dataStartDate: string) => {
+  const period = { from: '2026-01-01', to: '2026-12-30' };
+  const metric = { value: 80, previous: 0, changePercent: null };
+  const values = { quizAccuracy: 80 };
+  return renderToStaticMarkup(<StatsTabResults
+    filter={{ range: { ...period, preset: 'thisYear' }, groupBy: 'auto' }} loading={false} error={false} retry={() => {}}
+    meta={{ dataStartDate, today: '2026-12-30' }} keys={['completedReadings']} metrics={['completedReadings', 'quizAccuracy']}
+    data={{ period, previousPeriod: { from: '2025-01-02', to: '2025-12-31' }, groupBy: 'month',
+      series: [point(1, values)], previousSeries: [point(1, values, 10)], summary: { completedReadings: metric } }} />);
+};
+
+it('kỳ trước nằm hẳn trước ngày bắt đầu có dữ liệu thì không so sánh và nói rõ lý do', () => {
+  const html = yearResults('2026-06-03');
+  expect(html).toContain('Không so với kỳ trước vì hệ thống chỉ có dữ liệu từ 03/06/2026.');
+  expect(html).not.toMatch(/Mới|kỳ liền trước|Kỳ trước: 0/);
+});
+
+it('kỳ trước có một phần dữ liệu thì vẫn so sánh như cũ', () => {
+  const html = yearResults('2025-12-31');
+  expect(html).toContain('Mới');
+  expect(html).toContain('kỳ liền trước (02/01/2025–31/12/2025)');
+  expect(html).not.toContain('Không so với kỳ trước');
+});

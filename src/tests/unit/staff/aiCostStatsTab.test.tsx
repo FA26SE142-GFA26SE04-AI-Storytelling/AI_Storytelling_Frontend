@@ -228,3 +228,10 @@ it('chi phí theo phạm vi chiếm trọn hàng khi có chi phí một truyện
   expect(scopeClass(renderMedia(fullCost))).toContain('admin-stats-full');
   expect(scopeClass(render())).toContain('admin-stats-detail');
 });
+
+it('kỳ không có doanh thu thì nói rõ, không ghi 0% doanh thu', () => {
+  const html = render({ costToRevenueRate: 0 }, {}, [], undefined, undefined, { revenueVnd: 0 });
+  expect(html).toContain('chưa có doanh thu trong kỳ');
+  expect(html).not.toContain('0,0% doanh thu');
+  expect(render({}, {}, [], undefined, undefined, { revenueVnd: 157000 })).toContain('0,09% doanh thu');
+});

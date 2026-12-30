@@ -66,3 +66,11 @@ describe('statPeriods', () => {
     expect(rangeError(from, to)).toBe(error);
   });
 });
+
+it('kỳ trước rơi vào năm khác thì nhãn ghi cả năm', () => {
+  const previous = { from: '2025-01-02', to: '2025-12-31' };
+  expect(previousLabel('thisYear', previous, { from: '2026-01-01', to: '2026-12-30' }))
+    .toBe('kỳ liền trước (02/01/2025–31/12/2025)');
+  expect(previousLabel('thisMonth', { from: '2026-11-01', to: '2026-11-30' }, { from: '2026-12-01', to: '2026-12-30' }))
+    .toBe('kỳ liền trước (01/11–30/11)');
+});

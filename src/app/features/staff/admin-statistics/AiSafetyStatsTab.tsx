@@ -47,6 +47,7 @@ export function AiSafetyStatsTab({ filters, ...props }: StatsTabProps & { filter
         guardrailBlocked: 'Gồm cả truyện phụ huynh tải lên',
         ...(created && { humanApproved: `trên ${count(created.value)} truyện AI tạo ra` }),
       }}
+      samples={data?.sampleSizes}
       side={data && <FunnelChart steps={data.pipeline} title="Quy trình an toàn" unit="yêu cầu tạo truyện" />}
     >
       {data && (

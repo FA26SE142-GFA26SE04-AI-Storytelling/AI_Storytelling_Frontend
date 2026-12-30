@@ -8,7 +8,7 @@ import { useRiseIn } from '@/app/lib/motion';
 import { previousLabel } from '@/app/lib/statPeriods';
 import { lastIsPartial, todayIso } from '@/app/components/stats/chartParts';
 import SeriesChart from '@/app/components/stats/SeriesChart';
-import type { AdminStatsBase, StatGroupBy, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
+import type { AdminStatsBase, StatGroupBy, StatMetric, StatsMeta, StatSeriesPoint } from '@/app/types/adminStatistics';
 import {
   CARD_SERIES_KEY, chartNote, chartValue, formatAxis, formatMetric, INVERT_KEYS, isAllZero, NO_TREND_KEYS, periodTotal, POINT_KEYS, SUMMARY_LABEL,
 } from './statLabels';
@@ -91,16 +91,29 @@ function metricSeries(points: StatSeriesPoint[], key: string) {
     : undefined;
 }
 
+/** Kỳ trước nằm hẳn trước ngày đầu có dữ liệu thì so sánh vô nghĩa ("Mới" ở mọi thẻ): bỏ hết số của kỳ trước. */
+function withoutPrevious(data: AdminStatsBase): AdminStatsBase {
+  return {
+    ...data,
+    previousPeriod: null,
+    previousSeries: null,
+    summary: Object.fromEntries(Object.entries(data.summary)
+      .map(([key, { value }]) => [key, { value, previous: null, changePercent: null }])),
+  };
+}
+
 export function StatsTabResults({
-  data,
+  data: loaded,
   loading,
   error,
   retry,
   filter,
+  meta,
   onShowAll,
   keys,
   metrics,
   subtitles,
+  samples,
   side,
   children,
   gridClassName,
@@ -120,6 +133,8 @@ export function StatsTabResults({
   keys: readonly string[];
   metrics: readonly [string, ...string[]];
   subtitles?: Record<string, string>;
+  /** Số bản ghi làm nên từng tỉ lệ, trung bình. Kỳ này bằng 0 thì thẻ hiện "—"; kỳ trước khác 0 thì số 0 của kỳ trước là số thật. */
+  samples?: Partial<Record<string, StatMetric>>;
   /** Khối bên cạnh biểu đồ; không truyền thì biểu đồ chiếm trọn hàng. */
   side?: ReactNode;
   children?: ReactNode;
@@ -139,9 +154,11 @@ export function StatsTabResults({
   footer?: ReactNode;
 }) {
   const [metric, setMetric] = useState(metrics[0]);
+  const noPreviousData = Boolean(loaded?.previousPeriod && meta && loaded.previousPeriod.to < meta.dataStartDate);
+  const data = loaded && noPreviousData ? withoutPrevious(loaded) : loaded;
   const empty = data && !hasOtherData && isAllZero(data.summary, keys);
   const animRef = useRiseIn<HTMLDivElement>('.kpi-card', [Boolean(data), empty]);
-  const comparison = data?.previousPeriod ? previousLabel(filter.range.preset, data.previousPeriod) : '';
+  const comparison = data?.previousPeriod ? previousLabel(filter.range.preset, data.previousPeriod, data.period) : '';
 
   return (
     <div className="admin-stats-tab">
@@ -152,6 +169,9 @@ export function StatsTabResults({
         </div>
       )}
       {data && notice}
+      {noPreviousData && meta && !empty && (
+        <p className="hint">Không so với kỳ trước vì hệ thống chỉ có dữ liệu từ {meta.dataStartDate.split('-').reverse().join('/')}.</p>
+      )}
       {loading && !data && <p className="pane admin-stats-loading" role="status">Đang tải…</p>}
       {data && (
         <div className={`admin-stats-grid${gridClassName ? ` ${gridClassName}` : ''}`} aria-busy={loading} ref={animRef}>
@@ -174,7 +194,8 @@ export function StatsTabResults({
                   hero={index === 0}
                   invert={INVERT_KEYS.has(key)}
                   points={POINT_KEYS.has(key)}
-                  realZero={key === 'repeatRate' && (data.summary.buyingParents?.previous ?? 0) > 0}
+                  realZero={(samples?.[key]?.previous ?? 0) > 0}
+                  noData={samples?.[key]?.value === 0}
                   sub={subtitles?.[key]}
                   className={cardClassName?.(key, data.summary[key])}
                   detail={details?.[key]}

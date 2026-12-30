@@ -101,3 +101,10 @@ it('tỉ lệ có kỳ trước đúng là 0% thì hiện mức tăng theo đi�
   expect(renderToStaticMarkup(<KpiCard {...props} points realZero metric={metric} />)).toContain('75,0 điểm');
   expect(renderToStaticMarkup(<KpiCard {...props} points metric={metric} />)).toContain('Mới');
 });
+
+it('chưa có dữ liệu để tính thì hiện gạch ngang, không hiện 0 và không so sánh', () => {
+  const html = renderToStaticMarkup(<KpiCard {...props} noData unit="giờ" series={[0, 0]} metric={{ value: 0, previous: 50, changePercent: -100 }} />);
+  expect(html).toContain('aria-label="Doanh thu chưa có dữ liệu"');
+  expect(html).toContain('<span aria-hidden="true">—</span>');
+  expect(html).not.toMatch(/0 đ|giờ|kpi-card-change|so với|kpi-sparkline/);
+});

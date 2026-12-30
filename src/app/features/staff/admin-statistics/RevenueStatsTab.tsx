@@ -19,6 +19,7 @@ const metrics = ['revenue', 'platformProfit'] as const;
 const CREATOR_PLAN_TYPES = ['CreatorMonthly', 'CreatorPack'];
 /** Dưới mức này chỉ là số lẻ còn dư khi chia quỹ, không gọi là quỹ chưa phân phối. */
 const FUND_REMAINDER_VND = 1000;
+const NEGATIVE_PROFIT_REASON = 'Âm vì quỹ của các gói bán từ trước vẫn chia theo ngày dùng, còn doanh thu chỉ tính vào ngày trả tiền.';
 
 export function RevenueStatsFilters({ filters, onFilters, planOptions }: {
   filters: RevenueFilters;
@@ -102,10 +103,14 @@ export function RevenueStatsTab({ data, filters = DEFAULT_REVENUE_FILTERS, ...pr
         creatorFund: `Phần trích từ các gói của phụ huynh, chia theo ngày dùng.${hasPlanFilter ? '' : ' Ngày đã chốt lấy đúng quỹ lúc chốt.'}`,
         ...(creatorTransactions > 0 && { buyingParents: `không gồm ${count(creatorTransactions)} giao dịch của nhà sáng tạo` }),
         ...(data.summary.repeatBuyingParents && {
-          repeatRate: `${count(data.summary.repeatBuyingParents.value)} trên ${count(data.summary.buyingParents?.value ?? 0)} phụ huynh đã mua từ 2 lần`,
+          repeatRate: data.summary.buyingParents?.value
+            ? `${count(data.summary.repeatBuyingParents.value)} trên ${count(data.summary.buyingParents.value)} phụ huynh đã mua từ 2 lần`
+            : 'chưa có phụ huynh mua gói',
         }),
-        platformProfit: profitNote(undistributed, hasPlanFilter),
+        platformProfit: profitNote(undistributed, hasPlanFilter)
+          + ((data.summary.platformProfit?.value ?? 0) < 0 ? ` ${NEGATIVE_PROFIT_REASON}` : ''),
       } : undefined}
+      samples={{ averageOrderValue: data?.summary.paidTransactions, repeatRate: data?.summary.buyingParents }}
     >
       {data && (
         <>

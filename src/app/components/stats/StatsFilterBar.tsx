@@ -17,7 +17,7 @@ import '@/app/styles/components/stats/StatsFilterBar.css';
 
 export type StatsFilterValue = { range: StatRange; groupBy: StatGroupBy | 'auto' };
 
-const presets = ['last7', 'last30', 'thisMonth', 'thisQuarter', 'thisYear', 'all', 'custom'] as const satisfies readonly StatPreset[];
+const presets = ['last7', 'last30', 'thisMonth', 'lastMonth', 'thisQuarter', 'thisYear', 'all', 'custom'] as const satisfies readonly StatPreset[];
 const groupOptions = [
   { value: 'auto', label: 'Tự động' },
   { value: 'day', label: 'Ngày' },

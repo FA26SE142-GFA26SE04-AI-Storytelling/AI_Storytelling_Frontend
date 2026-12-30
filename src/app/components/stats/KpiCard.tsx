@@ -94,6 +94,8 @@ type KpiCardProps = {
   points?: boolean;
   /** Kỳ trước bằng 0% thật (có dữ liệu để tính), không phải chưa có dữ liệu: vẫn hiện mức tăng thay vì "Mới". */
   realZero?: boolean;
+  /** Không có gì để tính tỉ lệ hoặc trung bình: hiện "—" thay vì 0, không so với kỳ trước. */
+  noData?: boolean;
   sub?: string;
   unit?: string;
   showChange?: boolean;
@@ -114,15 +116,18 @@ export default function KpiCard({
   invert = false,
   points = false,
   realZero = false,
+  noData = false,
   sub,
   unit,
-  showChange = true,
+  showChange: wantsChange = true,
   info,
   className,
   detail,
 }: KpiCardProps) {
   const displayValue = useCountUp(metric.value);
-  const valueText = unit ? `${format(metric.value)} ${unit}` : format(metric.value);
+  const showChange = wantsChange && !noData;
+  const withUnit = (value: number) => (unit ? `${format(value)} ${unit}` : format(value));
+  const valueText = noData ? 'chưa có dữ liệu' : withUnit(metric.value);
   const spokenValue = valueText.replace(/ đ$/, ' đồng');
   const change = changeState(metric, points, realZero);
   const directional = change.kind === 'up' || change.kind === 'down';
@@ -145,7 +150,7 @@ export default function KpiCard({
       <span className="kpi-card-label">{label}{info && <> <InfoTip text={info} /></>}</span>
       <div className="kpi-card-main">
         <strong className="kpi-card-value display" aria-label={spokenValue}>
-          <span aria-hidden="true">{format(displayValue)}{unit ? ` ${unit}` : ''}</span>
+          <span aria-hidden="true">{noData ? '—' : withUnit(displayValue)}</span>
         </strong>
         {showChange && <span className={`kpi-card-change kpi-card-change--${change.kind}${color ? ` ${color}` : ''}`}>
           {directional && <span aria-hidden="true">{change.kind === 'up' ? '▲' : '▼'}</span>}
@@ -155,7 +160,7 @@ export default function KpiCard({
       {period && <span className="kpi-card-context">{period}</span>}
       {sub && <span className="kpi-card-context">{sub}</span>}
       <div className="kpi-card-trend">
-        {series && series.length >= 2 && (
+        {!noData && series && series.length >= 2 && (
           <Sparkline values={series} partial={partial} label={`Xu hướng ${label}`} />
         )}
       </div>
