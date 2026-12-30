@@ -3652,7 +3652,9 @@ export interface ConfirmManualContentResult { storyId: number; versionId: number
 export interface AdminBusinessReportDto {
   'id': number; 'periodStart': string; 'periodEnd': string; 'storiesGenerated': number; 'storiesApproved': number; 'storiesRejected': number; 'readingSessionsCompleted': number; 'status': string; 'publishedAt': string | null;
   'revenue': RevenueStatisticsDto | null; 'accounts': UserAccountStatisticsDto | null;
-  /** false = tạm tính: kỳ chưa kết thúc, số liệu tính lại mỗi lần đọc. */
+  /** Kỳ đã hết nhưng còn chờ chốt thu nhập tác giả; backend cũ chưa trả trường này. */
+  'awaitingEarningsClose'?: boolean;
+  /** false = tạm tính: kỳ chưa kết thúc hoặc chờ chốt thu nhập tác giả, số liệu tính lại mỗi lần đọc. */
   'isFinalized': boolean; 'finalizedAt': string | null; 'dataAsOf': string;
 }
 export interface RevenueStatisticsDto {
