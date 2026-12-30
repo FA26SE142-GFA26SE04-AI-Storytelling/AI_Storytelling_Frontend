@@ -130,7 +130,8 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
       metrics={metrics}
       metricLabels={metricLabels}
       subtitles={data ? {
-        totalCostVnd: `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
+        totalCostVnd: data.revenueVnd === 0 ? 'chưa có doanh thu trong kỳ'
+          : `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
         totalTokens: `${formatMetric('failedTokenShare', metric('failedTokenShare'))} từ lần gọi lỗi`,
         costPerCompletedStoryVnd: storyCostNote,
         // Gồm mọi token của truyện, kể cả học liệu sinh sau khi chốt lượt: không so với ngân sách lượt.

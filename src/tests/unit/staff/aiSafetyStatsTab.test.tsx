@@ -19,7 +19,7 @@ const props = {
 };
 function render(value: number, loading = false, { created = 140, reports = 2, ...rows }: {
   created?: number; reports?: number;
-} & Partial<Pick<AiSafetyStats, 'byReportReason' | 'byReviewOutcome'>> = {}) {
+} & Partial<Pick<AiSafetyStats, 'byReportReason' | 'byReviewOutcome' | 'sampleSizes'>> = {}) {
   const data: AiSafetyStats = {
     period, previousPeriod: null, groupBy: 'day', series: [], previousSeries: null,
     summary: { ...Object.fromEntries(keys.map((key) => [key, metric(value)])),
@@ -79,4 +79,15 @@ it('hiện lỗi và nút thử lại trong tab', () => {
 
 it('phễu ghi rõ đếm theo yêu cầu, khác thẻ đếm theo truyện', () => {
   expect(render(1)).toContain('Đếm theo yêu cầu tạo truyện');
+});
+
+it('chưa có truyện hay hồ sơ nào được duyệt thì tỉ lệ và thời gian là gạch ngang', () => {
+  const html = render(0, false, { sampleSizes: { approvalRate: metric(0), avgReviewHours: metric(0) } });
+  expect(html).toContain('aria-label="Tỉ lệ duyệt chưa có dữ liệu"');
+  expect(html).toContain('aria-label="Thời gian duyệt TB chưa có dữ liệu"');
+});
+
+it('đã từ chối hết thì tỉ lệ duyệt vẫn là 0%', () => {
+  const html = render(0, false, { sampleSizes: { approvalRate: metric(3), avgReviewHours: metric(3) } });
+  expect(html).toContain('aria-label="Tỉ lệ duyệt 0,0%');
 });

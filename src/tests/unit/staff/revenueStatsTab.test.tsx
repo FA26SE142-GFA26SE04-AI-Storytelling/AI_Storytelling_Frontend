@@ -205,6 +205,24 @@ describe('RevenueStatsTab', () => {
     expect(card.props.className).toContain('kpi-card--negative');
   });
 
+  it('lợi nhuận âm có câu giải thích, lợi nhuận dương thì không', async () => {
+    const reason = 'Âm vì quỹ của các gói bán từ trước vẫn chia theo ngày dùng, còn doanh thu chỉ tính vào ngày trả tiền.';
+    expect(textOf((await loadFixture())[0])).not.toContain(reason);
+    host.reset();
+    const tree = await loadFixture({ ...fixture, summary: { ...fixture.summary, platformProfit: metric(-15000) } });
+    expect(textOf(tree[0])).toContain(reason);
+  });
+
+  it('kỳ không có người mua thì giá trị TB và tỉ lệ mua lại là gạch ngang', async () => {
+    const tree = await loadFixture({ ...fixture, summary: { ...fixture.summary, revenue: metric(0), buyingParents: metric(0),
+      averageOrderValue: metric(0), repeatRate: metric(0), repeatBuyingParents: metric(0), paidTransactions: metric(0) } });
+    const labels = tree.filter((node) => node.type === 'article').map((node) => node.props['aria-label']);
+    expect(labels).toContain('Giá trị TB / giao dịch chưa có dữ liệu');
+    expect(labels).toContain('Tỉ lệ mua lại chưa có dữ liệu');
+    expect(textOf(tree[0])).toContain('chưa có phụ huynh mua gói');
+    expect(textOf(tree[0])).not.toContain('0 trên 0');
+  });
+
   it('không tô đỏ lợi nhuận dương', async () => {
     const tree = await loadFixture();
     const card = tree.find((node) => node.type === 'article' && textOf(node).includes('Lợi nhuận nền tảng'))!;

@@ -61,6 +61,7 @@ export function LearningStatsTab({ filters, load = adminStatisticsService.getLea
         ...(activeChildren && { avgMinutesPerChild: `trên ${count(activeChildren.value)} bé` }),
         ...(quizAnswers && { quizAccuracy: quizAnswers.value ? `trên ${count(quizAnswers.value)} câu trả lời` : 'chưa có câu trả lời' }),
       }}
+      samples={{ avgMinutesPerChild: activeChildren, quizAccuracy: quizAnswers }}
       side={data && (
         <>
           <RankedBars rows={data.quizScoreBands} title="Điểm quiz mỗi lượt đọc" format={count} sort={false}

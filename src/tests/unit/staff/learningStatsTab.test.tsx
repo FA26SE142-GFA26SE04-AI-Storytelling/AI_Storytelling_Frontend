@@ -135,3 +135,11 @@ it('thẻ trung bình và tỉ lệ không có đường nhỏ, vì ngày trốn
   const html = render(1, false, { series });
   expect([...html.matchAll(/aria-label="Xu hướng ([^"]*)"/g)].map(([, label]) => label)).toEqual(['Lượt đọc hoàn thành', 'Từ mới đã học']);
 });
+
+it('không có câu trả lời hoặc không có bé đọc thì hiện gạch ngang', () => {
+  const summary = { completedReadings: metric(0), avgMinutesPerChild: metric(0), quizAccuracy: metric(0), wordsCollected: metric(2),
+    activeChildren: metric(0), quizAnswers: metric(0) };
+  const html = render(0, false, { summary });
+  expect(html).toContain('aria-label="Phút đọc / bé chưa có dữ liệu"');
+  expect(html).toContain('aria-label="Tỉ lệ trả lời đúng chưa có dữ liệu"');
+});
