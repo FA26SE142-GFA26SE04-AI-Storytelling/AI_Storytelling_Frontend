@@ -1543,12 +1543,10 @@
         "operation": "getReport",
         "file": "app/services/staffService.ts",
         "line": 41,
-        "callers": [
-          "app/features/staff/AdminReportDetail.tsx"
-        ]
+        "callers": []
       }
     ],
-    "disposition": "CONNECTED_SOURCE"
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
