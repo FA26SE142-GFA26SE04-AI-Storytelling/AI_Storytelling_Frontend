@@ -22,6 +22,12 @@ export const publicationLabelMax = (genre: string, categories: ContentCategory[]
 
 export type PublicationLabelSelection = { scope: string; ids: number[] } | null;
 
+/** Thể loại chọn sẵn khi gửi duyệt: ưu tiên bộ đã gửi lần gần nhất (kể cả khi đã sang phiên bản mới), chưa từng gửi thì theo thể loại ở bước 1. */
+export function suggestedPublicationLabelIds(lastProposedIds: number[], genre: string, categories: ContentCategory[] | null) {
+  const last = publicationLabelIds(null, '', lastProposedIds, categories);
+  return last.length > 0 || !categories ? last : labelIdsForGenre(genre, categories);
+}
+
 /** Server labels are defaults only; an explicit local choice (including empty) wins across refreshes. */
 export function publicationLabelIds(selection: PublicationLabelSelection, scope: string, suggestedIds: number[], categories: ContentCategory[] | null) {
   const ids = selection?.scope === scope ? selection.ids : suggestedIds;

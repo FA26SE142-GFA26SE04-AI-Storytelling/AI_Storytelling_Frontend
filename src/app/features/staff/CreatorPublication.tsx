@@ -24,7 +24,7 @@ import { trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
 import { canSubmitWithSafety } from '@/app/features/story-workflow/creatorSafety';
-import { labelIdsForGenre, publicationLabelIds, publicationLabelMax, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+import { publicationLabelIds, publicationLabelMax, suggestedPublicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 import { staffService } from '@/app/services/staffService';
 import type { ContentCategory } from '@/app/types/childProfile';
 import CreatorQuotaChip from './CreatorQuotaChip';
@@ -56,10 +56,8 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const labelScope = `${user?.id}:${storyId}:${versionId}`;
   /** Thể loại Creator đã chọn lúc tạo truyện; thể loại trùng tên nhãn được chọn sẵn làm nhãn khi gửi duyệt, Creator vẫn đổi hoặc chọn thêm được. */
   const [genre, setGenre] = useState('');
-  const genreLabelIds = categories ? labelIdsForGenre(genre, categories) : [];
-  const suggestedLabelIds = status?.storyId === storyId && status.versionId === versionId
-    && (status.canResubmitLabels || status.canResubmitWithdrawn)
-    ? (status.lastProposedLabels ?? []).map(label => label.contentCategoryId) : genreLabelIds;
+  const suggestedLabelIds = suggestedPublicationLabelIds(
+    status?.storyId === storyId ? (status.lastProposedLabels ?? []).map(label => label.contentCategoryId) : [], genre, categories);
   const labelMax = publicationLabelMax(genre, categories ?? []);
   const labelIds = publicationLabelIds(labelSelection, labelScope, suggestedLabelIds, categories);
   /** Ảnh bìa hiện tại của truyện (undefined = đang tải, null = chưa có). Backend bắt buộc có bìa trước khi gửi duyệt. */

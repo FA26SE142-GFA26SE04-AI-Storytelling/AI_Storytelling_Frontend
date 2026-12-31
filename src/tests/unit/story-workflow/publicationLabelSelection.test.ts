@@ -1,5 +1,5 @@
 ﻿import { expect, it } from 'vitest';
-import { customGenresOf, labelIdsForGenre, publicationLabelIds, publicationLabelMax, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+import { customGenresOf, labelIdsForGenre, publicationLabelIds, publicationLabelMax, suggestedPublicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 
 const categories = [
   { id: 1, code: 'ANIMALS', displayName: 'Động vật', isActive: true },
@@ -67,4 +67,14 @@ it('không cho chọn quá 3 nhãn, nhưng luôn bỏ bớt được', () => {
   expect(selection?.ids).toEqual([1, 2, 3]);
   expect(togglePublicationLabel(selection, scope, [1], many, 4)?.ids).toEqual([1, 2, 3]);
   expect(togglePublicationLabel(selection, scope, [1], many, 2)?.ids).toEqual([1, 3]);
+});
+
+it('giữ thể loại đã gửi lần trước khi sang phiên bản mới, chưa gửi lần nào thì theo bước 1', () => {
+  // Thể loại bước 1 là tự nhập: không suy ra được gì, trước đây mất lựa chọn cũ sau khi sửa tranh.
+  expect(suggestedPublicationLabelIds([2], 'Trinh thám - Khám phá', categories)).toEqual([2]);
+  expect(suggestedPublicationLabelIds([2], 'Động vật', categories)).toEqual([2]);
+  expect(suggestedPublicationLabelIds([], 'Động vật', categories)).toEqual([1]);
+  // Thể loại cũ đã ngừng dùng thì quay về thể loại ở bước 1.
+  expect(suggestedPublicationLabelIds([3, 99], 'Động vật', categories)).toEqual([1]);
+  expect(suggestedPublicationLabelIds([2], '', null)).toEqual([2]);
 });
