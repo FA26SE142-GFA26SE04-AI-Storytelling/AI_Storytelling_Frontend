@@ -311,6 +311,16 @@ button.st-pic { text-align: left; font: inherit; cursor: zoom-in; }
 .ce-todo li::before { content: counter(todo); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-sm); font-weight: 800; background: var(--surface-2); border: 1px solid var(--line-2); }
 .ce-todo li.done::before { content: "✓"; background: var(--primary-strong); color: var(--on-primary); border-color: var(--primary-strong); }
 
+/* Khung "Cần sửa" trong Chi tiết truyện: chữ thường màu dễ đọc, chỉ tiêu đề và số thứ tự mang màu nhắc. */
+.notice.warn.creator-fix { display: flex; flex-direction: column; gap: 12px; padding: 14px; color: var(--text); }
+.creator-fix-title { color: var(--warn-ink); font-size: var(--fs-lg); }
+.creator-fix p { margin: 0; overflow-wrap: anywhere; }
+.creator-fix .ce-todo li:not(.done)::before { background: color-mix(in srgb, var(--gold) 30%, transparent); border-color: transparent; }
+.creator-fix blockquote { margin: 4px 0 0; padding-left: 8px; border-left: 2px solid var(--line-2); color: var(--muted); }
+.creator-fix-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.notice.creator-fix > .notice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; color: inherit; }
+.creator-fix summary { cursor: pointer; color: var(--muted); }
+
 /* Doanh thu và thống kê của Creator: ba thẻ tổng chọn được và biểu đồ cột theo tháng. */
 .ce-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; }
 .ce-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 22px; border-radius: 24px; border: 3px solid var(--line-2); background: var(--surface); text-align: left; transition: border-color .15s, box-shadow .15s; }

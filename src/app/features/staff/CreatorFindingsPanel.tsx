@@ -376,8 +376,8 @@ export function CreatorFindingsEntry({ publication, revisionDueAt, isPublished, 
       <RevisionDueBanner revisionDueAt={revisionDueAt} isPublished={!!isPublished} expired={expired} />
       <div className={`notice ${locked || answered >= total ? 'ok' : 'warn'}`} role="status" data-inline-notice>
         <span>
-          Kiểm duyệt viên chỉ ra {total} vị trí cần sửa. Đã xác nhận {answered}/{total}.
-          {locked ? ' Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.' : answered < total ? ' Sửa truyện xong, bạn cần mở từng mục để xác nhận. Đủ mọi mục mới gửi duyệt lại được.' : ''}
+          <b>Đã xác nhận {answered}/{total} chỗ cần sửa.</b>
+          {locked ? ' Truyện đã được gửi duyệt lại nên phản hồi đã bị khóa.' : answered < total ? ' Sửa xong, xác nhận đủ từng chỗ để gửi duyệt lại.' : ''}
         </span>
         <button type="button" className="btn btn-s" onClick={() => setOpen(true)}><ListChecks className="ic" />{locked ? 'Xem phản hồi' : 'Xem và phản hồi'}</button>
       </div>
@@ -413,17 +413,18 @@ export function findingHighlightRanges(content: string, findings: readonly B.Mod
 }
 
 /** Các mục của lần yêu cầu sửa mới nhất, để bước Duyệt tô đúng chỗ. Lỗi tải thì để trống: nút "Xem và phản hồi" tự báo lỗi. */
-export function useRevisionFindings(storyId: number, enabled: boolean) {
-  const [findings, setFindings] = useState<B.ModerationFindingDto[]>([]);
+export function useRevisionFindings(storyId: number, enabled: boolean, refresh = 0) {
+  // Gắn mã truyện để không hiện mục của truyện vừa xem trước đó trong lúc tải.
+  const [loaded, setLoaded] = useState<{ storyId: number; items: B.ModerationFindingDto[] } | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     void creatorPublicationService.findings(storyId, controller.signal).then(r => {
-      if (!controller.signal.aborted && r.success && r.data) setFindings(r.data);
+      if (!controller.signal.aborted && r.success && r.data) setLoaded({ storyId, items: r.data });
     });
     return () => controller.abort();
-  }, [storyId, enabled]);
-  return enabled ? findings : [];
+  }, [storyId, enabled, refresh]);
+  return enabled && loaded?.storyId === storyId ? loaded.items : [];
 }
 
 /** Khối đầu cột phải của bước Duyệt: Kiểm duyệt viên yêu cầu sửa gì, ở đâu. */
