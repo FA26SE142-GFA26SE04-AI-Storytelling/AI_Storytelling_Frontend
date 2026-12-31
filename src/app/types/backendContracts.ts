@@ -1285,6 +1285,9 @@ export interface ModerationItemDetailDto {
   'claimedByName': string | null;
   'claimedAt': string | null;
   'claimExpiresAt': string | null;
+  'reservedForUserId'?: number | null;
+  'reservedForName'?: string | null;
+  'reservedUntil'?: string | null;
   'createdAt': string;
   'eventSubmissions'?: (ModerationItemEventSubmissionDto)[];
   'rowVersion': number;
@@ -1314,6 +1317,9 @@ export interface ModerationItemSummaryDto {
   'claimedByName': string | null;
   'claimedAt': string | null;
   'claimExpiresAt': string | null;
+  'reservedForUserId'?: number | null;
+  'reservedForName'?: string | null;
+  'reservedUntil'?: string | null;
   'createdAt': string;
   'eventSubmissions'?: (ModerationItemEventSubmissionDto)[];
 }

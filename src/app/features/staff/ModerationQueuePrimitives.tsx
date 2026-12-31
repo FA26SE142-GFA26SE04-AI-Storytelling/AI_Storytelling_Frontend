@@ -24,6 +24,7 @@ import {
   queueDueInfo,
   queueEventSubmissions,
   queueHandlerName,
+  queueReservation,
   queueShowsCover,
   queueSourceLabel,
   queueSubmitterLabel,
@@ -91,6 +92,7 @@ export function QueueItemRow({
   const mark = queueStateMark(item.itemType, item.status, !!due?.late);
   const statusLabel = moderationStatusLabel(item.itemType, item.status);
   const ownership = claimOwnershipBadge(item, me);
+  const reservation = queueReservation(item, me);
   const dueText = due ? (due.done ? due.text : due.late ? `quá hạn ${due.span}` : `còn ${due.span}`) : 'chưa đặt hạn';
 
   return (
@@ -102,7 +104,7 @@ export function QueueItemRow({
         </span>
       </span>
       {authorLine && <span className="st-item-author">{authorLine}</span>}
-      {(sourceLabel || ownership || item.isResubmission || eventSubs.length > 0) && (
+      {(sourceLabel || ownership || reservation || item.isResubmission || eventSubs.length > 0) && (
         <span className="mod-row-pills">
           {eventSubs.map(ev => (
             <span
@@ -116,6 +118,7 @@ export function QueueItemRow({
           {sourceLabel && <span className="pill draft">{sourceLabel}</span>}
           {ownership && <span className={`pill ${ownership.tone}`}>{ownership.label}</span>}
           {item.isResubmission && <span className="pill wait">Gửi lại</span>}
+          {reservation && <span className={`pill ${reservation.mine ? 'ok' : 'draft'}`}>{reservation.label}</span>}
         </span>
       )}
       {eventCutoffs.length > 0 && (
@@ -162,10 +165,13 @@ export function QueueSummaryCard({
   const statusLabel = moderationStatusLabel(item.itemType, item.status);
   const ownership = claimOwnershipBadge(item, me);
   const mark = queueStateMark(item.itemType, item.status, !!due?.late);
-  const canClaim = item.status === 'Pending' && !!onClaim;
+  const reservation = queueReservation(item, me);
+  const reservedForOther = reservation?.mine === false;
+  const canClaim = item.status === 'Pending' && !!onClaim && !reservedForOther;
 
-  const fallbackExplain =
-    item.status === 'Pending'
+  const fallbackExplain = reservedForOther
+    ? `Truyện này đang dành cho ${reservation.name}, người đã yêu cầu sửa. Sau ${reservation.until} mà chưa được mở thì bạn nhận được.`
+    : item.status === 'Pending'
       ? 'Nhận xử lý để mở toàn bộ nội dung, media và bằng chứng kiểm duyệt của hồ sơ này.'
       : item.status === 'Claimed'
         ? 'Hồ sơ này đang do người khác giữ nên bạn chỉ xem được thông tin tóm tắt.'
@@ -201,7 +207,7 @@ export function QueueSummaryCard({
         <div>
           <small>Trạng thái hồ sơ</small>
           <b>{statusLabel}</b>
-          {ownership && <small>{ownership.label}</small>}
+          {(ownership ?? reservation) && <small>{(ownership ?? reservation)?.label}</small>}
         </div>
         <div>
           <small>{item.status === 'Claimed' ? 'Người đang giữ' : 'Người từng nhận gần nhất'}</small>
@@ -269,13 +275,14 @@ const PRIORITY_OPTIONS: { value: QueuePriorityFilter; label: string }[] = [
 ];
 
 /** Thẻ hồ sơ: trong danh sách chỉ có phần tóm tắt + nút Xem chi tiết; ở trang chi tiết (`children`) hiện toàn bộ nội dung bên dưới. */
-function ModerationCard({ item, onOpen, children }: { item: QueueItem; onOpen?: () => void; children?: ReactNode }) {
+function ModerationCard({ item, me, onOpen, children }: { item: QueueItem; me?: number | null; onOpen?: () => void; children?: ReactNode }) {
   const expanded = !!children;
   const typeLabel = moderationTypeLabel(item.itemType);
   const title = queueWorkTitle(item, typeLabel);
   const author = queueSubmitterLabel(item);
   const due = queueDueInfo(item.slaDueAt, item.status);
   const mark = queueStateMark(item.itemType, item.status, false);
+  const reservation = queueReservation(item, me);
   const dueLabel = due
     ? due.done ? `Hạn xử lý: ${due.text}` : due.late ? `Quá hạn ${due.span}` : `Còn ${due.span}`
     : 'Chưa đặt hạn';
@@ -304,11 +311,12 @@ function ModerationCard({ item, onOpen, children }: { item: QueueItem; onOpen?: 
               {dueLabel}
             </span>
             {item.isResubmission && <span className="mod-card-resubmission">Gửi lại</span>}
+            {reservation && <span className={`mod-card-resubmission${reservation.mine ? ' mod-card-status--held' : ''}`}>{reservation.label}</span>}
           </span>
         </div>
         {onOpen && (
           <button type="button" className="btn btn-g mod-compact-card-toggle" onClick={onOpen}>
-            Xem chi tiết
+            {reservation?.mine ? 'Mở và duyệt' : 'Xem chi tiết'}
             <ChevronRight className="ic" aria-hidden="true" />
           </button>
         )}
@@ -401,7 +409,7 @@ export function ModerationQueueFrame({
               <button type="button" className="btn btn-s mod-detail-back" onClick={() => { setOpenKey(null); onSelect(null); }}>
                 <ArrowLeft className="ic" aria-hidden="true" />Quay lại danh sách
               </button>
-              <ModerationCard item={openItem}>{renderCard(openItem)}</ModerationCard>
+              <ModerationCard item={openItem} me={currentUserId}>{renderCard(openItem)}</ModerationCard>
             </div>
           ) : <>
           <div className="mod-cards-tools">
@@ -413,7 +421,7 @@ export function ModerationQueueFrame({
             {loading && items.length === 0 && <p className="sub">Đang tải danh sách hồ sơ…</p>}
             {!loading && !error && items.length === 0 && <p className="empty-line">Chưa có hồ sơ nào trong mục này.</p>}
             {items.map(item => (
-              <ModerationCard key={cardKey(item)} item={item} onOpen={() => setOpenKey(cardKey(item))} />
+              <ModerationCard key={cardKey(item)} item={item} me={currentUserId} onOpen={() => setOpenKey(cardKey(item))} />
             ))}
           </div>
           <div className="mod-pager">

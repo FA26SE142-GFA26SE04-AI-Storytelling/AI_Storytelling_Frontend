@@ -107,6 +107,29 @@ const contentReportPending: QueueItem = {
   createdAt: '2026-11-10T09:15:00Z',
 };
 
+describe('Truyện gửi lại dành riêng cho người đã yêu cầu sửa', () => {
+  const item = (reservedUntil: string): QueueItem => ({ ...grayZoneClaimedOther, itemType: 'PublicStoryReview', status: 'Pending', isResubmission: true,
+    claimedByUserId: null, claimedByName: null, claimedAt: null, claimExpiresAt: null, reservedForUserId: 5, reservedForName: 'Nguyễn Thị Lan', reservedUntil });
+  const later = new Date(Date.now() + 3_600_000).toISOString();
+  const card = (reservedUntil: string, me: number) =>
+    renderToStaticMarkup(<QueueSummaryCard item={item(reservedUntil)} me={me} busy={false} onClaim={() => {}} />);
+
+  it('người khác thấy đang dành cho ai và không có nút nhận', () => {
+    const html = card(later, 8);
+    expect(html).toContain('đang dành cho Nguyễn Thị Lan, người đã yêu cầu sửa');
+    expect(html).not.toContain('st-claim');
+    expect(renderToStaticMarkup(<QueueItemRow item={item(later)} selected={false} me={8} onSelect={() => {}} />)).toContain('Dành cho Nguyễn Thị Lan đến');
+  });
+
+  it('chính người đó mở được, hết hạn thì ai cũng nhận được', () => {
+    expect(card(later, 5)).toContain('st-claim');
+    expect(card(later, 5)).toContain('Dành cho bạn đến');
+    const expired = card(new Date(Date.now() - 1000).toISOString(), 8);
+    expect(expired).toContain('st-claim');
+    expect(expired).not.toContain('Dành cho');
+  });
+});
+
 describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
   it('defines two independent RemovalRecords sources after locking CommunitySubmission without cross-type merging or fake decision metadata', () => {
     expect(REMOVAL_RECORD_SOURCES.map(s => [s.itemType, s.status])).toEqual([

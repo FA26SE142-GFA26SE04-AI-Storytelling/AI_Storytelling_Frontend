@@ -220,6 +220,16 @@ describe('moderation queue lifecycle', () => {
     expect(merged.map(i => i.id)).toEqual([2, 3, 1]);
   });
 
+  it('đưa truyện đang dành riêng cho người khác xuống sau truyện mình nhận được', () => {
+    const reservedUntil = new Date(Date.now() + 3_600_000).toISOString();
+    const pending = (id: number, reservedForUserId: number | null, until = reservedUntil) =>
+      ({ id, status: 'Pending', claimedByUserId: null, reservedForUserId, reservedForName: 'Lan', reservedUntil: until }) as QueueItem;
+    const claimed = { id: 9, status: 'Claimed', claimedByUserId: 7 } as QueueItem;
+    const expired = new Date(Date.now() - 1000).toISOString();
+    const merged = mergeOpenQueueItems([claimed], [pending(1, 5), pending(2, 6), pending(3, null), pending(4, 6, expired)], 5);
+    expect(merged.map(i => i.id)).toEqual([1, 3, 4, 2, 9]);
+  });
+
   it('keeps only the Claimed copy when an item moves between the two requests', () => {
     const item = (id: number, status: 'Claimed' | 'Pending') => ({ id, status, claimedByUserId: status === 'Claimed' ? 9 : null }) as QueueItem;
     const merged = mergeOpenQueueItems([item(1, 'Claimed')], [item(1, 'Pending'), item(2, 'Pending')], 5);
