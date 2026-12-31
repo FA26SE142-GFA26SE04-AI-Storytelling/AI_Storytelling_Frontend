@@ -21,6 +21,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import { readCreatorIdeaReuse, writeCreatorAiStory, writeCreatorIdeaReuse } from '@/app/features/story-workflow/storyStudioSession';
 import OutlinePanel from '@/app/features/studio/OutlinePanel';
 import ReviewGate from '@/app/features/review/ReviewGate';
+import { usePreparedNarration } from '@/app/features/review/StoryTab';
 import CreatorPublication from './CreatorPublication';
 import StudioSteps from '@/app/features/studio/StudioSteps';
 import { studioProgress } from '@/app/features/studio/studioProgress';
@@ -201,6 +202,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
   const stage: Stage = flow.id === null ? 'brief'
     : flow.input && flow.input.inputStatus !== 'input_accepted' ? (['input_blocked', 'input_check_failed'].includes(flow.input.inputStatus) ? 'blocked' : 'checking')
     : reviewIncompleteRevision ? 'review' : flow.stage;
+  usePreparedNarration(flow.id, stage === 'generating', flow.snapshot?.generation);
   const baseProgress = studioProgress(stage, flow.snapshot, media.data, stage === 'media' ? null : failed, undefined, outlineReopened || flow.failure !== null && retryRefused(flow.failure));
   const publicationState = publicationStatus?.storyId === flow.id && publicationStatus.versionId === versionId
     ? creatorPublicationState(publicationStatus) : null;

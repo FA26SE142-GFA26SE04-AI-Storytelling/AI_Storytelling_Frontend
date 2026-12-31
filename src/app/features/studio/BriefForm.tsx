@@ -167,14 +167,23 @@ export function GenrePicker({
   const typed = query.trim().replace(/\s+/g, " ");
   const exact = allNames.find((n) => n.toLowerCase() === typed.toLowerCase());
   const custom = customProblem && typed.length >= 2 && !exact ? typed : null;
-  const problem = custom ? customProblem?.(custom) ?? null : null;
-  const pickedCustom = customProblem && !q && value && !allNames.includes(value) ? value : null;
+  const pickedCustoms = customProblem && !q ? picked.filter((n) => !allNames.includes(n)) : [];
 
   const joinedWith = (n: string) => [...picked, n].join(GENRE_SEPARATOR);
   const pickedIn = (g: GenreGroupItem) => g.names.filter((n) => picked.includes(n)).length;
   const full = picked.length >= GENRE_MAX_PICKS;
+  /** Chọn nhiều thì mục tự nhập còn phải là một tên riêng (dấu phẩy ngăn các mục), chưa chọn và còn chỗ. */
+  const multipleProblem = (n: string) =>
+    n.includes(",") ? "Mỗi lần chỉ nhập một thể loại, không dùng dấu phẩy."
+    : picked.some((g) => g.toLowerCase() === n.toLowerCase()) ? `Đã chọn “${n}” rồi.`
+    : full ? `Chỉ chọn tối đa ${GENRE_MAX_PICKS} mục, bỏ bớt một mục để thêm mục này.`
+    : joinedWith(n).length > GENRE_MAX_LENGTH ? `Tên các mục cộng lại tối đa ${GENRE_MAX_LENGTH} ký tự. Hãy bỏ bớt một mục hoặc nhập ngắn hơn.`
+    : null;
+  const problem = custom ? (multiple ? multipleProblem(custom) : null) ?? customProblem?.(custom) ?? null : null;
   const pick = (next: string) => {
     if (multiple) {
+      // Mục tự nhập xong thì xoá chữ đang gõ để thấy mục vừa thêm.
+      if (next === custom) setQuery("");
       onChange(picked.includes(next) ? picked.filter((g) => g !== next).join(GENRE_SEPARATOR) : joinedWith(next));
       return;
     }
@@ -250,11 +259,12 @@ export function GenrePicker({
           )}
 
           <div className="genre-chips">
-            {pickedCustom && (
-              <button type="button" role="option" aria-selected className="chip genre-chip on" onClick={() => setOpen(false)}>
-                <Check size={12} aria-hidden />{pickedCustom} (tự nhập)
+            {pickedCustoms.map((n) => (
+              <button key={n} type="button" role="option" aria-selected className="chip genre-chip on"
+                title={multiple ? "Bấm để bỏ chọn" : undefined} onClick={() => multiple ? pick(n) : setOpen(false)}>
+                <Check size={12} aria-hidden />{n} (tự nhập)
               </button>
-            )}
+            ))}
             {visibleNames.length === 0 ? (
               <p className="sub" style={{ margin: "4px 2px" }}>{custom ? "Không có sẵn trong danh sách." : "Không tìm thấy chủ đề phù hợp."}</p>
             ) : (
