@@ -8,7 +8,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import type { ApiResponse } from '@/app/types/auth';
 import { confirmDialog } from "@/app/lib/confirm";
-import { Check, FilePen, ImagePlus, RefreshCw, RotateCcw, Send, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
+import { FilePen, ImagePlus, RefreshCw, RotateCcw, Send, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import '@/app/styles/features/created/created.css';
 import CoverPickerDialog, { CoverPickerPanel, prefetchCoverPictures } from '@/app/features/created/CoverPickerDialog';
@@ -16,6 +16,7 @@ import { creatorService } from '@/app/services/creatorService';
 import { coverFor } from '@/app/lib/storyView';
 import CreatorModerationTimeline from './CreatorModerationTimeline';
 import { CreatorFindingsEntry, RevisionBaseDialog } from './CreatorFindingsPanel';
+import CreatorPublicationLabels from './CreatorPublicationLabels';
 import CreatorSafetyPanel from './CreatorSafetyPanel';
 import { canReuseStoryIdea } from './creatorIdeaReuse';
 import { canCreateRevisionFromPub, creatorPublicationState, isStoryLockedByModeration, shouldShowCreatorEditGuidance } from './creatorPublicationState';
@@ -23,7 +24,7 @@ import { trashCountdownLabel } from './creatorTrash';
 import { violatedPartLabel } from './ModerationStoryOutcomeFields';
 import RemovalReasonDialog from './RemovalReasonDialog';
 import { canSubmitWithSafety } from '@/app/features/story-workflow/creatorSafety';
-import { labelIdsForGenre, publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+import { labelIdsForGenre, publicationLabelIds, publicationLabelMax, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 import { staffService } from '@/app/services/staffService';
 import type { ContentCategory } from '@/app/types/childProfile';
 import CreatorQuotaChip from './CreatorQuotaChip';
@@ -53,12 +54,13 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   const [categories, setCategories] = useState<ContentCategory[] | null>(null);
   const [labelSelection, setLabelSelection] = useState<PublicationLabelSelection>(null);
   const labelScope = `${user?.id}:${storyId}:${versionId}`;
-  /** Thể loại Creator đã chọn lúc tạo truyện; tên thể loại trùng tên nhãn nên dùng luôn làm nhãn khi gửi duyệt. */
+  /** Thể loại Creator đã chọn lúc tạo truyện; thể loại trùng tên nhãn được chọn sẵn làm nhãn khi gửi duyệt, Creator vẫn đổi hoặc chọn thêm được. */
   const [genre, setGenre] = useState('');
   const genreLabelIds = categories ? labelIdsForGenre(genre, categories) : [];
   const suggestedLabelIds = status?.storyId === storyId && status.versionId === versionId
     && (status.canResubmitLabels || status.canResubmitWithdrawn)
     ? (status.lastProposedLabels ?? []).map(label => label.contentCategoryId) : genreLabelIds;
+  const labelMax = publicationLabelMax(genre, categories ?? []);
   const labelIds = publicationLabelIds(labelSelection, labelScope, suggestedLabelIds, categories);
   /** Ảnh bìa hiện tại của truyện (undefined = đang tải, null = chưa có). Backend bắt buộc có bìa trước khi gửi duyệt. */
   const [cover, setCover] = useState<string | null | undefined>(undefined);
@@ -126,7 +128,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     });
     return () => { scope.current = Symbol(); controller.abort(); onPublicationChange?.(null); };
   }, [storyId, versionId, storyStatus, refresh, user?.id, onLockChange, onPublicationChange]);
-  const toggleLabel = (id: number) => setLabelSelection(current => togglePublicationLabel(current, labelScope, suggestedLabelIds, categories, id));
+  const toggleLabel = (id: number) => setLabelSelection(current => togglePublicationLabel(current, labelScope, suggestedLabelIds, categories, id, labelMax));
   const act = async (fn: () => Promise<ApiResponse<unknown>>, revision = false, lockVersion = true) => {
     if (busy) return;
     setBusy(true); setNote(''); const run = scope.current;
@@ -172,8 +174,6 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
   // Đã có ảnh bìa mà backend vẫn không cho gửi: yêu cầu trước đã bị đóng sau khi có người nhận, bản này không gửi lại được.
   const closedReview = canPrepareReview && !!cover && !coverPending && !withdrawn && canRevise && status.reviewStatus === 'None' && status.allowedActions?.canSubmitReview === false;
   const showEditGuidance = shouldShowCreatorEditGuidance(status, versionId);
-  // Nhãn lấy từ thể loại; chỉ cho chọn tay khi bị trả về vì nhãn, hoặc khi thể loại không khớp nhãn nào (truyện cũ).
-  const showLabelPicker = labelsOnlyReturn || (!!categories && suggestedLabelIds.length === 0);
   // Chỉ tải danh sách nhãn khi thật sự có thể gửi duyệt.
   const labelsNeeded = canSubmit;
   useEffect(() => {
@@ -199,7 +199,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
     : !ready ? 'Truyện chưa sẵn sàng. Hãy hoàn tất bước Tranh và giọng đọc rồi mới gửi duyệt được.'
     : withdrawn ? 'Có thể gửi lại phiên bản này, không cần tạo lại nội dung, tranh hoặc giọng đọc. Nếu muốn sửa nội dung, hãy tạo phiên bản chỉnh sửa mới.'
     : closedReview ? 'Yêu cầu duyệt trước của bản này đã đóng. Muốn gửi duyệt lại, hãy tạo bản chỉnh sửa mới.'
-    : labelsOnlyReturn ? 'Kiểm duyệt viên trả về chỉ vì nhãn nội dung. Chọn lại nhãn bên dưới rồi gửi lại, không cần sửa truyện hay tạo lại tranh và âm thanh.'
+    : labelsOnlyReturn ? 'Kiểm duyệt viên trả về chỉ vì thể loại. Chọn lại thể loại bên dưới rồi gửi lại, không cần sửa truyện hay tạo lại tranh và âm thanh.'
     : status.reviewStatus !== 'None' ? 'Bản này đã từng được gửi duyệt. Muốn gửi lại, hãy tạo phiên bản chỉnh sửa mới.'
     : null;
 
@@ -217,12 +217,8 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
               {cover === null && <span className="notice warn" role="status">Cần chọn ảnh bìa từ tranh trong truyện trước khi gửi duyệt.</span>}
             </>}
         </div>}
-        {canSubmit && showLabelPicker && <div className="pa-labels" role="group" aria-label="Nhãn nội dung">
-          <b>Nhãn nội dung</b>
-          {!categories ? <span role="status">Đang tải nhãn…</span>
-            : categories.length === 0 ? <span>Chưa có nhãn nào để chọn. Hãy liên hệ quản trị viên.</span>
-            : <div className="pa-label-chips">{categories.map(c => <button type="button" key={c.id} className={`pa-label-chip${labelIds.includes(c.id) ? ' on' : ''}`} aria-pressed={labelIds.includes(c.id)} disabled={busy} onClick={() => toggleLabel(c.id)}>{labelIds.includes(c.id) && <Check className="ic" aria-hidden="true" />}{c.displayName}</button>)}</div>}
-        </div>}
+        {canSubmit && <CreatorPublicationLabels categories={cover === undefined ? null : categories} selectedIds={labelIds} genre={genre} returned={labelsOnlyReturn || withdrawn}
+          needsPick={labelsOnlyReturn || suggestedLabelIds.length === 0 || suggestedLabelIds.length > labelMax} disabled={busy} onToggle={toggleLabel} />}
   </> : null;
 
   // Ẩn phần giao diện ở các bước trước media (vẫn chạy ở trên để tính trạng thái khóa chỉnh sửa cho màn cha).
@@ -297,7 +293,7 @@ export default function CreatorPublication({ storyId, versionId, storyStatus, st
             <Sparkles className="ic" />Dùng lại ý tưởng
           </button>
         )}
-        {canSubmit && <><CreatorQuotaChip kind="submit" onBuy={onBuyCredits} /><button className="btn btn-p" disabled={busy || !safetyReady || !cover || labelIds.length === 0 || sameAsReturned} title={!cover ? 'Chọn ảnh bìa trước khi gửi' : labelIds.length === 0 ? 'Chọn ít nhất một nhãn nội dung trước khi gửi' : sameAsReturned ? 'Hãy thay đổi bộ nhãn so với lần bị trả về' : undefined} onClick={() => { if (safetyReady && !checkRequest.current && status?.storyId === storyId && status.versionId === versionId) void act(() => service.submit(storyId, status.versionId, labelIds).then((r) => { if (r.success) notifyCreatorQuotaChanged(); return r; })); }}><Send className="ic" />{labelsOnlyReturn ? 'Gửi lại với nhãn mới' : withdrawn ? 'Gửi lại phiên bản hiện tại' : 'Gửi bản hiện tại cho kiểm duyệt viên'}</button></>}
+        {canSubmit && <><CreatorQuotaChip kind="submit" onBuy={onBuyCredits} /><button className="btn btn-p" disabled={busy || !safetyReady || !cover || labelIds.length === 0 || labelIds.length > labelMax || sameAsReturned} title={!cover ? 'Chọn ảnh bìa trước khi gửi' : labelIds.length === 0 ? 'Chọn ít nhất một thể loại có sẵn trước khi gửi' : labelIds.length > labelMax ? 'Đã quá số thể loại được chọn, hãy bỏ bớt trước khi gửi' : sameAsReturned ? 'Hãy thay đổi thể loại so với lần bị trả về' : undefined} onClick={() => { if (safetyReady && !checkRequest.current && status?.storyId === storyId && status.versionId === versionId) void act(() => service.submit(storyId, status.versionId, labelIds).then((r) => { if (r.success) notifyCreatorQuotaChanged(); return r; })); }}><Send className="ic" />{labelsOnlyReturn ? 'Gửi lại với thể loại mới' : withdrawn ? 'Gửi lại phiên bản hiện tại' : 'Gửi bản hiện tại cho kiểm duyệt viên'}</button></>}
         {pendingReview && <button className="btn btn-s" disabled={busy} onClick={async () => { if (!(await confirmDialog("Rút yêu cầu duyệt? Nội dung, tranh và giọng đọc đã xác nhận được giữ nguyên. Bạn có thể gửi lại cùng phiên bản khi sẵn sàng."))) return; void act(() => service.withdraw(status!.openItemId!)); }}>Rút yêu cầu duyệt</button>}
         {canRevise && <button className="btn btn-s" disabled={busy} onClick={() => setRevisionOpen(true)}><FilePen className="ic" />{status?.isPublished && status.revisionDueAt ? 'Bắt đầu sửa' : publicationState?.kind === 'revision' ? 'Tạo bản chỉnh sửa để gửi lại' : 'Tạo bản chỉnh sửa'}</button>}
         <button className="btn btn-g icon-only" aria-label="Tải lại trạng thái" title="Tải lại trạng thái" disabled={busy} onClick={() => setRefresh(n => n + 1)}><RefreshCw className="ic" /></button>

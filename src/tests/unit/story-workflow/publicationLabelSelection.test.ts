@@ -1,5 +1,5 @@
 ﻿import { expect, it } from 'vitest';
-import { labelIdsForGenre, publicationLabelIds, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
+import { customGenresOf, labelIdsForGenre, publicationLabelIds, publicationLabelMax, togglePublicationLabel, type PublicationLabelSelection } from '@/app/features/story-workflow/publicationLabelSelection';
 
 const categories = [
   { id: 1, code: 'ANIMALS', displayName: 'Động vật', isActive: true },
@@ -50,4 +50,21 @@ it('does not submit labels retired by a catalog reload or mutate the saved local
 it('maps a multi-genre string to active label ids by name', () => {
   expect(labelIdsForGenre('Động vật, gia đình ,Đã ngừng, Không có', categories)).toEqual([1, 2]);
   expect(labelIdsForGenre('', categories)).toEqual([]);
+});
+
+it('thể loại tự nhập tính vào mức tối đa 3, nhưng luôn chừa một chỗ cho thể loại có sẵn', () => {
+  const list = [{ id: 1, code: 'A', displayName: 'Phiêu lưu', isActive: true }];
+  expect(customGenresOf('Trinh thám, phiêu lưu', list)).toEqual(['Trinh thám']);
+  expect(publicationLabelMax('Phiêu lưu', list)).toBe(3);
+  expect(publicationLabelMax('Trinh thám, Phiêu lưu', list)).toBe(2);
+  expect(publicationLabelMax('A1, B1, C1', list)).toBe(1);
+});
+
+it('không cho chọn quá 3 nhãn, nhưng luôn bỏ bớt được', () => {
+  const many = [1, 2, 3, 4].map(id => ({ id, code: `C${id}`, displayName: `Nhãn ${id}`, isActive: true }));
+  let selection = togglePublicationLabel(null, scope, [1], many, 2);
+  selection = togglePublicationLabel(selection, scope, [1], many, 3);
+  expect(selection?.ids).toEqual([1, 2, 3]);
+  expect(togglePublicationLabel(selection, scope, [1], many, 4)?.ids).toEqual([1, 2, 3]);
+  expect(togglePublicationLabel(selection, scope, [1], many, 2)?.ids).toEqual([1, 3]);
 });

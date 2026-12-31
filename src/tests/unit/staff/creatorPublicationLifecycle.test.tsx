@@ -11,7 +11,7 @@ const host = vi.hoisted(() => {
   let cursor = 0;
   let effects: (() => void)[] = [];
   return {
-    status: vi.fn(), revision: vi.fn(), findings: vi.fn(), respondFinding: vi.fn(), versions: vi.fn(), toast: vi.fn(), decision: vi.fn(), cover: null as string | null,
+    status: vi.fn(), revision: vi.fn(), findings: vi.fn(), respondFinding: vi.fn(), versions: vi.fn(), toast: vi.fn(), decision: vi.fn(), cover: null as string | null, genre: '', categories: [] as unknown[],
     reviewItem: { item: null as unknown, message: '', claimBlocked: false, busy: false, act: async (fn: () => unknown) => { await fn(); return true; }, patch: () => {}, refresh: () => {} },
     begin() { cursor = 0; effects = []; },
     commit() { effects.forEach(effect => effect()); },
@@ -48,12 +48,13 @@ vi.mock('@/app/services/moderationService', () => ({ moderationService: { report
 vi.mock('@/app/features/staff/useReviewItem', () => ({ useReviewItem: () => host.reviewItem }));
 vi.mock('@/app/lib/confirm', () => ({ confirmDialog: async () => true }));
 vi.mock('@/app/services/creatorPublicationService', () => ({ creatorPublicationService: { status: host.status, revision: host.revision, findings: host.findings, respondFinding: host.respondFinding } }));
-vi.mock('@/app/services/creatorService', () => ({ creatorService: { get: async () => ({ ok: true, data: { coverImageUrl: host.cover } }), versions: host.versions } }));
-vi.mock('@/app/services/staffService', () => ({ staffService: { categories: async () => ({ success: true, data: [] }) } }));
+vi.mock('@/app/services/creatorService', () => ({ creatorService: { get: async () => ({ ok: true, data: { coverImageUrl: host.cover, genre: host.genre } }), versions: host.versions } }));
+vi.mock('@/app/services/staffService', () => ({ staffService: { categories: async () => ({ success: true, data: host.categories }) } }));
 vi.mock('@/app/features/created/CoverPickerDialog', () => ({ default: () => null, CoverPickerPanel: () => null, prefetchCoverPictures: () => {} }));
 vi.mock('@/app/services/storyHistoryService', () => ({ storyHistoryService: { list: async () => ({ success: true, data: [] }), compare: async () => ({ success: false }) } }));
 vi.mock('@/app/features/staff/CreatorSafetyPanel', () => ({ default: () => null }));
 import CreatorPublication from '@/app/features/staff/CreatorPublication';
+import CreatorPublicationLabels from '@/app/features/staff/CreatorPublicationLabels';
 import CreatorFindingsPanel, { RevisionBaseDialog } from '@/app/features/staff/CreatorFindingsPanel';
 import ContentReportReviewPanel from '@/app/features/staff/ContentReportReviewPanel';
 import ReportedContentSection from '@/app/features/staff/ReportedContentSection';
@@ -84,9 +85,59 @@ const flush = async () => { await Promise.resolve(); await Promise.resolve(); aw
 const data = (over: Partial<CreatorPublicationStatus> = {}) => ({ storyId: 44, versionId: 101, reviewStatus: 'Approved',
   isPublished: false, openItemId: null, openItemType: null, openItemStatus: null, ...over } as CreatorPublicationStatus);
 const ok = (value: CreatorPublicationStatus) => ({ success: true, data: value, message: '' } as ApiResponse<CreatorPublicationStatus>);
-afterEach(() => { host.reset(); host.cover = null; vi.clearAllMocks(); });
+afterEach(() => { host.reset(); host.cover = null; host.genre = ''; host.categories = []; vi.clearAllMocks(); });
 
 describe('Creator publication requests and revisions', () => {
+  it('chọn sẵn nhãn theo thể loại ở bước 1, chọn thêm được tới 3, chưa có nhãn thì chưa gửi được', async () => {
+    host.cover = '/cover.png';
+    host.categories = ['Phiêu lưu', 'Gia đình', 'Tình bạn', 'Lịch sử'].map((displayName, i) => ({ id: i + 1, code: `C${i}`, displayName, group: 'Genre', isActive: true }));
+    host.status.mockResolvedValue(ok(data({ reviewStatus: 'None', allowedActions: { canEditCover: true, canSubmitReview: true } })));
+    const props = { storyId: 44, versionId: 101, storyStatus: 'Ready', onRevision: vi.fn() };
+    const render = () => { host.begin(); const tree = CreatorPublication(props); host.commit(); return tree; };
+    const open = async (genre: string) => { host.reset(); host.genre = genre; render(); await flush(); render(); await flush(); };
+    const panel = () => nodes(render()).find(el => el.type === CreatorPublicationLabels)!.props as unknown as { selectedIds: number[]; needsPick: boolean; onToggle: (id: number) => void };
+    const sendTitle = () => (nodes(render()).find(el => el.type === 'button' && text(el).includes('Gửi bản hiện tại'))!.props as { title?: string }).title;
+
+    await open('Phiêu lưu');
+    expect(panel().selectedIds).toEqual([1]);
+    expect(panel().needsPick).toBe(false);
+    expect(sendTitle()).toBeUndefined();
+    for (const id of [2, 3, 4]) panel().onToggle(id);
+    expect(panel().selectedIds).toEqual([1, 2, 3]);
+
+    // Một thể loại tự nhập chiếm một trong ba chỗ.
+    await open('Trinh thám, Phiêu lưu');
+    for (const id of [2, 3]) panel().onToggle(id);
+    expect(panel().selectedIds).toEqual([1, 2]);
+
+    await open('Trinh thám – Khám phá');
+    expect(panel().selectedIds).toEqual([]);
+    expect(sendTitle()).toBe('Chọn ít nhất một thể loại có sẵn trước khi gửi');
+    panel().onToggle(4);
+    expect(panel().selectedIds).toEqual([4]);
+    // Vừa chọn nhãn đầu tiên thì danh mục không tự đóng lại.
+    expect(panel().needsPick).toBe(true);
+    expect(sendTitle()).toBeUndefined();
+  });
+  it('đã có nhãn từ bước 1 thì thu gọn, bấm Chọn thêm hoặc đổi mới mở danh mục, bấm Xong thì gọn lại', () => {
+    const onToggle = vi.fn();
+    const categories = [
+      { id: 3, code: 'ADVENTURE', displayName: 'Phiêu lưu', group: 'Genre' as const, isActive: true },
+      { id: 7, code: 'VIOLENCE', displayName: 'Bạo lực', group: 'SafetyWarning' as const, isActive: true },
+    ];
+    const render = () => { host.begin(); return CreatorPublicationLabels({ categories, selectedIds: [3], genre: 'Phiêu lưu', needsPick: false, disabled: false, onToggle }); };
+    const click = (label: string) => void nodes(render()).find(el => el.type === 'button' && text(el) === label)!.props.onClick!();
+    const tabs = () => nodes(render()).filter(el => (el.props as { role?: string }).role === 'tab').length;
+    expect(tabs()).toBe(0);
+    click('Chọn thêm hoặc đổi');
+    expect(text(render())).not.toContain('Bạo lực');
+    click('Cảnh báo an toàn');
+    expect(text(render())).toContain('Phiêu lưu');
+    click('Bạo lực');
+    expect(onToggle).toHaveBeenCalledWith(7);
+    click('Xong');
+    expect(tabs()).toBe(0);
+  });
   it('lets a ready revision choose a cover before the backend allows submitting', async () => {
     host.status.mockResolvedValue(ok(data({
       reviewStatus: 'None',

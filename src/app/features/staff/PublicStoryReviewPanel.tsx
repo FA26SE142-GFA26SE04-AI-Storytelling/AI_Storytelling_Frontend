@@ -64,7 +64,7 @@ export function publicBlockerAnchor(code: string): PublicAnchorTarget {
   if (/view|scene|audio|image/i.test(code)) return { id: 'creator-sec-media', label: 'Xem Nội dung & media' };
   if (/checklist/i.test(code)) return { id: 'creator-sec-checklist', label: 'Xem Checklist' };
   if (/flag|safety/i.test(code)) return { id: 'creator-sec-ai', label: 'Xem Bằng chứng AI' };
-  if (/label/i.test(code)) return { id: 'creator-sec-labels', label: 'Xem Nhãn nội dung' };
+  if (/label/i.test(code)) return { id: 'creator-sec-labels', label: 'Xem Thể loại đề xuất' };
   return { id: 'creator-sec-decision', label: 'Xem Quyết định' };
 }
 
@@ -491,8 +491,8 @@ export default function PublicStoryReviewPanel({
 
       <div id="creator-sec-labels" className="st-group mod-anchor-target">
         <b className="st-group-title">
-          Nhãn đề xuất
-          {has('no_labels') && <Warn why="Nhà sáng tạo chưa đề xuất nhãn nào" />}
+          Thể loại đề xuất
+          {has('no_labels') && <Warn why="Nhà sáng tạo chưa đề xuất thể loại nào" />}
         </b>
         {d.proposedLabels.length > 0 ? (
           <div className="st-label-pills">
@@ -500,7 +500,7 @@ export default function PublicStoryReviewPanel({
           </div>
         ) : (
           <div className="st-quote">
-            <p>Chưa duyệt được khi chưa có nhãn. Dùng &ldquo;Yêu cầu sửa&rdquo; (khối Quyết định) để nhà sáng tạo bổ sung.</p>
+            <p>Chưa duyệt được khi chưa có thể loại. Dùng &ldquo;Yêu cầu sửa&rdquo; (khối Quyết định) để nhà sáng tạo bổ sung.</p>
           </div>
         )}
       </div>

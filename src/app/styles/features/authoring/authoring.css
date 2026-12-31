@@ -197,11 +197,17 @@
 
 /* Nhãn nội dung khi gửi duyệt: các nhãn là nút bấm bật/tắt, nhãn đã chọn có dấu tích và nền đậm. */
 .pa-labels, .pa-cover { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 2px solid var(--line-2); border-radius: 16px; background: color-mix(in srgb, var(--panel) 55%, transparent); }
-.pa-labels > b, .pa-cover > b { font-family: var(--font-display); font-size: var(--fs-lg); }
+.pa-labels-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.pa-labels p { margin: 0; }
+/* Nhãn đã chọn gom lên trên, vì danh mục bên dưới chỉ hiện một nhóm mỗi lần. */
+.pa-label-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 60px; padding: 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.pa-labels-head > b, .pa-cover > b { font-family: var(--font-display); font-size: var(--fs-lg); }
+.pa-label-edit { align-self: flex-start; }
 .pa-label-chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .pa-label-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border: 2px solid var(--line-2); border-radius: 999px; background: color-mix(in srgb, var(--surface) 60%, transparent); font-size: var(--fs-md); font-weight: 700; color: var(--text); transition: background .15s, border-color .15s, transform .15s; }
-.pa-label-chip:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
+button.pa-label-chip:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
 .pa-label-chip.on { background: var(--primary-strong); border-color: var(--primary-strong); color: var(--on-primary); }
+.pa-label-chip:disabled { opacity: .5; cursor: not-allowed; }
 .pa-label-chip .ic { width: 16px; height: 16px; }
 
 /* Khung AI gợi ý: thanh bước, nút chọn kiểu, thẻ hướng gợi ý. */

@@ -369,7 +369,7 @@ describe('Moderator Phase 2 workspaces (specs 04-06 & 12)', () => {
     expect(modPanelHtml).toContain('can đảm');
     // Giống Duyệt truyện: đánh dấu lỗi tại chỗ, phần xử lý xếp dưới nội dung, không hiện mã số nội bộ.
     for (const label of ['chữ', 'tranh', 'từ “can đảm”', 'thông tin chung', 'ảnh bìa']) expect(modPanelHtml).toContain(`Đánh dấu lỗi ${label}`);
-    expect(modPanelHtml).toContain('Lỗi ở tên, mô tả, nhãn hoặc bài học?');
+    expect(modPanelHtml).toContain('Lỗi ở tên, mô tả, thể loại hoặc bài học?');
     expect(modPanelHtml).toContain('mod-desk-split stacked');
     expect(modPanelHtml).not.toContain('Mã báo cáo');
     expect(modPanelHtml).not.toContain('Mã truyện');

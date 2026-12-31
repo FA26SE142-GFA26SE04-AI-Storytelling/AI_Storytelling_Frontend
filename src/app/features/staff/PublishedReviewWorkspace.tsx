@@ -5,13 +5,11 @@ import { moderationService as service } from '@/app/services/moderationService';
 import { useAuth } from '@/app/context/AuthContext';
 import Frog from '@/app/components/brand/Frog';
 import Select from '@/app/components/Select';
-import { ArrowLeft, BookOpen, User, CalendarDays, ChevronLeft, ChevronRight, Eye, PenLine, RefreshCw, Send, Shapes, Tag, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, User, CalendarDays, ChevronLeft, ChevronRight, Eye, PenLine, RefreshCw, Send, Tag, Users } from 'lucide-react';
 import Dialog from '@/app/components/Dialog';
 import IconButton from '@/app/components/IconButton';
 import { showToast } from '@/app/lib/toast';
 import { coverFor } from '@/app/lib/storyView';
-import { staffService } from '@/app/services/staffService';
-import type { ContentCategory } from '@/app/types/childProfile';
 import { FilterGroup } from '@/app/features/library/LibraryExtraFilters';
 import { FilterDrawerButton, FilterSidebarShell } from '@/app/features/library/LibraryFilterSidebar';
 import '@/app/styles/features/library/library.css';
@@ -55,11 +53,9 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
   const { user } = useAuth();
   const [source, setSource] = useState<B.PublishedContentSourceName>('PublicLibrary');
   const [ageBand, setAgeBand] = useState('all');
-  const [categoryId, setCategoryId] = useState('all');
   const [days, setDays] = useState('all');
   const [label, setLabel] = useState('all');
   const [author, setAuthor] = useState('all');
-  const [categories, setCategories] = useState<ContentCategory[]>([]);
   const [list, setList] = useState<B.PublishedContentItemDto[] | null>(null);
   const [selectedItem, setSelectedItem] = useState<B.PublishedContentItemDto | null>(null);
   const [story, setStory] = useState<B.PublishedStoryContentDto | null>(null);
@@ -90,13 +86,12 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
     setFailed(false);
     const publishedFrom = days === 'all' ? null : new Date(Date.now() - Number(days) * 864e5).toISOString();
     void (async () => {
-      // Tải hết các trang vì Nhãn/Tác giả lọc tại chỗ.
+      // Tải hết các trang vì Thể loại/Tác giả lọc tại chỗ.
       const items: B.PublishedContentItemDto[] = [];
       for (let pageIndex = 1; pageIndex <= 50; pageIndex++) {
         const r = await service.published({
           source,
           ageBand: ageBand === 'all' ? null : ageBand,
-          contentCategoryId: categoryId === 'all' ? null : Number(categoryId),
           publishedFrom,
           pageIndex,
           pageSize: 100,
@@ -116,15 +111,7 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
       scope.current = Symbol();
       controller.abort();
     };
-  }, [source, ageBand, categoryId, days, user?.id, retry]);
-
-  useEffect(() => {
-    let alive = true;
-    void staffService.categories().then(r => {
-      if (alive && r.success && r.data) setCategories(r.data);
-    });
-    return () => { alive = false; };
-  }, []);
+  }, [source, ageBand, days, user?.id, retry]);
 
   const handleUnavailable = (status: number | undefined, fallbackMsg: string) => {
     if (status === 404) {
@@ -242,7 +229,6 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
   const clearFilters = () => {
     setPage(1);
     setAgeBand('all');
-    setCategoryId('all');
     setDays('all');
     setLabel('all');
     setAuthor('all');
@@ -327,16 +313,15 @@ export default function PublishedReviewWorkspace({ go }: { go?: (pageId: string)
           <FilterSidebarShell onClear={clearFilters}>
               <div className="st-filter-nocount">
                 <FilterGroup title="Độ tuổi" icon={Users} options={AGE_OPTIONS} value={ageBand} onChange={pick(setAgeBand)} />
-                <FilterGroup title="Danh mục" icon={Shapes} options={categories.map(c => ({ key: String(c.id), label: c.displayName, count: 1 }))} value={categoryId} onChange={pick(setCategoryId)} limit={6} />
                 <FilterGroup title="Ngày công khai" icon={CalendarDays} options={DAY_OPTIONS} value={days} onChange={pick(setDays)} />
               </div>
-              <FilterGroup title="Nhãn" icon={Tag} options={labelOptions} value={label} onChange={pick(setLabel)} limit={6} />
+              <FilterGroup title="Thể loại" icon={Tag} options={labelOptions} value={label} onChange={pick(setLabel)} limit={6} />
               <FilterGroup title="Tác giả" icon={PenLine} options={authorOptions} value={author} onChange={pick(setAuthor)} limit={6} />
           </FilterSidebarShell>
 
           <div className="created lib-community-main">
             <div className="created-bar">
-              <FilterDrawerButton active={[ageBand, categoryId, days, label, author].filter(v => v !== 'all').length} />
+              <FilterDrawerButton active={[ageBand, days, label, author].filter(v => v !== 'all').length} />
               <div className="created-pills" role="tablist" aria-label="Nguồn nội dung">
                 {SOURCES.map(s => (
                   <button

@@ -186,7 +186,7 @@ export default function ChangePartsEditor({ rows, onChange, configs, targetsFor,
 
 /** Ghi chú mẫu theo loại phần: bấm để điền nhanh, vẫn sửa thêm được. AI dùng ghi chú này làm chỉ dẫn khi sửa. */
 const NOTE_TEMPLATES = {
-  metadata: ['Tên truyện chưa phù hợp', 'Mô tả chưa đúng với nội dung truyện', 'Độ tuổi hoặc mức đọc chưa phù hợp', 'Nhãn hoặc thể loại chưa đúng', 'Bài học chưa phù hợp với truyện'],
+  metadata: ['Tên truyện chưa phù hợp', 'Mô tả chưa đúng với nội dung truyện', 'Độ tuổi hoặc mức đọc chưa phù hợp', 'Thể loại chưa đúng', 'Bài học chưa phù hợp với truyện'],
   cover: ['Bìa không khớp nội dung truyện', 'Bìa bị lỗi hình (méo, thừa chi tiết)', 'Bìa gây sợ hoặc không phù hợp', 'Bìa mờ hoặc khó nhìn'],
   scene_text: ['Sai chính tả hoặc ngữ pháp', 'Từ ngữ chưa phù hợp độ tuổi', 'Câu quá dài, khó hiểu', 'Nội dung chưa phù hợp với trẻ'],
   scene_image: ['Tranh không khớp nội dung cảnh', 'Nhân vật không giống các cảnh khác', 'Tranh bị lỗi hình (méo, thừa chi tiết)', 'Hình ảnh gây sợ hoặc không phù hợp'],

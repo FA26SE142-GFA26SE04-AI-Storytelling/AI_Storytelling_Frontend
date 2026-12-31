@@ -99,7 +99,7 @@ export function CreatorStoryCard({
 }
 
 const PART_LABELS: Record<string, string> = {
-  metadata: "Thông tin chung & nhãn",
+  metadata: "Thông tin chung & thể loại",
   scene_text: "Nội dung truyện",
   scene_image: "Tranh minh họa",
   scene_audio: FINDING_PART_LABELS.scene_audio,

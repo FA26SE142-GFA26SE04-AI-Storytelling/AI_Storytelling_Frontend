@@ -25,7 +25,7 @@ export const creatorPublicationService = {
   /** `contentCategoryIds`: nhãn nội dung Creator đề xuất; backend bắt buộc có ít nhất một nhãn. */
   submit: (storyId: number, storyVersionId: number, contentCategoryIds: number[]) => {
     if (!Array.isArray(contentCategoryIds) || !contentCategoryIds.length || contentCategoryIds.some(id => !Number.isSafeInteger(id) || id < 1))
-      return Promise.resolve({ success: false, status: 400, message: 'Hãy chọn ít nhất một nhãn nội dung hợp lệ.', data: null });
+      return Promise.resolve({ success: false, status: 400, message: 'Hãy chọn ít nhất một thể loại có sẵn.', data: null });
     const body: B.SubmitPublicStoryRequestDto = { storyId, storyVersionId, contentCategoryIds: [...new Set(contentCategoryIds)] };
     return apiRequest<B.PublicStorySubmissionResultDto>('/PublicStorySubmission/submit', 'Không gửi được truyện đi duyệt.', { method: 'POST', body });
   },

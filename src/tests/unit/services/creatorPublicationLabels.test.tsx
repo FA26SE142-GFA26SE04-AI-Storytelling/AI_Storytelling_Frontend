@@ -66,14 +66,47 @@ describe('Creator labels for public story submission', () => {
     expect(activePublicationLabelIds([], categories)).toEqual([]);
     expect(activePublicationLabelIds([8, 99], categories)).toEqual([]);
   });
-  it('shows selected label names and an actionable error or empty catalog', () => {
-    const props = { categories: categories.filter(c => c.isActive), selectedIds: [5], loading: false, error: '', disabled: false, onChange: () => {}, onReload: () => {} };
-    const html = renderToStaticMarkup(<CreatorPublicationLabels {...props}/>);
-    expect(html).toContain('Tình bạn'); expect(html).toContain('Thay đổi nhãn');
-    expect(html).not.toContain('Nhãn cũ');
-    const error = renderToStaticMarkup(<CreatorPublicationLabels {...props} categories={[]} error="Không tải được danh mục."/>);
-    expect(error).toContain('role="alert"'); expect(error).toContain('Tải lại nhãn');
-    const empty = renderToStaticMarkup(<CreatorPublicationLabels {...props} categories={[]} selectedIds={[]}/>);
-    expect(empty).toContain('Chưa có nhãn đang hoạt động');
+  it('chọn sẵn theo thể loại, còn chỗ thì chọn thêm được, đủ 3 thì khoá các mục khác', () => {
+    const list = ['Phiêu lưu', 'Động vật', 'Gia đình', 'Lịch sử'].map((displayName, i) => ({ id: i + 1, code: `C${i}`, displayName, group: 'Genre' as const, isActive: true }));
+    const all = [{ id: 9, code: 'VIOLENCE', displayName: 'Bạo lực', group: 'SafetyWarning' as const, isActive: true }, ...list];
+    const show = (selectedIds: number[], genre: string, categories: typeof all | null = all, needsPick = true) => renderToStaticMarkup(
+      <CreatorPublicationLabels categories={categories} selectedIds={selectedIds} genre={genre} needsPick={needsPick} disabled={false} onToggle={() => {}}/>);
+    const chip = (html: string, name: string) => html.match(new RegExp(`<button[^>]*aria-pressed[^>]*>(?:<svg.*?</svg>)?${name}</button>`))?.[0] ?? '';
+
+    const one = show([1], 'Phiêu lưu');
+    expect(one).toContain('Đã chọn 1/3');
+    expect(one).toContain('Chọn thêm nếu muốn, tối đa 3 thể loại');
+    expect(one).not.toContain('Nhãn');
+    expect(one).toContain('aria-label="Bỏ thể loại Phiêu lưu"');
+    expect(chip(one, 'Lịch sử')).not.toContain('disabled');
+    // Cảnh báo an toàn nằm ở tab riêng, không lẫn với thể loại.
+    expect(one).toContain('Cảnh báo an toàn');
+    expect(one).not.toContain('Bạo lực');
+
+    // Bước 1 đã có thể loại trong danh mục: chỉ hiện nhãn đó, không bày lại danh sách để chọn.
+    const settled = show([1], 'Phiêu lưu', all, false);
+    expect(settled).toContain('Phiêu lưu');
+    expect(settled).toContain('không cần chọn lại');
+    expect(settled).toContain('Chọn thêm hoặc đổi');
+    expect(settled).toContain('hãy thêm mục trong nhóm Cảnh báo an toàn');
+    expect(settled).not.toContain('role="tablist"');
+    expect(settled).not.toContain('Lịch sử');
+    // Nhãn khác với thể loại ở bước 1 thì không ghi là lấy từ thể loại.
+    expect(show([1, 2], 'Phiêu lưu', all, false)).not.toContain('không cần chọn lại');
+
+    const full = show([1, 2, 3], 'Phiêu lưu');
+    expect(full).toContain('Đã chọn 3/3');
+    expect(chip(full, 'Lịch sử')).toContain('disabled');
+    expect(chip(full, 'Phiêu lưu')).not.toContain('disabled');
+
+    // Thể loại tự nhập vẫn hiện, tính vào mức tối đa, và còn cần một thể loại có sẵn.
+    const custom = show([], 'Trinh thám');
+    expect(custom).toContain('Trinh thám (tự nhập)');
+    expect(custom).toContain('Đã chọn 1/3');
+    expect(custom).toContain('chọn thêm ít nhất một thể loại có sẵn');
+    expect(chip(show([1, 2], 'Trinh thám'), 'Lịch sử')).toContain('disabled');
+    expect(show([1, 2, 3, 4], '')).toContain('Hãy bỏ bớt 1 thể loại');
+    expect(show([], '', null)).toContain('Đang tải thể loại');
+    expect(show([], '', [])).toContain('Chưa có thể loại nào để chọn');
   });
 });
