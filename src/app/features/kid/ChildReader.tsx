@@ -89,7 +89,8 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   /** Trang đang hiện: tranh nào (scene = sceneIndex của cảnh, i = thứ tự tranh trong cảnh). Đổi cảnh thì về tranh đầu. */
   const [pic,setPic]=useState<{scene:number;i:number}>({scene:-1,i:0});
   const captionRef=useRef<HTMLDivElement>(null);
-  const rec=useRecorder(1_000_000);
+  // Khớp ReadAloudPolicy.MaxAudioBytes của Backend: khoảng 55 giây, đủ cho một đoạn đã gộp.
+  const rec=useRecorder(1_400_000);
   const recReset=rec.reset;
   const [aloudState,setAloudState]=useState<'idle'|'recording'|'busy'>('idle');
   const [aloudResult,setAloudResult]=useState<ReadAloudResult|null>(null);
@@ -129,6 +130,13 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   const found=scenes.findIndex(s=>s.sceneIndex+1===r.page);
   // Số trang không khớp cảnh nào (ví dụ vị trí đọc cũ) thì hiện cảnh đầu, không để màn hình trống.
   const index=found>=0?found:0,scene=scenes[index];
+  /** Phiên đọc đã xét tự kể lúc mở. Bé "Nghe là chính" thì cảnh mở ra tự kể luôn; đặt ngay khi vẽ vì KidNarrator chỉ đọc autoStart lúc gắn vào. */
+  const [openedSession,setOpenedSession]=useState<number|null>(null);
+  const currentSession=c?.sessionId??null;
+  if(currentSession!==openedSession){
+    setOpenedSession(currentSession);
+    setAutoScene(r.autoNarrate&&scene?scene.sceneIndex:null);
+  }
   /** Đang nghỉ mắt: màn nghỉ phủ lên và mọi thao tác đọc tạm khoá cho tới hết giờ nghỉ. */
   const onBreak=r.timeStatus?.state==='Break';
   const disabled=r.busy||r.blocked||r.done||onBreak;
@@ -510,6 +518,9 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     void r.save(target.sceneIndex+1);
   };
 
+  /** Giọng kể có đi tiếp sang cảnh mới không: đang kể, hoặc bé "Nghe là chính" lật trang khi giọng chưa kịp phát. Bé đã bấm dừng thì thôi. */
+  const keepsNarrating=()=>narrating.current||(r.autoNarrate&&!!scene&&autoScene===scene.sceneIndex);
+
   /** "Nghe lại đoạn 1 đoạn 2": mở trang đầu tiên bé xin và kể; kể xong thì sang trang kế trong danh sách. */
   const replayPages=(pages:number[])=>{
     const [page,...rest]=pages;
@@ -532,7 +543,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     }
     if(index<scenes.length-1){
       const nextScene=scenes[index+1];
-      const play=narrating.current;
+      const play=keepsNarrating();
       guarded((resume,shown)=>fadePage(()=>goScene(nextScene,0,(play||shown)&&resume)));
     }else if(practice&&c)guarded(()=>setPracticeSession(c.sessionId));
   };
@@ -548,7 +559,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
     if(index>0){
       const prevScene=scenes[index-1];
       const prevPics=scenePictures(prevScene);
-      const play=narrating.current;
+      const play=keepsNarrating();
       fadePage(()=>goScene(prevScene,Math.max(0,prevPics.length-1),play));
     }
   };
@@ -563,7 +574,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
       fadePage(()=>setPic({scene:scene.sceneIndex,i:0}));
       return;
     }
-    const play=narrating.current;
+    const play=keepsNarrating();
     fadePage(()=>goScene(scenes[0],0,play));
   };
 
@@ -600,7 +611,7 @@ export default function ChildReader({reader:r,onExit,onFinished}:{reader:ReturnT
   return <article className={`kid-theater${captionMode?' is-caption':''}${captionMode&&chromeIdle?' kid-caption-idle':''}`} aria-label="Sân khấu kể chuyện">
     <KidTimeBanner status={r.timeStatus}/>
     {onBreak&&r.timeStatus&&<KidRestOverlay status={r.timeStatus} onDone={r.recheckTime} onExit={onExit}/>}
-    {/* Không còn công tắc Tự đọc / Nghe đọc: cách đọc tự ghi theo việc bé bấm loa (onListen của KidNarrator). */}
+    {/* Không còn công tắc Tự đọc / Nghe đọc: theo cài đặt trong hồ sơ của bé, và tự ghi "Nghe là chính" khi bé bấm loa (onListen của KidNarrator). */}
     <header className="kid-theater-top"><button className="kid-btn3d is-sky" disabled={r.busy} onClick={()=>{setLeaving(true);void r.leave().finally(()=>setLeaving(false));}}><ArrowLeft aria-hidden="true"/>Về danh sách đọc</button>{canCaption&&!r.done&&(storyTimed
             ?<button type="button" className="kid-btn3d is-sky" title={captionMode?'Về trang đọc thường':'Xem tranh cả trang'} onClick={()=>setCaption(!captionMode)}>{captionMode?<><Minimize aria-hidden="true"/>Thu nhỏ</>:<><Maximize aria-hidden="true"/>Cả trang</>}</button>
             :<button type="button" className="kid-btn3d is-sky is-disabled" aria-disabled="true" title="Truyện này chưa có chữ chạy theo giọng đọc" onClick={()=>showToast('Truyện này chưa có chữ chạy theo giọng đọc nên chưa xem cả trang được.','info')}><Maximize aria-hidden="true"/>Cả trang</button>)}{captionMode&&<button type="button" className="kid-btn3d is-sky kid-btn-icon" aria-pressed={subOn} aria-label={subOn?'Ẩn phụ đề':'Hiện phụ đề'} title={subOn?'Ẩn phụ đề':'Hiện phụ đề'} onClick={toggleSub}>{subOn?<Captions aria-hidden="true"/>:<CaptionsOff aria-hidden="true"/>}</button>}{conversationEnabled&&captionMode&&!onPractice&&!r.done&&<button type="button" className="kid-btn3d is-sky" disabled={disabled||storytellingBlocked||storytelling.phase!=='narrating'||!currentSegment?.audioUrl} onClick={()=>void storytelling.begin(undefined,{initiator:'CHILD',promptText:'Em muốn nhờ người kể làm gì nào?'})}><MessageCircle aria-hidden="true"/>Hỏi người kể</button>}{!c?.storytellingBedtimeMode&&<button type="button" className="kid-btn3d is-sky" aria-pressed={r.listenOnly} title="Chỉ nghe truyện, không dừng lại để chơi" disabled={disabled} onClick={()=>void r.flag('listenOnly')}><Headphones aria-hidden="true"/>Chỉ nghe</button>}</header>

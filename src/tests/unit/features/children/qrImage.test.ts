@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { qrFileName } from "@/app/features/children/qrImage";
+import { readKidCode } from "@/app/features/kid/kidQrCode";
+import { kidLink, qrFileName } from "@/app/features/children/qrImage";
+
+describe("kidLink", () => {
+  it("dẫn tới trang chủ (nơi nhận mã của bé) và nút quét trong app đọc lại được đúng mã", () => {
+    const secret = "aB3_-".repeat(9);
+    const link = kidLink(secret, "https://taletale.example");
+    expect(link).toBe(`https://taletale.example/?kid=${secret}`);
+    expect(readKidCode(link)).toBe(secret);
+  });
+});
 
 describe("qrFileName", () => {
   it("đặt tên tệp theo tên bé, bỏ dấu tiếng Việt", () => {

@@ -10,7 +10,6 @@ import { allTimeRange, bucketCount, DEFAULT_PRESET, MAX_BUCKETS, presetRange } f
 import { adminStatisticsService } from '@/app/services/adminStatisticsService';
 import type { StatsMeta } from '@/app/types/adminStatistics';
 import { AiCostStatsFilters, AiCostStatsTab, DEFAULT_AI_COST_FILTERS } from './AiCostStatsTab';
-import { AiErrorsStatsFilters, AiErrorsStatsTab, DEFAULT_AI_ERRORS_FILTERS } from './AiErrorsStatsTab';
 import { AiSafetyStatsFilters, AiSafetyStatsTab, DEFAULT_AI_SAFETY_FILTERS } from './AiSafetyStatsTab';
 import { DEFAULT_CREATORS_FILTERS, CreatorsStatsFilters, CreatorsStatsTab } from './CreatorsStatsTab';
 import { DEFAULT_LEARNING_FILTERS, LearningStatsFilters, LearningStatsTab } from './LearningStatsTab';
@@ -19,12 +18,12 @@ import { DEFAULT_REVENUE_FILTERS, RevenueStatsFilters, RevenueStatsTab } from '.
 import { toCommonQuery, useAdminStats } from './useAdminStats';
 import '@/app/styles/features/staff/admin-statistics/AdminStatistics.css';
 
+/** Tab Lỗi AI (AiErrorsStatsTab) đang ẩn theo yêu cầu ngày 29/12/2026; link cũ ?tab=aiErrors mở Toàn cảnh. */
 const tabs = [
   { id: 'overview', label: 'Toàn cảnh' },
   { id: 'learning', label: 'Bé học tập' },
   { id: 'aiSafety', label: 'AI & an toàn' },
   { id: 'aiCost', label: 'Chi phí AI' },
-  { id: 'aiErrors', label: 'Lỗi AI' },
   { id: 'revenue', label: 'Doanh thu' },
   { id: 'creators', label: 'Tác giả' },
 ] as const;
@@ -44,7 +43,6 @@ export function AdminStatistics({ go }: { go?: GoTo } = {}) {
   const [learning, setLearning] = useState(DEFAULT_LEARNING_FILTERS);
   const [aiSafety, setAiSafety] = useState(DEFAULT_AI_SAFETY_FILTERS);
   const [aiCost, setAiCost] = useState(DEFAULT_AI_COST_FILTERS);
-  const [aiErrors, setAiErrors] = useState(DEFAULT_AI_ERRORS_FILTERS);
   const [meta, setMeta] = useState<StatsMeta | null>(null);
 
   useEffect(() => {
@@ -93,10 +91,6 @@ export function AdminStatistics({ go }: { go?: GoTo } = {}) {
     filters: <AiCostStatsFilters filters={aiCost} onFilters={setAiCost} />,
     activeFilterCount: aiCost.scopes.length,
     onClearFilters: () => setAiCost(DEFAULT_AI_COST_FILTERS),
-  } : tab === 'aiErrors' ? {
-    filters: <AiErrorsStatsFilters filters={aiErrors} onFilters={setAiErrors} />,
-    activeFilterCount: aiErrors.scopes.length + aiErrors.steps.length + aiErrors.sources.length,
-    onClearFilters: () => setAiErrors(DEFAULT_AI_ERRORS_FILTERS),
   } : tab === 'revenue' ? {
     filters: <RevenueStatsFilters filters={revenue} onFilters={setRevenue}
       planOptions={revenueResult.data?.planOptions ?? []} />,
@@ -114,11 +108,10 @@ export function AdminStatistics({ go }: { go?: GoTo } = {}) {
         <StatsFilterBar value={filter} onChange={changeCommonFilter} meta={meta} {...filterProps} />
         <StatTabs label="Thống kê" items={[...tabs]} value={tab} onChange={(id) => setTab(id as Tab)} />
         <div role="tabpanel" aria-label={label}>
-          {tab === 'overview' && <OverviewStatsTab {...tabProps} />}
+          {tab === 'overview' && <OverviewStatsTab {...tabProps} onTab={setTab} />}
           {tab === 'learning' && <LearningStatsTab {...tabProps} filters={learning} />}
           {tab === 'aiSafety' && <AiSafetyStatsTab {...tabProps} filters={aiSafety} />}
           {tab === 'aiCost' && <AiCostStatsTab {...tabProps} filters={aiCost} />}
-          {tab === 'aiErrors' && <AiErrorsStatsTab {...tabProps} filters={aiErrors} />}
           {tab === 'revenue' && <RevenueStatsTab {...tabProps} {...revenueResult} filters={revenue} />}
           {tab === 'creators' && <CreatorsStatsTab {...tabProps} filters={creators} onFilters={setCreators} />}
         </div>

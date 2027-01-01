@@ -6,6 +6,7 @@ vi.mock('react', async (original) => ({ ...await original<typeof import('react')
 const api = vi.hoisted(() => ({ get: vi.fn(), topUp: vi.fn(), confirm: vi.fn() }));
 vi.mock('@/app/services/storyAiBudgetService', () => ({ storyAiBudgetService: { get: api.get, topUp: api.topUp } }));
 vi.mock('@/app/lib/confirm', () => ({ confirmDialog: api.confirm }));
+vi.mock('next/link', () => ({ default: (props: Record<string, unknown>) => ({ type: 'a', props, key: null }) }));
 import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
 
 const NOW = new Date(2026, 11, 15, 9, 0, 0);
@@ -85,6 +86,24 @@ describe('CreditFailureActions', () => {
     expect(onToppedUp).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
     expect(host.button('Thử lại')).toBeDefined();
+  });
+
+  it('tài khoản hết lượt: phụ huynh thấy đường dẫn Mua thêm lượt thay cho Dùng thêm 1 lượt', async () => {
+    returns(budget({ exhausted: true, outOfCredits: true }));
+    await mount();
+    expect(host.button('Dùng thêm 1 lượt')).toBeUndefined();
+    expect(host.button('Thử lại')).toBeUndefined();
+    expect(host.find((type, props) => type === 'a' && props.href === '/app/account-payment')?.children).toBe('Mua thêm lượt');
+  });
+
+  it('tài khoản hết lượt: nhà sáng tạo mở trang gói của mình', async () => {
+    const onBuyCredits = vi.fn();
+    returns(budget({ exhausted: true, outOfCredits: true }));
+    host = createHost(() => <CreditFailureActions storyId={7} source="system" retrying={false} onRetry={onRetry} onBuyCredits={onBuyCredits} />);
+    await host.settle();
+    host.button('Mua thêm lượt')!.onClick();
+    expect(onBuyCredits).toHaveBeenCalledTimes(1);
+    expect(host.button('Dùng thêm 1 lượt')).toBeUndefined();
   });
 
   it('dùng thêm lượt lỗi thì hiện thông báo của API; không đồng ý thì không gọi', async () => {

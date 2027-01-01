@@ -110,7 +110,8 @@ Thẻ `p90TokensPerStory` dùng `cardClassName` trả `kpi-card--negative` (clas
 
 ### 4.5 Ghi chú "token chưa có giá"
 Khi `summary.uncostedTokenShare.value > 0`, hiện một `.notice warn` có `data-inline-notice`, đặt trên lưới KPI:
-- Câu chính: "x% token trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế."
+- Còn thiếu đơn giá: "x% token trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế."
+- Đã nhập đủ đơn giá (cập nhật 28/12/2026): "x% token trong kỳ thuộc các lần gọi AI cũ, trước khi nhập đơn giá, nên chi phí đang thấp hơn thực tế." Chi phí chốt lúc gọi AI nên nhập giá sau không tính lại các lần gọi cũ.
 - Nếu cả hai giá trong `currentBudget` đều bằng 0, thêm: "Nhập đơn giá trong Cài đặt tạo truyện AI." Có quyền `payment.manage` thì câu này là nút mở hộp, giống mục 4.4.
 - Giá trị bằng 0 thì không hiện ghi chú.
 

@@ -45,7 +45,7 @@ import ParentImportPreview, {
   type ParentImportPending,
 } from "./ParentImportPreview";
 import { showToast } from "@/app/lib/toast";
-import { restoreUntilNote } from "@/app/features/staff/creatorTrash";
+import { moveStoryToTrash } from "@/app/features/trash/trashActions";
 import { loadErrorText } from "@/app/lib/loadErrorText";
 import { useUnsavedGuard } from "@/app/lib/leaveGuard";
 import ParentManualMedia from "./ParentManualMedia";
@@ -289,10 +289,8 @@ export default function ParentAuthoringWorkspace({
   const [abandoned, setAbandoned] = useState(false);
   const abandonStory = async () => {
     if (!story) return;
-    if (!(await confirmDialog("Bỏ truyện này? Truyện sẽ chuyển vào thùng rác và khôi phục được trước khi hết hạn lưu."))) return;
-    const r = await service.moveToTrash(story.storyId);
-    if (!r.success) { showToast(r.message, "err"); return; }
-    showToast(`Đã bỏ truyện.${restoreUntilNote(r.data?.restoreDeadlineAt)}`);
+    // Dùng chung với Truyện của tôi: truyện đã chốt gói cho bé thì hỏi thêm một lần trước khi bỏ.
+    if (!(await moveStoryToTrash("parent", story.storyId, story.title))) return;
     const next = unfinished.find((s) => s.storyId !== story.storyId);
     if (next) h.refreshList(next.storyId);
     else setAbandoned(true);

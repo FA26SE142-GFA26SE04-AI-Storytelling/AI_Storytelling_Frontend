@@ -14,7 +14,8 @@
         "file": "app/services/aiStoryCreationService.ts",
         "line": 131,
         "callers": [
-          "app/features/story-workflow/useAIStoryInputFlow.ts"
+          "app/features/story-workflow/useAIStoryInputFlow.ts",
+          "app/features/studio/useChildStoryContext.ts"
         ]
       }
     ],
@@ -374,7 +375,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "Meta",
-    "controllerLine": 17,
+    "controllerLine": 18,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/meta",
@@ -395,7 +396,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "AiSafety",
-    "controllerLine": 28,
+    "controllerLine": 29,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/ai-safety",
@@ -416,7 +417,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "Learning",
-    "controllerLine": 40,
+    "controllerLine": 41,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/learning",
@@ -437,7 +438,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "Overview",
-    "controllerLine": 52,
+    "controllerLine": 53,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/overview",
@@ -458,7 +459,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "Revenue",
-    "controllerLine": 65,
+    "controllerLine": 66,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/revenue",
@@ -479,7 +480,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "AiCost",
-    "controllerLine": 77,
+    "controllerLine": 79,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/ai-cost",
@@ -500,7 +501,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "AiErrors",
-    "controllerLine": 90,
+    "controllerLine": 92,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/ai-errors",
@@ -521,7 +522,7 @@
     "authorization": "Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView; Permission = Permissions.Admin.BusinessReportView",
     "controller": "AdminStatisticsController.cs",
     "action": "Creators",
-    "controllerLine": 103,
+    "controllerLine": 105,
     "evidence": [
       {
         "key": "GET /api/v1/AdminStatistics/creators",
@@ -1564,12 +1565,10 @@
         "operation": "getReport",
         "file": "app/services/staffService.ts",
         "line": 41,
-        "callers": [
-          "app/features/staff/AdminReportDetail.tsx"
-        ]
+        "callers": []
       }
     ],
-    "disposition": "CONNECTED_SOURCE"
+    "disposition": "SERVICE_ONLY"
   },
   {
     "method": "GET",
@@ -1628,7 +1627,8 @@
         "file": "app/services/childAccessService.ts",
         "line": 24,
         "callers": [
-          "app/features/children/AccessTab.tsx"
+          "app/features/children/AccessTab.tsx",
+          "app/features/children/CreateChildWizard.tsx"
         ]
       }
     ],
@@ -4642,7 +4642,7 @@
     "authorization": "Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "MarkPaid",
-    "controllerLine": 68,
+    "controllerLine": 69,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/creators/{}/mark-paid",
@@ -4663,7 +4663,7 @@
     "authorization": "Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "CloseNow",
-    "controllerLine": 81,
+    "controllerLine": 82,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/periods/close-now",
@@ -4684,7 +4684,7 @@
     "authorization": "Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage; Permission = Permissions.Admin.CreatorPayoutManage",
     "controller": "CreatorPayoutController.cs",
     "action": "Cancel",
-    "controllerLine": 90,
+    "controllerLine": 91,
     "evidence": [
       {
         "key": "POST /api/v1/admin/creator-payouts/{}/cancel",
@@ -6638,7 +6638,8 @@
         "line": 84,
         "callers": [
           "app/features/children/CreateChildWizard.tsx",
-          "app/features/children/LearningTab.tsx"
+          "app/features/children/LearningTab.tsx",
+          "app/features/safety/SafetyWorkspace.tsx"
         ]
       }
     ],
@@ -8247,7 +8248,7 @@
     "authorization": "Permission = Permissions.Admin.ParentAccountManage",
     "controller": "ParentAccountController.cs",
     "action": "Get",
-    "controllerLine": 22,
+    "controllerLine": 23,
     "evidence": [
       {
         "key": "GET /api/v1/admin/parents/{}",
@@ -8268,7 +8269,7 @@
     "authorization": "Permission = Permissions.Admin.ParentAccountManage",
     "controller": "ParentAccountController.cs",
     "action": "Lock",
-    "controllerLine": 29,
+    "controllerLine": 30,
     "evidence": [
       {
         "key": "POST /api/v1/admin/parents/{}/lock",
@@ -8289,7 +8290,7 @@
     "authorization": "Permission = Permissions.Admin.ParentAccountManage",
     "controller": "ParentAccountController.cs",
     "action": "Unlock",
-    "controllerLine": 37,
+    "controllerLine": 38,
     "evidence": [
       {
         "key": "POST /api/v1/admin/parents/{}/unlock",
@@ -8617,7 +8618,7 @@
         "service": "parentAuthoringService",
         "operation": "get",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 11,
+        "line": 10,
         "callers": [
           "app/features/authoring/AuthoringWorkspace.tsx",
           "app/features/authoring/FamilyPackages.tsx",
@@ -8644,7 +8645,7 @@
         "service": "parentAuthoringService",
         "operation": "workflow",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 12,
+        "line": 11,
         "callers": [
           "app/features/authoring/useParentAuthoring.ts",
           "app/features/created/CreatedStories.tsx"
@@ -8666,7 +8667,7 @@
         "service": "parentAuthoringService",
         "operation": "setup",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 13,
+        "line": 12,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8687,7 +8688,7 @@
         "service": "parentAuthoringService",
         "operation": "save",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 14,
+        "line": 13,
         "callers": [
           "app/features/authoring/useParentAuthoring.ts"
         ]
@@ -8708,7 +8709,7 @@
         "service": "parentAuthoringService",
         "operation": "versions",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 15,
+        "line": 14,
         "callers": [
           "app/features/authoring/useParentAuthoring.ts"
         ]
@@ -8729,7 +8730,7 @@
         "service": "parentAuthoringService",
         "operation": "version",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 16,
+        "line": 15,
         "callers": [
           "app/features/authoring/useParentAuthoring.ts",
           "app/features/library/usePreviewPages.ts"
@@ -8761,7 +8762,7 @@
         "service": "parentAuthoringService",
         "operation": "previewImport",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 17,
+        "line": 16,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx",
           "app/features/authoring/ParentImportPreview.tsx"
@@ -8783,7 +8784,7 @@
         "service": "parentAuthoringService",
         "operation": "previewFile",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 18,
+        "line": 17,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8804,7 +8805,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmImport",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 19,
+        "line": 18,
         "callers": [
           "app/features/authoring/ParentImportPreview.tsx"
         ]
@@ -8825,7 +8826,7 @@
         "service": "parentAuthoringService",
         "operation": "check",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 20,
+        "line": 19,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8846,7 +8847,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmContent",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 21,
+        "line": 20,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8867,7 +8868,7 @@
         "service": "parentAuthoringService",
         "operation": "prepare",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 22,
+        "line": 21,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8888,7 +8889,7 @@
         "service": "parentAuthoringService",
         "operation": "generateMedia",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 23,
+        "line": 22,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8909,7 +8910,7 @@
         "service": "parentAuthoringService",
         "operation": "preview",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 24,
+        "line": 23,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8930,7 +8931,7 @@
         "service": "parentAuthoringService",
         "operation": "confirmFamily",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 25,
+        "line": 24,
         "callers": [
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
         ]
@@ -8951,7 +8952,7 @@
         "service": "parentAuthoringService",
         "operation": "revokeFamily",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 26,
+        "line": 25,
         "callers": [
           "app/features/authoring/FamilyPackages.tsx",
           "app/features/authoring/ParentAuthoringWorkspace.tsx"
@@ -9638,16 +9639,6 @@
     "evidence": [
       {
         "key": "POST /api/v1/parent/stories/{}/trash",
-        "service": "parentAuthoringService",
-        "operation": "moveToTrash",
-        "file": "app/services/parentAuthoringService.ts",
-        "line": 9,
-        "callers": [
-          "app/features/authoring/ParentAuthoringWorkspace.tsx"
-        ]
-      },
-      {
-        "key": "POST /api/v1/parent/stories/{}/trash",
         "service": "storyTrashService",
         "operation": "move",
         "file": "app/services/storyTrashService.ts",
@@ -9717,7 +9708,7 @@
         "service": "parentAuthoringService",
         "operation": "restoreFromTrash",
         "file": "app/services/parentAuthoringService.ts",
-        "line": 10,
+        "line": 9,
         "callers": [
           "app/features/created/CreatedStories.tsx"
         ]
@@ -11526,6 +11517,7 @@
         "file": "app/services/childProfileService.ts",
         "line": 109,
         "callers": [
+          "app/features/children/LearningTab.tsx",
           "app/features/children/ProfileTab.tsx",
           "app/features/roadmap/AddToRoadmapDialog.tsx",
           "app/features/safety/SafetyWorkspace.tsx",

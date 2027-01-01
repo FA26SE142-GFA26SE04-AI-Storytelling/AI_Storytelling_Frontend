@@ -2,12 +2,14 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Pager from "@/app/components/Pager";
 import { canOpenPage, visibleNav } from "@/app/features/staff/staffPageAccess";
+import { STAFF_STATUS } from "@/app/features/staff/ui";
 import type { ParentAccountDetailDto, ParentCycleDto } from "@/app/types/backendContracts";
 
 const { service, confirm, hooks } = vi.hoisted(() => ({
   service: { list: vi.fn(), get: vi.fn(), lock: vi.fn(), unlock: vi.fn() },
   confirm: vi.fn(),
   hooks: {
+    query: new URLSearchParams(),
     cursor: 0,
     state: [] as unknown[],
     effects: new Map<number, { deps: unknown[]; cleanup?: () => void }>(),
@@ -32,6 +34,11 @@ vi.mock("react", async (original) => ({
   },
 }));
 vi.mock("@/app/services/adminParentService", () => ({ adminParentService: service }));
+vi.mock("@/app/lib/urlQuery", () => ({
+  useUrlQuery: () => [hooks.query, (patch: Record<string, string | null>) => {
+    for (const [key, value] of Object.entries(patch)) { if (value) hooks.query.set(key, value); else hooks.query.delete(key); }
+  }],
+}));
 vi.mock("@/app/lib/confirm", () => ({ confirmDialog: confirm }));
 
 const detail = {
@@ -117,6 +124,7 @@ afterEach(() => {
   hooks.effects.forEach(({ cleanup }) => cleanup?.());
   hooks.effects.clear();
   hooks.state.length = 0;
+  hooks.query = new URLSearchParams();
   vi.useRealTimers();
   vi.resetAllMocks();
 });
@@ -133,6 +141,53 @@ it("lists parents and applies search, status and plan filters", async () => {
   find(render(), (_, props) => props.ariaLabel === "Lọc gói")?.onChange?.("Reading");
   render();
   expect(service.list).toHaveBeenLastCalledWith({ search: "An", status: "Active", plan: "Reading", pageIndex: 1, pageSize: 20 });
+});
+
+it("opens with the status filter from the URL and ignores unknown values", async () => {
+  hooks.query = new URLSearchParams("status=Suspended");
+  await mount();
+  expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: "Suspended" }));
+  hooks.query = new URLSearchParams("status=abc");
+  await mount();
+  expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined }));
+});
+
+it("opens with the children filter from the URL and lets the admin clear it", async () => {
+  hooks.query = new URLSearchParams("children=yes");
+  const render = await mount();
+  expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ hasChildren: true }));
+  const filter = () => find(render(), (_, props) => props.ariaLabel === "Lọc hồ sơ bé");
+  filter()?.onChange?.("no");
+  render();
+  expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ hasChildren: false }));
+  filter()?.onChange?.("");
+  render();
+  expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ hasChildren: undefined }));
+});
+
+it("detail lists each child by age and status, without names", async () => {
+  service.get.mockResolvedValue(ok({ ...detail, childProfiles: [
+    { age: 8, ageBand: "Age_6_8", status: "Active" }, { age: null, ageBand: "Age_9_10", status: "Archived" },
+  ] }));
+  const render = await openDetail();
+  const text = content(render());
+  expect(text).toContain("Bé 18 tuổi");
+  expect(text).toContain("Bé 29–10 tuổi");
+  expect(text).toContain("Đang hoạt động");
+  expect(text).toContain("Đã lưu trữ");
+});
+
+it("detail says so when the parent has no child, and hides the list for an older backend", async () => {
+  service.get.mockResolvedValue(ok({ ...detail, childProfiles: [] }));
+  expect(content((await openDetail())())).toContain("Chưa có hồ sơ bé.");
+  hooks.state.length = 0;
+  hooks.effects.clear();
+  service.get.mockResolvedValue(ok(detail));
+  expect(content((await openDetail())())).not.toContain("Chưa có hồ sơ bé.");
+});
+
+it("shows a Vietnamese label for accounts waiting for a password reset", () => {
+  expect(STAFF_STATUS.PasswordResetPending?.[1]).toBe("Chờ đặt lại mật khẩu");
 });
 
 it.each([24, null])("detail shows cycle limit %s and the corresponding usage", async (limit) => {

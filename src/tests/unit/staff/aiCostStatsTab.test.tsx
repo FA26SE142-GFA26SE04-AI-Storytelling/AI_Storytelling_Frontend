@@ -81,13 +81,16 @@ it('lọc phạm vi thì ghi rõ doanh thu toàn hệ thống', () => {
   expect(render({}, {}, ['Creator'])).toContain('doanh thu toàn hệ thống');
 });
 
-it('có token chưa có giá thì hiện ghi chú; không có thì không', () => {
-  expect(render({ uncostedTokenShare: 0.25 })).toContain('25,0% token trong kỳ chưa có giá');
-  expect(render()).not.toContain('chưa có giá');
+it('đã nhập giá mà còn token cũ chưa có chi phí thì nói rõ là lần gọi trước khi nhập giá', () => {
+  const html = render({ uncostedTokenShare: 0.25 });
+  expect(html).toContain('25,0% token trong kỳ thuộc các lần gọi AI cũ, trước khi nhập đơn giá, nên chi phí đang thấp hơn thực tế.');
+  expect(html).not.toContain('chưa có giá');
+  expect(render()).not.toContain('thấp hơn thực tế');
 });
 
 it('chưa nhập giá thì nhắc nhập giá, không hiện 0 đ', () => {
   const html = render({ uncostedTokenShare: 1 }, { inputPricePerMillionVnd: 0, outputPricePerMillionVnd: 0 });
+  expect(html).toContain('token trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế.');
   expect(html).toContain('Nhập đơn giá trong Cài đặt tạo truyện AI');
   expect(html).toContain('Còn đơn giá chưa nhập');
   expect(html).not.toContain('0 đ / 1 triệu token');
@@ -175,8 +178,10 @@ it('có lần tạo ảnh, giọng đọc chưa có giá thì cảnh báo; thi�
   const html = renderMedia({ ...fullCost, uncostedMediaCalls: 12 }, { ...mediaPrices, speechToTextPricePerMinuteVnd: 0 });
   expect(html).toContain('12 lần tạo ảnh, giọng đọc trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế');
   expect(html).toMatch(/<button[^>]*>Nhập đơn giá/);
-  expect(renderMedia({ ...fullCost, uncostedMediaCalls: 12 })).not.toMatch(/<button[^>]*>Nhập đơn giá/);
-  expect(renderMedia(fullCost)).not.toContain('chưa có giá');
+  const priced = renderMedia({ ...fullCost, uncostedMediaCalls: 12 });
+  expect(priced).toContain('12 lần tạo ảnh, giọng đọc trong kỳ thuộc các lần gọi AI cũ, trước khi nhập đơn giá');
+  expect(priced).not.toMatch(/<button[^>]*>Nhập đơn giá/);
+  expect(renderMedia(fullCost)).not.toContain('thấp hơn thực tế');
 });
 
 it('nhắc khi còn thiếu một giá media', () => {
@@ -222,4 +227,11 @@ it('chi phí theo phạm vi chiếm trọn hàng khi có chi phí một truyện
   const scopeClass = (html: string) => html.slice(0, html.indexOf('Chi phí theo phạm vi')).match(/<section class="([^"]*)"/g)!.at(-1);
   expect(scopeClass(renderMedia(fullCost))).toContain('admin-stats-full');
   expect(scopeClass(render())).toContain('admin-stats-detail');
+});
+
+it('kỳ không có doanh thu thì nói rõ, không ghi 0% doanh thu', () => {
+  const html = render({ costToRevenueRate: 0 }, {}, [], undefined, undefined, { revenueVnd: 0 });
+  expect(html).toContain('chưa có doanh thu trong kỳ');
+  expect(html).not.toContain('0,0% doanh thu');
+  expect(render({}, {}, [], undefined, undefined, { revenueVnd: 157000 })).toContain('0,09% doanh thu');
 });

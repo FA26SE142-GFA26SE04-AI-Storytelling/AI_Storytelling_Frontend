@@ -7,8 +7,10 @@ import { confirmDialog } from "@/app/lib/confirm";
 import { showToast } from "@/app/lib/toast";
 import { useFlash } from "@/app/lib/useFlash";
 import { childProfileService } from "@/app/services/childProfileService";
-import type { ChildProfile } from "@/app/types/childProfile";
+import type { ChildProfile, ContentCategory } from "@/app/types/childProfile";
 import LearningForm, { learningFrom, learningRequest, type LearningValue } from "./LearningForm";
+import { normalizeRule } from "./SafetyBlocks";
+import { favoriteConflicts, type TopicRules } from "./topicRules";
 import { profileLifecycleService } from '@/app/services/profileLifecycleService';
 
 /** Bước 1.3 — sửa hồ sơ học tập. Owner hoặc người có quyền "Sửa mức đọc". */
@@ -32,6 +34,16 @@ export default function LearningTab({ child, canEdit, onSaved }: { child: ChildP
     });
     return () => { alive = false; };
   }, [child.id, child.ageBand]);
+
+  // Quy tắc chủ đề ở phần An toàn, chỉ để báo chủ đề yêu thích đang bị chặn; không tải được thì không báo.
+  const [topicRules, setTopicRules] = useState<{ cats: ContentCategory[]; rules: TopicRules }>({ cats: [], rules: {} });
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([childProfileService.getContentCategoriesCached(), childProfileService.getSafetyPolicy(child.id)]).then(([cats, p]) => {
+      if (alive) setTopicRules({ cats: cats.filter((c) => c.isActive), rules: Object.fromEntries((p.data?.categories ?? []).map((x) => [x.contentCategoryId, normalizeRule(x.rule)])) });
+    });
+    return () => { alive = false; };
+  }, [child.id]);
 
   const save = async () => {
     if (!value) return;
@@ -75,7 +87,7 @@ export default function LearningTab({ child, canEdit, onSaved }: { child: ChildP
   return (
     <div className="sec" style={{ gap: 16 }}>
       <div style={{ position: "relative" }}>
-        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} age={child.age} />
+        <LearningForm value={value} onChange={setValue} disabled={!canEdit} ageBand={child.ageBand} age={child.age} conflicts={favoriteConflicts(topicRules.cats, topicRules.rules, value.favorites)} />
       </div>
       {canEdit && (dirty || saved2 || exists) && (
         <div className="row" style={{ gap: 10 }}>

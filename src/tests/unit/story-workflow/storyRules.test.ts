@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyrightHits, detectPii, genreGroupsFor, isQuizAnswer, lengthChoiceOf, lengthTarget, revisionInstruction, vocabularyLevelFor } from '@/app/lib/storyRules';
+import { copyrightHits, detectPii, genreGroupsFor, isQuizAnswer, lengthChoiceOf, lengthTarget, revisionInstruction, topicProblem, vocabularyLevelFor } from '@/app/lib/storyRules';
 import { buildCreativeInput, createDefaultFormValues } from '@/app/features/story-workflow/aiStoryInputFlowUtils';
 import type { AIStoryInputContextDto } from '@/app/types/aiStory';
 
@@ -106,5 +106,29 @@ describe('genreGroupsFor', () => {
       { id: 'Genre', label: 'Thể loại', names: ['Động vật'] },
       { id: 'Learning', label: 'Học tập', names: ['Khoa học'] },
     ]);
+  });
+});
+
+describe('topicProblem', () => {
+  const cat = (id: number, code: string, displayName: string, group: 'Genre' | 'SafetyWarning' = 'Genre') =>
+    ({ id, code, displayName, group, isActive: true });
+  const cats = [cat(1, 'SCIENCE', 'Khoa học'), cat(2, 'FUN_SCIENCE', 'Khoa học vui'), cat(3, 'HISTORY', 'Lịch sử'), cat(4, 'BULLYING', 'Bắt nạt', 'SafetyWarning')];
+
+  it('accepts a topic outside the catalog, even when the parent limits topics', () => {
+    expect(topicProblem('Khủng long', cats, [], ['SCIENCE'])).toBeNull();
+    expect(topicProblem('Khủng long', cats, ['HISTORY'], [])).toBeNull();
+    expect(topicProblem('  ', cats, ['HISTORY'], [])).toBeNull();
+  });
+
+  it('refuses catalog topics the child cannot read, ignoring case and spacing', () => {
+    expect(topicProblem(' lịch  SỬ ', cats, [], ['history'])).toContain('không phù hợp');
+    expect(topicProblem('Lịch sử'.normalize('NFD'), cats, ['SCIENCE'], [])).toContain('chưa được Cho phép');
+    expect(topicProblem('bắt nạt', cats, [], [])).toContain('không phù hợp');
+  });
+
+  it('refuses a custom topic naming a blocked one, but keeps a permitted catalog topic with a similar name', () => {
+    expect(topicProblem('Chuyện bắt nạt, ở lớp', cats, [], ['BULLYING'])).toContain('“Bắt nạt” đang bị chặn');
+    expect(topicProblem('Khoa học vui', cats, [], ['SCIENCE'])).toBeNull();
+    expect(topicProblem('Khoa họcc', cats, [], ['SCIENCE'])).toBeNull();
   });
 });

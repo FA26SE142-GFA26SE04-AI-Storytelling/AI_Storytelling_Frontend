@@ -48,3 +48,39 @@ describe('StudioScenePreview per-item media state', () => {
     expect(html).not.toContain('giọng đọc đoạn này bằng AI');
   });
 });
+
+describe('StudioScenePreview whole-scene narration', () => {
+  const withAudio = (...parts: { status?: string; url?: string | null }[]) => ({ ...scene('Ready', 'Ready', 'https://x/a.png'),
+    audio: parts.map((p, i) => ({ segmentId: 200 + i, segmentOrder: i + 1, text: `Lời ${i + 1}`, assetId: 300 + i, status: 'Ready', url: `https://x/${i + 1}.wav`, ...p })),
+  }) as unknown as Scene;
+
+  it('offers one player for the scene and folds the separate parts, still allowing each to be redone', () => {
+    const html = render(withAudio({}, {}, {}), false);
+    expect(html).toContain('aria-label="Nghe cả cảnh"');
+    expect(html.match(/type="range"/g)).toHaveLength(1);
+    // Chưa biết đủ độ dài các file thì chưa cho tua.
+    expect(html).toContain('0:00 / –:––');
+    expect(html).not.toMatch(/<details[^>]*open/);
+    expect(html).toMatch(/<details class="studio-audio-parts"><summary>/);
+    expect(html.match(/Tạo lại giọng đọc đoạn này bằng AI/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('aria-label="Nghe cảnh 4, đoạn 1"');
+    // Chưa bấm nghe thì chỉ đọc độ dài; bấm rồi mới tải sẵn file kế tiếp.
+    expect(html.match(/preload="metadata"/g)).toHaveLength(3);
+    expect(html).not.toContain('preload="auto"');
+  });
+  it('lists the parts openly while one is failed or unfinished, so it cannot be missed', () => {
+    for (const part of [{ status: 'Failed', url: null }, { status: 'Processing', url: null }, { url: null }]) {
+      const html = render(withAudio({}, part), false);
+      expect(html).not.toContain('Nghe cả cảnh');
+      expect(html).not.toContain('<details');
+      expect(html).toContain('<b>Đoạn 2</b> Lời 2');
+    }
+  });
+  it('uses the same player for a scene with one part, with nothing to unfold', () => {
+    const html = render(withAudio({}), false);
+    expect(html).toContain('aria-label="Nghe cả cảnh"');
+    expect(html).not.toContain('<details');
+    expect(html).not.toContain('Đoạn 1</b>');
+    expect(html.match(/<audio/g)).toHaveLength(1);
+  });
+});

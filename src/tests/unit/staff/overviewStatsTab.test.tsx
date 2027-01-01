@@ -1,10 +1,12 @@
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { OverviewStatsTab } from '@/app/features/staff/admin-statistics/OverviewStatsTab';
 import type { OverviewStats } from '@/app/types/adminStatistics';
 
 vi.mock('@/app/features/staff/admin-statistics/FinanceFacts', () => ({ AccountFactsBlock: () => null }));
-const state = vi.hoisted(() => ({ result: {} as Record<string, unknown> }));
+const state = vi.hoisted(() => ({ result: {} as Record<string, unknown>, access: 'Enabled' }));
+vi.mock('@/app/features/staff/staffAccess', () => ({ useAccess: () => ({ state: state.access, reason: null }) }));
 vi.mock('@/app/features/staff/admin-statistics/useAdminStats', async (original) => ({
   ...await original<typeof import('@/app/features/staff/admin-statistics/useAdminStats')>(),
   useAdminStats: () => state.result,
@@ -17,6 +19,7 @@ const props = {
   filter: { range: { ...period, preset: 'last30' as const }, groupBy: 'auto' as const },
   onShowAll: vi.fn(),
   go: vi.fn(),
+  onTab: vi.fn(),
 };
 function render(value: number, loading = false) {
   const data: OverviewStats = {
@@ -37,6 +40,28 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
   )).toEqual([["kpi-card kpi-card--hero","Phụ huynh hoạt động"],["kpi-card","Bé đọc truyện"],["kpi-card","Lượt đọc hoàn thành"],["kpi-card","Doanh thu"]]);
   expect(html).toContain('Hành trình phụ huynh mới');
   expect(html).not.toContain('Cần xử lý');
+});
+
+it('mỗi thẻ có nút dẫn tới nơi xem chi tiết; thiếu quyền thì ẩn nút mở Tài khoản phụ huynh', () => {
+  const labels = (html: string) => [...html.matchAll(/<button[^>]*class="stat-detail"[^>]*aria-label="([^"]*)"/g)].map(([, label]) => label);
+  const tabs = ['Bé đọc truyện: xem chi tiết ở Bé học tập', 'Lượt đọc hoàn thành: xem chi tiết ở Bé học tập', 'Doanh thu: xem chi tiết ở Doanh thu'];
+  expect(labels(render(1))).toEqual(['Phụ huynh hoạt động: xem chi tiết ở Tài khoản phụ huynh', ...tabs]);
+  state.access = 'Hidden';
+  expect(labels(render(1))).toEqual(tabs);
+  state.access = 'Enabled';
+});
+
+it('bấm thẻ thì mở đúng tab hoặc trang', () => {
+  render(1);
+  type Details = Record<string, { onOpen: () => void }>;
+  const [results] = (OverviewStatsTab(props) as ReactElement<{ children: ReactElement<{ details: Details }>[] }>).props.children;
+  const { details } = results.props;
+  details.activeParents.onOpen();
+  expect(props.go).toHaveBeenCalledExactlyOnceWith('parents');
+  details.activeChildren.onOpen();
+  details.completedReadings.onOpen();
+  details.revenue.onOpen();
+  expect(props.onTab.mock.calls).toEqual([['learning'], ['learning'], ['revenue']]);
 });
 
 it('hiện trạng thái trống khi cả bốn KPI bằng 0', () => {

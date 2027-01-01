@@ -1593,8 +1593,17 @@ export interface ParentAccountDto {
   childProfileCount: number;
 }
 
+/** Quản trị chỉ xem tuổi và trạng thái của bé, không có tên. */
+export interface ParentChildProfileDto {
+  age: number | null;
+  ageBand: string;
+  status: string;
+}
+
 export interface ParentAccountDetailDto extends ParentAccountDto {
   activeChildProfileCount: number;
+  /** Thiếu khi backend cũ chưa trả danh sách. */
+  childProfiles?: ParentChildProfileDto[];
   currentCycle: ParentCycleDto | null;
   upcomingCycles: ParentCycleDto[];
   cycleHistory: ParentCycleDto[];
@@ -3656,7 +3665,9 @@ export interface ConfirmManualContentResult { storyId: number; versionId: number
 export interface AdminBusinessReportDto {
   'id': number; 'periodStart': string; 'periodEnd': string; 'storiesGenerated': number; 'storiesApproved': number; 'storiesRejected': number; 'readingSessionsCompleted': number; 'status': string; 'publishedAt': string | null;
   'revenue': RevenueStatisticsDto | null; 'accounts': UserAccountStatisticsDto | null;
-  /** false = tạm tính: kỳ chưa kết thúc, số liệu tính lại mỗi lần đọc. */
+  /** Kỳ đã hết nhưng còn chờ chốt thu nhập tác giả; backend cũ chưa trả trường này. */
+  'awaitingEarningsClose'?: boolean;
+  /** false = tạm tính: kỳ chưa kết thúc hoặc chờ chốt thu nhập tác giả, số liệu tính lại mỗi lần đọc. */
   'isFinalized': boolean; 'finalizedAt': string | null; 'dataAsOf': string;
 }
 export interface RevenueStatisticsDto {
@@ -3680,7 +3691,7 @@ export interface CreatorReadingStatisticsDto {
 export interface CreatorStoryReadingDto { 'storyId': number; 'title': string; 'views': number; 'favorites': number; 'completedReadings': number; 'validReads': number; 'completionRate': number; 'ageBand': string; 'targetAge'?: number | null; 'genre': string | null; 'isPublished': boolean; }
 /** `GET /CreatorStatistics/revenue`. */
 export interface CreatorRevenueStatisticsDto {
-  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'minimumReadSeconds': number;
+  'periodStart': string; 'periodEnd': string; 'readingFundRate': number; 'creativeFundRate': number; 'addOnFundRate'?: number; 'minimumReadSeconds': number;
   'validReadsPerStoryPerChildPerDay': number;
   'validReadsPerChildPerDay': number;
   'validReadsPerFamilyPerMonth': number;

@@ -54,6 +54,26 @@ export const operationalNav = (items: SystemSetting[]): NavGroup[] =>
     id: g.id, label: g.label, icon: GROUP_ICON[g.id] ?? SlidersHorizontal, count: g.items.length + (g.id === TALE_GROUP.id ? TALE_GROUP.items.length : 0),
   }));
 
+/** Tên cấu hình không nói hết bước nào bị giới hạn, nên nhóm Thử lại AI kèm bảng phạm vi. */
+const GROUP_SCOPE: Record<string, [step: string, rule: string][]> = {
+  AiRetry: [
+    ["Dàn ý, viết truyện", "Tạm khóa nút Thử lại khi AI lỗi liên tiếp đủ số lần. Hai bước đếm chung."],
+    ["Học liệu, sửa độ dễ đọc", "Giới hạn số lần bấm Thử lại trong thời gian tạm khóa. Hai bước đếm chung."],
+    ["Ảnh, giọng đọc", "Không áp dụng giới hạn thử lại của nhóm này."],
+  ],
+};
+
+export function GroupScope({ group }: { group: string }) {
+  const rows = GROUP_SCOPE[group];
+  if (!rows) return null;
+  return (
+    <div className="sys-scope">
+      <h4>Áp dụng cho bước nào</h4>
+      <dl>{rows.map(([step, rule]) => <div key={step}><dt>{step}</dt><dd>{rule}</dd></div>)}</dl>
+    </div>
+  );
+}
+
 export function SettingList({ items, onEdit, onHistory }: {
   items: SystemSetting[];
   onEdit: (key: string) => void;
@@ -214,6 +234,7 @@ export default function AdminSystemSettings() {
           {shown.map((g) => (
             <section key={g.id} className="sys-panel">
               <h3 className="display">{g.label}</h3>
+              <GroupScope group={g.id} />
               <SettingList items={g.items} onEdit={(key) => show(key, "edit")} onHistory={(key) => show(key, "history")} />
             </section>
           ))}

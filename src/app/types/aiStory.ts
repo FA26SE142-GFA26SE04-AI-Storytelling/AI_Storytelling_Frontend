@@ -150,6 +150,8 @@ export interface StoryAiBudgetDto {
   usedTokens: number;
   usedPercent: number;
   exhausted: boolean;
+  /** Đã hết ngân sách và tài khoản cũng hết lượt: phải mua thêm. Backend cũ chưa trả trường này. */
+  outOfCredits?: boolean;
   /** Bỏ truyện ngay bây giờ thì có được trả lượt còn dùng được không. */
   refundOnAbandon: boolean;
   /** Hạn dùng (UTC) của lượt sau khi trả; null khi không hết hạn hoặc không được trả. Backend cũ chưa trả trường này. */

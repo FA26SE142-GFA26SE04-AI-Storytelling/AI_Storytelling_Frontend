@@ -33,6 +33,8 @@ export type AiSafetyStats = AdminStatsBase & {
   byReportReason: StatBreakdownRow[];
   byReviewOutcome: StatBreakdownRow[];
   byAgeBand: StatBreakdownRow[];
+  /** Số bản ghi làm nên approvalRate, avgReviewHours; backend cũ chưa trả. */
+  sampleSizes?: Record<string, StatMetric>;
 };
 
 /** Cấu hình ngân sách và đơn giá token đang áp dụng, trả kèm tab Chi phí AI. */
@@ -57,6 +59,8 @@ export type AiCostStats = AdminStatsBase & {
   failuresBySource?: StatBreakdownRow[];
   /** Chi phí trọn vẹn trung bình của truyện hoàn thành có đủ số liệu, tách theo loại; backend cũ chưa trả. */
   storyCost?: Record<string, StatMetric>;
+  /** Doanh thu đã thanh toán trong kỳ, mẫu số của costToRevenueRate; backend cũ chưa trả. */
+  revenueVnd?: number;
   currentBudget: AiCostBudgetSettings;
 };
 
@@ -88,6 +92,23 @@ export type RevenueStats = Omit<AdminStatsBase, 'summary'> & {
   creatorPayouts?: RevenueCreatorPayouts;
   planDetails?: RevenuePlanDetail[];
   transactionHealth?: RevenueTransactionHealth;
+  /** Backend cũ không trả. */
+  transactions?: RevenueTransactions;
+};
+
+export type RevenueTransactions = {
+  totalCount: number;
+  /** false: người xem không có quyền quản lý thanh toán nên không có tên người mua. */
+  payersVisible: boolean;
+  /** Tối đa 100 giao dịch mới nhất trong kỳ. */
+  items: {
+    id: number;
+    paidAt: string;
+    planName: string;
+    planType: string;
+    amountVnd: number;
+    payerName: string | null;
+  }[];
 };
 
 export type RevenueCreatorPayouts = {

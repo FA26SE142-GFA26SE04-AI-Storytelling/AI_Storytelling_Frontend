@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import InfoTip from "@/app/components/InfoTip";
 import { usePop } from "@/app/lib/motion";
 import type { StatMetric } from "@/app/types/adminStatistics";
+import StatDetailButton, { type StatDetail } from "./StatDetailButton";
 import "@/app/styles/components/stats/StatCard.css";
 
 type StatChange = Pick<StatMetric, "changePercent" | "previous">;
@@ -43,6 +44,7 @@ export default function StatCard({
   change,
   tone = "default",
   plain = false,
+  detail,
 }: {
   icon: LucideIcon;
   label: string;
@@ -53,6 +55,8 @@ export default function StatCard({
   tone?: "default" | "gold";
   /** Không khung viền: dùng khi nhiều số liệu nằm chung một khung. */
   plain?: boolean;
+  /** Có thì cả ô bấm được để mở nơi xem chi tiết. */
+  detail?: StatDetail;
 }) {
   const valueRef = usePop<HTMLElement>(value);
   const className = `ce-stat stat-card${tone === "gold" ? " stat-card-gold" : ""}${plain ? " stat-plain" : ""}`;
@@ -71,6 +75,7 @@ export default function StatCard({
       </b>
       {change ? <StatChangeLabel {...change} /> : null}
       {sub ? <span className="ce-stat-sub">{sub}</span> : null}
+      {detail ? <StatDetailButton label={label} {...detail} /> : null}
     </div>
   );
 }

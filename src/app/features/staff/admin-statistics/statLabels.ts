@@ -1,5 +1,5 @@
-import type { StatMetric } from '@/app/types/adminStatistics';
-import { count, money } from '@/app/components/stats/statFormat';
+import type { StatMetric, StatSeriesPoint } from '@/app/types/adminStatistics';
+import { count, money, shortMoney } from '@/app/components/stats/statFormat';
 
 export const SUMMARY_LABEL: Record<string, string> = {
   activeParents: 'Phụ huynh hoạt động',
@@ -38,11 +38,14 @@ export const SUMMARY_LABEL: Record<string, string> = {
   toppedUp: 'Lượt dùng thêm',
   abandonedCharged: 'Bỏ dở bị trừ lượt',
   abandonedRefunded: 'Bỏ dở được trả lượt',
-  totalErrors: 'Lần lỗi',
+  totalErrors: 'Lỗi đã ghi nhận',
   affectedUsers: 'Người gặp lỗi',
   affectedStories: 'Truyện bị ảnh hưởng',
   systemErrors: 'Lỗi hệ thống',
 };
+
+/** Tên trang mở ra khi bấm số liệu phụ huynh. */
+export const PARENTS_PLACE = 'Tài khoản phụ huynh';
 
 const MONEY_KEYS: ReadonlySet<string> = new Set([
   'revenue', 'averageOrderValue', 'creatorFund', 'platformProfit', 'totalCostVnd', 'costPerCompletedStoryVnd', 'costVnd',
@@ -77,12 +80,12 @@ export const CREATOR_TIER_LABEL: Record<string, string> = { Standard: 'Tiêu chu
 /** Nguồn cấp lượt AI: ghi rõ ai nhận và vì sao, để "Gói nhà sáng tạo" không bị đọc nhầm với "Gói Sáng tạo" của phụ huynh. */
 export const CREDIT_SOURCE_LABEL: Record<string, string> = {
   Trial: 'Cấp dùng thử (tài khoản mới)',
-  Cycle: 'Chu kỳ gói tháng',
-  AddOn: 'Mua Gói bổ sung',
+  Cycle: 'Gói tháng',
+  AddOn: 'Gói bổ sung',
   Legacy: 'Gói cũ',
   AdminAdjust: 'Admin cấp thêm',
   CreatorMonthly: 'Hạn mức miễn phí hằng tháng của nhà sáng tạo',
-  CreatorPack: 'Nhà sáng tạo mua thêm lượt (Gói nhà sáng tạo)',
+  CreatorPack: 'Gói nhà sáng tạo mua một lần (đã ngừng bán)',
   EventGrant: 'Sự kiện cấp',
   EventReward: 'Thưởng sự kiện',
   RefundGrace: 'Lượt trả lại do lỗi AI (có thời gian dùng thêm)',
@@ -100,6 +103,10 @@ export function formatMetric(key: string, value: number): string {
   }
   return count(value);
 }
+
+/** Số trên trục biểu đồ: tiền viết gọn ('2 tr'), chỉ số khác giữ như formatMetric. */
+export const formatAxis = (key: string, value: number): string =>
+  MONEY_KEYS.has(key) ? shortMoney(value) : formatMetric(key, value);
 
 export function optionsOf(labels: Record<string, string>) {
   return Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -217,6 +224,43 @@ export const AI_MEDIA_OPERATION_LABEL: Record<string, string> = {
 /** Chỉ số là tỉ lệ 0–100: mức thay đổi hiện theo điểm phần trăm. */
 export const POINT_KEYS = new Set(['repeatRate', 'approvalRate', 'quizAccuracy']);
 
+/** Trung bình và tỉ lệ: ngày không có dữ liệu được API trả 0 nên không vẽ đường nhỏ trong thẻ. */
+export const NO_TREND_KEYS: ReadonlySet<string> = new Set([
+  'repeatRate', 'averageOrderValue', 'approvalRate', 'avgReviewHours', 'avgMinutesPerChild', 'quizAccuracy',
+]);
+
+/** Số câu trả lời đi kèm tỉ lệ trả lời đúng của một mốc, để biết tỉ lệ dựa trên bao nhiêu câu. */
+export const chartNote = (metric: string, { quizAnswers }: Record<string, number>): string | undefined =>
+  (metric === 'quizAccuracy' && quizAnswers ? `${formatMetric('quizAnswers', quizAnswers)} câu trả lời` : undefined);
+
+/** Tỉ lệ trả lời đúng của mốc không có câu trả lời nào là chưa có dữ liệu, không phải 0%. */
+export function chartValue(metric: string, values: Record<string, number>): number | null {
+  // Backend cũ chưa trả quizAnswers: chỉ biết chắc khi mốc đó không có bé nào đọc.
+  const noAnswers = values.quizAnswers === undefined
+    ? values.activeChildren === 0 && values.completedReadings === 0
+    : values.quizAnswers === 0;
+  return metric === 'quizAccuracy' && values.quizAccuracy === 0 && noAnswers ? null : values[metric];
+}
+
 export function isAllZero(summary: Record<string, StatMetric>, keys: readonly string[]): boolean {
   return keys.every((key) => summary[key]?.value === 0);
 }
+
+/** Chỉ số trong thẻ khác tên với chỉ số theo thời gian ở tab Chi phí AI. */
+export const CARD_SERIES_KEY: Record<string, string> = { totalCostVnd: 'costVnd', totalTokens: 'tokens' };
+
+/** "Cả kỳ: 80 · Kỳ trước: 57" cho biểu đồ của `metric`; chỉ số không có tổng thì null. */
+export function periodTotal(metric: string, summary: Record<string, StatMetric>): string | null {
+  const card = Object.keys(CARD_SERIES_KEY).find((key) => CARD_SERIES_KEY[key] === metric) ?? metric;
+  const total = summary[card];
+  if (!total) return null;
+  return `Cả kỳ: ${formatMetric(card, total.value)}`
+    + (total.previous === null ? '' : ` · Kỳ trước: ${formatMetric(card, total.previous)}`)
+    // Người gặp lỗi ở nhiều ngày có mặt ở nhiều cột, nên cộng các cột có thể lớn hơn tổng.
+    + (metric === 'affectedUsers' ? ' (mỗi người tính một lần)' : '');
+}
+
+/** Một mốc của biểu đồ doanh thu cộng dồn. */
+export const revenuePoint = ({ bucketStart, bucketEnd, values }: StatSeriesPoint) => ({
+  bucketStart, bucketEnd, value: values.revenue ?? 0, paidTransactions: values.paidTransactions,
+});

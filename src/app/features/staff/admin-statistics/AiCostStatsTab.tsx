@@ -31,7 +31,10 @@ export function AiCostStatsFilters({ filters, onFilters }: {
   );
 }
 
-/** Ghi chú khi có token hoặc lần làm ảnh, giọng đọc chưa có giá: chi phí hiển thị thấp hơn thực tế. */
+/**
+ * Ghi chú khi có token hoặc lần làm ảnh, giọng đọc chưa có giá: chi phí hiển thị thấp hơn thực tế.
+ * Chi phí chốt lúc gọi AI, nên khi đã nhập đủ giá thì phần còn thiếu là của các lần gọi trước lúc nhập.
+ */
 function UncostedNotice({ data, canEdit, onEdit }: { data: AiCostStats; canEdit: boolean; onEdit: () => void }) {
   const share = data.summary.uncostedTokenShare?.value ?? 0;
   const mediaCalls = data.storyCost?.uncostedMediaCalls?.value ?? 0;
@@ -44,10 +47,11 @@ function UncostedNotice({ data, canEdit, onEdit }: { data: AiCostStats; canEdit:
     share > 0 && `${formatMetric('uncostedTokenShare', share)} token`,
     mediaCalls > 0 && `${count(mediaCalls)} lần tạo ảnh, giọng đọc`,
   ].filter(Boolean).join(' và ');
+  const reason = missingPrice ? 'chưa có giá' : 'thuộc các lần gọi AI cũ, trước khi nhập đơn giá,';
   const hint = 'Nhập đơn giá trong Cài đặt tạo truyện AI.';
   return (
     <p className="notice warn" role="status" data-inline-notice>
-      {uncosted} trong kỳ chưa có giá nên chi phí đang thấp hơn thực tế.
+      {uncosted} trong kỳ {reason} nên chi phí đang thấp hơn thực tế.
       {missingPrice && <> {canEdit ? <button type="button" className="link-btn" onClick={onEdit}>{hint}</button> : hint}</>}
     </p>
   );
@@ -126,7 +130,8 @@ export function AiCostStatsTab({ filters, ...props }: StatsTabProps & { filters:
       metrics={metrics}
       metricLabels={metricLabels}
       subtitles={data ? {
-        totalCostVnd: `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
+        totalCostVnd: data.revenueVnd === 0 ? 'chưa có doanh thu trong kỳ'
+          : `${formatMetric('costToRevenueRate', metric('costToRevenueRate'))} ${revenueScope}`,
         totalTokens: `${formatMetric('failedTokenShare', metric('failedTokenShare'))} từ lần gọi lỗi`,
         costPerCompletedStoryVnd: storyCostNote,
         // Gồm mọi token của truyện, kể cả học liệu sinh sau khi chốt lượt: không so với ngân sách lượt.

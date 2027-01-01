@@ -3,7 +3,7 @@ import { fmtDate } from '@/app/lib/guardian';
 import type { AiErrorRow } from '@/app/types/adminStatistics';
 import { AI_ERROR_CATEGORY_LABEL, AI_ERROR_STEP_LABEL, FAILURE_SOURCE_LABEL } from './statLabels';
 
-/** Bảng lỗi AI hay gặp: mỗi dòng là một nhóm lỗi ở một bước, kèm mã gốc để tra log. */
+/** Bảng lỗi AI hay gặp: mỗi dòng là một nhóm lỗi ở một bước, mã gốc để tra log nằm trong phần chi tiết. */
 export function AiErrorTable({ rows }: { rows: AiErrorRow[] }) {
   return (
     <table className="st-table stack-table">
@@ -24,7 +24,12 @@ export function AiErrorTable({ rows }: { rows: AiErrorRow[] }) {
             <td data-label="Lỗi">
               <div className="admin-ai-error-name">
                 <b>{AI_ERROR_CATEGORY_LABEL[row.category] ?? row.categoryLabel}</b>
-                <small className="sub">{row.codes.map(({ code, count: times }) => `${code} (${count(times)})`).join(' · ')}</small>
+                {row.codes.length > 0 && (
+                  <details>
+                    <summary>Chi tiết kỹ thuật</summary>
+                    <small className="sub">{row.codes.map(({ code, count: times }) => `${code} (${count(times)})`).join(' · ')}</small>
+                  </details>
+                )}
               </div>
             </td>
             <td data-label="Bước">{AI_ERROR_STEP_LABEL[row.step] ?? row.stepLabel}</td>

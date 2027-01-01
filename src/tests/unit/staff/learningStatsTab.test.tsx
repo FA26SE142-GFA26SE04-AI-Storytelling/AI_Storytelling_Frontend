@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { LearningStatsTab } from '@/app/features/staff/admin-statistics/LearningStatsTab';
+import { chartNote } from '@/app/features/staff/admin-statistics/statLabels';
 import type { LearningStats } from '@/app/types/adminStatistics';
 
 const state = vi.hoisted(() => ({ result: {} as Record<string, unknown> }));
@@ -37,6 +38,17 @@ it('hiện đúng bốn KPI, thẻ đầu nổi bật và khối phụ', () => {
   )).toEqual([["kpi-card kpi-card--hero","Lượt đọc hoàn thành"],["kpi-card","Phút đọc / bé"],["kpi-card","Tỉ lệ trả lời đúng"],["kpi-card","Từ mới đã học"]]);
   expect(html).toContain('Điểm quiz mỗi lượt đọc');
   expect(html).toContain('trên 12 bé');
+});
+
+it('thẻ và biểu đồ tỉ lệ trả lời đúng ghi số câu trả lời', () => {
+  expect(render(1)).not.toContain('câu trả lời');
+  const summary = (answers: number) => ({ ...Object.fromEntries(keys.map((key) => [key, metric(1)])), activeChildren: metric(12), quizAnswers: metric(answers) });
+  expect(render(1, false, { summary: summary(15) })).toContain('trên 15 câu trả lời');
+  expect(render(1, false, { summary: summary(0) })).toContain('chưa có câu trả lời');
+  expect(chartNote('quizAccuracy', { quizAccuracy: 0, quizAnswers: 3 })).toBe('3 câu trả lời');
+  expect(chartNote('quizAccuracy', { quizAccuracy: 0, quizAnswers: 0 })).toBeUndefined();
+  expect(chartNote('quizAccuracy', { quizAccuracy: 0 })).toBeUndefined();
+  expect(chartNote('completedReadings', { completedReadings: 1, quizAnswers: 3 })).toBeUndefined();
 });
 
 it('hiện trạng thái trống khi cả bốn KPI bằng 0', () => {
@@ -113,4 +125,21 @@ it('hiện số lượt đọc theo độ tuổi, giữ thứ tự độ tuổi'
   expect(html).toContain('1.158');
   expect(html.indexOf('6-8 tuổi')).toBeGreaterThan(-1);
   expect(html.indexOf('6-8 tuổi')).toBeLessThan(html.indexOf('9-12 tuổi'));
+});
+
+it('thẻ trung bình và tỉ lệ không có đường nhỏ, vì ngày trống bị vẽ thành 0', () => {
+  const series = ['2026-11-01', '2026-11-02'].map((day) => ({
+    bucketStart: day, bucketEnd: day,
+    values: { completedReadings: 1, avgMinutesPerChild: 3, quizAccuracy: 50, wordsCollected: 2, activeChildren: 1 },
+  }));
+  const html = render(1, false, { series });
+  expect([...html.matchAll(/aria-label="Xu hướng ([^"]*)"/g)].map(([, label]) => label)).toEqual(['Lượt đọc hoàn thành', 'Từ mới đã học']);
+});
+
+it('không có câu trả lời hoặc không có bé đọc thì hiện gạch ngang', () => {
+  const summary = { completedReadings: metric(0), avgMinutesPerChild: metric(0), quizAccuracy: metric(0), wordsCollected: metric(2),
+    activeChildren: metric(0), quizAnswers: metric(0) };
+  const html = render(0, false, { summary });
+  expect(html).toContain('aria-label="Phút đọc / bé chưa có dữ liệu"');
+  expect(html).toContain('aria-label="Tỉ lệ trả lời đúng chưa có dữ liệu"');
 });

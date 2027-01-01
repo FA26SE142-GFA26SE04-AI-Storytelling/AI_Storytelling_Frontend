@@ -4,7 +4,7 @@ import {Volume1,Volume2,VolumeX} from 'lucide-react';
 import type {ReadingScene,ReadingEvent} from '@/app/types/childReading';
 import {markKidActivity} from '@/app/lib/kidActivity';
 import {charInSegment,parseWordTimings,secondsAtChar,segmentStarts,wordAt} from './scenePictures';
-import {useAuthedMediaUrl} from '@/app/lib/useAuthedMediaUrl';
+import {prefetchMedia,useAuthedMediaUrl} from '@/app/lib/useAuthedMediaUrl';
 
 export type NarratorConversationHold = (action: 'resume' | 'replay' | 'pause' | 'stop') => Promise<boolean>;
 export interface NarratorControls {
@@ -97,6 +97,10 @@ export default function KidNarrator({scene,disabled,onListen,onEvent,onSceneEnd,
   const current=segments[part];
   // Tải src audio qua hook (hỗ trợ URL proxy cần token; trả blob URL hoặc URL gốc)
   const media=useAuthedMediaUrl(current?.audioUrl);
+  // Đang kể đoạn này thì tải sẵn đoạn sau của cảnh, để chuyển đoạn không bị khựng.
+  const nextUrl=segments[part+1]?.audioUrl;
+  const upcoming=useRef<ReturnType<typeof prefetchMedia>>(null);
+  useEffect(()=>{if(playing)upcoming.current=prefetchMedia(nextUrl,'audio');},[playing,nextUrl]);
 
   useImperativeHandle(controlsRef,()=>({
     holdForConversation(onInterrupted) {

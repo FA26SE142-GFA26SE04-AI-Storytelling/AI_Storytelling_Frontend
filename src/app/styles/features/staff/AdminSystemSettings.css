@@ -26,6 +26,14 @@
 .sys-found { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; padding-left: 18px; list-style: disc; font-size: var(--fs-sm); }
 .sys-empty { padding: 24px 0; }
 
+.sys-scope { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--surface-2) 60%, transparent); font-size: var(--fs-sm); line-height: 1.55; }
+.sys-scope h4, .sys-scope dl, .sys-scope dd { margin: 0; }
+.sys-scope h4 { font-size: var(--fs-sm); font-weight: 800; }
+.sys-scope dl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.sys-scope dl > div { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.sys-scope dt { flex: 0 0 190px; font-weight: 700; }
+.sys-scope dd { flex: 1 1 280px; color: var(--muted); }
+
 .sys-list { list-style: none; margin: 0; padding: 0; }
 .sys-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 132px; gap: 28px; align-items: start; padding: 18px 0; }
 .sys-row + .sys-row { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }

@@ -1,5 +1,6 @@
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { funnelRows } from '@/app/components/stats/FunnelChart';
+import FunnelChart, { funnelRows } from '@/app/components/stats/FunnelChart';
 
 function steps(values: number[]) {
   return values.map((value, index) => ({ key: String(index), label: `Bước ${index + 1}`, value }));
@@ -29,4 +30,10 @@ describe('funnelRows', () => {
   it('shows an unavailable transition after a zero middle step', () => {
     expect(funnelRows(steps([100, 0, 30]))[2].stepRate).toBe('—');
   });
+});
+
+it('vẫn có dòng nối khi bước sau lớn hơn bước trước', () => {
+  const html = renderToStaticMarkup(<FunnelChart steps={steps([13, 4, 4, 5])} title="Hành trình" />);
+  expect(html.match(/funnel-chart-transition/g)).toHaveLength(3);
+  expect(html).toContain('Nhiều hơn bước trước');
 });

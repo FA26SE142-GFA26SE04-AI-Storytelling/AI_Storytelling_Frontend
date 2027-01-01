@@ -32,6 +32,16 @@ describe('thông báo trong app', () => {
     expect(staffNotificationAction(fresh, 'Moderator')).toEqual({ page: 'queue', query: { itemId: 5 } });
   });
 
+  it('hiện số lượt, số còn lại, lý do và mở Gói & thanh toán khi Admin điều chỉnh lượt', () => {
+    const adjusted = (payload: object) => n('CreditAdjusted', { group: 'account', payload: JSON.stringify(payload) });
+    expect(notificationText(adjusted({ amount: 2, totalRemaining: 5, reason: 'Bù lỗi tạo truyện' })))
+      .toBe('Quản trị viên đã cấp thêm 2 lượt tạo truyện AI cho bạn. Sau điều chỉnh còn 5 lượt. Lý do: Bù lỗi tạo truyện');
+    expect(notificationText(adjusted({ amount: -1, totalRemaining: 0, reason: 'Cấp nhầm' })))
+      .toBe('Quản trị viên đã trừ 1 lượt tạo truyện AI của bạn. Sau điều chỉnh còn 0 lượt. Lý do: Cấp nhầm');
+    expect(notificationText(n('CreditAdjusted'))).toBe('Quản trị viên vừa điều chỉnh lượt tạo truyện AI của bạn');
+    expect(notificationTarget(adjusted({ amount: 2 }))).toBe('account-payment');
+  });
+
   it('hiện câu cho thông báo bé lên tuổi và bé quá 10 tuổi', () => {
     expect(notificationText(n('ChildAgedUp', { payload: JSON.stringify({ nickname: 'Bé An', age: 7, ageBandChanged: false }) })))
       .toBe('Bé An vừa tròn 7 tuổi.');

@@ -76,6 +76,7 @@ vi.mock('@/app/services/adminStatisticsService', () => ({
     getOverview: host.getOverview, getLearning: host.getLearning, getAiSafety: host.getAiSafety,
   },
 }));
+vi.mock('@/app/features/staff/staffAccess', () => ({ useAccess: () => ({ state: 'Enabled', reason: null }) }));
 vi.mock('@/app/components/brand/Frog', () => ({ default: () => null }));
 vi.mock('@/app/lib/toast', () => ({ showToast: host.showToast }));
 vi.mock('@/app/lib/motion', () => ({
@@ -209,7 +210,7 @@ describe('Khung thống kê v2', () => {
     host.getLearning.mockResolvedValue({ success: true, data: null });
     const page = renderPage();
     const tabs = page.filter(({ props }) => props.role === 'tab');
-    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Lỗi AI', 'Doanh thu', 'Tác giả']);
+    expect(tabs.map(textOf)).toEqual(['Toàn cảnh', 'Bé học tập', 'AI & an toàn', 'Chi phí AI', 'Doanh thu', 'Tác giả']);
     expect(textOf(tabs.find(({ props }) => props['aria-selected']))).toBe('Toàn cảnh');
     expect(button(page, '30 ngày')['aria-checked']).toBe(true);
     await tick();

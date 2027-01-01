@@ -188,3 +188,11 @@ it('lets presets fill the first row on narrow screens', () => {
   expect(mobile).toMatch(/\.stats-filter-presets\s*\{[^}]*flex:\s*0 0 100%/);
   expect(css).toMatch(/\.stats-filter-presets\s*\{[^}]*overflow-x:\s*auto/);
 });
+
+it('chọn Tháng trước lấy trọn tháng liền trước', () => {
+  const { control, onChange } = setup();
+  control('Tháng trước').onClick!();
+  expect(onChange).toHaveBeenCalledWith({
+    range: { preset: 'lastMonth', from: '2026-11-01', to: '2026-11-30' }, groupBy: 'auto',
+  });
+});

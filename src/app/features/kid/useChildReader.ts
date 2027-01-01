@@ -52,7 +52,14 @@ export async function sendWithFreshPackage<T>(
   return fresh==null||fresh===revision ? first : send(fresh);
 }
 
+/** Bé "Nghe là chính" và truyện có giọng kể: mở truyện là tự kể, bé không phải bấm loa. */
+const narratesOnOpen = (session:D.ReadingStarted|null, content:D.ReadingContent|null) =>
+  session?.preferredReadingMode==='ListenFirst' && !!content?.scenes.some(s=>s.segments.some(g=>!!g.audioUrl));
+
 /** onTimeBlocked: gọi khi backend chặn mở truyện vì giờ đọc (READING_TIME_*), để trang của bé hỏi lại trạng thái ngay. */
+/** Chờ file đọc bài học tối đa chừng này lúc bé đọc xong. */
+const LESSON_WAIT_MS = 2_500;
+
 export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:()=>void) {
   const [session,setSession] = useState<D.ReadingStarted|null>(null);
   const [content,setContent] = useState<D.ReadingContent|null>(null);
@@ -161,7 +168,8 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     if (!loaded.success || !loaded.data || loaded.data.sessionId!==started.data.sessionId || loaded.data.storyId!==started.data.storyId) { setNote(loaded.message || 'Nội dung không khớp phiên đọc.'); return { ok: false }; }
     const desired=targetPage ?? started.data.lastPage;
     setPage(loaded.data.scenes.some(s=>s.sceneIndex+1===desired)?desired:(loaded.data.scenes[0]?.sceneIndex ?? 0)+1);
-    setMode(started.data.lastReadingMode==='ListenFirst'?'ListenFirst':'ReadFirst');
+    // Lần đọc mới ghi theo cài đặt của bé; đọc tiếp phiên dở thì giữ "Nghe là chính" nếu trong phiên bé đã nghe.
+    setMode(narratesOnOpen(started.data,loaded.data)||started.data.resumed&&started.data.lastReadingMode==='ListenFirst'?'ListenFirst':'ReadFirst');
     setSession(started.data); setContent(reuseMedia(loaded.data));
     return { ok: true };
   };
@@ -186,11 +194,28 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     const seconds=activeSeconds.current;
     return execute(()=>api.progress(token,session.sessionId,{page:nextPage,readingMode:nextMode,addedSeconds:seconds}),r=>{ activeSeconds.current=Math.max(0,activeSeconds.current-seconds);setPage(r.page); setMode(r.readingMode==='ListenFirst'?'ListenFirst':'ReadFirst'); });
   };
+  /**
+   * File đọc bài học thường tạo xong sau khi bé đã mở truyện: hỏi lại lúc đọc xong để bé nghe đúng giọng kể, không phải giọng máy.
+   * Chờ có hạn; chưa có thì giữ nội dung cũ.
+   */
+  const freshLesson = async () => {
+    if (!session || !content?.lessonMessage) return null;
+    let timer = 0;
+    const late = new Promise<null>(resolve => { timer = window.setTimeout(()=>resolve(null), LESSON_WAIT_MS); });
+    const loaded = await Promise.race([api.content(token, session.sessionId).catch(()=>null), late]);
+    window.clearTimeout(timer);
+    const fresh = loaded?.data;
+    if (!fresh?.lessonAudioUrl || fresh.sessionId !== session.sessionId || fresh.lessonMessage !== content.lessonMessage) return null;
+    return { lessonAudioUrl: fresh.lessonAudioUrl, lessonWordTimingsJson: fresh.lessonWordTimingsJson };
+  };
   const complete = async () => {
     // Đọc xong không mất gì (đọc lại được) nên không hỏi lại; lời chúc nằm trong popup nên không cần toast.
     if (!session || done || !await save()) return;
     if (session.sessionId < 0) { setDone(true); setNote('Bé đã đọc xong truyện!'); return; }
-    await execute(()=>api.complete(token,session.sessionId),r=>{setDone(true);setCompleted(r);onLibrary();});
+    const lesson = freshLesson();
+    let voice: Awaited<typeof lesson> = null;
+    await execute(async ()=>{ const r=await api.complete(token,session.sessionId); voice=await lesson; return r; },
+      r=>{ if (voice) setContent(c=>c?{...c,...voice}:c); setDone(true);setCompleted(r);onLibrary();});
   };
   /** "Chỉ nghe truyện": bật thì app không dừng lại để hỏi tương tác. */
   // Trước giờ ngủ (EP-07) luôn coi như Chỉ nghe: không dừng hỏi bài, không tự mở micro.
@@ -314,5 +339,6 @@ export function useChildReader(token:string, onLibrary:()=>void, onTimeBlocked?:
     return api.storytellingWakeCheck(token, session.sessionId, audio, afterReplay, signal);
   };
   const recheckTime = () => setNudge(n=>n+1);
-  return {openLocal,token,session,content,page,mode,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences,closeTale};
+  const autoNarrate = narratesOnOpen(session,content);
+  return {openLocal,token,session,content,page,mode,autoNarrate,timeStatus:session?timeStatus:null,recheckTime,definition,busy,blocked,offline,done,completed,note,listenOnly,open,close,leave,save,complete,flag,pending,attempt,reask,replay,lookup,ensureVocabularyAudio,collect,event,readAloud,readAloudPractice,listeningSteps,freeAnswer,storytellingInteract,storytellingInteractVoice,storytellingWakeCheck,storytellingPreferences,closeTale};
 }
