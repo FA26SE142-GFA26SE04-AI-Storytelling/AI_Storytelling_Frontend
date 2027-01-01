@@ -16,7 +16,7 @@ import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
 import { spotlight, useRiseIn, useSwap } from "@/app/lib/motion";
 import { showToast } from "@/app/lib/toast";
-import { ArtifactItems, ARTIFACT_LABEL, RegenerateButton, type ArtifactKind } from "./ArtifactList";
+import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
@@ -25,6 +25,7 @@ import RevisionPanel from "./RevisionPanel";
 import { LessonCard, ListenButtons, listeningParts, SpokenText, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
+import QuizPanel from "./QuizPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
@@ -239,18 +240,13 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
               disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
               regenerate={() => void r.regenerateArtifact("vocabulary")} regeneration={bundle.vocabulary.regeneration} />
+          ) : tab === "quiz" && learning && !locked && summary.canEdit ? (
+            <QuizPanel key={bundle.quiz.versionId} story={story} items={bundle.quiz.items}
+              disabled={!canEdit || busy} busy={busy} error={error} save={r.saveQuiz}
+              regenerate={() => void r.regenerateArtifact("quiz")} regeneration={bundle.quiz.regeneration} />
           ) : (
             <article className="sheet">
-              <div className="row">
-                <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
-                {!locked && summary.canEdit && learning && (
-                  <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => setDialog(tab)}><PencilLine className="ic" />Tự sửa</button>
-                )}
-                {!locked && summary.canEdit && items[tab].length > 0 && (
-                  <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
-                    onClick={() => { void r.regenerateArtifact(tab); }} />
-                )}
-              </div>
+              <h3 className="display" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
               <ArtifactItems kind={tab} items={items[tab]} content={content} />
             </article>
           )}

@@ -84,7 +84,7 @@ export function QuizHintField({ value, onChange }: { value?: string | null; onCh
 }
 
 /** Danh sách học liệu chỉ đọc; dùng cho tab học liệu và cho thẻ đề xuất của AI. */
-export function ArtifactItems({ kind, items, content, vocabularyActions }: { kind: ArtifactKind; items: unknown[]; content?: string; vocabularyActions?: (item: VocabularyItemDto, index: number) => React.ReactNode }) {
+export function ArtifactItems({ kind, items, content, vocabularyActions, quizActions }: { kind: ArtifactKind; items: unknown[]; content?: string; vocabularyActions?: (item: VocabularyItemDto, index: number) => React.ReactNode; quizActions?: (item: QuizQuestionDto, index: number) => React.ReactNode }) {
   if (items.length === 0) return <p className="sub">Chưa có mục nào.</p>;
   if (kind === "vocabulary") {
     return (
@@ -102,7 +102,7 @@ export function ArtifactItems({ kind, items, content, vocabularyActions }: { kin
     <ol className="art-list quiz-list">
       {(items as QuizQuestionDto[]).map((q, i) => (
         <li key={q.id ?? i}>
-          <div className="row"><b className="grow">{q.question}</b><NeedsReviewPill on={q.needsReview} /><span className="pill draft">{QUIZ_TYPE[normalizeQuizType(q.type) ?? ""] ?? q.type}</span></div>
+          <div className="row"><b className="grow">{q.question}</b><NeedsReviewPill on={q.needsReview} /><span className="pill draft">{QUIZ_TYPE[normalizeQuizType(q.type) ?? ""] ?? q.type}</span>{quizActions?.(q, i)}</div>
           {q.choices && q.choices.length > 0 ? (
             <ul className="choices">
               {q.choices.map((c, j) => { const right = normalizeQuizType(q.type) === "TrueFalse" ? normalizeTrueFalse(q.correctAnswer) !== null && normalizeTrueFalse(c) === normalizeTrueFalse(q.correctAnswer) : same(c, q.correctAnswer); return <li key={j} className={right ? "right" : ""}>{right && <Check />}{c}</li>; })}

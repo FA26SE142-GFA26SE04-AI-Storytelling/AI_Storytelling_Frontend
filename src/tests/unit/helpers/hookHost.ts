@@ -35,6 +35,11 @@ export const hooks = {
     if (changed(slots[index]?.deps, deps)) slots[index] = { value: fn, deps };
     return slots[index].value as T;
   },
+  useMemo<T>(make: () => T, deps: readonly unknown[]) {
+    const index = cursor++;
+    if (changed(slots[index]?.deps, deps)) slots[index] = { value: make(), deps };
+    return slots[index].value as T;
+  },
   useEffect(effect: () => void | (() => void), deps?: readonly unknown[]) {
     const own = slots, index = cursor++;
     const previous = own[index];

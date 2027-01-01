@@ -6,7 +6,8 @@ import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType, regenerationMessage } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
 import type { RegenerationCounter, VocabularyItemDto } from '@/app/types/aiStory';
-import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, ListeningReviewDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { quizItemsToSave } from './quizDraft';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
@@ -119,6 +120,20 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     setBundle({ ...bundle, vocabulary });
     onSaved();
     showToast('Đã lưu từ vựng.', 'ok');
+    await load(signal);
+  });
+
+  const saveQuiz = (items: QuizQuestionDto[], onSaved: () => void) => run(async signal => {
+    if (!bundle || bundle.summary.storyId !== storyId || !bundle.summary.canEdit || proposal) return;
+    const versionId = bundle.quiz.versionId;
+    const quiz = requireData(await api.updateQuizReview(storyId, { versionId, items: quizItemsToSave(items) }, signal));
+    if (signal.aborted) return;
+    if (quiz.storyId !== storyId || quiz.versionId !== versionId)
+      throw new Error('Phiên bản truyện đã thay đổi. Hãy tải lại trang.');
+    // Giữ ID máy chủ cấp ngay cả khi tải lại các phần khác của bản thảo thất bại.
+    setBundle({ ...bundle, quiz });
+    onSaved();
+    showToast('Đã lưu câu hỏi đọc hiểu.', 'ok');
     await load(signal);
   });
 
@@ -297,6 +312,6 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
   });
 
   return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, confirmListening, regenerateListening,
-    reviseStory, regenerateArtifact, saveStory, saveVocabulary,
+    reviseStory, regenerateArtifact, saveStory, saveVocabulary, saveQuiz,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }
