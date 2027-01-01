@@ -128,7 +128,7 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
         const problem = passwordProblem(f.password) ?? (f.password !== f.confirm ? "Mật khẩu nhập lại chưa khớp." : !cr.commit ? "Hãy xác nhận cam kết trước khi kích hoạt." : null);
         if (problem) { setMsg({ ok: false, text: problem }); return; }
         const r = await accountService.activateStaff({ email: f.email.trim(), inviteToken: f.token.trim(), newPassword: f.password, confirmPassword: f.confirm, commitmentAccepted: true });
-        if (r.success) { go("login"); setF((cur) => ({ ...cur, identifier: cur.email, password: "", confirm: "", token: "" })); setMsg({ ok: true, text: "Đã kích hoạt tài khoản. Hãy đăng nhập; lần đầu bạn sẽ thiết lập xác thực hai bước." }); }
+        if (r.success) { go("login"); setF((cur) => ({ ...cur, identifier: cur.email, password: "", confirm: "", token: "" })); setMsg({ ok: true, text: "Đã kích hoạt tài khoản. Bạn có thể đăng nhập." }); }
         else setMsg({ ok: false, text: r.message });
       } else if (mode === "forgot") {
         const r = await forgotPassword({ email: f.email.trim() });
