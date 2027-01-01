@@ -233,7 +233,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     {flow.timedOut && <p className="notice" role="status">Đã dừng theo dõi tự động. Kiểm tra trạng thái trước khi gửi lệnh khác.</p>}
     {flow.input && flow.input.inputStatus !== 'input_accepted' && <><p>{flow.input.fallbackMessage ?? 'Đang kiểm tra ý tưởng…'}</p>{flow.input.canRetry && submitted && <button className="btn btn-s" disabled={flow.busy} onClick={() => void flow.retry(submitted!)}>Kiểm tra lại</button>}</>}
     {flow.failure && !editingReopened && <div className="notice err" role="alert" data-inline-notice style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-      <span title={`Mã lỗi: ${flow.failure.code}`}>{outlineReopened ? OUTLINE_EDIT_FAILURE_MESSAGE : generationFailureMessage(flow.failure.code, flow.failure.source)}</span>
+      <span data-error-code={flow.failure.code}>{outlineReopened ? OUTLINE_EDIT_FAILURE_MESSAGE : generationFailureMessage(flow.failure.code, flow.failure.source)}</span>
       {flow.id !== null && <CreditFailureActions storyId={flow.id} source={flow.failure.source} retrying={flow.busy} onRetry={canRetry ? retryFailed : undefined} onToppedUp={notifyCreatorQuotaChanged}
         onEditOutline={outlineReopened && outline && !effectiveLocked ? () => setReopenedVersionId(outline.id) : undefined} />}
     </div>}

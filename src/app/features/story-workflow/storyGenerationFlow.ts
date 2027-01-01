@@ -22,6 +22,9 @@ const GENERATION_FAILURE_VI: Record<string, string> = {
   CONTENT_TECHNICAL_GENERATION_FAILED: 'Có trục trặc kỹ thuật khi AI viết truyện. Bạn vui lòng thử lại sau ít phút.',
 };
 
+/** AI soạn từ vựng, câu hỏi hoặc hoạt động khi nghe mà chưa đạt; truyện đã viết xong từ bước trước. */
+export const isLearningFailure = (code?: string | null): boolean => !!code && code.endsWith('_VALIDATION_FAILED');
+
 const BLOCKED_CODES = ['MODERATION_HARD_BLOCK', 'CONTENT_SAFETY_BLOCKED'];
 
 /** Nội dung bị chặn vì phần dàn ý người dùng tự sửa; cách xử lý nằm ở câu ngay bên dưới. */
@@ -33,6 +36,7 @@ export function generationFailureMessage(code?: string | null, source?: ErrorSou
     return 'AI viết ra nội dung chưa phù hợp với trẻ nên đã bị chặn. Bạn bấm Thử lại để AI viết lại an toàn hơn.';
   return providerFailureMessage(code)
     ?? (code ? GENERATION_FAILURE_VI[code] : undefined)
+    ?? (isLearningFailure(code) ? 'Truyện của bạn đã viết xong và vẫn được giữ. AI đã thử vài lần nhưng chưa soạn xong phần học liệu; bạn bấm Thử lại để AI soạn tiếp phần còn thiếu.' : undefined)
     ?? 'Bước này chưa hoàn thành do có sự cố khi xử lý. Bạn bấm Thử lại; nếu vẫn lỗi, hãy thử lại sau ít phút hoặc liên hệ quản trị viên.';
 }
 

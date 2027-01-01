@@ -50,6 +50,23 @@ describe('provider access failure UI', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  it('never shows a raw error code and explains a learning step that could not be finished', () => {
+    const snapshot = { outline: null, generation: { content: 'stable', stableStoryVersionId: 9 } } as never;
+    const html = renderToStaticMarkup(<StageProgress stage="generating" storyId={7} snapshot={snapshot} errorCode="ALTERNATE_READING_VALIDATION_FAILED" errorSource="system" onRetryFailed={async () => ({ success: true, message: '' })} />);
+    expect(html).not.toContain('Mã lỗi');
+    expect(html).not.toContain('sự cố');
+    expect(html).toContain('Học liệu chưa soạn xong');
+    expect(html).toContain('Truyện của bạn đã viết xong và vẫn được giữ');
+    expect(html).toContain('Thử lại</button>');
+  });
+
+  it('says the system redoes weak learning parts by itself while it is still running', () => {
+    const snapshot = { outline: null, generation: { content: 'stable', stableStoryVersionId: 9 } } as never;
+    const html = renderToStaticMarkup(<StageProgress stage="generating" storyId={7} snapshot={snapshot} />);
+    expect(html).toContain('AI đang soạn học liệu');
+    expect(html).toContain('hệ thống tự làm lại');
+  });
+
   it('explains a blocked request without offering a retry', () => {
     const html = renderToStaticMarkup(<StageProgress stage="outline_wait" storyId={7} snapshot={null} errorCode="MODERATION_HARD_BLOCK" errorSource="user" />);
     expect(html).toContain('Không thử lại');
