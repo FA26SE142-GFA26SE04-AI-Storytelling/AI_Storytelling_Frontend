@@ -6,7 +6,8 @@ import { ApiResponse } from '@/app/types/auth';
 import { normalizeQuizType, regenerationMessage } from '@/app/lib/storyRules';
 import { showToast } from '@/app/lib/toast';
 import type { RegenerationCounter, VocabularyItemDto } from '@/app/types/aiStory';
-import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { AIProposalDto, ArtifactGenerationResultDto, GenerateArtifactsRequestDto, LISTENING_TYPE_LABELS, ListeningReviewDto, NarrationMode, PartialEditRequestDto, QuizQuestionDto, ReviewArtifact, UpdateListeningInteractionRequestDto, ValidationResultDto } from '@/app/types/aiStory';
+import { quizItemsToSave } from './quizDraft';
 import { narrationModeField } from '@/app/features/studio/NarrationModePicker';
 import { hasMissingLearning, missingLearning } from './storyReviewLearning';
 import { loadStoryReviewBundle, requireReviewData as requireData, type StoryReviewBundle } from './storyReviewBundle';
@@ -122,6 +123,20 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     await load(signal);
   });
 
+  const saveQuiz = (items: QuizQuestionDto[], onSaved: () => void) => run(async signal => {
+    if (!bundle || bundle.summary.storyId !== storyId || !bundle.summary.canEdit || proposal) return;
+    const versionId = bundle.quiz.versionId;
+    const quiz = requireData(await api.updateQuizReview(storyId, { versionId, items: quizItemsToSave(items) }, signal));
+    if (signal.aborted) return;
+    if (quiz.storyId !== storyId || quiz.versionId !== versionId)
+      throw new Error('Phiên bản truyện đã thay đổi. Hãy tải lại trang.');
+    // Giữ ID máy chủ cấp ngay cả khi tải lại các phần khác của bản thảo thất bại.
+    setBundle({ ...bundle, quiz });
+    onSaved();
+    showToast('Đã lưu câu hỏi đọc hiểu.', 'ok');
+    await load(signal);
+  });
+
   const createProposal = async (result: ApiResponse<{ proposalId: string }>, signal: AbortSignal) => {
     if (signal.aborted) return;
     const created = requireData(result);
@@ -169,20 +184,34 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     onApproved();
   });
 
-  const saveListening = (interactionId: number, input: UpdateListeningInteractionRequestDto, onSaved: () => void) =>
+  /** Đổi bộ hoạt động khi nghe: máy chủ trả bộ mới, xác nhận cũ hết hiệu lực nên kiểm tra lại truyện. */
+  const changeListening = (versionId: number | undefined, call: (signal: AbortSignal) => Promise<ApiResponse<ListeningReviewDto>>, onDone: () => void) =>
     run(async signal => {
-      if (!bundle?.listening || input.versionId !== bundle.summary.storyVersionId || input.versionId !== bundle.listening.versionId)
+      if (!bundle?.listening || versionId !== bundle.summary.storyVersionId || versionId !== bundle.listening.versionId)
         throw new Error('Bản thảo đã thay đổi. Hãy tải lại trước khi sửa.');
-      const updated = requireData(await api.updateListeningInteraction(storyId, interactionId, input, signal));
+      const updated = requireData(await call(signal));
       if (signal.aborted) return;
-      if (updated.storyId !== storyId || updated.versionId !== input.versionId)
+      if (updated.storyId !== storyId || updated.versionId !== versionId)
         throw new Error('Máy chủ trả kết quả cho bản thảo khác. Hãy tải lại trạng thái truyện.');
       setBundle({ ...bundle, listening: updated });
       setValidation(null);
       void loadValidation(signal);
+      onDone();
+    });
+
+  const saveListening = (interactionId: number, input: UpdateListeningInteractionRequestDto, onSaved: () => void) =>
+    changeListening(input.versionId, signal => api.updateListeningInteraction(storyId, interactionId, input, signal), () => {
       onSaved();
       showToast('Đã lưu. Hãy xác nhận lại các tương tác khi nghe.', 'ok');
     });
+
+  /** Bỏ một loại hoạt động khi nghe hoặc lấy lại đúng nội dung cũ; không gọi AI. */
+  const setListeningSkipped = (type: string, targetAge: number, skip: boolean) => {
+    const versionId = bundle?.listening?.versionId;
+    return changeListening(versionId, signal =>
+      (skip ? api.skipListeningType : api.restoreListeningType)(storyId, type, { versionId: versionId!, targetAge }, signal),
+    () => showToast(`${skip ? 'Đã bỏ hoạt động, bấm “Khôi phục” nếu muốn lấy lại' : 'Đã khôi phục hoạt động'}. Hãy xác nhận lại các tương tác khi nghe.`, 'ok'));
+  };
 
   /** Người duyệt xác nhận các tương tác khi nghe (POST /review/listening/complete), rồi tải lại để cập nhật trạng thái. */
   const confirmListening = () => run(async signal => {
@@ -296,7 +325,7 @@ export function useStoryReview(storyId: number, actor: 'parent' | 'creator' = 'p
     }
   });
 
-  return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, confirmListening, regenerateListening,
-    reviseStory, regenerateArtifact, saveStory, saveVocabulary,
+  return { bundle, proposal, validation, validating, validationError, busy, aiTask, learningFeedback, error, run, load, requireData, createProposal, decideProposal, approve, generateMissingLearning, saveListening, setListeningSkipped, confirmListening, regenerateListening,
+    reviseStory, regenerateArtifact, saveStory, saveVocabulary, saveQuiz,
     refresh: () => run(load), clearProposal: () => setProposal(null) };
 }

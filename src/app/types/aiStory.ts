@@ -4,6 +4,7 @@ export type { StoryOutputMode };
 
 export interface AIStoryInputContextDto {
   childProfileId: number;
+  childProfileIds?: number[] | null;
   childNickname: string;
   ageBand: string;
   age?: number | null;
@@ -64,6 +65,7 @@ export interface SuggestStoryElementsRequestDto {
   outputMode: string;
   /** Phụ huynh. */
   childProfileId?: number;
+  childProfileIds?: number[];
   /** Creator. */
   ageBand?: string;
   readingLevel?: number;
@@ -88,6 +90,7 @@ export interface SubmitAIStoryInputRequestDto extends AIStoryCreativeInputDto {
   generationMode?: GenerationMode;
   quizQuestionCount?: number;
   childProfileId: number;
+  childProfileIds?: number[];
   existingStoryId?: number;
   idempotencyKey: string;
 }
@@ -157,11 +160,14 @@ export interface StoryAiBudgetDto {
   retryAvailableAt?: string | null;
 }
 export interface OutlineProgressDto {
+  familyChildProfileIds?: number[] | null;
   storyId: number;
   /** Bé của truyện; null với truyện của Creator. Backend cũ chưa trả trường này. */
   childProfileId?: number | null;
   storyStatus: string;
   currentVersion: OutlineVersionDto | null;
+  /** Phần của bản hiện tại đã được AI soát khi viết lại: request, topic, characters, lesson, title; null khi chưa soát hoặc không còn đúng. */
+  checkedParts?: string[] | null;
   activeOperation: string | null;
   activeJobStatus: string | null;
   lastErrorCode: string | null;
@@ -169,11 +175,16 @@ export interface OutlineProgressDto {
   lastErrorSource?: ErrorSource | null;
   /** Số lần sinh lại dàn ý đã dùng / giới hạn của truyện (Admin cấu hình); backend cũ không trả. */
   regeneration?: RegenerationCounter | null;
+  /** Số lần nhờ AI sửa từng phần dàn ý, tách riêng với viết lại; backend cũ không trả. */
+  sectionEdit?: RegenerationCounter | null;
   /** Nhân vật/bối cảnh đang dùng để viết truyện; backend cũ không trả. */
   storyElements?: StoryElementsDto | null;
 }
 /** Ô Nhân vật/Bối cảnh sửa được ở bước dàn ý. */
 export interface StoryElementsDto {
+  /** Ý tưởng và bài học đã nhập ở bước ý tưởng, chỉ để đối chiếu; máy chủ cũ không trả. */
+  topic?: string | null;
+  lesson?: string | null;
   characters: string[];
   setting: string | null;
   edited: boolean;
@@ -187,7 +198,13 @@ export interface UpdateStoryElementsRequestDto { versionNo: number; characters: 
 export interface RegenerationCounter { used: number; limit: number; remaining: number }
 /** lesson: bỏ trống trường thì giữ bài học đang có. */
 export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string; lesson?: string }
-export interface RegenerateOutlineRequestDto { operationKey: string }
+/** instruction: điều người dùng muốn đổi; bỏ trống thì AI viết một dàn ý khác. keepTitle: giữ đúng tên truyện, tình tiết mới phải hợp với tên. */
+export interface RegenerateOutlineRequestDto { operationKey: string; instruction?: string; keepTitle?: boolean }
+export type OutlineSection = 'opening' | 'development' | 'ending';
+/** Gửi cả dàn ý đang hiện trên màn hình (kể cả chưa lưu) để AI sửa đúng chữ người dùng đang thấy. */
+export interface EditOutlineSectionRequestDto extends EditOutlineRequestDto { operationKey: string; section: OutlineSection; instruction: string }
+/** Đề xuất của AI cho một phần; chưa lưu vào truyện. */
+export interface OutlineSectionProposalDto { section: OutlineSection; text: string; explanation: string; notes: string[]; usage: RegenerationCounter }
 export interface RetryOutlineRequestDto { operationKey: string }
 export interface ApproveOutlineRequestDto { approvalKey: string }
 export interface RejectOutlineRequestDto { reason: string }
@@ -243,9 +260,11 @@ export interface StoryReviewDto {
  */
 export interface VocabularyItemDto { id?: number | null; term: string; definition: string; sourceQuote?: string | null; example?: string | null; sourceStart?: number | null; sourceEnd?: number | null; needsReview?: boolean; reviewed?: boolean }
 /** hint: gợi ý bé thấy sau khi trả lời chưa khớp; bé chỉ thấy khi người lớn đã duyệt truyện. */
-export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; needsReview?: boolean; reviewed?: boolean }
+export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; /** Đoạn truyện làm căn cứ. */ sourceQuote?: string | null; needsReview?: boolean; reviewed?: boolean }
 /** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
+/** Nghĩa tham khảo cho một từ; dictionaryAvailable là false khi từ điển đang không trả lời. */
+export interface VocabularySuggestionsDto { dictionaryAvailable: boolean; dictionary: string[]; dictionaryUrl?: string | null; stories: { definition: string; storyTitle: string }[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
 export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
@@ -588,7 +607,10 @@ export interface ListeningInteractionDto {
 export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null; /** Lý do bằng tiếng Việt. */ message?: string | null }
 /** Số lần sinh lại của một loại tương tác nghe ở một tuổi. */
 export interface ListeningRegeneration extends RegenerationCounter { type: string; targetAge: number }
+/** Loại đang bỏ; hasContent = false: khôi phục xong vẫn phải tạo nội dung. bySystem: AI soạn không đạt nên hệ thống tự bỏ. */
+export interface ListeningSkippedDto { targetAge: number; type: ListeningType | string; hasContent: boolean; bySystem?: boolean }
 export interface ListeningReviewDto {
+  skipped?: ListeningSkippedDto[];
   regenerations?: ListeningRegeneration[] | null;
   storyId: number; versionId: number; required: boolean; reviewed: boolean;
   plan: { targetAge?: number | null; type: ListeningType | string; count: number; zones: string[][] }[];

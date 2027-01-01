@@ -39,6 +39,21 @@ describe('OutlinePanel & outline regeneration state', () => {
     expect(fresh).not.toContain('Hãy bấm Viết lại hoặc sửa dàn ý');
   });
 
+  it('xếp thành hai khung: dàn ý một bên; đối chiếu, nhân vật và lịch sử một bên', () => {
+    const html = renderToStaticMarkup(
+      <OutlinePanel storyId={1} version={{ ...BASE_VERSION, lesson: 'Biết chia sẻ' }} regeneration={{ used: 0, limit: 3, remaining: 3 }}
+        storyElements={{ characters: ['Rùa Nhỏ'], setting: 'Bờ ao', edited: false, needsOutlineRefresh: false, minimumCharacters: 0 }}
+        editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,
+    );
+    const [main, side, ...rest] = html.split('<section').slice(1);
+    expect(rest).toHaveLength(0);
+    for (const label of ['Tiêu đề', 'Mở đầu', 'Diễn biến', 'Kết thúc']) expect(main).toContain(label);
+    for (const label of ['Bám sát yêu cầu của bạn', 'Bài học của truyện', 'Nhân vật và bối cảnh', 'Lịch sử dàn ý', 'Giữ tên truyện', 'Viết lại (còn 3)']) {
+      expect(side).toContain(label);
+      expect(main).not.toContain(label);
+    }
+  });
+
   it('shows the lesson next to the outline and hides it when the backend does not send one', () => {
     const render = (lesson?: string | null) => renderToStaticMarkup(
       <OutlinePanel storyId={1} version={{ ...BASE_VERSION, lesson }} editable visible onReveal={() => {}} onApproved={() => {}} onChanged={() => {}} />,

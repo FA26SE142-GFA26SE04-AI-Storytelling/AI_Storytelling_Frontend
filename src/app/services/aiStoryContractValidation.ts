@@ -6,6 +6,9 @@ export function validStoryPayload(path: string, value: unknown): boolean {
   if (path.endsWith('/input-warnings')) return Array.isArray(value);
   if (path.endsWith('/suggest-elements')) return !!data && Array.isArray(data.characters);
   if (path.startsWith('/ai-story-input/')) {
+    if (path === '/ai-story-input/family/context') return !!data && Array.isArray(data.childProfileIds) &&
+      data.childProfileIds.length >= 2 && data.childProfileIds.every(positiveId) && new Set(data.childProfileIds).size === data.childProfileIds.length &&
+      typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     if (path.endsWith('/context')) return !!data && positiveId(data.childProfileId) && typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     return !!data && positiveId(data.storyId) && positiveId(data.requestId) &&
       ['pending_input', 'checking_input', 'input_accepted', 'input_blocked', 'input_check_failed'].includes(String(data.inputStatus));
@@ -26,6 +29,8 @@ export function validStoryPayload(path: string, value: unknown): boolean {
   if (path.endsWith('/media/listening')) return !!data && positiveId(data.storyId) && positiveId(data.storyVersionId) && Array.isArray(data.items) &&
     data.items.every(item => item && positiveId(item.interactionId) && Array.isArray(item.images) && Array.isArray(item.audio));
   if (path.endsWith('/media/package')) return !!data && positiveId(data.storyId) && positiveId(data.storyVersionId) && Array.isArray(data.scenes);
+  if (path.endsWith('/section-edits')) return !!data && typeof data.text === 'string' && !!data.text.trim() && Array.isArray(data.notes) &&
+    !!data.usage && Number.isInteger((data.usage as Record<string, unknown>).remaining);
   if (/\/outline$/.test(path) || /\/outline\/.*\/(regenerate|approve|reject)$/.test(path) || path.endsWith('/outline/retry') || path.endsWith('/outline/story-elements')) {
     if (!data || !positiveId(data.storyId) || typeof data.storyStatus !== 'string') return false;
     const version = data.currentVersion;

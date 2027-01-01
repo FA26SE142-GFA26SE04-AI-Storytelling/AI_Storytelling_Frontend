@@ -1435,6 +1435,18 @@ export interface ParentCheckDto {
   'errors': (string)[];
   'warnings': (string)[];
   'coverage': string;
+  /** Kết quả AI kiểm tra vùng xám; null khi hệ thống không dùng AI này. Thiếu ở các lần kiểm tra cũ. */
+  'grayZoneStatus'?: string | null;
+  'assessmentWarnings'?: ParentAssessmentWarningDto[];
+  'requiresParentAcknowledgement'?: boolean;
+}
+
+export interface ParentAssessmentWarningDto {
+  'source': string;
+  'code': string;
+  'reason': string;
+  'evidence': (string)[];
+  'occurredAtUtc': string;
 }
 
 export interface ParentCheckRequest {
@@ -1456,6 +1468,7 @@ export interface ParentContentConfirmRequest {
   'baseVersionId': number | null;
   'checkId': number;
   'checklist': ParentChecklist | null;
+  'acknowledgeAssessmentWarnings'?: boolean;
 }
 
 export interface ParentContentConfirmationDto {

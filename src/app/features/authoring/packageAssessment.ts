@@ -7,6 +7,8 @@ export function packageFailureMessage(p: ParentPackage): string {
     return 'AI chưa tạo được tranh cho truyện. Dịch vụ tạo ảnh đang bận hoặc đã hết lượt thử. Hãy đợi ít phút rồi bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
   if (/TTS|NARRATION|AUDIO_PROVIDER/.test(code))
     return 'AI chưa tạo được giọng đọc cho truyện. Hãy đợi ít phút rồi bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
+  if (/^(GRAY_ZONE|MODERATION|CONTENT_SAFETY|FAMILY_PACKAGE_ASSESSMENT)_/.test(code))
+    return 'Chưa kiểm tra an toàn được cho truyện này vì dịch vụ AI đang bận hoặc gặp lỗi. Hãy đợi ít phút rồi bấm Thử lại; nội dung truyện vẫn được giữ.';
   return 'Một phần học liệu chưa tạo xong. Hãy bấm Thử lại; các phần đã tạo xong vẫn được giữ.';
 }
 
@@ -63,6 +65,11 @@ export function warningSourceLabel(source: string): string {
 }
 
 export function warningReasonVi(w: PackageAssessmentWarning): string {
+  if (w.code === 'MODERATION_HARD_BLOCK') {
+    return `Nội dung chưa phù hợp với bé: ${w.reason.replace(/[.\s]+$/, '')}. Hãy sửa truyện rồi kiểm tra lại.`;
+  }
+  // AI đã chấm và cho phép, nhưng có điểm cần lưu ý: hiện đúng nhận xét của AI.
+  if (w.code === 'CONTENT_SAFETY_LOW_RISK' || w.code === 'CONTENT_SAFETY_MODERATE_RISK') return w.reason;
   if (w.source === 'ContentSafety') {
     return 'AI đánh giá an toàn tạm thời không khả dụng. Bạn cần tự đọc lại truyện trước khi xác nhận.';
   }

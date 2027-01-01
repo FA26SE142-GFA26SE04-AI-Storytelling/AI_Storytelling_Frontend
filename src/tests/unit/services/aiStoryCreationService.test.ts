@@ -58,6 +58,7 @@ describe('AI workflow API contracts', () => {
 
   it.each([
     ['outline regenerate', () => aiStoryCreationService.regenerateOutline(10, 2, { operationKey: 'regenerate-fixed' }), '/stories/10/outline/versions/2/regenerate', { operationKey: 'regenerate-fixed' }],
+    ['outline section edit', () => aiStoryCreationService.editOutlineSection(10, 2, { operationKey: 'section-fixed', section: 'ending', instruction: 'Vui hơn', title: 'T', opening: 'M', development: 'G', ending: 'K' }), '/stories/10/outline/versions/2/section-edits', { operationKey: 'section-fixed', section: 'ending', instruction: 'Vui hơn', title: 'T', opening: 'M', development: 'G', ending: 'K' }],
     ['outline approve', () => aiStoryCreationService.approveOutline(10, 2, { approvalKey: 'approve-fixed' }), '/stories/10/outline/versions/2/approve', { approvalKey: 'approve-fixed' }],
     ['generation retry', () => aiStoryCreationService.retryGeneration(10, { retryKey: 'retry-fixed' }), '/stories/10/generation/retry', { retryKey: 'retry-fixed' }],
   ] as const)('sends %s with the exact backend keys', async (_name, call, route, payload) => {

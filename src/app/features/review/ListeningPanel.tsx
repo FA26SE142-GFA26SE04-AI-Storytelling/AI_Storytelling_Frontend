@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CircleAlert, Headphones, WandSparkles } from "lucide-react";
-import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type ListeningReviewDto, type RegenerationCounter } from "@/app/types/aiStory";
+import { Check, CircleAlert, Headphones, RotateCcw, WandSparkles } from "lucide-react";
+import { LISTENING_TYPE_LABELS, type ListeningInteractionDto, type ListeningReviewDto, type ListeningSkippedDto, type RegenerationCounter } from "@/app/types/aiStory";
 import { RegenerateButton } from "./ArtifactList";
 import ListeningItemDetails, { checkpointKindLabel } from "./ListeningItemDetails";
 
@@ -11,12 +11,27 @@ const typeLabel = (t: string) => LISTENING_TYPE_LABELS[t] ?? t;
 const ageKey = (a: Age | undefined) => a ?? null;
 
 /** Một loại tương tác trong bộ của một tuổi: tiêu đề, nút sinh lại riêng loại đó và nội dung soạn sẵn. */
-function TypeSection({ type, items, needsFix, reasons, counter, canRegenerate, busy, onRegenerate, onEdit }: {
+function TypeSection({ type, items, needsFix, reasons, counter, canRegenerate, busy, onRegenerate, onEdit, skipped, isLast, onSkip }: {
+  skipped?: ListeningSkippedDto; /** Hoạt động duy nhất còn lại của tuổi này. */ isLast: boolean; onSkip?: (skip: boolean) => void;
   onEdit?: (item: ListeningInteractionDto) => void;
   type: string; items: ListeningInteractionDto[]; needsFix: boolean; /** Vì sao loại này chưa đạt. */ reasons: string[]; counter?: RegenerationCounter; canRegenerate: boolean; busy: boolean; onRegenerate: () => void;
 }) {
   const stale = items.some((i) => i.isStale);
   const kind = type === "Checkpoint" ? checkpointKindLabel(items[0]?.kind ?? null) : null;
+  if (skipped) return (
+    <li className="li-type skipped">
+      <div className="row li-type-h">
+        <b className="grow">{typeLabel(type)}</b>
+        <span className="pill draft">{skipped.bySystem ? "Tạm bỏ qua" : "Đã bỏ"}</span>
+        {onSkip && (
+          <button type="button" className="btn btn-s" disabled={busy} aria-label={`Khôi phục hoạt động ${typeLabel(type)}`} onClick={() => onSkip(false)}>
+            <RotateCcw className="ic" />Khôi phục
+          </button>
+        )}
+      </div>
+      <p className="sub">{skipped.bySystem && "AI đã thử vài lần nhưng chưa soạn được hoạt động này từ truyện. "}Bé không gặp hoạt động này khi nghe truyện.{!skipped.hasContent && " Nếu khôi phục, bạn cần tạo nội dung cho hoạt động."}</p>
+    </li>
+  );
   return (
     <li className={`li-type${needsFix ? " bad" : ""}`}>
       <div className="row li-type-h">
@@ -26,6 +41,10 @@ function TypeSection({ type, items, needsFix, reasons, counter, canRegenerate, b
         {canRegenerate && (
           <RegenerateButton label="Sinh lại" counter={counter} disabled={busy} onClick={onRegenerate} title={`Sinh lại "${typeLabel(type)}"`} />
         )}
+        {onSkip && (
+          <button type="button" className="btn btn-s" disabled={busy || isLast} aria-label={`Bỏ hoạt động ${typeLabel(type)}`} onClick={() => onSkip(true)}>Bỏ</button>
+        )}
+        {onSkip && isLast && <small className="sub">Cần giữ ít nhất một hoạt động.</small>}
       </div>
       {needsFix && items.length > 0 && reasons.length > 0 && (
         <p className="notice warn" role="note" data-inline-notice>Chưa đạt: {reasons.join("; ")}. {stale || !onEdit ? "Hãy sinh lại loại này." : "Bấm “Chỉnh sửa” để sửa tay, hoặc sinh lại."}</p>
@@ -48,8 +67,10 @@ function TypeSection({ type, items, needsFix, reasons, counter, canRegenerate, b
 }
 
 /** Tab "Khi nghe": xem bộ tương tác lúc nghe của từng tuổi, sinh lại từng loại, rồi xác nhận (backend yêu cầu trước khi duyệt). */
-export default function ListeningPanel({ listening, busy, canConfirm, canRegenerate, onConfirm, onRegenerate, onEdit }: {
+export default function ListeningPanel({ listening, busy, canConfirm, canRegenerate, onConfirm, onRegenerate, onEdit, onSkip }: {
   onEdit?: (item: ListeningInteractionDto) => void;
+  /** Bỏ (skip = true) hoặc khôi phục một loại của một tuổi. */
+  onSkip?: (type: string, targetAge: number, skip: boolean) => void;
   listening: ListeningReviewDto; busy: boolean; canConfirm: boolean; canRegenerate: boolean;
   onConfirm: () => void; onRegenerate: (type: string, targetAge: Age) => void;
 }) {
@@ -68,7 +89,10 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
     items.some((i) => i.isStale) || fixes.some((f) => f.type === type && (f.targetAge === age || f.targetAge === null));
   const reasonsOf = (type: string) => [...new Set(listening.issues.filter((x) => x.type === type).map((x) => x.message).filter((m): m is string => !!m))];
   const counterOf = (type: string, age: Age) => listening.regenerations?.find((x) => x.type === type && x.targetAge === age);
-  const types = [...new Set([...planFor(group.targetAge).map((p) => p.type), ...group.items.map((i) => i.type)])];
+  const skippedOf = (type: string) => listening.skipped?.find((x) => x.type === type && x.targetAge === group.targetAge);
+  const types = [...new Set([...planFor(group.targetAge).map((p) => p.type), ...group.items.map((i) => i.type),
+    ...(listening.skipped ?? []).filter((x) => x.targetAge === group.targetAge).map((x) => x.type)])];
+  const age = group.targetAge;
   const ofType = (type: string) => group.items.filter((i) => i.type === type);
 
   return (
@@ -124,7 +148,8 @@ export default function ListeningPanel({ listening, busy, canConfirm, canRegener
         : <ol key={String(group.targetAge)} className="li-types">
             {types.map((t) => (
               <TypeSection key={t} type={t} items={ofType(t)} needsFix={needsFix(t, group.targetAge, ofType(t))} reasons={reasonsOf(t)} counter={counterOf(t, group.targetAge)}
-                canRegenerate={canRegenerate} onEdit={onEdit} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)} />
+                canRegenerate={canRegenerate} onEdit={onEdit} busy={busy} onRegenerate={() => onRegenerate(t, group.targetAge)}
+                skipped={skippedOf(t)} isLast={group.items.every((i) => i.type === t)} onSkip={onSkip && age != null ? (skip) => onSkip(t, age, skip) : undefined} />
             ))}
           </ol>}
     </article>

@@ -89,6 +89,44 @@ export function splitQuoteByTerm(quote: string, term: string): { before: string;
   return null;
 }
 
+/** Khoảng [start, end) nới ra trọn câu chứa nó; không lấy dấu đóng ngoặc còn sót của câu trước. */
+function sentenceBounds(content: string, from: number, to: number): [number, number] {
+  const isSentenceBoundary = (ch: string) => ch === '.' || ch === '!' || ch === '?' || ch === '\n';
+  let start = from;
+  while (start > 0 && !isSentenceBoundary(content[start - 1])) start--;
+  while (start < from && /[\s”’»]/.test(content[start])) start++;
+  let end = to;
+  // Vùng đã gồm dấu kết câu thì dừng ở đó, không lấn sang câu sau.
+  if (!isSentenceBoundary(content[end - 1])) {
+    while (end < content.length && !isSentenceBoundary(content[end])) end++;
+    if (end < content.length && content[end] !== '\n') end++;
+  }
+  return [start, end];
+}
+
+/** Dài hơn mức này thì coi là một phần câu, không phải từ hay cụm từ. */
+const MAX_TERM_WORDS = 6;
+/** Khớp giới hạn của ô nhập từ. */
+export const MAX_TERM_CHARS = 150;
+
+/**
+ * Chỗ vừa chọn trong truyện thành từ vựng: vài chữ thì là từ (lấy trọn tiếng, bỏ dấu câu) kèm câu chứa đúng chỗ đó;
+ * cả câu, cả đoạn hoặc cụm dài thì chỉ là ngữ cảnh, `term` là null.
+ */
+export function pickFromStory(content: string, from: number, to: number): { term: string | null; context: string } {
+  const inWord = (at: number) => at > 0 && at < content.length && /[\p{L}\p{N}\p{M}]/u.test(content[at - 1]) && /[\p{L}\p{N}\p{M}]/u.test(content[at]);
+  let start = from, end = to;
+  while (inWord(start)) start--;
+  while (inWord(end)) end++;
+  const bare = (text: string) => text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '');
+  const [first, last] = sentenceBounds(content, start, end);
+  const context = content.slice(first, last).trim();
+  const term = bare(content.slice(start, end));
+  const isTerm = !!term && term !== bare(context) && !/[.!?\n]/.test(term)
+    && term.length <= MAX_TERM_CHARS && term.split(/\s+/).length <= MAX_TERM_WORDS;
+  return { term: isTerm ? term : null, context };
+}
+
 export function findContextExcerpt(content: string, term: string, maxLength = 160): string | null {
   const cleanTerm = term.trim();
   if (!content || !cleanTerm) return null;
@@ -97,15 +135,7 @@ export function findContextExcerpt(content: string, term: string, maxLength = 16
 
   const matchStart = split.before.length;
   const matchEnd = matchStart + split.match.length;
-  const isSentenceBoundary = (ch: string) => ch === '.' || ch === '!' || ch === '?' || ch === '\n';
-
-  let start = matchStart;
-  while (start > 0 && !isSentenceBoundary(content[start - 1])) start--;
-  while (start < matchStart && /\s/.test(content[start])) start++;
-
-  let end = matchEnd;
-  while (end < content.length && !isSentenceBoundary(content[end])) end++;
-  if (end < content.length && content[end] !== '\n') end++;
+  const [start, end] = sentenceBounds(content, matchStart, matchEnd);
 
   let excerpt = content.slice(start, end).trim();
   if (excerpt.length <= maxLength) return excerpt;

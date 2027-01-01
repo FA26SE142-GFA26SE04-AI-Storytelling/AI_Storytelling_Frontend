@@ -1,4 +1,4 @@
-import { generationDisplayPhase, providerFailureMessage } from "@/app/features/story-workflow/storyGenerationFlow";
+import { generationDisplayPhase, isLearningFailure, providerFailureMessage } from "@/app/features/story-workflow/storyGenerationFlow";
 import type { MediaProgressDto } from "@/app/types/aiStory";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { mediaPackageDisplay } from '@/app/features/story-workflow/studioMediaState';
@@ -35,13 +35,17 @@ export function studioProgress(
   outputMode?: string | null,
   /** Yêu cầu bị từ chối hẳn, không thử lại được: không mời thử lại. */
   refused = false,
+  /** Truyện AI viết chung cho nhóm bé: học liệu, tranh, giọng đọc và giao nằm trong bước Duyệt & gói từng bé. */
+  family = false,
 ): StudioProgress {
-  const readingOnly = isReadingOnly(snapshot?.generation?.outputMode ?? snapshot?.story?.outputMode ?? snapshot?.input?.outputMode ?? outputMode);
-  const steps = readingOnly ? STUDIO_STEPS.filter((_, i) => i !== 4) : STUDIO_STEPS;
+  const readingOnly = family || isReadingOnly(snapshot?.generation?.outputMode ?? snapshot?.story?.outputMode ?? snapshot?.input?.outputMode ?? outputMode);
+  const steps = family
+    ? STUDIO_STEPS.slice(0, 6).filter((_, i) => i !== 4)
+    : readingOnly ? STUDIO_STEPS.filter((_, i) => i !== 4) : STUDIO_STEPS;
   const at = (current: number, mode: StepMode, caption: string): StudioProgress =>
     ({ current: readingOnly && current > 4 ? current - 1 : current, steps,
       mode: errorCode && mode === "run" ? "error" : mode,
-      caption: errorCode && mode === "run" ? refused ? "Yêu cầu chưa phù hợp" : providerFailureMessage(errorCode) ? "Nhà cung cấp AI từ chối yêu cầu" : "Có lỗi, hãy thử lại" : caption });
+      caption: errorCode && mode === "run" ? refused ? "Yêu cầu chưa phù hợp" : providerFailureMessage(errorCode) ? "Nhà cung cấp AI từ chối yêu cầu" : isLearningFailure(errorCode) ? "Học liệu chưa soạn xong" : "Có lỗi, hãy thử lại" : caption });
 
   switch (stage) {
     case "brief": return at(0, "you", "Nhập ý tưởng để bắt đầu");
@@ -56,8 +60,9 @@ export function studioProgress(
         : at(3, "run", "AI đang viết truyện");
     // Luồng 2 mục 3.4: truyện vùng xám chờ kiểm duyệt viên (thường trong 24 giờ) trước khi tới lượt bạn duyệt.
     case "moderation": return at(5, "run", "Đang chờ kiểm duyệt an toàn");
-    case "review": return at(5, "you", "Chờ bạn duyệt truyện");
+    case "review": return at(5, "you", family ? "Chờ bạn duyệt truyện và tạo gói cho từng bé" : "Chờ bạn duyệt truyện");
     case "media":
+      if (family) return at(5, "you", "Chờ bạn duyệt truyện và tạo gói cho từng bé");
       if (media?.isReady) return at(7, "done", "Truyện đã sẵn sàng");
       {
         const display=mediaPackageDisplay(media);

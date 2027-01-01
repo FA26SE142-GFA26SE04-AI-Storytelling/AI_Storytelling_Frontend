@@ -50,6 +50,18 @@ export const CHARACTER_MAX_LENGTH = 500;
  * Ý tưởng cũ lưu kiểu "A, B" vẫn đọc được: thành một nhân vật, AI vẫn hiểu.
  */
 export const characterList = (text: string): string[] => text.split('\n').map((c) => c.trim()).filter(Boolean);
+/** Ô Nhân vật ghi "tên – mô tả" (cùng cách tách với backend); dài hơn mức này thì là câu mô tả, không phải tên. */
+const CHARACTER_NAME_MAX_WORDS = 5;
+const searchable = (text: string): string => text.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ');
+/** Tên từng nhân vật có xuất hiện trong đoạn chữ không; `found` là null khi ô chỉ có mô tả nên không dò được tên. */
+export function charactersInText(characters: readonly string[], text: string): { name: string; found: boolean | null }[] {
+  const haystack = searchable(text);
+  return characters.map((entry) => entry.split(/ [–—-] |[:,]/, 1)[0].trim()).filter(Boolean).map((name) => {
+    if (name.split(/\s+/).length > CHARACTER_NAME_MAX_WORDS) return { name, found: null };
+    const escaped = searchable(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return { name, found: new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(haystack) };
+  });
+}
 export const joinCharacters = (list: readonly string[]): string => list.join('\n');
 /** Truyện học tập cần ít nhất 2 nhân vật để có lời thoại cho tương tác lúc nghe (khớp backend). */
 export const LEARNING_MIN_CHARACTERS = 2;
@@ -251,7 +263,7 @@ export function buildSubmitRequest(
   return {
     ...buildCreativeInput(values, context),
     outputMode,
-    ...generationOptions(outputMode, values.generationMode, values.quizQuestionCount),
+    ...(context.childProfileIds?.length ? { childProfileIds: context.childProfileIds } : generationOptions(outputMode, values.generationMode, values.quizQuestionCount)),
     childProfileId,
     existingStoryId,
     idempotencyKey,

@@ -1,13 +1,12 @@
 'use client';
 import type { PackageCheck, ParentPackage } from '@/app/services/parentPackageService';
+import { AssessmentAcknowledgement, AssessmentWarnings } from './AssessmentWarnings';
 import { issueText, topicNames } from './issueText';
 import {
   acknowledgementKey,
   assessmentStatusView,
   isLegacyCheck,
   needsAssessmentAcknowledgement,
-  warningReasonVi,
-  warningSourceLabel,
 } from './packageAssessment';
 
 /** Chi tiết khi AI chấm an toàn không đạt: chủ đề bị chặn, câu dính chủ đề và chỗ đổi cài đặt. */
@@ -93,33 +92,16 @@ export default function PackageAssessmentPanel({
         </ul>
       )}
 
-      {warnings.length > 0 && (
-        <ul className="pa-issues fp-warnings">
-          {warnings.map((w, idx) => (
-            <li className="warn" key={`${w.source}-${w.code}-${idx}`}>
-              <b>{warningSourceLabel(w.source)}:</b> {warningReasonVi(w)}
-              {w.evidence?.length > 0 && (
-                <div className="fp-safety">
-                  <span>Dẫn chứng trong truyện: {w.evidence.map((q) => `“${q}”`).join(' · ')}</span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <AssessmentWarnings warnings={warnings} />
 
       {pkg.status === 'Review' && requiresAck && canConfirmPackage && (
-        <label className="fp-ack" key={ackKey}>
-          <input
-            type="checkbox"
-            checked={acknowledged}
-            disabled={busy || !canWrite}
-            onChange={(e) => onAcknowledgeChange(e.target.checked)}
-          />
-          <span>
-            Tôi đã tự đọc lại truyện và các cảnh báo ở trên, xác nhận phù hợp với {kidName}.
-          </span>
-        </label>
+        <AssessmentAcknowledgement
+          key={ackKey}
+          kidName={kidName}
+          checked={acknowledged}
+          disabled={busy || !canWrite}
+          onChange={onAcknowledgeChange}
+        />
       )}
 
       {pkg.status === 'Confirmed' && check?.acknowledgement && (

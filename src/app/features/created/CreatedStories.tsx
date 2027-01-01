@@ -48,6 +48,8 @@ const GROUPS: { id: string; label: string; keys: string[] }[] = [
   { id: "other", label: "Bị chặn / từ chối", keys: ["blocked", "rejected", "archived"] },
 ];
 const groupOf = (s: StoryCard) => s.deliveredCount ? "done" : GROUPS.find((g) => g.keys.includes(statusKey(s.raw)))?.id ?? "doing";
+/** Truyện AI viết chung cho nhóm bé: gói, xem trước và giao đều nằm trong màn soạn, không dùng các nút của truyện một bé. */
+const isFamilyAi = (s: StoryCard) => !!s.raw.familyChildProfileIds?.length;
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const SOURCES = [{ id: "all", label: "Tất cả" }, { id: "ai", label: "Do AI tạo" }, { id: "manual", label: "Thủ công" }];
 
@@ -174,6 +176,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
   // Bé mà truyện dành cho: danh sách truyện không trả hồ sơ bé, nên lấy từ chi tiết bản nháp (truyện thủ công, GET /parent/stories/{id})
   // hoặc từ tiến trình dàn ý (truyện AI, GET outline; backend trả childProfileId cho người có quyền xem truyện).
   // Truyện giao nhiều bé (gói riêng từng bé) không có một childProfileId; khi đó lấy các bé có gói còn hiệu lực.
+  // Truyện AI viết chung thì danh sách truyện đã kèm sẵn các bé trong nhóm.
   const [kidOf, setKidOf] = useState<Record<number, number[]>>({});
   // Truyện thủ công chỉ tới tay bé qua bước "Chuẩn bị và giao" (xác nhận gia đình): các bé đã được giao truyện này.
   const [grantedTo, setGrantedTo] = useState<Record<number, number[]>>({});
@@ -193,7 +196,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     return () => { alive = false; };
   }, [sel, grantedTo]);
   useEffect(() => {
-    if (!sel || sel.id in kidOf) return;
+    if (!sel || isFamilyAi(sel) || sel.id in kidOf) return;
     let alive = true;
     const done = (ids: number[]) => { if (alive) setKidOf((m) => ({ ...m, [sel.id]: ids })); };
     const lookup = sel.family ? parentAuthoringService.get(sel.id) : aiStoryCreationService.getOutline(sel.id);
@@ -207,9 +210,10 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     });
     return () => { alive = false; };
   }, [sel, kidOf]);
-  const kidList = sel && sel.id in kidOf ? kidOf[sel.id].map((id) => kids.find((k) => k.id === id)).filter((k): k is NonNullable<typeof k> => !!k) : [];
+  const kidIds = !sel ? undefined : isFamilyAi(sel) ? sel.raw.familyChildProfileIds! : kidOf[sel.id];
+  const kidList = kidIds ? kidIds.map((id) => kids.find((k) => k.id === id)).filter((k): k is NonNullable<typeof k> => !!k) : [];
   const kid = kidList.length === 1 ? kidList[0] : undefined;
-  const kidName = !sel ? "" : !(sel.id in kidOf) ? "Đang tải…" : kidList.length ? kidList.map((k) => k.nickname).join(", ") : "Chưa có thông tin";
+  const kidName = !sel ? "" : !kidIds ? "Đang tải…" : kidList.length ? kidList.map((k) => k.nickname).join(", ") : "Chưa có thông tin";
   // Tuổi cụ thể của truyện, không có thì tuổi của bé được tạo truyện; không rõ tuổi thì không hiện (không ghi nhóm tuổi).
   const ageText = !sel ? "" : storyAgeLabel(sel.raw) || (kid?.age ? `${kid.age} tuổi` : "");
   const card = (s: StoryCard) => (
@@ -222,12 +226,14 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
       <span className="bk-meta">{[s.family ? "Thủ công" : "Do AI tạo", storyAgeLabel(s.raw)].filter(Boolean).join(" · ")}</span>
     </button>
   );
+  const doneAlone = !!sel && groupOf(sel) === "done" && !isFamilyAi(sel);
   const open = (s: StoryCard) => (s.family ? go("authoring", { storyId: s.id }) : go("studio", { storyId: s.id }));
 
-  // Sửa thông tin chung (tên, mô tả, thể loại): backend chỉ cho sửa truyện AI của chính phụ huynh.
+  // Sửa thông tin chung (tên, mô tả, thể loại): backend chỉ cho sửa truyện AI một bé của chính phụ huynh
+  // (truyện tự soạn và truyện AI viết chung dùng luồng biên tập riêng để không lệch dấu vân tay gói).
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const canEdit = (s: StoryCard) => !s.family;
+  const canEdit = (s: StoryCard) => !s.family && !isFamilyAi(s);
   // Đổi ảnh bìa: chọn một tranh minh họa của chính truyện (PUT /stories/{id}/cover), nên chỉ mở khi truyện AI đã xong phần tranh.
   const [pickingCover, setPickingCover] = useState(false);
   const [addingToRoadmap, setAddingToRoadmap] = useState(false);
@@ -292,7 +298,7 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
     await Promise.all([load(), loadTrash()]);
   };
 
-  if (sel && reading && groupOf(sel) === "done") return <Preview story={sel} onClose={() => setReading(false)} />;
+  if (sel && reading && doneAlone) return <Preview story={sel} onClose={() => setReading(false)} />;
 
   return (
     <AsideContext.Provider value={aside}>
@@ -352,16 +358,16 @@ export default function CreatedStories({ go, onKid, resumeStoryId = null }: Pick
               {sel.raw.updatedAt && <><span>Cập nhật</span><b>{when(sel.raw.updatedAt)}</b></>}
               <span>Trạng thái</span><span className={`pill ${sel.tone}`} style={{ width: "fit-content" }}>{sel.statusLabel}</span>
             </div>
-            {canKids && groupOf(sel) === "done" && !sel.family && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
+            {canKids && doneAlone && !sel.family && <StoryHandoverButton storyId={sel.id} title={sel.title || "truyện này"} onKid={onKid} />}
             {canKids && groupOf(sel) === "done" && sel.family && sel.id in grantedTo && (grantedTo[sel.id].length > 0
               ? grantedTo[sel.id].map((cid) => <button key={cid} className="btn btn-gold btn-c" onClick={() => onKid?.(cid, null, undefined, sel.id)}><BookOpen className="ic" />Cho {kids.find((k) => k.id === cid)?.nickname ?? "bé"} đọc ngay</button>)
               : <button className="btn btn-gold btn-c" title="Truyện tự viết cần xác nhận giao ở bước Chuẩn bị và giao trước khi bé đọc được." onClick={() => open(sel)}><Send className="ic" />Giao cho bé</button>)}
             {canKids && groupOf(sel) === "done" && sel.family && legacyGrant[sel.id] && <button className="btn btn-c" title="Truyện này giao theo cách cũ nên bé đọc chưa có câu hỏi nghe, từ vựng, quiz. Tạo gói để bé đọc đầy đủ." onClick={() => { requestPackageUpgrade(sel.id); open(sel); }}><Send className="ic" />Thêm tương tác cho bé</button>}
-            {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
-            {canKids && groupOf(sel) === "done" && <button className="btn btn-s btn-c" onClick={() => setAddingToRoadmap(true)}><Route className="ic" />Thêm vào lộ trình</button>}
+            {doneAlone && <button className="btn btn-s btn-c" onClick={() => setReading(true)}><Eye className="ic" />Xem trước</button>}
+            {canKids && doneAlone && <button className="btn btn-s btn-c" onClick={() => setAddingToRoadmap(true)}><Route className="ic" />Thêm vào lộ trình</button>}
             {canEdit(sel) && <button className="btn btn-s btn-c" onClick={() => setEditing(true)}><SquarePen className="ic" />Sửa thông tin</button>}
-            {groupOf(sel) === "done" && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
-            <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : "Mở để soạn tiếp"}</button>
+            {doneAlone && <button className="btn btn-s btn-c" onPointerEnter={() => prefetchCoverPictures(sel.id)} onFocus={() => prefetchCoverPictures(sel.id)} onClick={() => setPickingCover(true)}><ImagePlus className="ic" />{sel.raw.coverImageUrl ? "Đổi ảnh bìa" : "Chọn ảnh bìa"}</button>}
+            <button className="btn btn-p btn-c" onClick={() => open(sel)}>{sel.family ? <PencilLine className="ic" /> : <WandSparkles className="ic" />}{groupOf(sel) === "review" ? "Mở để duyệt" : isFamilyAi(sel) && groupOf(sel) === "done" ? "Mở để giao và quản lý" : "Mở để soạn tiếp"}</button>
             {canDelete(sel) && <button className="btn btn-no btn-c" disabled={deleting} onClick={() => void remove(sel)}><Trash2 className="ic" />{deleting ? "Đang chuyển…" : "Chuyển vào thùng rác"}</button>}
           </>
         ) : <p className="sub">Chọn một truyện để xem chi tiết.</p>}

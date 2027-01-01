@@ -129,6 +129,8 @@ export const aiStoryCreationService = {
   getAiCapacity: (signal?: AbortSignal) => apiRequest<AiGenerationCapacityDto>('/ai-generation/capacity', 'Không tải được trạng thái giới hạn tạo truyện.', { signal }),
   autoPublishCheck: (id: number) => apiRequest<D.ApproveResponseDto | null>(`/stories/${id}/review/auto-publish-check`, 'Không kiểm tra được điều kiện duyệt tự động.', {method:'POST'}),
   getCreationContext: (id: number, signal?: AbortSignal) => request<D.AIStoryInputContextDto>(`/ai-story-input/children/${id}/context`, 'GET', undefined, signal),
+  getFamilyCreationContext: (childProfileIds: number[], signal?: AbortSignal) =>
+    request<D.AIStoryInputContextDto>('/ai-story-input/family/context', 'POST', { childProfileIds }, signal),
   getInputWarnings: (input: D.AIStoryInputWarningsRequestDto, signal?: AbortSignal) => request<D.AIStoryInputWarningDto[]>('/ai-story-input/input-warnings', 'POST', input, signal),
   suggestElements: (input: D.SuggestStoryElementsRequestDto, signal?: AbortSignal) => request<D.StoryElementSuggestionDto>('/ai-story-input/suggest-elements', 'POST', input, signal),
   submitInput: (input: D.SubmitAIStoryInputRequestDto, signal?: AbortSignal) => request<D.AIStoryInputProgressDto>('/ai-story-input/requests', 'POST', input, signal),
@@ -138,6 +140,7 @@ export const aiStoryCreationService = {
   getOutlineVersions: (id: number, signal?: AbortSignal) => request<D.OutlineVersionDto[]>(`${outline(id)}/versions`, 'GET', undefined, signal),
   getOutlineVersion: (id: number, version: number, signal?: AbortSignal) => request<D.OutlineVersionDto>(`${outline(id)}/versions/${version}`, 'GET', undefined, signal),
   editOutline: (id: number, version: number, input: D.EditOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineVersionDto>(`${outline(id)}/versions/${version}`, 'PUT', input, signal),
+  editOutlineSection: (id: number, version: number, input: D.EditOutlineSectionRequestDto, signal?: AbortSignal) => request<D.OutlineSectionProposalDto>(`${outline(id)}/versions/${version}/section-edits`, 'POST', input, signal),
   updateStoryElements: (id: number, input: D.UpdateStoryElementsRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/story-elements`, 'PUT', input, signal),
   regenerateOutline: (id: number, version: number, input: D.RegenerateOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/versions/${version}/regenerate`, 'POST', input, signal),
   retryOutline: (id: number, input: D.RetryOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/retry`, 'POST', input, signal),
@@ -150,6 +153,7 @@ export const aiStoryCreationService = {
   getStoryReview: (id: number, signal?: AbortSignal) => request<D.StoryReviewDto>(`${review(id)}/story`, 'GET', undefined, signal),
   updateStoryReview: (id: number, input: D.UpdateStoryReviewRequestDto, signal?: AbortSignal) => request<D.StoryReviewDto>(`${review(id)}/story`, 'PUT', input, signal),
   getVocabularyReview: (id: number, signal?: AbortSignal) => request<D.VocabularyReviewDto>(`${review(id)}/vocabulary`, 'GET', undefined, signal),
+  getVocabularySuggestions: (id: number, term: string, signal?: AbortSignal) => request<D.VocabularySuggestionsDto>(`${review(id)}/vocabulary/suggestions?term=${encodeURIComponent(term)}`, 'GET', undefined, signal),
   updateVocabularyReview: (id: number, input: D.UpdateVocabularyRequestDto, signal?: AbortSignal) => request<D.VocabularyReviewDto>(`${review(id)}/vocabulary`, 'PUT', input, signal),
   getQuizReview: (id: number, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'GET', undefined, signal),
   updateQuizReview: (id: number, input: D.UpdateQuizRequestDto, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'PUT', input, signal),
@@ -160,6 +164,10 @@ export const aiStoryCreationService = {
   /** targetAge: chỉ sinh lại bộ của tuổi đó (bỏ trống thì backend lấy tuổi đầu của dải tuổi truyện). */
   regenerateListening: (id: number, type: string, targetAge?: number | null, signal?: AbortSignal) =>
     request<D.CreateProposalResponseDto>(`${review(id)}/listening/${encodeURIComponent(type)}/ai/regenerate${targetAge != null ? `?targetAge=${targetAge}` : ''}`, 'POST', undefined, signal),
+  skipListeningType: (id: number, type: string, input: { versionId: number; targetAge: number }, signal?: AbortSignal) =>
+    request<D.ListeningReviewDto>(`${review(id)}/listening/${encodeURIComponent(type)}/skip`, 'POST', input, signal),
+  restoreListeningType: (id: number, type: string, input: { versionId: number; targetAge: number }, signal?: AbortSignal) =>
+    request<D.ListeningReviewDto>(`${review(id)}/listening/${encodeURIComponent(type)}/restore`, 'POST', input, signal),
   completeListening: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/listening/complete`, 'POST', undefined, signal),
   completeStoryReview: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/story/complete`, 'POST', undefined, signal),
   completeReview: (id: number, artifact: D.ReviewArtifact, signal?: AbortSignal) => request<boolean>(`${review(id)}/${artifact}/complete`, 'POST', undefined, signal),

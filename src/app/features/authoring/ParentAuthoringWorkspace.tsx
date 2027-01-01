@@ -66,6 +66,11 @@ import FamilyMediaPreview from "./FamilyMediaPreview";
 import StoryFields from "./StoryFields";
 import ReadabilityHints, { SentenceEndHint } from "./ReadabilityHints";
 import { issueText } from "./issueText";
+import {
+  AssessmentAcknowledgement,
+  AssessmentWarnings,
+} from "./AssessmentWarnings";
+import { assessmentStatusView } from "./packageAssessment";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import { useAuth } from "@/app/context/AuthContext";
 import { consumePackageUpgrade, writeManualStory } from "@/app/features/story-workflow/storyStudioSession";
@@ -219,6 +224,8 @@ export default function ParentAuthoringWorkspace({
     privacyChecked: false,
     endingChecked: false,
   });
+  /** Lần kiểm tra mà phụ huynh đã tích "đã đọc cảnh báo"; kiểm tra lại thì phải tích lại. */
+  const [acknowledgedCheckId, setAcknowledgedCheckId] = useState<number | null>(null);
   const [preview, setPreview] = useState<B.ParentPreparationDto | null>(null);
   const [stepId, setStepId] = useState<StepId | null>(null);
   const [viewId, setViewId] = useState<StepId | null>(null);
@@ -290,6 +297,8 @@ export default function ParentAuthoringWorkspace({
   };
   // Giao cho nhiều bé (gói riêng từng bé). Truyện đã có gói thì luôn ở cách này, không trộn với cách giao một bé.
   const [multi, setMulti] = useState(false);
+  /** Truyện mà phụ huynh đã tự chọn giao cho một bé: tải lại sau khi lưu hoặc kiểm tra không được đổi lựa chọn này. */
+  const oneChildStory = useRef<number | null>(null);
   const [hasPackages, setHasPackages] = useState(false);
   const [pkList, setPkList] = useState<ParentPackage[]>([]);
   // Tạo gói xong thì truyện ở hẳn cách nhiều bé.
@@ -324,7 +333,9 @@ export default function ParentAuthoringWorkspace({
         !o.revokedAt &&
         o.storyVersionId === h.draft!.story.selectedVersionId,
     );
-    if (h.draft.childProfileId == null || !legacy) setMulti(true);
+    const choseOneChild = oneChildStory.current === h.draft.story.storyId;
+    if (h.draft.childProfileId == null || (!legacy && !choseOneChild))
+      setMulti(true);
     // Từ "Thêm tương tác cho bé" ở Truyện đã tạo: truyện giao theo cách cũ chuyển sang gói, vào thẳng bước gói.
     if (consumePackageUpgrade(h.draft.story.storyId)) {
       setMulti(true);
@@ -430,6 +441,10 @@ export default function ParentAuthoringWorkspace({
     "Check",
     story?.selectedVersionId ?? null,
   );
+  const safetyWarnings = check?.assessmentWarnings ?? [];
+  const safetyBlocked = check?.grayZoneStatus === "Blocked";
+  const needsAck = !!check?.requiresParentAcknowledgement;
+  const acknowledged = !!check && acknowledgedCheckId === check.checkId;
   const confirmation = resultOf<B.ParentContentConfirmationDto>(
     h.workflow,
     "ContentConfirmation",
@@ -761,7 +776,12 @@ export default function ParentAuthoringWorkspace({
   const confirmAndNext = async () => {
     if (!check) return;
     const r = await h.write((id, cmd) =>
-      service.confirmContent(id, { ...cmd, checkId: check.checkId, checklist }),
+      service.confirmContent(id, {
+        ...cmd,
+        checkId: check.checkId,
+        checklist,
+        acknowledgeAssessmentWarnings: needsAck && acknowledged,
+      }),
     );
     if (r?.success) setStepId("media");
   };
@@ -1245,6 +1265,7 @@ export default function ParentAuthoringWorkspace({
                                 ))
                               )
                                 return;
+                              oneChildStory.current = null;
                               setMulti(true);
                               setStepId("packages");
                             }}
@@ -1293,12 +1314,30 @@ export default function ParentAuthoringWorkspace({
                           )}
                           {check && (
                             <>
+                              {check.grayZoneStatus && (
+                                <span
+                                  className={`pill ${assessmentStatusView(check.grayZoneStatus).tone} pa-fit-pill`}
+                                >
+                                  Kiểm tra an toàn (AI):{" "}
+                                  {
+                                    assessmentStatusView(check.grayZoneStatus)
+                                      .label
+                                  }
+                                </span>
+                              )}
+                              <AssessmentWarnings warnings={safetyWarnings} />
                               {(check.errors.length > 0 ||
                                 check.warnings.length > 0) && (
                                 <ul className="pa-issues">
                                   {check.errors.map((e) => (
                                     <li className="err" key={e}>
-                                      {issueText(e)}
+                                      {/* AI chặn thì phụ huynh tự sửa được, không phải chờ kiểm duyệt viên. */}
+                                      {issueText(
+                                        safetyBlocked &&
+                                          e === "SAFETY_MODERATION_REQUIRED"
+                                          ? "MODERATION_HARD_BLOCK"
+                                          : e,
+                                      )}
                                     </li>
                                   ))}
                                   {check.warnings.map((e) => (
@@ -1317,7 +1356,8 @@ export default function ParentAuthoringWorkspace({
                                   />
                                 )}
                               {check.canPrepare &&
-                                check.errors.length === 0 && (
+                                check.errors.length === 0 &&
+                                safetyWarnings.length === 0 && (
                                   <span className="pill ok pa-fit-pill">
                                     <Check className="ic" aria-hidden />
                                     Kiểm tra tự động: không có lỗi
@@ -1330,6 +1370,19 @@ export default function ParentAuthoringWorkspace({
                           )}
                           {check?.canPrepare && (
                             <>
+                              {needsAck && (
+                                <AssessmentAcknowledgement
+                                  key={check.checkId}
+                                  kidName={kidName}
+                                  checked={acknowledged}
+                                  disabled={!canWrite}
+                                  onChange={(on) =>
+                                    setAcknowledgedCheckId(
+                                      on ? check.checkId : null,
+                                    )
+                                  }
+                                />
+                              )}
                               {(
                                 Object.keys(
                                   checklist,
@@ -1358,7 +1411,9 @@ export default function ParentAuthoringWorkspace({
                               kiểm tra lại.
                             </p>
                           )}
-                          {(!check || !check.canPrepare) && (
+                          {(!check ||
+                            !check.canPrepare ||
+                            check.grayZoneStatus === "Unavailable") && (
                             <div className="pa-actions">
                               <button
                                 className="btn btn-s"
@@ -1383,6 +1438,7 @@ export default function ParentAuthoringWorkspace({
                           (!!check?.canPrepare &&
                             canWrite &&
                             !!canApprove &&
+                            (!needsAck || acknowledged) &&
                             Object.values(checklist).every(Boolean)),
                         confirmation
                           ? "Bước tiếp theo"
@@ -1461,6 +1517,7 @@ export default function ParentAuthoringWorkspace({
                           hasPackages
                             ? undefined
                             : () => {
+                                oneChildStory.current = story.storyId;
                                 setMulti(false);
                                 setStepId("confirm");
                               }
@@ -1479,6 +1536,29 @@ export default function ParentAuthoringWorkspace({
                           <ArrowLeft className="ic" />
                           Chỉnh sửa truyện và gói
                         </button>
+                        {(active.id === "pk-make" ||
+                          active.id === "pk-media") && (
+                          <button
+                            className="btn btn-p push"
+                            // Có ít nhất một bé xong bước này là đi tiếp; bé bị chặn không giữ chân các bé khác.
+                            disabled={
+                              pkBusy ||
+                              h.busy ||
+                              !(active.id === "pk-make"
+                                ? pk.learning
+                                : pk.prepared)
+                            }
+                            onClick={() => {
+                              setViewId(null);
+                              setStepId(
+                                active.id === "pk-make" ? "pk-media" : "pk-send",
+                              );
+                            }}
+                          >
+                            Bước tiếp theo
+                            <ArrowRight className="ic" />
+                          </button>
+                        )}
                         {grant && onDone && (
                           <button className="btn btn-p push" onClick={onDone}>
                             Về Truyện của tôi

@@ -65,6 +65,7 @@ export function planPackageReselect({
   grants,
   currentVersionId,
   active,
+  inactiveChildIds,
 }: {
   livePackages: ParentPackage[];
   drafts: Record<number, PackageComponents>;
@@ -72,6 +73,8 @@ export function planPackageReselect({
   grants: B.ParentFamilyConfirmationDto[];
   currentVersionId: number | null;
   active: boolean;
+  /** Các bé không còn hoạt động (tạm dừng/lưu trữ/xoá): không tự tạo lại hay sửa gói để tránh chặn các bé còn lại. */
+  inactiveChildIds?: ReadonlySet<number>;
 }): PackageReselectPlan {
   const grantedChildIds = new Set(grants.map((g) => g.childProfileId));
   const reused: ParentPackage[] = [];
@@ -84,6 +87,9 @@ export function planPackageReselect({
     liveChildIds.add(pkg.childProfileId);
     if (grantedChildIds.has(pkg.childProfileId)) {
       grantedReadOnly.push(pkg);
+      continue;
+    }
+    if (inactiveChildIds?.has(pkg.childProfileId)) {
       continue;
     }
 

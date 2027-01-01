@@ -94,6 +94,26 @@
 .beat .lbl { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: var(--text); }
 /* Ô dàn ý tự giãn theo nội dung để đọc hết, không cuộn trong khung nhỏ.
    shortcut: field-sizing chưa có ở Firefox cũ (vẫn hiện 3 dòng + cuộn), cần thì thêm autosize bằng JS. */
+.beat .outline-ai, .beat .outline-ai-open { grid-column: 2; }
+.beat .outline-ai-open { display: flex; justify-content: flex-end; }
+/* Nút nằm ngang hàng với tên phần để không tốn thêm một dòng. */
+@media (min-width: 721px) {
+  .beat .outline-ai-open { position: absolute; top: -4px; right: 0; z-index: 1; }
+  .beat .outline-ai-open .btn { padding: 3px 10px; font-size: var(--fs-xs); }
+}
+/* Nhờ AI sửa một phần: bản cũ và bản mới cạnh nhau, chỗ khác được đánh dấu. */
+.outline-ai { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 16px; background: color-mix(in srgb, var(--mint) 7%, var(--paper)); }
+.outline-ai p { margin: 0; }
+.outline-ai .row { flex-wrap: wrap; }
+.outline-ai .lbl { font-size: var(--fs-sm); }
+.outline-ai-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.outline-ai-pair > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.outline-ai-pair > .now { border-color: var(--mint); }
+.outline-ai-pair b { font-size: var(--fs-xs); color: var(--muted); }
+.outline-ai-pair p { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.outline-ai-pair del, .outline-ai-pair ins { color: var(--text); border-radius: 4px; padding: 0 2px; }
+.outline-ai-pair del { background: color-mix(in srgb, var(--danger) 20%, transparent); }
+.outline-ai-pair ins { background: color-mix(in srgb, var(--mint) 32%, transparent); text-decoration: none; font-weight: 700; }
 .beat textarea.inp { field-sizing: content; min-height: 4.5em; resize: none; line-height: 1.6; padding: 10px 12px; }
 
 
@@ -175,6 +195,80 @@
 .plan-scroll > .pb { overflow: visible; flex: none; max-width: 900px; margin: 0 auto; padding: 18px 22px; gap: 12px; background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1px solid var(--line-2); border-radius: 26px 26px 26px 10px; box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--shadow) 40%, transparent); }
 /* Form ý tưởng: mở rộng 2 cột trên màn hình lớn để hạn chế scroll dọc */
 .plan-scroll > .pb.brief { max-width: 1120px; }
+
+/* Chỉ cuộn trong vùng làm việc và giữ các ô dàn ý giãn theo nội dung. */
+.plan-outline { scrollbar-width: none; overscroll-behavior-y: contain; }
+.plan-outline::-webkit-scrollbar { display: none; }
+.plan-outline:focus-visible { outline-offset: -3px; }
+/* Dàn ý: khung nội dung và khung đối chiếu/nhân vật/lịch sử. Màn hẹp thì xếp dọc, màn rộng thì nằm cạnh nhau. */
+.plan-outline { container: outline / inline-size; }
+.outline-wrap { display: flex; flex-direction: column; gap: 12px; }
+.plan-outline .outline-panel { flex: none; max-width: 900px; width: 100%; margin: 0 auto; padding: 0; gap: 14px; overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.outline-main, .outline-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 18px; background: color-mix(in srgb, var(--paper) 92%, transparent); border-radius: 24px 24px 24px 10px; box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--shadow) 40%, transparent); }
+.outline-side-body, .outline-side-foot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* Ô nhập phân biệt bằng nền; viền chỉ hiện khi đang gõ hoặc có lỗi. */
+.outline-panel .inp:not(:focus):not(:hover):not([aria-invalid]) { border-color: transparent; }
+.outline-panel .outline-ai-open .btn { border-color: transparent; box-shadow: none; }
+.outline-side textarea.inp { field-sizing: content; min-height: 3.2em; resize: none; }
+/* Hai nút đứng yên một hàng; nội dung của mục đang mở nằm bên dưới, rộng hết cả hai nút. */
+.outline-extra { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.outline-extra-tabs { display: flex; gap: 8px; }
+.outline-extra-tabs button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; border-radius: 12px; background: color-mix(in srgb, var(--mint) 7%, var(--paper)); font-size: var(--fs-sm); font-weight: 700; color: var(--text); text-align: left; }
+.outline-extra-tabs button:hover, .outline-extra-tabs button[aria-expanded="true"] { background: color-mix(in srgb, var(--mint) 20%, var(--paper)); }
+.outline-extra-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.outline-extra-tabs button::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+.outline-extra-tabs button[aria-expanded="true"]::after { transform: rotate(225deg); }
+.outline-extra-panel:not([hidden]) { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--mint) 7%, var(--paper)); }
+.outline-extra-panel .inp { background: var(--paper); }
+.outline-extra-panel > .btn { align-self: flex-start; max-width: 100%; white-space: normal; text-align: left; }
+.outline-extra-panel .btn-g { border-color: transparent; box-shadow: none; }
+.outline-extra-panel article { overflow-wrap: anywhere; line-height: 1.5; }
+.outline-extra-panel article > * { margin: 0 0 6px; }
+.outline-match { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--mint) 7%, var(--paper)); }
+.outline-match-title { font-size: var(--fs-sm); }
+.outline-match-text { margin: 0; max-height: 4.5em; overflow-y: auto; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.outline-match-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.outline-name { white-space: normal; }
+@media (min-width: 721px) and (min-height: 600px) {
+  .plan-outline { padding-block: 8px; }
+  @container outline (min-width: 820px) {
+    /* Cả hai khung vừa chiều cao vùng làm việc; chữ dài hơn thì cuộn ngay trong ô của phần đó. */
+    .plan-outline .outline-panel { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); max-width: 1480px; height: 100%; }
+    .outline-wrap { height: 100%; }
+    .outline-main, .outline-side { padding: 10px 14px; gap: 8px; }
+    .outline-wrap .outline-panel { flex: 1; min-height: 0; }
+    .outline-main { overflow-y: auto; }
+    .outline-main > .field { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+    .outline-main > .field .inp { padding-block: 5px; }
+    .outline-main .beats { flex: 1; min-height: 0; gap: 8px; }
+    .outline-main .beat { flex: 0 1 auto; min-height: 104px; grid-template-rows: minmax(0, 1fr); }
+    .outline-main .beat:has(> .outline-ai) { flex-shrink: 0; grid-template-rows: auto auto; }
+    .outline-main .beat:has(> .outline-ai) textarea.inp { max-height: 150px; }
+    .outline-main .beat > .field { min-height: 0; }
+    .outline-main .beat textarea.inp { flex: 0 1 auto; min-height: 0; overflow-y: auto; line-height: 1.5; padding: 6px 12px; }
+    .outline-side { overflow-y: auto; }
+    .outline-side-body { flex: 1 1 auto; min-height: 150px; overflow-y: auto; gap: 8px; scrollbar-gutter: stable; margin-right: -10px; }
+    .outline-side-foot { gap: 8px; }
+    .outline-side-foot > .notice { padding: 6px 10px; }
+    .outline-side-foot { flex: none; }
+  }
+}
+/* Màn thấp: thẻ bước trên đầu đã nhắc duyệt dàn ý, nhường chỗ cho phần đối chiếu. */
+@media (min-width: 721px) and (min-height: 600px) and (max-height: 820px) {
+  @container outline (min-width: 820px) { .outline-side-foot > p.hint { display: none; } }
+}
+
+@media (max-width: 720px) {
+  .ws.with-steps:has(> .plan-center[data-view="outline"]) { scrollbar-width: none; }
+  .ws.with-steps:has(> .plan-center[data-view="outline"])::-webkit-scrollbar { display: none; }
+  .plan-center[data-view="outline"] { overflow: clip; }
+  .plan-center[data-view="outline"] .plan-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--panel);
+  }
+}
 /* Banner trạng thái giới hạn tạo truyện AI nằm gọn phía trên khung yêu cầu. */
 .plan-scroll > .notice { max-width: 1120px; margin: 0 auto 12px; }
 .plan-scroll > .notice:not(.err):not(.ok):not(.warn) { background: color-mix(in srgb, var(--paper) 92%, transparent); border: 1px solid var(--line-2); }

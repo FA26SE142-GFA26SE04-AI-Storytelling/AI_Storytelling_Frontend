@@ -11,6 +11,9 @@ export function providerFailureMessage(code?: string | null): string | null {
 /** Lời giải thích thân thiện cho mã lỗi khi AI tạo dàn ý / viết truyện / học liệu. Mã lạ dùng câu chung, không hiện mã kỹ thuật. */
 const GENERATION_FAILURE_VI: Record<string, string> = {
   CONTENT_QUALITY_NOT_MET: 'AI đã viết và chỉnh sửa truyện vài lần nhưng bản viết vẫn chưa đạt yêu cầu chất lượng (độ dài, độ dễ đọc, từ vựng hoặc bám sát dàn ý). Bạn bấm Thử lại để AI viết bản mới, hoặc sửa ý tưởng cho đơn giản hơn.',
+  OUTLINE_REQUEST_NOT_MET: 'AI viết lại chưa đúng điều bạn dặn nên dàn ý được giữ nguyên và không tính lượt. Bạn hãy viết lời dặn ngắn và rõ hơn rồi bấm Viết lại.',
+  OUTLINE_TITLE_NOT_FIT: 'AI chưa viết được tình tiết mới hợp với tên truyện đang giữ nên dàn ý được giữ nguyên và không tính lượt. Bạn bấm Viết lại lần nữa, đổi tên truyện hoặc bỏ chọn Giữ tên truyện.',
+  OUTLINE_RELATION_NOT_MET: 'Dàn ý AI viết lại bị lệch ý tưởng, nhân vật hoặc bài học nên không được dùng và không tính lượt. Bạn bấm Viết lại để thử lần nữa nhé.',
   CONTENT_GENERATION_TIMEOUT: 'AI viết truyện lâu hơn dự kiến nên đã dừng lại. Bạn bấm Thử lại để AI viết lại nhé.',
   AI_TIMEOUT: 'Dịch vụ AI đang phản hồi chậm. Bạn vui lòng đợi một chút rồi bấm Thử lại.',
   CONTENT_SAFETY_BLOCKED: 'Nội dung AI viết ra chưa an toàn cho trẻ nên đã bị chặn. Bạn hãy sửa ý tưởng rồi tạo lại truyện.',
@@ -21,6 +24,9 @@ const GENERATION_FAILURE_VI: Record<string, string> = {
   CONTENT_SCHEMA_INVALID: 'AI trả về truyện không đúng định dạng. Bạn bấm Thử lại để AI viết lại.',
   CONTENT_TECHNICAL_GENERATION_FAILED: 'Có trục trặc kỹ thuật khi AI viết truyện. Bạn vui lòng thử lại sau ít phút.',
 };
+
+/** AI soạn từ vựng, câu hỏi hoặc hoạt động khi nghe mà chưa đạt; truyện đã viết xong từ bước trước. */
+export const isLearningFailure = (code?: string | null): boolean => !!code && code.endsWith('_VALIDATION_FAILED');
 
 const BLOCKED_CODES = ['MODERATION_HARD_BLOCK', 'CONTENT_SAFETY_BLOCKED'];
 
@@ -33,6 +39,7 @@ export function generationFailureMessage(code?: string | null, source?: ErrorSou
     return 'AI viết ra nội dung chưa phù hợp với trẻ nên đã bị chặn. Bạn bấm Thử lại để AI viết lại an toàn hơn.';
   return providerFailureMessage(code)
     ?? (code ? GENERATION_FAILURE_VI[code] : undefined)
+    ?? (isLearningFailure(code) ? 'Truyện của bạn đã viết xong và vẫn được giữ. AI đã thử vài lần nhưng chưa soạn xong phần học liệu; bạn bấm Thử lại để AI soạn tiếp phần còn thiếu.' : undefined)
     ?? 'Bước này chưa hoàn thành do có sự cố khi xử lý. Bạn bấm Thử lại; nếu vẫn lỗi, hãy thử lại sau ít phút hoặc liên hệ quản trị viên.';
 }
 

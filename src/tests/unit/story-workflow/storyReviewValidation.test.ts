@@ -26,6 +26,8 @@ const host = vi.hoisted(() => {
     load: vi.fn(),
     validate: vi.fn(),
     updateListening: vi.fn(),
+    skipListening: vi.fn(),
+    restoreListening: vi.fn(),
   };
 });
 
@@ -33,7 +35,7 @@ vi.mock('react', () => ({
   useState: host.useState, useRef: host.useRef, useEffect: host.useEffect, useCallback: (fn: unknown) => fn,
 }));
 vi.mock('@/app/lib/toast', () => ({ showToast: vi.fn() }));
-vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { validateReview: host.validate, updateListeningInteraction: host.updateListening } }));
+vi.mock('@/app/services/aiStoryCreationService', () => ({ aiStoryCreationService: { validateReview: host.validate, updateListeningInteraction: host.updateListening, skipListeningType: host.skipListening, restoreListeningType: host.restoreListening } }));
 vi.mock('@/app/features/story-workflow/storyReviewBundle', async importOriginal => ({
   ...await importOriginal<typeof import('@/app/features/story-workflow/storyReviewBundle')>(),
   loadStoryReviewBundle: host.load,
@@ -59,6 +61,8 @@ beforeEach(() => {
   host.load.mockReset().mockResolvedValue(bundle);
   host.validate.mockReset();
   host.updateListening.mockReset();
+  host.skipListening.mockReset();
+  host.restoreListening.mockReset();
 });
 
 describe('review validation', () => {
@@ -75,6 +79,27 @@ describe('review validation', () => {
     expect(RenderReview().bundle?.listening?.reviewed).toBe(false);
     expect(saved).toHaveBeenCalledOnce();
     expect(host.validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips and restores an activity with the server result and checks the story again', async () => {
+    const listening = { storyId: 7, versionId: 1, required: true, reviewed: true, items: [], plan: [], issues: [], skipped: [] };
+    const skipped = [{ targetAge: 9, type: 'WhatIf', hasContent: true }];
+    host.load.mockResolvedValueOnce({ ...bundle, listening });
+    host.validate.mockResolvedValue(result(true));
+    const review = await ready();
+    host.skipListening.mockResolvedValueOnce({ success: true, data: { ...listening, reviewed: false, skipped } });
+    await review.setListeningSkipped('WhatIf', 9, true);
+    expect(host.skipListening).toHaveBeenCalledExactlyOnceWith(7, 'WhatIf', { versionId: 1, targetAge: 9 }, expect.any(AbortSignal));
+    expect(RenderReview().bundle?.listening).toMatchObject({ reviewed: false, skipped });
+    expect(host.validate).toHaveBeenCalledTimes(2);
+
+    host.restoreListening.mockResolvedValueOnce({ success: false, message: 'Không khôi phục được', data: null });
+    await RenderReview().setListeningSkipped('WhatIf', 9, false);
+    expect(RenderReview().error).toBe('Không khôi phục được');
+    expect(RenderReview().bundle?.listening?.skipped).toEqual(skipped);
+    host.restoreListening.mockResolvedValueOnce({ success: true, data: { ...listening, reviewed: false } });
+    await RenderReview().setListeningSkipped('WhatIf', 9, false);
+    expect(RenderReview().bundle?.listening?.skipped).toEqual([]);
   });
 
   it('keeps the editor open on stale versions and rejected changes', async () => {

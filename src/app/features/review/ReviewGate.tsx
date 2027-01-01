@@ -16,7 +16,7 @@ import { statusBadge } from "@/app/lib/storyView";
 import { isReadingOnly } from "@/app/lib/storyRules";
 import { spotlight, useRiseIn, useSwap } from "@/app/lib/motion";
 import { showToast } from "@/app/lib/toast";
-import { ArtifactItems, ARTIFACT_LABEL, RegenerateButton, type ArtifactKind } from "./ArtifactList";
+import { ArtifactItems, ARTIFACT_LABEL, type ArtifactKind } from "./ArtifactList";
 import ListeningEditor from "./ListeningEditor";
 import ListeningPanel from "./ListeningPanel";
 import ProposalCard from "./ProposalCard";
@@ -25,6 +25,7 @@ import RevisionPanel from "./RevisionPanel";
 import { LessonCard, ListenButtons, listeningParts, SpokenText, StoryEditor, StoryView, useStoryListening } from "./StoryTab";
 import { LearningEditor } from "./ReviewTools";
 import VocabularyPanel from "./VocabularyPanel";
+import QuizPanel from "./QuizPanel";
 import AutoPublishAction from './AutoPublishAction';
 import NarrationModePicker from '@/app/features/studio/NarrationModePicker';
 import type { ListeningInteractionDto, NarrationMode } from '@/app/types/aiStory';
@@ -234,23 +235,19 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             </article>
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
-              onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+              onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} onSkip={canEdit ? (type, age, skip) => void r.setListeningSkipped(type, age, skip) : undefined}
+              canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
-            <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
+            <VocabularyPanel key={bundle.vocabulary.versionId} story={story} items={bundle.vocabulary.items}
               disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
               regenerate={() => void r.regenerateArtifact("vocabulary")} regeneration={bundle.vocabulary.regeneration} />
+          ) : tab === "quiz" && learning && !locked && summary.canEdit ? (
+            <QuizPanel key={bundle.quiz.versionId} story={story} items={bundle.quiz.items}
+              disabled={!canEdit || busy} busy={busy} error={error} save={r.saveQuiz}
+              regenerate={() => void r.regenerateArtifact("quiz")} regeneration={bundle.quiz.regeneration} />
           ) : (
             <article className="sheet">
-              <div className="row">
-                <h3 className="display grow" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
-                {!locked && summary.canEdit && learning && (
-                  <button className="btn btn-s" disabled={busy || !canEdit} onClick={() => setDialog(tab)}><PencilLine className="ic" />Tự sửa</button>
-                )}
-                {!locked && summary.canEdit && items[tab].length > 0 && (
-                  <RegenerateButton label="Sinh lại bằng AI" counter={bundle[tab].regeneration} disabled={busy || !!proposal || editing}
-                    onClick={() => { void r.regenerateArtifact(tab); }} />
-                )}
-              </div>
+              <h3 className="display" style={{ margin: 0 }}>{ARTIFACT_LABEL[tab]}</h3>
               <ArtifactItems kind={tab} items={items[tab]} content={content} />
             </article>
           )}
@@ -316,7 +313,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             </p>
           </div>
           {listeningEdit && listening && (
-            <ListeningEditor item={listeningEdit.item} versionId={listeningEdit.versionId} review={r}
+            <ListeningEditor item={listeningEdit.item} story={story} versionId={listeningEdit.versionId} review={r}
               locked={!canEdit || listening.versionId !== listeningEdit.versionId} onClose={() => setListeningEdit(null)} />
           )}
           {dialog && <LearningEditor r={r} ageBand={ageBand} initialTab={dialog} onClose={() => setDialog(null)} />}

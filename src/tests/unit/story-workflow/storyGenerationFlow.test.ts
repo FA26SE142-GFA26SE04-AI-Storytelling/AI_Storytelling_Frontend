@@ -26,6 +26,10 @@ describe('backend-driven story transitions', () => {
     }
     expect(generationFailureMessage('AI_TIMEOUT', 'system')).toBe(generationFailureMessage('AI_TIMEOUT'));
   });
+  it.each([['OUTLINE_TITLE_NOT_FIT', 'Giữ tên truyện'], ['OUTLINE_RELATION_NOT_MET', 'bài học']])('%s: nói rõ chỗ lệch, giữ dàn ý cũ và không tính lượt', (code, text) => {
+    expect(generationFailureMessage(code, 'system')).toContain(text);
+    expect(generationFailureMessage(code, 'system')).toContain('không tính lượt');
+  });
   it('normalizes PascalCase without changing already normalized values', () => {
     expect(normalizeStoryStatus('MediaProcessing')).toBe('media_processing');
     expect(normalizeStoryStatus('content_review')).toBe('content_review');

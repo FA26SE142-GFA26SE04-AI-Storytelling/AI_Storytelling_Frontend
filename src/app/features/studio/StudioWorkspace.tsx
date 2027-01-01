@@ -6,7 +6,7 @@ import { AsideContext } from "@/app/components/shell/AsidePane";
 import { ApproveSlot, type ApproveAction } from "@/app/features/story-workflow/approveSlot";
 import { TabActions } from "@/app/features/story-workflow/tabActions";
 import { useAuth } from "@/app/context/AuthContext";
-import { readStorySession, removeStorySession, studioTarget, type StoryOwner } from "@/app/features/story-workflow/storyStudioSession";
+import { readFamilyAiStory, readStorySession, removeStorySession, studioTarget, writeFamilyAiStory, type StoryOwner } from "@/app/features/story-workflow/storyStudioSession";
 import { aiStoryCreationService } from "@/app/services/aiStoryCreationService";
 import { useWorkspaceData } from "@/app/context/WorkspaceDataContext";
 import type { WorkspaceId, WorkspaceProps } from "@/app/components/shell/nav";
@@ -26,6 +26,9 @@ import { useRiseIn } from "@/app/lib/motion";
 import { useMyRole } from "@/app/features/children/useMyRole";
 import Frog from "@/app/components/brand/Frog";
 import { chooseChild } from "@/app/lib/chooseChild";
+import { showToast } from "@/app/lib/toast";
+import FamilyAudiencePicker from "./FamilyAudiencePicker";
+import FamilyAiStoryReview from "./FamilyAiStoryReview";
 
 type Prefill = AIStoryInputFormValues | null;
 
@@ -37,7 +40,8 @@ const sectionOf = (stage: Stage, storyId: number | null): Section =>
 type PipelineProps = {
   resumeStoryId: number | null;
   userId: number;
-  childId: number;
+  childId: number | null;
+  familyChildIds?: number[];
   prefill: Prefill;
   asideCollapsed: boolean;
   onToggleAside: () => void;
@@ -49,14 +53,14 @@ type PipelineProps = {
   onOpenStory: (storyId: number) => void;
 };
 
-function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onNew, onChangeKid, go, resumeStoryId, onOpenStory }: PipelineProps) {
+function Pipeline({ userId, childId, familyChildIds, prefill, asideCollapsed, onToggleAside, onNew, onChangeKid, go, resumeStoryId, onOpenStory }: PipelineProps) {
   const { children: kids, reload } = useWorkspaceData();
   const child = kids.find((k) => k.id === childId) ?? null;
   const canMedia = useAccessLookup()("media.generate").state !== "Hidden";
   const [approved, setApproved] = useState(false);
   // Nút duyệt nằm trên thanh tiến trình; màn duyệt truyện đăng ký hành động duyệt của nó vào đây.
   const [approve, setApprove] = useState<ApproveAction | null>(null);
-  const p = useStoryPipeline(userId, childId, approved, prefill, resumeStoryId);
+  const p = useStoryPipeline(userId, childId, approved, prefill, resumeStoryId, familyChildIds);
   useEffect(() => {
     if (p.storyId) window.history.replaceState(null,'',workspaceLocation(window.location.href,'studio',p.storyId));
   }, [p.storyId]);
@@ -65,7 +69,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
   // không mở lại truyện cũ. Truyện vẫn mở lại được bằng ?storyId= hoặc từ "Truyện của tôi".
   const storyDone = media.data?.isReady === true && media.data.isConfirmed === true;
   useEffect(() => {
-    if (storyDone) removeStorySession(userId, childId);
+    if (storyDone && childId !== null) removeStorySession(userId, childId);
   }, [storyDone, userId, childId]);
   const capacityState = useAiGenerationCapacity(true, `${p.stage}:${p.storyId ?? "new"}:${p.flow.concurrencyLimitReached}`);
   const section = sectionOf(p.stage, p.storyId);
@@ -88,7 +92,8 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
     onNew(idea);
   };
   // Lỗi cũ của bước viết truyện không áp cho bước media.
-  const progress = useSteppedProgress(studioProgress(p.stage, p.snapshot, media.data, p.stage === "media" ? null : p.errorCode, p.flow.values?.outputMode, p.refused));
+  const isFamily = Boolean(familyChildIds?.length);
+  const progress = useSteppedProgress(studioProgress(p.stage, p.snapshot, media.data, p.stage === "media" ? null : p.errorCode, p.flow.values?.outputMode, p.refused, isFamily));
 
   // Cột phải thu gọn ở mọi state; cột lưới co giãn mượt bằng CSS (studio.css) và khung bên trong là AsidePane.
   const aside = useMemo(() => ({ collapsed: asideCollapsed, toggle: onToggleAside }), [asideCollapsed, onToggleAside]);
@@ -100,7 +105,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
   // Cụm nút điều khiển nằm ở góc phải thanh tab của khung đang hiện (xem story-workflow/tabActions).
   const controls = (
       <>
-        <StudioControls key={p.stage} storyId={p.storyId} stage={p.stage} valuesKnown={p.flow.valuesKnown} onEditIdea={p.flow.editInput} onRestart={restart} onLeave={leave} onStartNew={() => onNew()} approve={approve} failed={p.errorCode !== null} />
+        <StudioControls key={p.stage} storyId={p.storyId} stage={p.stage} valuesKnown={p.flow.valuesKnown} onEditIdea={p.flow.editInput} onRestart={restart} onLeave={leave} onStartNew={() => onNew()} approve={approve} failed={p.errorCode !== null} hideApprove={isFamily && p.stage === "review"} />
       </>
   );
   return (
@@ -109,7 +114,9 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
       <TabActions.Provider value={controls}>
       <AsideContext.Provider value={aside}>
       <ApproveSlot.Provider value={setApprove}>
-      {section === "review" && p.storyId !== null ? (
+      {section === "review" && p.storyId !== null && familyChildIds?.length ? (
+        <FamilyAiStoryReview key={p.storyId} storyId={p.storyId} kids={kids} />
+      ) : section === "review" && p.storyId !== null ? (
         <ReviewGate
           key={p.storyId}
           storyId={p.storyId}
@@ -135,7 +142,7 @@ function Pipeline({ userId, childId, prefill, asideCollapsed, onToggleAside, onN
           onOutlineChanged={() => { setApproved(false); p.refresh(); }}
           outlineReopened={p.outlineReopened}
           onOutlineRegenerated={p.applyOutlineProgress}
-          kidName={child?.nickname ?? "Bé"}
+          kidName={familyChildIds?.length ? kids.filter(kid => familyChildIds.includes(kid.id)).map(kid => kid.nickname).join(", ") : child?.nickname ?? "Bé"}
           onChangeKid={p.storyId === null && kids.length > 1 ? onChangeKid : undefined}
           onOpenStory={onOpenStory}
           capacity={capacityState}
@@ -154,6 +161,9 @@ export default function StudioWorkspace({ go, resumeStoryId }: Pick<WorkspacePro
   // Bé được chọn riêng cho trang Tạo truyện: chỉ có một bé đang hoạt động thì chọn luôn, nhiều bé thì hỏi bằng hộp chọn bé.
   const activeKids = kids.filter((k) => k.status === "Active");
   const [kidId, setKidId] = useState<number | null>(null);
+  const [familyIds, setFamilyIds] = useState<number[] | undefined>();
+  const [choosingFamily, setChoosingFamily] = useState(false);
+  const familyKids = activeKids.filter(kid => kid.ownerUserId === user?.id);
   const child = kids.find((k) => k.id === kidId) ?? (activeKids.length === 1 ? activeKids[0] : null);
   const role = useMyRole(child);
   const [run, setRun] = useState(0);
@@ -168,20 +178,36 @@ export default function StudioWorkspace({ go, resumeStoryId }: Pick<WorkspacePro
   // Truyện mở lại (?storyId=) hoặc phiên tạm của bé đang chọn: hỏi backend bé thật của truyện trước khi mở,
   // để truyện của bé này không bị gắn vào phiên của bé khác. Phiên tạm đọc một lần cho mỗi lần dựng Pipeline (run).
   const cachedStoryId = useMemo(
-    () => (user && child && !resumeTarget ? readStorySession(user.id, child.id)?.storyId ?? null : null),
+    () => (user && child && !resumeTarget && !familyIds?.length ? readStorySession(user.id, child.id)?.storyId ?? null : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id, child?.id, resumeTarget, run],
+    [user?.id, child?.id, resumeTarget, run, familyIds],
   );
   const checkId = resumeTarget ?? cachedStoryId;
+  // Truyện chung không thuộc bé nào nên không tự mở như phiên của một bé, chỉ mời mở tiếp để vẫn tạo được truyện khác.
+  const familyStoryId = user ? readFamilyAiStory(user.id) : null;
   const [owner, setOwner] = useState<StoryOwner | null>(null);
+  /** Chưa hỏi được truyện thuộc bé nào (rớt mạng, máy chủ lỗi): không đoán, chờ người dùng bấm Thử lại. */
+  const [ownerError, setOwnerError] = useState<{ storyId: number; message: string } | null>(null);
   useEffect(() => {
-    if (checkId === null || owner?.storyId === checkId) return;
+    if (checkId === null || owner?.storyId === checkId || ownerError?.storyId === checkId) return;
     let alive = true;
     void aiStoryCreationService.getOutline(checkId).then((r) => {
-      if (alive) setOwner({ storyId: checkId, childId: r.success ? r.data?.childProfileId ?? null : null });
+      if (!alive) return;
+      // Truyện chung đã nhớ không còn (bị xoá, mất quyền): quên đi và về màn chọn bé.
+      if (user && (r.status === 403 || r.status === 404) && readFamilyAiStory(user.id) === checkId) {
+        writeFamilyAiStory(user.id, null);
+        setResumeTarget(null);
+        showToast("Truyện chung này không còn mở được.", "warn");
+        return;
+      }
+      if (!r.success && r.status !== 403 && r.status !== 404) {
+        setOwnerError({ storyId: checkId, message: r.message });
+        return;
+      }
+      setOwner({ storyId: checkId, childId: r.success ? r.data?.childProfileId ?? null : null, familyChildIds: r.data?.familyChildProfileIds ?? undefined });
     });
     return () => { alive = false; };
-  }, [checkId, owner?.storyId]);
+  }, [checkId, owner?.storyId, ownerError?.storyId, user]);
   const target = studioTarget({ resumeStoryId: resumeTarget, chosenChildId: child?.id ?? null, cachedStoryId, owner });
   const dropStale = target.kind === "fresh" && target.dropStale;
   useEffect(() => {
@@ -191,20 +217,35 @@ export default function StudioWorkspace({ go, resumeStoryId }: Pick<WorkspacePro
   }, [dropStale, user, child]);
 
   const pickKid = async () => {
-    const kid = await chooseChild({ title: "Tạo truyện cho bé nào?", filter: (k) => k.status === "Active" });
+    const kid = await chooseChild({ title: "Tạo truyện cho bé nào?", filter: (k) => k.status === "Active",
+      onChooseGroup: familyKids.length >= 2 ? () => setChoosingFamily(true) : undefined });
     // Đổi bé thì bỏ truyện đang mở: bé mới bắt đầu từ phiên của chính bé.
-    if (kid) { setKidId(kid.id); setResumeTarget(null); setRun((n) => n + 1); }
+    if (kid) { setKidId(kid.id); setFamilyIds(undefined); setChoosingFamily(false); setResumeTarget(null); setRun((n) => n + 1); }
   };
   // Vào trang mà chưa biết tạo cho bé nào thì mở hộp chọn bé ngay, chỉ một lần.
   const asked = useRef(false);
   useEffect(() => {
-    if (asked.current || resumeTarget || child || activeKids.length < 2) return;
+    if (asked.current || resumeTarget || child || choosingFamily || familyIds?.length || familyStoryId !== null || activeKids.length < 2) return;
     asked.current = true;
     void pickKid();
   });
-  const opening = <section className="ws dock" style={{ gridTemplateColumns: "1fr" }}><div className="pane"><div className="empty"><span>Đang mở truyện…</span></div></div></section>;
+  const opening = <section className="ws dock" style={{ gridTemplateColumns: "1fr" }}><div className="pane"><div className="empty">{ownerError && ownerError.storyId === checkId
+    ? <><span role="alert">{ownerError.message}</span><button className="btn btn-s" onClick={() => setOwnerError(null)}>Thử lại</button></>
+    : <span>Đang mở truyện…</span>}</div></div></section>;
   // Đang mở lại một truyện dở thì không cần chọn bé: dùng bé thật của truyện (backend) làm khoá lưu phiên tạm.
   if (user && resumeTarget && target.kind === "loading") return opening;
+  if (user && choosingFamily) return <FamilyAudiencePicker kids={familyKids} selected={familyIds}
+    onBack={() => setChoosingFamily(false)} onChooseOne={() => void pickKid()} onConfirm={ids => {
+      setFamilyIds(ids); setChoosingFamily(false); setResumeTarget(null); setRun(n => n + 1);
+    }} />;
+  const group = resumeTarget ? (owner?.storyId === resumeTarget ? owner.familyChildIds : undefined) : familyIds;
+  if (user && group?.length) return <Pipeline key={`family:${run}:${resumeTarget ?? 'new'}`} userId={user.id}
+    childId={null} familyChildIds={group} resumeStoryId={resumeTarget} prefill={prefill} go={go} onOpenStory={openStory}
+    asideCollapsed={asideCollapsed} onToggleAside={toggleAside} onChangeKid={() => setChoosingFamily(true)} onNew={(next = null) => {
+      writeFamilyAiStory(user.id, null);
+      window.history.replaceState(null, '', workspaceLocation(window.location.href, 'studio'));
+      setResumeTarget(null); setPrefill(next); setFamilyIds(group.filter(id => familyKids.some(kid => kid.id === id))); setRun(n => n + 1);
+    }} />;
   const resumeKid = target.kind === "resume" ? kids.find((k) => k.id === target.childId) ?? null : null;
   const sessionKid = resumeKid ?? child ?? kids[0] ?? null;
   if (user && resumeTarget && sessionKid) {
@@ -218,7 +259,9 @@ export default function StudioWorkspace({ go, resumeStoryId }: Pick<WorkspacePro
           <Frog size={100} mood="think" />
           <b className="display">Tạo truyện cho bé nào?</b>
           <span>Truyện AI được viết theo mức đọc và chính sách an toàn của từng bé.</span>
-          <button className="btn btn-p" style={{ marginTop: 6 }} onClick={() => void pickKid()}>Chọn bé</button>
+          {familyStoryId !== null && <button className="btn btn-p" style={{ marginTop: 6 }} onClick={() => openStory(familyStoryId)}>Mở tiếp truyện chung vừa làm</button>}
+          <button className={familyStoryId !== null ? "btn btn-s" : "btn btn-p"} style={{ marginTop: 6 }} onClick={() => void pickKid()}>Chọn bé</button>
+          {familyKids.length >= 2 && <button className="btn btn-s" onClick={() => setChoosingFamily(true)}>Tạo truyện cho nhiều bé</button>}
         </div></div>
       </section>
     );

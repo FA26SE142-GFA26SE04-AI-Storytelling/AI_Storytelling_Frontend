@@ -4,7 +4,7 @@ import { useState } from "react";
 import Frog from "@/app/components/brand/Frog";
 import type { Stage, StatusSnapshot } from "./useStoryPipeline";
 import { studioProgress } from "./studioProgress";
-import { generationFailureMessage, OUTLINE_EDIT_FAILURE_MESSAGE, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
+import { generationDisplayPhase, generationFailureMessage, OUTLINE_EDIT_FAILURE_MESSAGE, providerFailureMessage } from '@/app/features/story-workflow/storyGenerationFlow';
 import { CreditFailureActions } from '@/app/features/story-workflow/CreditFailureActions';
 import { retryRefused } from '@/app/features/story-workflow/generationSnapshot';
 import type { ErrorSource } from '@/app/types/aiStory';
@@ -76,6 +76,7 @@ export default function StageProgress({ stage, storyId = null, snapshot, message
   }
   // Chỉ bước dàn ý mới chờ phụ huynh ở đây; bước duyệt truyện có màn riêng (thẻ có thể thoáng thấy stage đó trong lúc Morph).
   const waitingUser = stage === "outline";
+  const learning = stage === "generating" && generationDisplayPhase(snapshot?.generation ?? null) === "learning";
   return (
     <div className="pipe-inline">
       <div className="pipe-card pipe-now" aria-busy={progress.mode === 'run'}>
@@ -84,16 +85,17 @@ export default function StageProgress({ stage, storyId = null, snapshot, message
           <h3 className="display">{waitingUser ? "Dàn ý đã sẵn sàng" : progress.caption}</h3>
           <p className="sub">{waitingUser ? "Mở tab Dàn ý để xem và duyệt, rồi AI sẽ viết truyện." : errorCode
             ? onEditOutline ? OUTLINE_EDIT_FAILURE_MESSAGE : generationFailureMessage(errorCode, errorSource)
+            : learning ? 'Phần nào chưa đạt sẽ được hệ thống tự làm lại, bạn không cần bấm gì. Bạn có thể rời màn hình rồi quay lại sau.'
             : 'Đang chờ kết quả. Bạn có thể rời màn hình rồi quay lại kiểm tra.'}</p>
         </div>
         {errorCode && providerError && (
           <div className="notice err row" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-            <span title={`Mã lỗi: ${errorCode}`}>Cần quản trị viên xử lý trước khi tiếp tục.</span>
+            <span data-error-code={errorCode}>Cần quản trị viên xử lý trước khi tiếp tục.</span>
             {onRetry && <button className="btn btn-s" onClick={onRetry}>Kiểm tra lại trạng thái</button>}
           </div>
         )}
         {errorCode && !providerError && storyId !== null && (onRetryFailed || errorSource === "user") && (
-          <div className="notice err" role="alert" data-inline-notice style={{ textAlign: "start" }} title={`Mã lỗi: ${errorCode}`}>
+          <div className="notice err" role="alert" data-inline-notice style={{ textAlign: "start" }} data-error-code={errorCode}>
             <CreditFailureActions storyId={storyId} source={errorSource} retrying={retrying} onRetry={onRetryFailed && retry} onEditOutline={onEditOutline} />
           </div>
         )}

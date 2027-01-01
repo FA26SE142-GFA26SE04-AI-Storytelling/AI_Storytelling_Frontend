@@ -52,6 +52,13 @@ describe('listeningIncomplete theo (tuổi, loại)', () => {
       { targetAge: 10, items: [{ type: 'LogicPuzzle', targetAge: 10, isStale: true }] },
     ]))).toBe(false);
   });
+  it.each([true, false])('loại đang bỏ của đúng tuổi đó không bị coi là thiếu (hệ thống tự bỏ: %s)', bySystem => {
+    const sets = [{ targetAge: 6, items: [it6('WhoSaidIt')] }, { targetAge: 7, items: [it7('TrueFalse')] }];
+    const skip = (targetAge: number, type: string) => ({ ...dto(sets), skipped: [{ targetAge, type, hasContent: !bySystem, bySystem }] });
+    expect(listeningIncomplete(skip(6, 'CharacterLetter'))).toBe(false);
+    expect(listeningIncomplete(skip(7, 'CharacterLetter'))).toBe(true); // bỏ ở tuổi khác: tuổi 6 vẫn thiếu
+    expect(listeningIncomplete(skip(6, 'WhoSaidIt'))).toBe(true); // bỏ loại khác: loại này vẫn thiếu
+  });
   it('lỗi thời trong tuổi có kế hoạch thì cần sinh lại', () => {
     expect(listeningIncomplete(dto([{ targetAge: 6, items: [it6('WhoSaidIt', { isStale: true }), it6('CharacterLetter')] }, { targetAge: 7, items: [it7('TrueFalse')] }]))).toBe(true);
   });

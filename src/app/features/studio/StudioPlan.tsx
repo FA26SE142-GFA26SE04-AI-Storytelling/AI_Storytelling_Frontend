@@ -153,7 +153,7 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
   const tabActions = useTabActions();
   return (
     <>
-      <div className="center plan-center">
+      <div className="center plan-center" data-view={view}>
         <div className="tabs plan-tabs" role="tablist">
           <button role="tab" aria-selected={view === "brief"} className={view === "brief" ? "on" : ""} disabled={!flow.context && stage !== 'brief'} onClick={() => pick("brief")}>Yêu cầu</button>
           <button role="tab" aria-selected={view === "outline"} className={view === "outline" ? "on" : ""} disabled={!hasOutline} onClick={() => pick("outline")}>
@@ -183,8 +183,8 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
             </div>}
             {/* Luôn dựng khi đã có dàn ý (ẩn khi xem tab khác) để nút duyệt trên thanh tiến trình còn đó. */}
             {hasOutline && storyId !== null && (
-              <div className="plan-scroll" hidden={view !== "outline"}>
-                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} regeneration={snapshot?.outline?.regeneration} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} lastErrorSource={snapshot?.outline?.lastErrorSource ?? null} storyElements={snapshot?.outline?.storyElements ?? null} editable={stage === "outline" || outlineReopened} reopened={outlineReopened} visible={view === "outline"} onReveal={() => pick("outline")}
+              <div className="plan-scroll plan-outline" hidden={view !== "outline"} role="region" aria-label="Nội dung dàn ý" tabIndex={0}>
+                <OutlinePanel storyId={storyId} version={snapshot?.outline?.currentVersion ?? null} checkedParts={snapshot?.outline?.checkedParts} regeneration={snapshot?.outline?.regeneration} sectionEdit={snapshot?.outline?.sectionEdit} lastErrorCode={snapshot?.outline?.lastErrorCode ?? null} lastErrorSource={snapshot?.outline?.lastErrorSource ?? null} storyElements={snapshot?.outline?.storyElements ?? null} editable={stage === "outline" || outlineReopened} reopened={outlineReopened} visible={view === "outline"} onReveal={() => pick("outline")}
                   // Duyệt lại dàn ý mở lại không đổi bước, nên phải tự về thẻ tiến trình.
                   onApproved={() => { setChoice(null); onOutlineApproved(); }} onChanged={onOutlineChanged} onRegenerated={onOutlineRegenerated} />
               </div>
@@ -218,7 +218,7 @@ export default function StudioPlan({ flow, stage, storyId, snapshot, errorCode, 
                 <div><small>Độ dài tối đa</small><b>{context.maximumLength.toLocaleString("vi-VN")} từ</b></div>
                 <div><small>Từ vựng</small><b>{context.defaultVocabularyLevel.replace("level_", "Mức ")}</b></div>
                 <div><small>Chế độ duyệt</small><b>{/auto/i.test(context.requiredApprovalMode) ? "Tự duyệt" : "Duyệt tay"}</b></div>
-                <div><small>Ngôn ngữ</small><b>Tiếng Việt</b></div>
+                <div><small>Ngôn ngữ</small><b>{context.defaultLanguage === "en" ? "Tiếng Anh" : "Tiếng Việt"}</b></div>
               </div>
               <ChildTopicRules
                 interests={context.interests}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearStorySessions, readStorySession, removeStorySession, storySessionKey, studioTarget, writeStorySession } from '@/app/features/story-workflow/storyStudioSession';
+import { clearStorySessions, readFamilyAiStory, readStorySession, removeStorySession, storySessionKey, studioTarget, writeFamilyAiStory, writeStorySession } from '@/app/features/story-workflow/storyStudioSession';
 
 beforeEach(() => {
   const values = new Map<string, string>();
@@ -55,6 +55,16 @@ describe('story studio session isolation', () => {
     expect(studioTarget({ resumeStoryId: null, chosenChildId: 13, cachedStoryId: 902, owner: { storyId: 902, childId: 13 } }))
       .toEqual({ kind: 'fresh', dropStale: false });
     expect(studioTarget({ resumeStoryId: null, chosenChildId: 1, cachedStoryId: null, owner: null })).toEqual({ kind: 'fresh', dropStale: false });
+  });
+  it('nhớ truyện chung cho nhiều bé theo tài khoản; đăng xuất hoặc làm truyện mới thì quên', () => {
+    writeFamilyAiStory(1, 30);
+    expect(readFamilyAiStory(1)).toBe(30);
+    expect(readFamilyAiStory(2)).toBeNull();
+    writeFamilyAiStory(1, null);
+    expect(readFamilyAiStory(1)).toBeNull();
+    writeFamilyAiStory(1, 31);
+    clearStorySessions();
+    expect(readFamilyAiStory(1)).toBeNull();
   });
   it('removes only the explicitly selected workflow', () => {
     writeStorySession(1, 7, { storyId: 10, requestId: 20 });
