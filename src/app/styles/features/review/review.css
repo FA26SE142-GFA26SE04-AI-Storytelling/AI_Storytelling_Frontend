@@ -151,6 +151,12 @@
 /* Hộp sửa tay một tương tác khi nghe */
 .li-edit-fields { display: grid; gap: 12px; border: 0; padding: 0; min-width: 0; }
 .li-edit-input { width: 100%; }
+.li-edit-fields .hint { margin: 0; }
+.li-edit-opt { display: grid; gap: 8px; min-width: 0; }
+.li-answer { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.li-answer input { flex: none; width: 18px; height: 18px; margin: 0; }
+.li-relation { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.li-relation legend { padding: 0; font-weight: 700; }
 .li-issue-msg { display: flex; gap: 8px; align-items: flex-start; }
 .li-issue-msg .ic { flex: none; margin-top: 2px; }
 .li-ages { width: fit-content; max-width: 100%; flex-wrap: wrap; }
@@ -160,6 +166,8 @@
 .li-types { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; animation: wsin .25s; }
 .li-type { background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1.5px solid var(--line-2); border-left: 4px solid var(--gold); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .li-type.bad { border-color: color-mix(in srgb, var(--gold-deep) 65%, transparent); border-left-color: var(--gold-deep); }
+.li-type.skipped { border-left-color: var(--line-2); }
+.li-type.skipped .li-type-h > b { color: var(--muted); }
 .li-type-h { gap: 8px; flex-wrap: wrap; }
 /* Basis auto: hết chỗ thì nút xuống dòng, không ép tên loại (.grow có basis 0). */
 .li-type-h > b { flex: 1 1 auto; font-size: var(--fs-md); color: var(--ink-warm); }

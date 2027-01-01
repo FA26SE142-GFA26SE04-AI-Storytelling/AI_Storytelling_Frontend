@@ -160,6 +160,10 @@ export const aiStoryCreationService = {
   /** targetAge: chỉ sinh lại bộ của tuổi đó (bỏ trống thì backend lấy tuổi đầu của dải tuổi truyện). */
   regenerateListening: (id: number, type: string, targetAge?: number | null, signal?: AbortSignal) =>
     request<D.CreateProposalResponseDto>(`${review(id)}/listening/${encodeURIComponent(type)}/ai/regenerate${targetAge != null ? `?targetAge=${targetAge}` : ''}`, 'POST', undefined, signal),
+  skipListeningType: (id: number, type: string, input: { versionId: number; targetAge: number }, signal?: AbortSignal) =>
+    request<D.ListeningReviewDto>(`${review(id)}/listening/${encodeURIComponent(type)}/skip`, 'POST', input, signal),
+  restoreListeningType: (id: number, type: string, input: { versionId: number; targetAge: number }, signal?: AbortSignal) =>
+    request<D.ListeningReviewDto>(`${review(id)}/listening/${encodeURIComponent(type)}/restore`, 'POST', input, signal),
   completeListening: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/listening/complete`, 'POST', undefined, signal),
   completeStoryReview: (id: number, signal?: AbortSignal) => request<boolean>(`${review(id)}/story/complete`, 'POST', undefined, signal),
   completeReview: (id: number, artifact: D.ReviewArtifact, signal?: AbortSignal) => request<boolean>(`${review(id)}/${artifact}/complete`, 'POST', undefined, signal),

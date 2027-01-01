@@ -586,7 +586,10 @@ export interface ListeningInteractionDto {
 export interface ListeningIssueDto { code: string; type: string | null; itemIndex: number | null; field: string | null; /** Lý do bằng tiếng Việt. */ message?: string | null }
 /** Số lần sinh lại của một loại tương tác nghe ở một tuổi. */
 export interface ListeningRegeneration extends RegenerationCounter { type: string; targetAge: number }
+/** Loại đang bỏ; hasContent = false: khôi phục xong vẫn phải tạo nội dung. bySystem: AI soạn không đạt nên hệ thống tự bỏ. */
+export interface ListeningSkippedDto { targetAge: number; type: ListeningType | string; hasContent: boolean; bySystem?: boolean }
 export interface ListeningReviewDto {
+  skipped?: ListeningSkippedDto[];
   regenerations?: ListeningRegeneration[] | null;
   storyId: number; versionId: number; required: boolean; reviewed: boolean;
   plan: { targetAge?: number | null; type: ListeningType | string; count: number; zones: string[][] }[];

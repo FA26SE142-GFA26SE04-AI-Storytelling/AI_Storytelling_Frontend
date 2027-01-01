@@ -235,7 +235,8 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             </article>
           ) : tab === "listening" ? (
             listening && <ListeningPanel listening={listening} busy={busy || locked || !!proposal || editing} canConfirm={!locked && !!(summary.canEdit || summary.canApprove || summary.canConfirmContent)}
-              onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
+              onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} onSkip={canEdit ? (type, age, skip) => void r.setListeningSkipped(type, age, skip) : undefined}
+              canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
             <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
               disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
@@ -312,7 +313,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
             </p>
           </div>
           {listeningEdit && listening && (
-            <ListeningEditor item={listeningEdit.item} versionId={listeningEdit.versionId} review={r}
+            <ListeningEditor item={listeningEdit.item} story={story} versionId={listeningEdit.versionId} review={r}
               locked={!canEdit || listening.versionId !== listeningEdit.versionId} onClose={() => setListeningEdit(null)} />
           )}
           {dialog && <LearningEditor r={r} ageBand={ageBand} initialTab={dialog} onClose={() => setDialog(null)} />}
