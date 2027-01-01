@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CreatorBrief from '@/app/features/staff/CreatorBrief';
 import CreatorGeneration from '@/app/features/staff/CreatorGeneration';
 import StudioControls from '@/app/features/studio/StudioControls';
+import OutlinePanel from '@/app/features/studio/OutlinePanel';
 
 /** Chạy component như một hàm: giữ state và ref giữa các lần render, chạy effect khi deps đổi. */
 const host = vi.hoisted(() => {
@@ -14,6 +15,8 @@ const host = vi.hoisted(() => {
   return {
     context: vi.fn(),
     capacity: { current: null as null | { canStartNewStory: boolean; activeCount: number; limit: number; activeStories: [] } },
+    /** Truyện đang mở; để trống là form ý tưởng. */
+    flow: { current: {} as Record<string, unknown> },
     begin() { s = 0; r = 0; e = 0; },
     reset() { state.length = 0; refs.length = 0; deps.length = 0; cleanups.length = 0; },
     useState<T>(initial: T | (() => T)) {
@@ -44,7 +47,7 @@ vi.mock('react', async (importOriginal) => ({
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/app/services/creatorPublicationService', () => ({ creatorInputService: { context: host.context }, creatorPublicationService: {} }));
 vi.mock('@/app/features/story-workflow/useCreatorGeneration', () => ({
-  useCreatorGeneration: () => ({ id: null, stage: 'brief', busy: false, concurrencyLimitReached: false, failure: null, snapshot: null, input: null, message: '', error: '', timedOut: false, refresh: vi.fn(), submit: vi.fn(), command: vi.fn() }),
+  useCreatorGeneration: () => ({ id: null, stage: 'brief', busy: false, concurrencyLimitReached: false, failure: null, snapshot: null, input: null, message: '', error: '', timedOut: false, refresh: vi.fn(), submit: vi.fn(), command: vi.fn(), ...host.flow.current }),
 }));
 vi.mock('@/app/features/story-workflow/useAiGenerationCapacity', () => ({
   useAiGenerationCapacity: () => ({ capacity: host.capacity.current, loading: false, error: null, refresh: vi.fn() }),
@@ -56,14 +59,15 @@ type AnyProps = { children?: ReactNode };
 type RunProps = { seed: Record<string, unknown> | null; onReset: (seed: Record<string, unknown> | null) => void };
 type Run = (props: RunProps) => ReactNode;
 
-function find<P>(tree: ReactNode, type: unknown): P | undefined {
+function findElement(tree: ReactNode, type: unknown): ReactElement | undefined {
   for (const child of Children.toArray(tree)) {
     if (!isValidElement<AnyProps>(child)) continue;
-    if (child.type === type) return child.props as P;
-    const inner = find<P>(child.props.children, type);
+    if (child.type === type) return child;
+    const inner = findElement(child.props.children, type);
     if (inner) return inner;
   }
 }
+const find = <P,>(tree: ReactNode, type: unknown) => findElement(tree, type)?.props as P | undefined;
 
 function mount(seed: RunProps['seed'] = null) {
   host.reset(); host.begin();
@@ -76,7 +80,7 @@ function mount(seed: RunProps['seed'] = null) {
   const settle = async () => { render(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); render(); };
   const brief = () => find<ComponentProps<typeof CreatorBrief>>(render(), CreatorBrief)!;
   const controls = () => find<ComponentProps<typeof StudioControls>>(render(), StudioControls)!;
-  return { settle, brief, controls, onReset };
+  return { settle, brief, controls, onReset, outline: () => findElement(render(), OutlinePanel) };
 }
 
 const loaded = (ageBand: string, readingLevel: number) => ({
@@ -89,10 +93,25 @@ const loaded = (ageBand: string, readingLevel: number) => ({
 
 beforeEach(() => {
   host.capacity.current = null;
+  host.flow.current = {};
   host.context.mockReset().mockImplementation(async (ageBand: string, level: number) => loaded(ageBand, level));
 });
 
 describe('Form Viết bằng AI của Creator', () => {
+  it('dàn ý có bản mới thì khung dàn ý không bị dựng lại, để còn câu lỗi và lời dặn', async () => {
+    const show = (id: number, versionNo: number) => {
+      host.flow.current = { id: 5, stage: 'outline', applyOutlineProgress: vi.fn(), snapshot: { outline: { currentVersion: { id, versionNo } } } };
+    };
+    show(10, 4);
+    const page = mount();
+    await page.settle();
+    const before = page.outline()!;
+    show(11, 5);
+    const after = page.outline()!;
+    expect((after.props as ComponentProps<typeof OutlinePanel>).version?.versionNo).toBe(5);
+    expect(after.key).toBe(before.key);
+  });
+
   it('tuổi, mức đọc và từ vựng mặc định khớp nhau; đổi tuổi thì cả hai đổi theo', async () => {
     const page = mount();
     await page.settle();

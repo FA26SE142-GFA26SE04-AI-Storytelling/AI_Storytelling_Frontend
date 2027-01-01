@@ -138,6 +138,7 @@ export const aiStoryCreationService = {
   getOutlineVersions: (id: number, signal?: AbortSignal) => request<D.OutlineVersionDto[]>(`${outline(id)}/versions`, 'GET', undefined, signal),
   getOutlineVersion: (id: number, version: number, signal?: AbortSignal) => request<D.OutlineVersionDto>(`${outline(id)}/versions/${version}`, 'GET', undefined, signal),
   editOutline: (id: number, version: number, input: D.EditOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineVersionDto>(`${outline(id)}/versions/${version}`, 'PUT', input, signal),
+  editOutlineSection: (id: number, version: number, input: D.EditOutlineSectionRequestDto, signal?: AbortSignal) => request<D.OutlineSectionProposalDto>(`${outline(id)}/versions/${version}/section-edits`, 'POST', input, signal),
   updateStoryElements: (id: number, input: D.UpdateStoryElementsRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/story-elements`, 'PUT', input, signal),
   regenerateOutline: (id: number, version: number, input: D.RegenerateOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/versions/${version}/regenerate`, 'POST', input, signal),
   retryOutline: (id: number, input: D.RetryOutlineRequestDto, signal?: AbortSignal) => request<D.OutlineProgressDto>(`${outline(id)}/retry`, 'POST', input, signal),

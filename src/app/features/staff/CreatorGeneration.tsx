@@ -291,6 +291,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
     onLeave={(keepIdea) => onReset(keepIdea ? currentSeed : null)}
     onStartNew={() => onReset(null)}
     approve={approve ? { ...approve, disabled: approve.disabled || effectiveLocked } : null} />;
+  const showOutline = flow.id !== null && (flow.stage === 'outline' || editingReopened) && !!outline;
   return <section className="ws with-steps" style={reviewing || mediaStage ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
     <StudioSteps progress={progress} context={flow.error || flow.timedOut ? <button className="btn btn-s" onClick={refreshState}>Tải lại</button> : undefined}>
       {/* Màn duyệt truyện tự hiện cụm nút ở thanh tab của nó (như phụ huynh); các bước khác hiện ngay trên thanh tiến trình. */}
@@ -311,7 +312,7 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
           {publication(false)}
         </CreatorMedia>
       )}
-      {!reviewing && !mediaStage && <div className="pane"><div className="plan-stage"><div className="plan-scroll">
+      {!reviewing && !mediaStage && <div className="pane"><div className="plan-stage"><div className={`plan-scroll${showOutline ? ' plan-outline' : ''}`}>
         {flow.id === null && <>
           {eventId && <p className="sub">Đang sáng tác cho sự kiện #{eventId}.</p>}
           <AiCapacityBanner
@@ -348,9 +349,9 @@ function CreatorGenerationRun({ initialId, eventId, reuseFrom, seed, onReset, on
         </>}
         {/* Lúc AI đang làm: thẻ chờ giống phụ huynh (con cóc ngồi chờ + bước hiện tại). */}
         {waiting && <div style={{ height: '100%', minHeight: 380 }}><StageProgress stage={stage} snapshot={flow.snapshot} outputMode={outputMode} message={flow.error || flow.message} onRetry={refreshState} /></div>}
-        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
+        <div className={showOutline ? 'outline-wrap' : undefined} style={showOutline ? undefined : { maxWidth: 900, margin: '0 auto', display: 'grid', gap: 16 }}>
           {notices}
-          {flow.id !== null && (flow.stage === 'outline' || editingReopened) && outline && <div className="st-card"><OutlinePanel key={outline.versionNo} storyId={flow.id} version={outline} regeneration={flow.snapshot?.outline?.regeneration} storyElements={flow.snapshot?.outline?.storyElements ?? null} editable={!effectiveLocked} reopened={editingReopened} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} onToppedUp={notifyCreatorQuotaChanged} /></div>}
+          {showOutline && flow.id !== null && outline && <OutlinePanel key={flow.id} storyId={flow.id} version={outline} checkedParts={flow.snapshot?.outline?.checkedParts} regeneration={flow.snapshot?.outline?.regeneration} sectionEdit={flow.snapshot?.outline?.sectionEdit} storyElements={flow.snapshot?.outline?.storyElements ?? null} editable={!effectiveLocked} reopened={editingReopened} visible onReveal={() => {}} onApproved={refreshState} onChanged={refreshState} onRegenerated={flow.applyOutlineProgress} onToppedUp={notifyCreatorQuotaChanged} />}
         </div>
       </div></div></div>}
     </ApproveSlot.Provider>

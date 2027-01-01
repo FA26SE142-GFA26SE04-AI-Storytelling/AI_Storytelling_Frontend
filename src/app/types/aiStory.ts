@@ -160,6 +160,8 @@ export interface OutlineProgressDto {
   childProfileId?: number | null;
   storyStatus: string;
   currentVersion: OutlineVersionDto | null;
+  /** Phần của bản hiện tại đã được AI soát khi viết lại: request, topic, characters, lesson, title; null khi chưa soát hoặc không còn đúng. */
+  checkedParts?: string[] | null;
   activeOperation: string | null;
   activeJobStatus: string | null;
   lastErrorCode: string | null;
@@ -167,11 +169,16 @@ export interface OutlineProgressDto {
   lastErrorSource?: ErrorSource | null;
   /** Số lần sinh lại dàn ý đã dùng / giới hạn của truyện (Admin cấu hình); backend cũ không trả. */
   regeneration?: RegenerationCounter | null;
+  /** Số lần nhờ AI sửa từng phần dàn ý, tách riêng với viết lại; backend cũ không trả. */
+  sectionEdit?: RegenerationCounter | null;
   /** Nhân vật/bối cảnh đang dùng để viết truyện; backend cũ không trả. */
   storyElements?: StoryElementsDto | null;
 }
 /** Ô Nhân vật/Bối cảnh sửa được ở bước dàn ý. */
 export interface StoryElementsDto {
+  /** Ý tưởng và bài học đã nhập ở bước ý tưởng, chỉ để đối chiếu; máy chủ cũ không trả. */
+  topic?: string | null;
+  lesson?: string | null;
   characters: string[];
   setting: string | null;
   edited: boolean;
@@ -185,7 +192,13 @@ export interface UpdateStoryElementsRequestDto { versionNo: number; characters: 
 export interface RegenerationCounter { used: number; limit: number; remaining: number }
 /** lesson: bỏ trống trường thì giữ bài học đang có. */
 export interface EditOutlineRequestDto { title: string; opening: string; development: string; ending: string; lesson?: string }
-export interface RegenerateOutlineRequestDto { operationKey: string }
+/** instruction: điều người dùng muốn đổi; bỏ trống thì AI viết một dàn ý khác. keepTitle: giữ đúng tên truyện, tình tiết mới phải hợp với tên. */
+export interface RegenerateOutlineRequestDto { operationKey: string; instruction?: string; keepTitle?: boolean }
+export type OutlineSection = 'opening' | 'development' | 'ending';
+/** Gửi cả dàn ý đang hiện trên màn hình (kể cả chưa lưu) để AI sửa đúng chữ người dùng đang thấy. */
+export interface EditOutlineSectionRequestDto extends EditOutlineRequestDto { operationKey: string; section: OutlineSection; instruction: string }
+/** Đề xuất của AI cho một phần; chưa lưu vào truyện. */
+export interface OutlineSectionProposalDto { section: OutlineSection; text: string; explanation: string; notes: string[]; usage: RegenerationCounter }
 export interface RetryOutlineRequestDto { operationKey: string }
 export interface ApproveOutlineRequestDto { approvalKey: string }
 export interface RejectOutlineRequestDto { reason: string }
