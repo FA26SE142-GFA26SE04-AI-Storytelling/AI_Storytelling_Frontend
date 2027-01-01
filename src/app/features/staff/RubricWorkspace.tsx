@@ -81,6 +81,15 @@ export default function RubricWorkspace() {
     setConflictBlocked(false); setValidation(null); setAudit(null); setEvaluation(null); setNote('');
   };
 
+  /** Sau khi lưu, nhân bản hoặc kích hoạt: giữ bản vừa ghi đang mở và tải lại danh sách bên trái. */
+  const selectSaved = async (r: B.RubricDto) => {
+    select(r);
+    const run = Symbol();
+    listScope.current = run;
+    const list = await service.list(status || undefined, page);
+    if (listScope.current === run && list.success && list.data) setCatalog(list.data);
+  };
+
   const startNewDraft = async () => {
     if (!(await guardUnsaved())) return;
     scope.current = Symbol();
@@ -119,7 +128,7 @@ export default function RubricWorkspace() {
     if (!definition || conflictBlocked) return;
     const body = { name, versionNo, definition, revision: current?.revision ?? 0 };
     const r = await act(() => (current ? service.update(current.id, body) : service.create(body)), current?.id ?? null);
-    if (r?.success && r.data) select(r.data);
+    if (r?.success && r.data) void selectSaved(r.data);
   };
 
   const loadAudit = async (p: number) => {
@@ -228,14 +237,14 @@ export default function RubricWorkspace() {
                   <b className="st-group-title">Thao tác phiên bản</b>
                   <div className="row st-wrap">
                     <button type="button" className="btn btn-s" disabled={busy} onClick={() => void open(current.id)}><RefreshCw className="ic" />Tải lại</button>
-                    <button type="button" className="btn btn-s" disabled={busy || locked} onClick={() => void act(() => service.clone(current.id, { versionNo, name }), current.id).then(r => { if (r?.success && r.data) select(r.data); })}><Copy className="ic" />Nhân bản</button>
+                    <button type="button" className="btn btn-s" disabled={busy || locked} onClick={() => void act(() => service.clone(current.id, { versionNo, name }), current.id).then(r => { if (r?.success && r.data) void selectSaved(r.data); })}><Copy className="ic" />Nhân bản</button>
                     {current.status === 'Draft' && (
                       <button type="button" className="btn btn-no" disabled={busy || conflictBlocked || locked} onClick={async () => { if (!(await confirmDialog('Xóa bản nháp tiêu chí? Thao tác này không hoàn tác được.'))) return; void act(() => service.remove(current.id, current.revision), current.id).then(r => { if (r?.success) setRevision(v => v + 1); }); }}>
                         <Trash2 className="ic" />Xóa bản nháp
                       </button>
                     )}
                     {current.status === 'Draft' && (
-                      <button type="button" className="btn btn-ok" disabled={busy || conflictBlocked || dirty || locked} onClick={async () => { if (!(await confirmDialog('Kích hoạt bộ tiêu chí này? Bộ đang áp dụng sẽ bị thay thế.'))) return; void act(() => service.activate(current.id, current.revision), current.id).then(r => { if (r?.success && r.data) select(r.data); }); }}>
+                      <button type="button" className="btn btn-ok" disabled={busy || conflictBlocked || dirty || locked} onClick={async () => { if (!(await confirmDialog('Kích hoạt bộ tiêu chí này? Bộ đang áp dụng sẽ bị thay thế.'))) return; void act(() => service.activate(current.id, current.revision), current.id).then(r => { if (r?.success && r.data) void selectSaved(r.data); }); }}>
                         <Power className="ic" />Kích hoạt
                       </button>
                     )}
