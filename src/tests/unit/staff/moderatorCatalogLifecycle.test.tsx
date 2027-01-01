@@ -8,7 +8,8 @@ const host = vi.hoisted(() => {
   let cursor = 0;
   let effects: (() => void)[] = [];
   return {
-    published: vi.fn(), publishedRoadmap: vi.fn(), archived: vi.fn(), roadmap: vi.fn(), rubrics: vi.fn(), rubric: vi.fn(), access: 'Allowed',
+    published: vi.fn(), publishedRoadmap: vi.fn(), archived: vi.fn(), roadmap: vi.fn(), rubrics: vi.fn(), rubric: vi.fn(),
+    rubricCreate: vi.fn(), rubricUpdate: vi.fn(), rubricClone: vi.fn(), rubricActivate: vi.fn(), access: 'Allowed',
     begin() { cursor = 0; effects = []; },
     commit() { effects.forEach(effect => effect()); },
     reset() { slots.forEach(slot => slot.cleanup?.()); slots.length = 0; effects = []; },
@@ -55,7 +56,12 @@ vi.mock('@/app/services/moderationService', () => ({
 vi.mock('@/app/services/roadmapTemplateService', () => ({
   roadmapTemplateService: { list: host.archived, get: host.roadmap },
 }));
-vi.mock('@/app/services/rubricService', () => ({ rubricService: { list: host.rubrics, get: host.rubric } }));
+vi.mock('@/app/services/rubricService', () => ({
+  rubricService: {
+    list: host.rubrics, get: host.rubric, create: host.rubricCreate, update: host.rubricUpdate,
+    clone: host.rubricClone, activate: host.rubricActivate,
+  },
+}));
 
 import RoadmapPublishedView from '@/app/features/staff/RoadmapPublishedView';
 import RubricWorkspace from '@/app/features/staff/RubricWorkspace';
@@ -190,6 +196,81 @@ describe('Moderator catalog request lifecycle', () => {
         expect(Boolean(button.props.disabled), label).toBe(locked);
       }
     } finally { host.access = 'Allowed'; }
+  });
+
+  describe('rubric list after a successful write', () => {
+    const draft = {
+      id: 12, name: 'Bản thử', versionNo: 'v2', status: 'Draft', revision: 1, contentHash: 'x', activatedAt: null,
+      definition: { purpose: '', criteria: [] },
+    };
+    const listOf = (...items: unknown[]) => ({ success: true, data: { items, totalCount: items.length, pageSize: 20 } });
+    const settle = async () => { for (let i = 0; i < 5; i++) await tick(); };
+    const button = (tree: ReactNode, label: string) =>
+      nodes(tree, node => node.type === 'button' && [node.props.children].flat().includes(label))[0];
+    const type = (tree: ReactNode, maxLength: number, value: string) =>
+      (nodes(tree, node => node.type === 'input' && node.props.maxLength === maxLength)[0]
+        .props.onChange as (event: unknown) => void)({ target: { value } });
+    const names = (tree: ReactNode) => nodes(tree, node => String(node.props.className).startsWith('st-item'))
+      .map(row => nodes(row.props.children as ReactNode, node => node.type === 'b')[0].props.children);
+    const openDraft = async () => {
+      host.rubric.mockResolvedValue({ success: true, data: draft });
+      renderRubrics(); await settle();
+      click(nodes(renderRubrics(), node => String(node.props.className).startsWith('st-item'))[0]);
+      await settle();
+      return renderRubrics();
+    };
+
+    it('shows a new draft and keeps it open', async () => {
+      const saved = { ...draft, id: 13, name: 'Bản mới', versionNo: 'v3' };
+      host.rubrics.mockResolvedValueOnce(listOf(draft)).mockResolvedValueOnce(listOf(saved, draft));
+      host.rubricCreate.mockResolvedValue({ success: true, data: saved });
+      renderRubrics(); await settle();
+      click(nodes(renderRubrics(), node => node.props.label === 'Tạo bản nháp')[0]); await settle();
+      type(renderRubrics(), 50, 'v3'); type(renderRubrics(), 200, 'Bản mới');
+      click(button(renderRubrics(), 'Lưu bản nháp')); await settle();
+      const result = renderRubrics();
+      expect(names(result)).toEqual(['Bản mới', 'Bản thử']);
+      expect(detailTitles(result)).toContain('Bản mới');
+    });
+
+    it('shows a copy and keeps it open', async () => {
+      const copy = { ...draft, id: 14, name: 'Bản sao', versionNo: 'v4' };
+      host.rubrics.mockResolvedValueOnce(listOf(draft)).mockResolvedValueOnce(listOf(copy, draft));
+      host.rubricClone.mockResolvedValue({ success: true, data: copy });
+      click(button(await openDraft(), 'Nhân bản')); await settle();
+      const result = renderRubrics();
+      expect(names(result)).toEqual(['Bản sao', 'Bản thử']);
+      expect(detailTitles(result)).toContain('Bản sao');
+    });
+
+    it('shows the new name after editing a draft', async () => {
+      const renamed = { ...draft, name: 'Tên mới', revision: 2 };
+      host.rubrics.mockResolvedValueOnce(listOf(draft)).mockResolvedValueOnce(listOf(renamed));
+      host.rubricUpdate.mockResolvedValue({ success: true, data: renamed });
+      type(await openDraft(), 200, 'Tên mới');
+      click(button(renderRubrics(), 'Lưu bản nháp')); await settle();
+      expect(names(renderRubrics())).toEqual(['Tên mới']);
+    });
+
+    it('shows the new status after activating a draft', async () => {
+      const active = { ...draft, status: 'Active', revision: 2 };
+      host.rubrics.mockResolvedValueOnce(listOf(draft)).mockResolvedValueOnce(listOf(active));
+      host.rubricActivate.mockResolvedValue({ success: true, data: active });
+      click(button(await openDraft(), 'Kích hoạt')); await settle();
+      const row = nodes(renderRubrics(), node => String(node.props.className).startsWith('st-item'))[0];
+      expect(nodes(row.props.children as ReactNode, node => node.type === 'small')[0].props.children).toContain('Đang áp dụng');
+    });
+
+    it('keeps the current list when the refresh fails', async () => {
+      const copy = { ...draft, id: 14, name: 'Bản sao', versionNo: 'v4' };
+      host.rubrics.mockResolvedValueOnce(listOf(draft)).mockResolvedValueOnce({ success: false, data: null, message: 'Mất kết nối' });
+      host.rubricClone.mockResolvedValue({ success: true, data: copy });
+      click(button(await openDraft(), 'Nhân bản')); await settle();
+      const result = renderRubrics();
+      expect(host.rubrics).toHaveBeenCalledTimes(2);
+      expect(names(result)).toEqual(['Bản thử']);
+      expect(detailTitles(result)).toContain('Bản sao');
+    });
   });
 
   it('still rejects a rubric list response from the previous filter', async () => {
