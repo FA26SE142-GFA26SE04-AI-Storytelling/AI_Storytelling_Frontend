@@ -47,7 +47,7 @@ describe('Dấu thay đổi theo mục lỗi', () => {
     expect(html.match(/Mục lỗi #1/g)).toHaveLength(2);
     expect(html.match(/Mục lỗi #2/g)).toHaveLength(1);
     const labels = render(<VersionComparison data={{ ...data, changedFields: ['labels'], fieldChanges: [{ type: 'labels', before: 'Tình bạn', after: 'Lòng tốt' }] }} />);
-    expect(labels).toContain('Nhãn nội dung');
+    expect(labels).toContain('Thể loại');
     expect(render(<VersionComparison data={{ ...data, isIdentical: true }} />)).toContain('Chưa đổi gì');
     expect(render(<VersionComparison data={{ ...data, findingMarks: [] }} />)).not.toContain('Mục lỗi và thay đổi tương ứng');
   });

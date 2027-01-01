@@ -46,10 +46,24 @@ export function topicOf(story: StoryCard): string {
   return story.topic.trim() || "Khác";
 }
 
-/** Từng thể loại của truyện: Creator có thể chọn nhiều, lưu dạng "A, B". */
+/** Từng thể loại để lọc: thể loại ở bước Ý tưởng (Creator chọn nhiều, lưu dạng "A, B") và thể loại chọn thêm lúc gửi duyệt. */
 export function genresOf(story: StoryCard): string[] {
-  const genres = splitGenres(story.topic);
+  const extra = story.extraGenres ?? [];
+  const genres = [...splitGenres(extra.length ? story.raw.genre : story.topic), ...extra];
   return genres.length ? genres : ["Khác"];
+}
+
+/**
+ * Gắn thể loại chọn thêm (`raw.categories`) vào từng truyện. `catalog` là tên các thể loại dùng để tìm truyện, không gồm
+ * nhóm Cảnh báo an toàn, để "Bạo lực"... không thành một thể loại cho người đọc bấm tìm.
+ */
+export function withExtraGenres(stories: StoryCard[], catalog: ReadonlySet<string>): StoryCard[] {
+  return stories.map((story) => {
+    const own = new Set(splitGenres(story.raw.genre).map((name) => name.toLowerCase()));
+    const extraGenres = [...new Set((story.raw.categories ?? []).map((name) => name.trim()))]
+      .filter((name) => catalog.has(name) && !own.has(name.toLowerCase()));
+    return extraGenres.length ? { ...story, extraGenres } : story;
+  });
 }
 
 /** Thể loại kèm mọi chủ đề đã gắn cho truyện, không trùng lặp (dùng cho khung chi tiết). */
@@ -242,7 +256,7 @@ export function filterAndSortStories(sortedByNewest: StoryCard[], filters: Libra
     (filters.source === "all" || sourceOf(story) === filters.source) &&
     (filters.duration === "all" || durationKey(story) === filters.duration) &&
     (filters.author === "all" || communityAuthorKey(story) === filters.author) &&
-    (!needle || `${story.title} ${topicOf(story)} ${story.raw.authorName?.trim() ?? ""}`.toLowerCase().includes(needle)),
+    (!needle || `${story.title} ${genresOf(story).join(", ")} ${story.raw.authorName?.trim() ?? ""}`.toLowerCase().includes(needle)),
   );
   if (filters.sort === "views") {
     return [...filtered].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));

@@ -25,6 +25,8 @@ import {
   sourceOf,
   statusOf,
   topicOf,
+  genresOf,
+  withExtraGenres,
   type LibraryFilterState,
 } from "@/app/features/library/libraryFilters";
 
@@ -295,5 +297,28 @@ describe("paginateStories", () => {
   it("clamps pages outside the available range", () => {
     expect(paginateStories(cards(30), 3)).toMatchObject({ page: 2, totalPages: 2, offset: 24 });
     expect(paginateStories(cards(30), 0)).toMatchObject({ page: 1, offset: 0 });
+  });
+});
+
+describe("thể loại chọn thêm lúc gửi duyệt", () => {
+  const catalog = new Set(["Phiêu lưu", "Toán học"]); // không có nhóm Cảnh báo an toàn
+  const find = (stories: StoryCard[], over: Partial<LibraryFilterState>) => filterAndSortStories(stories, { ...DEFAULT_FILTERS, ...over }).map((s) => s.id);
+  const [added, plain, unnamed] = withExtraGenres([
+    makeCard({ id: 1, topic: "Phiêu lưu", raw: { categories: ["Bạo lực", "Phiêu lưu", "Toán học"] } }),
+    makeCard({ id: 2, topic: "Phiêu lưu" }),
+    makeCard({ id: 3, topic: "Khác", raw: { genre: null, categories: ["Toán học"] } }),
+  ], catalog);
+
+  it("lọc và tìm được theo cả thể loại chọn thêm, không lặp lại thể loại ở bước 1", () => {
+    expect(genresOf(added)).toEqual(["Phiêu lưu", "Toán học"]);
+    expect(genresOf(unnamed)).toEqual(["Toán học"]);
+    expect(find([added, plain, unnamed], { genre: "Toán học" })).toEqual([1, 3]);
+    expect(find([added, plain, unnamed], { genre: "Phiêu lưu" })).toEqual([1, 2]);
+    expect(find([added, plain, unnamed], { query: "toán học" })).toEqual([1, 3]);
+  });
+
+  it("nhãn cảnh báo an toàn không thành thể loại để bấm tìm; chưa có danh mục thì giữ như cũ", () => {
+    expect(find([added, plain, unnamed], { genre: "Bạo lực" })).toEqual([]);
+    expect(genresOf(withExtraGenres([makeCard({ raw: { categories: ["Toán học"] } })], new Set())[0])).toEqual(["Khám phá"]);
   });
 });

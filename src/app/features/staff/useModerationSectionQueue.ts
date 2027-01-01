@@ -5,6 +5,7 @@ import { useRealtimeActivity } from '@/app/hooks/useRealtimeActivity';
 import { staffService } from '@/app/services/staffService';
 import type { QueueItem, QueueItemStatus, QueueItemType, QueueQuery } from '@/app/types/staff';
 import type { ModerationQueueStatusFilter } from './moderationConfig';
+import { queueReservation } from './moderationQueueDisplay';
 import { queryId, useUrlQuery } from '@/app/lib/urlQuery';
 
 export type QueuePriorityFilter = '' | 'High' | 'Medium' | 'Low';
@@ -57,7 +58,7 @@ async function loadAllQueuePages(
 }
 
 /**
- * Gộp Claimed của tôi, rồi Pending, rồi Claimed người khác.
+ * Gộp Claimed của tôi, rồi Pending tôi nhận được, rồi mục của người khác (đang dành riêng hoặc đang giữ).
  * Hồ sơ vừa được nhận giữa hai request có mặt ở cả hai danh sách: chỉ giữ bản Claimed.
  */
 export function mergeOpenQueueItems(
@@ -72,7 +73,9 @@ export function mergeOpenQueueItems(
     if (currentUserId != null && item.claimedByUserId === currentUserId) mine.push(item);
     else others.push(item);
   }
-  const merged = [...mine, ...pendingItems.filter(item => !claimedIds.has(item.id)), ...others];
+  const pending = pendingItems.filter(item => !claimedIds.has(item.id));
+  const forOthers = (item: QueueItem) => queueReservation(item, currentUserId)?.mine === false;
+  const merged = [...mine, ...pending.filter(item => !forOthers(item)), ...pending.filter(forOthers), ...others];
   // Danh sách dịch chỗ giữa hai lần tải trang thì một hồ sơ có thể lặp lại.
   return [...new Map(merged.map(item => [item.id, item])).values()];
 }

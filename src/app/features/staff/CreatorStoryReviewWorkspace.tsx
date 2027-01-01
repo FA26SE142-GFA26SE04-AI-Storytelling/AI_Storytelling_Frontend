@@ -1,18 +1,33 @@
 'use client';
 import '@/app/styles/features/staff/moderator-workspaces.css';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LibraryBig } from 'lucide-react';
 import { PUBLIC_STORY_SECTIONS } from './moderationConfig';
 import { ModerationWorkspaceShell, QueueSummaryCard } from './ModerationQueuePrimitives';
 import PublicStoryReviewPanel from './PublicStoryReviewPanel';
+import { queueReservation } from './moderationQueueDisplay';
 import { useModerationSectionQueue } from './useModerationSectionQueue';
+
+/** Truyện gửi lại dành cho chính mình: mở ra là nhận luôn, không cần bấm. `children` hiện trong lúc chờ hoặc khi nhận lỗi. */
+function OpenReserved({ itemId, onOpen, children }: { itemId: number; onOpen: (itemId: number) => void; children: ReactNode }) {
+  useEffect(() => { onOpen(itemId); }, [itemId, onOpen]);
+  return children;
+}
 
 /** Tài liệu 01 — Trang Duyệt truyện Creator (cố định PublicStoryReview, một status mỗi phân khu). */
 export default function CreatorStoryReviewWorkspace({ go }: { go?: (pageId: string) => void }) {
   const q = useModerationSectionQueue({ itemType: 'PublicStoryReview', initialStatus: 'Open', pageSize: 10 });
   const [outcomeBanner, setOutcomeBanner] = useState<'Approved' | 'ChangesRequested' | 'Rejected' | null>(null);
   const current = q.selectedItem;
-  const renderCard = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
+  const { claimItem } = q;
+  // Mỗi truyện chỉ tự nhận một lần: hết giờ giữ mà trang vẫn mở thì phải bấm lại, không giữ mãi.
+  const autoOpened = useRef(new Set<number>());
+  const openReserved = useCallback((itemId: number) => {
+    if (autoOpened.current.has(itemId)) return;
+    autoOpened.current.add(itemId);
+    void claimItem(itemId);
+  }, [claimItem]);
+  const renderItem = (item: (typeof q.items)[number]) => item.status === 'Claimed' && q.user?.id != null && item.claimedByUserId === q.user.id ? (
     <PublicStoryReviewPanel
       key={`${q.user?.id ?? 'anon'}:${item.id}`}
       id={item.id}
@@ -37,13 +52,16 @@ export default function CreatorStoryReviewWorkspace({ go }: { go?: (pageId: stri
       myName={q.user?.fullName || q.user?.username}
       userRole={q.user?.role}
       busy={q.claiming}
-      claimLabel="Nhận và xử lý"
+      claimLabel={queueReservation(item, q.user?.id)?.mine ? 'Mở và duyệt' : 'Nhận và xử lý'}
       onClaim={item.status === 'Pending' ? () => {
         setOutcomeBanner(null);
         void q.claimItem(item.id);
       } : undefined}
     />
   );
+  const renderCard = (item: (typeof q.items)[number]) => queueReservation(item, q.user?.id)?.mine
+    ? <OpenReserved key={`open:${item.id}`} itemId={item.id} onOpen={openReserved}>{renderItem(item)}</OpenReserved>
+    : renderItem(item);
   const detail = current ? renderCard(current) : null;
 
   const banner = outcomeBanner === 'Approved' ? (

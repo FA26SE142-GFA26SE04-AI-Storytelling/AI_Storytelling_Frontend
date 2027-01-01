@@ -4,7 +4,7 @@ import StoryHistory from "@/app/features/review/StoryHistory";
 import { SeverityBadge, sortSafetyFirst } from './findingSeverity';
 import "@/app/styles/features/library/library.css";
 import "@/app/styles/features/created/created.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Eye, FilePen, Flag, Info, PencilLine, RefreshCw, Search, ShieldAlert, Sparkles, Star, Trash2, Undo2, WandSparkles, X } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { usePageState } from "@/app/hooks/usePageState";
@@ -21,14 +21,14 @@ import type { StoryRatingSummaryDto } from "@/app/types/storyRating";
 import CreatorPreview from "./CreatorPreview";
 import CreatorModerationTimeline from "./CreatorModerationTimeline";
 import { rejectionReasonLabel, violatedPartLabel } from "./ModerationStoryOutcomeFields";
-import { CreatorFindingsEntry, RevisionBaseDialog } from "./CreatorFindingsPanel";
-import { FINDING_PART_LABELS } from "./FindingVerdictsSection";
+import { CreatorFindingsEntry, RevisionBaseDialog, useRevisionFindings } from "./CreatorFindingsPanel";
+import { FINDING_PART_LABELS, findingLocationLabel } from "./FindingVerdictsSection";
 import RemovalReasonDialog from "./RemovalReasonDialog";
 import RemovalRequestDialog from "./RemovalRequestDialog";
 import { REVIEW } from "./CreatorPublication";
 import { useAccessLookup, useAccessReady } from "./staffAccess";
 import { creatorPublicationService } from "@/app/services/creatorPublicationService";
-import type { CreatorPublicationStatus, CreatorTrashedStoryDto } from "@/app/types/backendContracts";
+import type { CreatorPublicationStatus, CreatorTrashedStoryDto, ModerationFindingDto } from "@/app/types/backendContracts";
 import Select from "@/app/components/Select";
 import AsidePane, { AsideContext } from "@/app/components/shell/AsidePane";
 import StoryDetailDock from "@/app/features/created/StoryDetailDock";
@@ -99,7 +99,7 @@ export function CreatorStoryCard({
 }
 
 const PART_LABELS: Record<string, string> = {
-  metadata: "Thông tin chung & nhãn",
+  metadata: "Thông tin chung & thể loại",
   scene_text: "Nội dung truyện",
   scene_image: "Tranh minh họa",
   scene_audio: FINDING_PART_LABELS.scene_audio,
@@ -149,15 +149,70 @@ function parseReviewFeedback(raw: string | null | undefined): ParsedFeedback {
   }
 }
 
-/** Hộp thông tin lý do phê duyệt / từ chối / yêu cầu sửa / gỡ truyện trong cột Chi tiết. */
+/** Khung "Cần sửa n chỗ": mỗi chỗ ghi rõ ở đâu và sửa gì; ai yêu cầu, lúc nào gom một dòng cuối, lịch sử cũ hơn thì gập lại. */
+function CreatorFixRequest({ title, parts, findings, violatedParts, generalNote, versionNo, decidedAt, pub, children }: {
+  title: string;
+  parts: ParsedFeedback["parts"];
+  findings: readonly ModerationFindingDto[];
+  violatedParts: readonly string[];
+  generalNote: string | null;
+  versionNo: number | null;
+  decidedAt?: string | null;
+  pub: CreatorPublicationStatus;
+  children?: ReactNode;
+}) {
+  // Mục lỗi có số cảnh và phản hồi; chưa tải được thì dùng góp ý kèm theo quyết định.
+  const items = sortSafetyFirst<ParsedFeedback["parts"][number] & { done: boolean }>(findings.length > 0
+    ? findings.map((f) => ({ label: findingLocationLabel(f), note: f.note, quote: f.quote ?? undefined, severity: f.severity, safetyReasons: f.safetyReasons, done: !!f.creatorResponse }))
+    : parts.map((part) => ({ ...part, done: false })));
+  const note = items.some((item) => item.note.trim() === generalNote) ? null : generalNote;
+  const history = pub.removalHistory ?? [];
+  const reviewer = [...history].sort((a, b) => Date.parse(b.decidedAt) - Date.parse(a.decidedAt))[0]?.decidedByName;
+  const meta = [reviewer, versionNo != null && `Bản V${versionNo}`, decidedAt && fmt(decidedAt)].filter(Boolean).join(" · ");
+  const rounds = history.length + (pub.priorApprovals?.length ?? 0);
+  return (
+    <div className="notice warn creator-fix">
+      <b className="creator-fix-title">{title}{items.length > 0 ? `: ${items.length} chỗ` : ""}</b>
+      {items.length > 0 ? (
+        <ol className="ce-todo">
+          {items.map((item, idx) => (
+            <li key={`${item.label}-${idx}`} className={item.done ? "done" : undefined}>
+              <b>{item.label}</b>
+              {item.severity === "Safety" && <> <SeverityBadge severity={item.severity} reasons={item.safetyReasons} /></>}
+              <p>{item.note}</p>
+              {item.quote && <blockquote>“{item.quote}”</blockquote>}
+            </li>
+          ))}
+        </ol>
+      ) : violatedParts.length > 0 && (
+        <div className="creator-fix-parts">{violatedParts.map((part) => <span key={part} className="pill wait">{violatedPartLabel(part)}</span>)}</div>
+      )}
+      {note && <p><span className="sub">Ghi chú chung:</span> {note}</p>}
+      {children}
+      {meta && <small className="sub">{meta}</small>}
+      {rounds > 1 && (
+        <details>
+          <summary>Lịch sử kiểm duyệt ({rounds} lần)</summary>
+          <CreatorModerationTimeline priorApprovals={pub.priorApprovals} removalHistory={pub.removalHistory} compact />
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Hộp thông tin lý do phê duyệt / từ chối / yêu cầu sửa / gỡ truyện trong cột Chi tiết. `children` là phần xác nhận đã sửa. */
 export function CreatorModerationNotice({
   story,
   pub,
+  findings = [],
+  children,
 }: {
   story: CreatorDraft;
   pub: CreatorPublicationStatus | null;
+  findings?: readonly ModerationFindingDto[];
+  children?: ReactNode;
 }) {
-  if (!pub) return null;
+  if (!pub) return <>{children}</>;
   const feedback = parseReviewFeedback(pub.reviewFeedback);
   const decType = pub.latestDecisionType;
   const decStatus = pub.latestDecisionStatus;
@@ -172,6 +227,7 @@ export function CreatorModerationNotice({
   let reasonTitle = "Lý do";
   let mainReason: string | null = reasonNote ?? null;
   let archiveTypeText: string | null = null;
+  let fixTitle: string | null = null;
 
   const currentVersionId = pub.versionId ?? story.selectedVersionId ?? null;
   const targetVerId = pub.targetVersionId ?? story.targetVersionId ?? null;
@@ -188,13 +244,9 @@ export function CreatorModerationNotice({
     archiveTypeText = reasonLabel ? reasonLabel.charAt(0).toUpperCase() + reasonLabel.slice(1) : null;
     reasonTitle = "Chi tiết từ kiểm duyệt viên";
   } else if (isPendingRequestEdit || (decType === "PublicStoryReview" && decStatus === "ChangesRequested") || (!decType && (pub.reviewStatus === "ChangesRequested" || story.reviewStatus === "ChangesRequested"))) {
-    tone = "notice warn";
-    heading = "Kiểm duyệt viên yêu cầu chỉnh sửa";
-    reasonTitle = "Góp ý chung";
+    fixTitle = "Cần sửa";
   } else if (pub.moderationOutcome === "RequestEditAndResubmit" && !targetsCurrent && pub.reviewStatus !== "Pending" && pub.reviewStatus !== "Approved") {
-    tone = "notice warn";
-    heading = "Hướng dẫn chỉnh sửa từ lần kiểm duyệt trước";
-    reasonTitle = "Góp ý chung";
+    fixTitle = "Góp ý từ lần duyệt trước";
   } else if (decType === "PublicStoryReview" && decStatus === "Rejected" || (!decType && (pub.reviewStatus === "Rejected" || story.reviewStatus === "Rejected"))) {
     tone = "notice err";
     heading = "Truyện đã bị từ chối duyệt";
@@ -213,10 +265,14 @@ export function CreatorModerationNotice({
     heading = "Truyện đã được phê duyệt công khai";
     reasonTitle = "Ghi chú kiểm duyệt";
   } else {
-    return null;
+    return <>{children}</>;
   }
 
-  return (
+  if (fixTitle) return (
+    <CreatorFixRequest title={fixTitle} parts={feedback.parts} findings={findings} violatedParts={violatedParts} generalNote={reasonNote || null}
+      versionNo={targetVersionNo} decidedAt={decWhen} pub={pub}>{children}</CreatorFixRequest>
+  );
+  return (<>
     <div className={tone} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <b>{heading}</b>
       {targetVersionNo != null && <span>Phiên bản áp dụng: <b>V{targetVersionNo}</b></span>}
@@ -253,7 +309,8 @@ export function CreatorModerationNotice({
       {decWhen && <small style={{ opacity: 0.85 }}>Thời điểm: {fmt(decWhen)}</small>}
       <CreatorModerationTimeline priorApprovals={pub.priorApprovals} removalHistory={pub.removalHistory} compact />
     </div>
-  );
+    {children}
+  </>);
 }
 
 /** Bảng thuộc tính trong cột Chi tiết của một truyện Creator, đồng bộ nhãn trạng thái với section. */
@@ -471,6 +528,7 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
   const [page, setPage] = usePageState(JSON.stringify([expanded, needle, source, genres, age]));
   const rawSel = all.find((s) => s.storyId === selected) ?? null;
   const sel = rawSel ? resolveStoryDisplayState(rawSel, pub) : null;
+  const revisionFindings = useRevisionFindings(sel?.storyId ?? 0, !!sel && (pub?.findingCount ?? 0) > 0, pubTick);
   const ratingEligible = canRate && sel?.isPublished === true;
   const ratingStoryId = sel?.storyId;
   useEffect(() => {
@@ -727,8 +785,9 @@ export function CreatorMyStories({ go, target, focusTick }: Pick<CreatorPageProp
                   <button type="button" className="btn btn-s" onClick={() => setPubTick((n) => n + 1)}><RefreshCw className="ic" />Thử lại</button>
                 </div>
               )}
-              <CreatorModerationNotice story={sel} pub={pub} />
-              <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} contentStep={sel.status === "ContentReview"} onChanged={() => setPubTick((n) => n + 1)} />
+              <CreatorModerationNotice story={sel} pub={pub} findings={revisionFindings}>
+                <CreatorFindingsEntry publication={pub} revisionDueAt={pub?.revisionDueAt} isPublished={pub?.isPublished} expired={pub?.revisionExpiredUnpublished} storyId={sel.storyId} findingCount={pub?.findingCount} answeredFindingCount={pub?.answeredFindingCount} locked={!!pub?.openItemId} contentStep={sel.status === "ContentReview"} onChanged={() => setPubTick((n) => n + 1)} />
+              </CreatorModerationNotice>
               {pub?.hasOpenContentReport && (
                 <div className="notice" role="status" data-inline-notice>
                   <span>Truyện đang bị báo cáo và chờ kiểm duyệt viên xem xét. Bạn chưa thể yêu cầu gỡ hay tạo bản sửa cho tới khi có quyết định.</span>

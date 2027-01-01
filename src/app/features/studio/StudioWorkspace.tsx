@@ -15,6 +15,7 @@ import StudioPlan from "./StudioPlan";
 import StudioMedia from "./StudioMedia";
 import { useAccessLookup } from "@/app/features/staff/staffAccess";
 import ReviewGate from "@/app/features/review/ReviewGate";
+import { usePreparedNarration } from "@/app/features/review/StoryTab";
 import StudioSteps from "./StudioSteps";
 import StudioControls from "./StudioControls";
 import type { AIStoryInputFormValues } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
@@ -64,6 +65,7 @@ function Pipeline({ userId, childId, familyChildIds, prefill, asideCollapsed, on
   useEffect(() => {
     if (p.storyId) window.history.replaceState(null,'',workspaceLocation(window.location.href,'studio',p.storyId));
   }, [p.storyId]);
+  usePreparedNarration(canMedia ? p.storyId : null, p.stage === "generating", p.snapshot?.generation);
   const media = useMediaProgress(canMedia && p.stage === "media" ? p.storyId : null);
   // Truyện đã hoàn tất (media xác nhận xong): bỏ phiên tạm của bé để lần bấm "Tạo truyện" sau bắt đầu truyện mới,
   // không mở lại truyện cũ. Truyện vẫn mở lại được bằng ?storyId= hoặc từ "Truyện của tôi".

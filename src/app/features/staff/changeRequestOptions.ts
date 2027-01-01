@@ -83,7 +83,7 @@ export type ChangeDialogAction =
   | { type: 'reset'; item: ChangeReviewItem; initialNote?: string; initialPartType?: string; initialTargetId?: string; carriedCount?: number; initialParts?: ChangePartDraft[] };
 
 const PUBLIC_PARTS: ChangePartConfig[] = [
-  { value: 'metadata', label: 'Thông tin chung (tiêu đề, mô tả, nhãn)', requiresTarget: false },
+  { value: 'metadata', label: 'Thông tin chung (tiêu đề, mô tả, thể loại)', requiresTarget: false },
   { value: 'cover', label: 'Ảnh bìa', requiresTarget: false },
   { value: 'scene_text', label: 'Chữ của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa chữ.' },
   { value: 'scene_image', label: 'Tranh của cảnh', requiresTarget: true, emptyMessage: 'Truyện này chưa có cảnh nào để yêu cầu sửa tranh.' },

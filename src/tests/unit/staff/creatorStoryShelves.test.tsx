@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { CreatorDraft } from '@/app/types/creator';
+import type { ModerationFindingDto } from '@/app/types/backendContracts';
 import {
   CREATOR_SHELVES,
   creatorShelfOf,
@@ -205,11 +206,10 @@ describe('creatorStoryShelves (Kiểu A)', () => {
         }}
       />,
     );
-    expect(changesHtml).toContain('Kiểm duyệt viên yêu cầu chỉnh sửa');
+    expect(changesHtml).toContain('Cần sửa: 1 chỗ');
     expect(changesHtml).toContain('Sửa lời thoại ngắn gọn hơn');
     expect(changesHtml).toContain('Cảnh 1 hơi dài');
-    // Từng góp ý được đánh số, kèm tổng số mục cần sửa.
-    expect(changesHtml).toContain('Góp ý chi tiết (1 mục)');
+    // Từng góp ý được đánh số, kèm tổng số chỗ cần sửa.
     expect(changesHtml).toMatch(/<ol class="ce-todo"[^>]*><li>/);
 
     // Các loại vị trí mới của yêu cầu chỉnh sửa theo từng mục lỗi (tranh, giọng đọc, bìa) hiện bằng tên tiếng Việt, không lộ mã.
@@ -236,6 +236,39 @@ describe('creatorStoryShelves (Kiểu A)', () => {
     expect(pointedHtml).toContain('Ảnh bìa');
     expect(pointedHtml).not.toContain('scene_image');
     expect(pointedHtml).not.toContain('>cover<');
+  });
+
+  it('khung Cần sửa nói rõ cảnh nào, sửa gì, không lặp thông tin và gập lịch sử cũ', () => {
+    const finding = (over: Partial<ModerationFindingDto>): ModerationFindingDto => ({
+      storyVersionId: 440, id: 1, partType: 'scene_image', partId: 5, sceneIndex: 1, quote: null, snapshot: {}, note: 'Nhân vật không giống các cảnh khác',
+      creatorResponse: null, creatorResponseText: null, respondedAt: null, verdict: null, verdictAt: null, previousFindingId: null, ...over });
+    const decision = { itemId: 2, decisionType: 'PublicStoryReview', outcome: 'RequestEditAndResubmit', status: 'ChangesRequested', reason: 'Sửa lại tranh',
+      violatedParts: ['illustration' as const], targetVersionNo: 1, decidedAt: '2026-12-31T09:38:00Z', decidedByName: 'Nguyễn Thị Lan' };
+    const render = (findings: ModerationFindingDto[], removalHistory = [decision]) => renderToStaticMarkup(
+      <CreatorModerationNotice story={baseDraft({ reviewStatus: 'ChangesRequested' })} findings={findings}
+        pub={{ storyId: 44, versionId: 440, isPublished: false, reviewStatus: 'ChangesRequested', openItemId: null, openItemType: null, openItemStatus: null,
+          latestDecisionType: 'PublicStoryReview', latestDecisionStatus: 'ChangesRequested', latestDecisionReason: 'Sửa lại tranh', latestDecidedAt: '2026-12-31T09:38:00Z',
+          violatedParts: ['illustration'], targetVersionNo: 1, removalHistory,
+          reviewFeedback: JSON.stringify({ generalNote: 'Sửa lại tranh', parts: [{ partType: 'scene_image', note: 'Nhân vật không giống các cảnh khác' }] }) }}>
+        <button>Xem và phản hồi</button>
+      </CreatorModerationNotice>);
+
+    const html = render([finding({})]);
+    expect(html).toContain('Cần sửa: 1 chỗ');
+    expect(html).toContain('Cảnh 2 · Tranh của cảnh');
+    expect(html.match(/Sửa lại tranh/g)).toHaveLength(1);
+    expect(html).toContain('Nguyễn Thị Lan · Bản V1');
+    expect(html).toContain('Xem và phản hồi');
+    for (const extra of ['Phần vi phạm', 'Phần cần sửa', 'Phiên bản áp dụng', 'Lịch sử kiểm duyệt']) expect(html).not.toContain(extra);
+
+    // Mục an toàn lên đầu và có nhãn riêng; mục đã xác nhận có dấu tích.
+    const two = render([finding({ creatorResponse: 'Fixed' }), finding({ id: 2, partType: 'cover', sceneIndex: null, note: 'Bìa có dao', severity: 'Safety', safetyReasons: [] })],
+      [decision, { ...decision, itemId: 1, decidedAt: '2026-12-01T09:00:00Z', decidedByName: 'Trần An' }]);
+    expect(two.indexOf('Bìa có dao')).toBeLessThan(two.indexOf('Cảnh 2'));
+    expect(two).toContain('An toàn');
+    expect(two.match(/<li class="done"/g)).toHaveLength(1);
+    expect(two).toContain('Lịch sử kiểm duyệt (2 lần)');
+    expect(two).toContain('Nguyễn Thị Lan · Bản V1');
   });
 
   it('tách riêng truyện Đã gỡ & khóa (RemoveAndLock / isArchived) khỏi Bị từ chối và hiển thị phần vi phạm + timeline', () => {

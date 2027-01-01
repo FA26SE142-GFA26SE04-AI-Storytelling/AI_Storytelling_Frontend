@@ -9,6 +9,8 @@ export type StoryCard = {
   title: string;
   ageBand: string;
   topic: string;
+  /** Thể loại Creator chọn thêm lúc gửi duyệt, chưa có trong `topic`; không gồm nhóm Cảnh báo an toàn. */
+  extraGenres?: string[];
   fromAi: boolean;
   words: number;
   tone: StoryTone;

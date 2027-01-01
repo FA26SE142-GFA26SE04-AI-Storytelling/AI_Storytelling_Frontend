@@ -223,6 +223,10 @@ export interface QueueItem {
   claimedByName?: string | null;
   claimedAt: string | null;
   claimExpiresAt: string | null;
+  /** Bài gửi lại đang dành riêng cho người đã yêu cầu sửa; chỉ có ở danh sách, null khi ai cũng nhận được. */
+  reservedForUserId?: number | null;
+  reservedForName?: string | null;
+  reservedUntil?: string | null;
   createdAt: string;
   eventSubmissions?: ModerationItemEventSubmissionDto[];
 }

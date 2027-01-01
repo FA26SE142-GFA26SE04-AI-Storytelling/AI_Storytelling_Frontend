@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { genreGroupsFor } from "@/app/lib/storyRules";
 import { toCard, type StoryCard } from "@/app/lib/storyView";
 import type * as B from "@/app/types/backendContracts";
 import type { ChildProfile } from "@/app/types/childProfile";
+import { childProfileService } from "@/app/services/childProfileService";
 import type { LibraryRecommendation } from "./LibraryRecommendedShelf";
 import type { ActiveFilterChip } from "./LibraryStoriesFilterBar";
 import { useChildRecommendedStories } from "./useChildRecommendedStories";
@@ -24,6 +26,7 @@ import {
   SOURCE_LABEL,
   STATUS_GROUPS,
   genresOf,
+  withExtraGenres,
   type LibrarySort,
   type StorySourceKey,
 } from "./libraryFilters";
@@ -76,7 +79,17 @@ export function useLibraryDiscovery({ stories, templates, kids, pickKid, tab, co
     setRoadmapAge("all");
   }, []);
 
-  const sorted = useMemo(() => sortByNewest(stories), [stories]);
+  // Chưa tải được danh mục thì chỉ lọc theo thể loại ở bước Ý tưởng.
+  const [genreCatalog, setGenreCatalog] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let alive = true;
+    void childProfileService.getContentCategoriesCached().then((list) => {
+      if (alive) setGenreCatalog(new Set(genreGroupsFor(list, [], []).flatMap((group) => group.names)));
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const sorted = useMemo(() => withExtraGenres(sortByNewest(stories), genreCatalog), [stories, genreCatalog]);
   const topicEntries = useMemo(() => {
     const map = new Map<string, number>();
     for (const story of sorted) {

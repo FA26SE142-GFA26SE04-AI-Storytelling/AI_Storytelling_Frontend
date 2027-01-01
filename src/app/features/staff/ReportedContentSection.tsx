@@ -90,7 +90,7 @@ export default function ReportedContentSection({
       )}
 
       <div className="st-scene-part">
-        <b className="st-scene-label">Lỗi ở tên, mô tả, nhãn hoặc bài học?</b>
+        <b className="st-scene-label">Lỗi ở tên, mô tả, thể loại hoặc bài học?</b>
         <PartMarker partType="metadata" label="thông tin chung" {...markProps} />
       </div>
 

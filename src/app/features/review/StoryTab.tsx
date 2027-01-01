@@ -6,7 +6,7 @@ import { showToast } from "@/app/lib/toast";
 import { wordAt } from "@/app/features/kid/scenePictures";
 import { useNarrator } from "@/app/features/kid/useNarrator";
 import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationService";
-import type { DraftNarrationDto, StoryReviewDto } from "@/app/types/aiStory";
+import type { ContentGenerationProgressDto, DraftNarrationDto, StoryReviewDto } from "@/app/types/aiStory";
 import type { AssistanceReference } from "@/app/types/backendContracts";
 import AssistancePanel from "@/app/features/authoring/AssistancePanel";
 import type { AssistanceSelection } from "@/app/features/story-workflow/assistanceSelection";
@@ -62,6 +62,14 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
     return clip;
   }
   const nextPart = (from: number) => parts.findIndex((text, i) => i >= from && !!text.trim());
+  /** Tạo sẵn giọng của `count` phần kế sau phần `i`; lỗi thì bỏ qua, tới lượt phần đó sẽ thử lại. Trả về khi phần kế ngay sau đã xong. */
+  function loadAhead(i: number, count: number): Promise<unknown> {
+    const next = nextPart(i + 1);
+    if (next < 0 || count < 1) return Promise.resolve();
+    const clip = load(next).catch(() => {});
+    void loadAhead(next, count - 1);
+    return clip;
+  }
 
   async function play(from: number) {
     const i = nextPart(from);
@@ -71,7 +79,10 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
     setAt(i);
     setLoading(true);
     try {
-      const { audioUrl, wordTimings } = await load(i);
+      const clip = load(i);
+      // Tiêu đề đọc xong rất nhanh: tạo giọng đoạn đầu cùng lúc và chờ cả hai, để không khựng ngay sau tiêu đề.
+      if (i === 0) await Promise.all([clip, loadAhead(i, 1)]);
+      const { audioUrl, wordTimings } = await clip;
       if (mine !== turn.current) return;
       setLoading(false);
       speak(parts[i], {
@@ -80,9 +91,8 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
         onEnd: () => { if (mine === turn.current) void play(i + 1); },
         onError: () => { clips.current.delete(i); showToast("Không phát được đoạn này. Hãy kiểm tra mạng rồi bấm Nghe tiếp.", "warn"); },
       });
-      // Tạo sẵn phần kế tiếp trong lúc đang nghe để ít phải chờ giữa hai đoạn.
-      const next = nextPart(i + 1);
-      if (next >= 0) void load(next).catch(() => {});
+      // Tạo sẵn hai phần kế tiếp trong lúc đang nghe để ít phải chờ giữa các đoạn.
+      void loadAhead(i, 2);
     } catch (error) {
       if (mine !== turn.current) return;
       setLoading(false);
@@ -96,6 +106,32 @@ export function useStoryListening(storyId: number, parts: string[], versionId: n
   // Rời trang thì bỏ giọng đang chờ, không để phát lên sau đó.
   useEffect(() => () => { turn.current += 1; }, []);
   return { at, charIndex, speaking, loading, toggle: () => { if (speaking || loading) stop(); else void play(at ?? 0); }, restart: () => { void play(0); } };
+}
+
+/**
+ * Tạo sẵn giọng đọc cả bản thảo ngay khi truyện đã viết xong và đạt kiểm tra an toàn (lúc AI soạn học liệu), để tới bước Duyệt
+ * bấm nghe là có. Máy chủ giữ giọng theo từng phần nên bấm nghe sẽ lấy lại đúng bản này. Làm lần lượt từng phần để không chiếm
+ * hết lượt gọi AI mỗi phút của tài khoản, và chạy tiếp khi đã sang bước Duyệt. Lỗi thì dừng: phần còn lại được tạo lúc bấm nghe.
+ */
+export function usePreparedNarration(storyId: number | null, generating: boolean, generation: ContentGenerationProgressDto | null | undefined) {
+  const run = useRef<object | null>(null);
+  const versionId = generating && generation?.content === "stable" && !generation.waitingForModeration ? generation.stableStoryVersionId : null;
+  // Đổi truyện hoặc rời trang thì thôi tạo tiếp.
+  useEffect(() => () => { run.current = null; }, [storyId]);
+  useEffect(() => {
+    if (!storyId || !versionId) return;
+    const mine = {};
+    run.current = mine;
+    void (async () => {
+      const story = await api.getStoryReview(storyId);
+      if (!story.success || story.data?.versionId !== versionId) return;
+      for (const [i, text] of listeningParts(story.data).entries()) {
+        if (!text.trim()) continue;
+        if (run.current !== mine) return;
+        if (!(await api.getDraftNarration(storyId, versionId, i)).success) return;
+      }
+    })().catch(() => {});
+  }, [storyId, versionId]);
 }
 
 export function ListenButtons({ at, speaking, loading, toggle, restart }: { at: number | null; speaking: boolean; loading: boolean; toggle: () => void; restart: () => void }) {

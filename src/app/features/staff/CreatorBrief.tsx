@@ -6,7 +6,8 @@ import type * as B from "@/app/types/backendContracts";
 import type { GenerationMode, VocabularyLevel } from "@/app/types/aiStory";
 import GenerationOptions from "@/app/features/studio/GenerationOptions";
 import { CharacterFields, FieldError, GenrePicker, invalidProps } from "@/app/features/studio/BriefForm";
-import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE } from "@/app/lib/storyRules";
+import { labelIdsForGenre } from "@/app/features/story-workflow/publicationLabelSelection";
+import { copyrightHits, genreGroupsFor, GENRES, OUTPUT_MODE, topicProblem } from "@/app/lib/storyRules";
 import { aiStoryConcurrencyMessage } from "@/app/services/aiStoryCreationService";
 import { childProfileService } from "@/app/services/childProfileService";
 import type { ContentCategory } from "@/app/types/childProfile";
@@ -65,6 +66,11 @@ export default function CreatorBrief({ values, context, contextError, onRetryCon
     return () => { alive = false; };
   }, []);
   const genreGroups = cats.length > 0 ? genreGroupsFor(cats, [], []) : [];
+  // Thể loại tự nhập: chặn sớm chủ đề không an toàn cho nhóm tuổi; máy chủ kiểm lại khi gửi.
+  const customGenreProblem = (name: string) => topicProblem(name, cats, [], context?.blockedCategoryCodes ?? [])
+    ? "Thể loại này không phù hợp với quy định an toàn cho trẻ. Hãy nhập thể loại khác." : null;
+  // Lúc gửi duyệt cần ít nhất một thể loại trong danh mục; chỉ có thể loại tự nhập thì nhắc chọn thêm ngay từ đây.
+  const needsCatalogGenre = cats.length > 0 && !!values.genre.trim() && labelIdsForGenre(values.genre, cats).length === 0;
   const max = context ? Math.min(context.maximumLength, 5000) : 1000;
   const presets = lengthPresets(max, context?.readingLevel ?? 2, context?.recommendedTargetLength);
   const preset = LENGTHS.find(([k]) => presets[k] === values.targetLength)?.[0] ?? null;
@@ -141,8 +147,9 @@ export default function CreatorBrief({ values, context, contextError, onRetryCon
           </div>
           <div className="field">
             <label className="lbl" htmlFor="cbrief-genre">Thể loại</label>
-            <GenrePicker id="cbrief-genre" multiple value={values.genre} groups={genreGroups} fallbackGenres={GENRES} onChange={(genre) => onChange({ genre })} />
+            <GenrePicker id="cbrief-genre" multiple value={values.genre} groups={genreGroups} fallbackGenres={GENRES} customProblem={customGenreProblem} onChange={(genre) => onChange({ genre })} />
             <FieldError field="genre" message={fieldErrors.genre} prefix="cbrief" />
+            {needsCatalogGenre && !fieldErrors.genre && <small className="hint" role="status">Nên chọn thêm một thể loại có sẵn gần nhất. Nếu chưa chọn, bạn sẽ chọn ở bước cuối trước khi gửi duyệt.</small>}
           </div>
         </fieldset>
 

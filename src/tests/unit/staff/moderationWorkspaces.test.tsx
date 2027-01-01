@@ -240,7 +240,7 @@ describe('Moderator workspaces (specs 00-03 & 12)', () => {
     expect(publicBlockerAnchor('views_incomplete').id).toBe('creator-sec-media');
     expect(publicBlockerAnchor('checklist_incomplete').id).toBe('creator-sec-checklist');
     expect(publicBlockerAnchor('flags_unresolved').id).toBe('creator-sec-ai');
-    expect(publicBlockerAnchor('no_labels').id).toBe('creator-sec-labels');
+    expect(publicBlockerAnchor('no_labels')).toEqual({ id: 'creator-sec-labels', label: 'Xem Thể loại đề xuất' });
   });
 
   it('wires Moderator menu routes cleanly without future backlog endpoints after retiring OtherModerationQueue', () => {

@@ -110,6 +110,19 @@ export function queueDueInfo(iso: string | null, status: string) {
   return { text: `${time}, ${date}`, late: open && diff < 0, done: !open, span };
 }
 
+/** Bài gửi lại đang dành riêng cho người đã yêu cầu sửa; null khi không dành riêng hoặc đã hết hạn (ai cũng nhận được). */
+export function queueReservation(
+  item: Pick<QueueItem, 'status' | 'reservedForUserId' | 'reservedForName' | 'reservedUntil'>,
+  me?: number | null,
+): { mine: boolean; name: string; until: string; label: string } | null {
+  if (item.status !== 'Pending' || item.reservedForUserId == null || !item.reservedUntil) return null;
+  if (!(Date.parse(item.reservedUntil) > Date.now())) return null;
+  const mine = me != null && item.reservedForUserId === me;
+  const name = item.reservedForName?.trim() || `Tài khoản #${item.reservedForUserId}`;
+  const until = formatSubmittedAt(item.reservedUntil);
+  return { mine, name, until, label: `Dành cho ${mine ? 'bạn' : name} đến ${until}` };
+}
+
 /** Người đang giữ hoặc người từng nhận gần nhất ở summary (không phải người ra quyết định cuối). */
 export function queueHandlerName(
   item: Pick<QueueItem, 'claimedByUserId' | 'claimedByName'>,
