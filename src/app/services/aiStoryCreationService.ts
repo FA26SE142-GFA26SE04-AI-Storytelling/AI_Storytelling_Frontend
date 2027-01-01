@@ -150,6 +150,7 @@ export const aiStoryCreationService = {
   getStoryReview: (id: number, signal?: AbortSignal) => request<D.StoryReviewDto>(`${review(id)}/story`, 'GET', undefined, signal),
   updateStoryReview: (id: number, input: D.UpdateStoryReviewRequestDto, signal?: AbortSignal) => request<D.StoryReviewDto>(`${review(id)}/story`, 'PUT', input, signal),
   getVocabularyReview: (id: number, signal?: AbortSignal) => request<D.VocabularyReviewDto>(`${review(id)}/vocabulary`, 'GET', undefined, signal),
+  getVocabularySuggestions: (id: number, term: string, signal?: AbortSignal) => request<D.VocabularySuggestionsDto>(`${review(id)}/vocabulary/suggestions?term=${encodeURIComponent(term)}`, 'GET', undefined, signal),
   updateVocabularyReview: (id: number, input: D.UpdateVocabularyRequestDto, signal?: AbortSignal) => request<D.VocabularyReviewDto>(`${review(id)}/vocabulary`, 'PUT', input, signal),
   getQuizReview: (id: number, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'GET', undefined, signal),
   updateQuizReview: (id: number, input: D.UpdateQuizRequestDto, signal?: AbortSignal) => request<D.QuizReviewDto>(`${review(id)}/quiz`, 'PUT', input, signal),

@@ -238,7 +238,7 @@ export default function ReviewGate({ storyId, ageBand, onApproved, onVersionChan
               onEdit={canEdit ? item => setListeningEdit({ item, versionId: listening.versionId }) : undefined} onSkip={canEdit ? (type, age, skip) => void r.setListeningSkipped(type, age, skip) : undefined}
               canRegenerate={!locked && summary.canEdit} onConfirm={() => void r.confirmListening()} onRegenerate={(t, age) => void r.regenerateListening(t, age)} />
           ) : tab === "vocabulary" && learning && !locked && summary.canEdit ? (
-            <VocabularyPanel key={bundle.vocabulary.versionId} items={bundle.vocabulary.items} content={content}
+            <VocabularyPanel key={bundle.vocabulary.versionId} story={story} items={bundle.vocabulary.items}
               disabled={!canEdit || busy} busy={busy} error={error} save={r.saveVocabulary}
               regenerate={() => void r.regenerateArtifact("vocabulary")} regeneration={bundle.vocabulary.regeneration} />
           ) : tab === "quiz" && learning && !locked && summary.canEdit ? (

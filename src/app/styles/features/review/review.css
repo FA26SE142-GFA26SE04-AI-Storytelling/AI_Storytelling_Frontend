@@ -90,6 +90,15 @@
 .voc-quote { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); border-radius: 0 8px 8px 0; font-size: var(--fs-xs); font-style: italic; color: var(--ink-warm); line-height: 1.5; }
 .voc-quote-label { font-style: normal; color: var(--muted); font-weight: 700; }
 .voc-quote-term { background: color-mix(in srgb, var(--gold) 32%, transparent); color: var(--warn-ink); font-weight: 700; font-style: normal; padding: 0 3px; border-radius: 4px; }
+.voc-suggest { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--mint) 7%, var(--paper)); font-size: var(--fs-sm); }
+.voc-suggest .sub, .voc-suggest-wait { margin: 0; }
+.voc-suggest-wait { display: flex; align-items: center; gap: 6px; }
+.voc-suggest ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.voc-suggest li button { display: grid; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; line-height: 1.45; overflow-wrap: anywhere; }
+.voc-suggest li button:hover:not(:disabled), .voc-suggest li button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--mint) 20%, var(--paper)); }
+.voc-suggest li button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.voc-suggest li small { color: var(--muted); }
+.voc-suggest a { color: inherit; text-decoration: underline; }
 .voc-hint { margin: 4px 0 0; font-size: var(--fs-xs); font-weight: 600; color: var(--warn-ink); }
 .quiz-list { counter-reset: q; }
 .quiz-list > li, .disc-list > li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; font-size: var(--fs-sm); color: var(--ink-warm); display: flex; flex-direction: column; gap: 6px; }

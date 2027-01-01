@@ -333,7 +333,7 @@ describe('ListeningPanel', () => {
 describe('VocabularyPanel', () => {
   it('có nút bỏ câu ví dụ khi chỉ câu ví dụ sai', () => {
     const word = { id: 1, term: 'thỏ', definition: 'con vật', sourceQuote: 'Bạn thỏ chạy.', example: 'Bạn thỏ ngủ.', needsReview: true };
-    const html = (patch: object) => renderToStaticMarkup(<VocabularyPanel items={[{ ...word, ...patch }]} content="Bạn thỏ chạy." busy={false} disabled={false} error={null}
+    const html = (patch: object) => renderToStaticMarkup(<VocabularyPanel items={[{ ...word, ...patch }]} story={{ content: 'Bạn thỏ chạy.' } as StoryReviewDto} busy={false} disabled={false} error={null}
       save={vi.fn()} regenerate={vi.fn()} />);
     expect(html({})).toContain('Bỏ câu ví dụ');
     expect(html({ example: null, needsReview: false })).not.toContain('Bỏ câu ví dụ');
@@ -341,7 +341,7 @@ describe('VocabularyPanel', () => {
   });
 
   const render = (regeneration?: { used: number; limit: number; remaining: number }) => renderToStaticMarkup(
-    <VocabularyPanel items={[{ term: 'thỏ', definition: 'con vật' }]} content="Bạn thỏ." busy={false} disabled={false} error={null}
+    <VocabularyPanel items={[{ term: 'thỏ', definition: 'con vật' }]} story={{ content: 'Bạn thỏ.' } as StoryReviewDto} busy={false} disabled={false} error={null}
       save={vi.fn()} regenerate={vi.fn()} regeneration={regeneration} />);
 
   it('hiện số lần còn lại; hết lần chỉ khóa nút sinh lại', () => {

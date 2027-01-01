@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ArtifactItems } from '@/app/features/review/ArtifactList';
 import { LearningEditor } from '@/app/features/review/ReviewTools';
-import { contextProblem, defaultContext, findContextExcerpt, splitQuoteByTerm, vocabularyDefinitionHint } from '@/app/features/review/vocabularyReviewHints';
+import { contextProblem, defaultContext, findContextExcerpt, pickFromStory, splitQuoteByTerm, vocabularyDefinitionHint } from '@/app/features/review/vocabularyReviewHints';
 
 describe('vocabularyReviewHints helpers', () => {
   it('splits quote around matched term case-insensitively with NFC safety', () => {
@@ -21,6 +21,28 @@ describe('vocabularyReviewHints helpers', () => {
     expect(vocabularyDefinitionHint('Không sợ khó khăn, dám thử điều mới.')?.tooLong).toBe(false);
     const longDef = 'Từ này dùng để chỉ một trạng thái cảm xúc rất mạnh mẽ khi nhân vật trong câu chuyện vượt qua mọi nỗi sợ hãi ban đầu để giúp đỡ bạn bè.';
     expect(vocabularyDefinitionHint(longDef)?.tooLong).toBe(true);
+  });
+});
+
+describe('lấy từ vựng ngay trong truyện', () => {
+  const content = 'Thỏ rất dũng cảm. Sóc thì nhút nhát.\n“Ôi!” Thỏ dũng cảm reo lên. Cả nhà vui.';
+  const pick = (text: string, from = 0) => { const start = content.indexOf(text, from); return pickFromStory(content, start, start + text.length); };
+
+  it('bôi đen một từ thì lấy từ đó và đúng câu đang chứa nó, kể cả khi từ xuất hiện nhiều lần', () => {
+    expect(pick('dũng cảm')).toEqual({ term: 'dũng cảm', context: 'Thỏ rất dũng cảm.' });
+    expect(pick('dũng cảm', 20)).toEqual({ term: 'dũng cảm', context: 'Thỏ dũng cảm reo lên.' });
+  });
+
+  it('bôi thiếu chữ thì lấy trọn tiếng, bôi dính dấu câu thì bỏ dấu câu', () => {
+    expect(pick('út nhá').term).toBe('nhút nhát');
+    expect(pick('nhút nhát.').term).toBe('nhút nhát');
+  });
+
+  it('chọn trọn câu, cả đoạn hoặc cụm quá dài thì chỉ làm ngữ cảnh, không thành từ', () => {
+    expect(pick('Sóc thì nhút nhát.')).toEqual({ term: null, context: 'Sóc thì nhút nhát.' });
+    expect(pick('Thỏ rất dũng cảm. Sóc thì nhút nhát.')).toEqual({ term: null, context: 'Thỏ rất dũng cảm. Sóc thì nhút nhát.' });
+    const long = 'Một hai ba bốn năm sáu bảy tám.';
+    expect(pickFromStory(long, 0, long.indexOf(' tám'))).toEqual({ term: null, context: long });
   });
 });
 

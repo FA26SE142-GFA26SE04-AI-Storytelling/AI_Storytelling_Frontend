@@ -244,6 +244,8 @@ export interface VocabularyItemDto { id?: number | null; term: string; definitio
 export interface QuizQuestionDto { id?: number | null; type: string; question: string; correctAnswer?: string | null; hint?: string | null; choices?: string[] | null; /** Đoạn truyện làm căn cứ. */ sourceQuote?: string | null; needsReview?: boolean; reviewed?: boolean }
 /** regeneration: số lần sinh lại bằng AI của truyện; backend cũ và bản xem trước công khai không có. */
 export interface VocabularyReviewDto { storyId: number; versionId: number; items: VocabularyItemDto[]; regeneration?: RegenerationCounter | null }
+/** Nghĩa tham khảo cho một từ; dictionaryAvailable là false khi từ điển đang không trả lời. */
+export interface VocabularySuggestionsDto { dictionaryAvailable: boolean; dictionary: string[]; dictionaryUrl?: string | null; stories: { definition: string; storyTitle: string }[] }
 export interface QuizReviewDto { storyId: number; versionId: number; items: QuizQuestionDto[]; regeneration?: RegenerationCounter | null }
 export interface CommunityLearningPreviewDto { storyId: number; versionId: number; listening: ListeningReviewDto | null; quiz: QuizReviewDto | null }
 export interface ConfirmStoryPackageResponseDto { storyId: number; versionId: number; status: string; confirmedAt: string }
