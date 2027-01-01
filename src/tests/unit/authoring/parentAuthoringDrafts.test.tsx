@@ -4,8 +4,8 @@ import { createHost } from '@/tests/unit/helpers/hookHost';
 import type { LeaveGuard } from '@/app/lib/leaveGuard';
 
 type Fields = { form: { title: string; content: string }; onChange: (patch: { title?: string; content?: string }) => void };
-const env = vi.hoisted(() => ({ guard: null as null | (() => Promise<boolean> | boolean), confirm: vi.fn(), fields: null as unknown, edit: null as null | ((step: string) => void), kid: 14, kids: [14, 15] }));
-const api = vi.hoisted(() => ({ mine: vi.fn(), get: vi.fn(), versions: vi.fn(), workflow: vi.fn(), create: vi.fn(), moveToTrash: vi.fn() }));
+const env = vi.hoisted(() => ({ guard: null as null | (() => Promise<boolean> | boolean), confirm: vi.fn(), fields: null as unknown, packages: null as null | { onBack?: () => void; onList: (list: unknown[]) => void; view: string }, packageList: [] as unknown[], edit: null as null | ((step: string) => void), kid: 14, kids: [14, 15] }));
+const api = vi.hoisted(() => ({ mine: vi.fn(), get: vi.fn(), versions: vi.fn(), workflow: vi.fn(), create: vi.fn(), moveToTrash: vi.fn(), check: vi.fn(), confirmContent: vi.fn() }));
 
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
@@ -21,7 +21,7 @@ vi.mock('@/app/lib/confirm', () => ({ confirmDialog: env.confirm }));
 vi.mock('@/app/lib/toast', () => ({ showToast: vi.fn() }));
 vi.mock('@/app/lib/motion', () => ({ useRiseIn: () => ({ current: null }) }));
 vi.mock('@/app/services/parentAuthoringService', () => ({ parentAuthoringService: api }));
-vi.mock('@/app/services/parentPackageService', () => ({ parentPackageService: { list: async () => ({ success: true, data: [] }) } }));
+vi.mock('@/app/services/parentPackageService', () => ({ parentPackageService: { list: async () => ({ success: true, data: env.packageList }) } }));
 vi.mock('@/app/features/children/useMyRole', () => ({ useMyRole: () => ({ can: () => true }) }));
 vi.mock('@/app/components/Dialog', () => ({ default: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/app/components/InfoTip', () => ({ default: () => null }));
@@ -34,7 +34,7 @@ vi.mock('@/app/features/authoring/WriteToolTabs', () => ({ default: () => null, 
 vi.mock('@/app/features/authoring/ParentOutlineAiTab', () => ({ default: () => null, addAssistanceRef: vi.fn() }));
 vi.mock('@/app/features/authoring/ParentManualMedia', () => ({ default: () => null }));
 vi.mock('@/app/features/authoring/ReadabilityHints', () => ({ default: () => null, SentenceEndHint: () => null }));
-vi.mock('@/app/features/authoring/FamilyPackages', async (original) => ({ ...await original<object>(), default: () => null }));
+vi.mock('@/app/features/authoring/FamilyPackages', async (original) => ({ ...await original<object>(), default: (props: never) => { env.packages = props; return null; } }));
 vi.mock('@/app/features/story-workflow/StepRail', async (original) => ({
   ...await original<object>(), StepRail: () => null, StepReview: ({ children, onEdit }: { children: ReactNode; onEdit: (step: string) => void }) => { env.edit = onEdit; return children; },
 }));
@@ -61,7 +61,7 @@ const events = new Map<string, (e: { preventDefault: () => void }) => void>();
 const store = new Map<string, string>();
 
 beforeEach(() => {
-  env.guard = null; env.edit = null; env.kid = 14; env.kids = [14, 15]; env.confirm.mockReset(); go.mockReset(); events.clear(); store.clear();
+  env.guard = null; env.edit = null; env.packages = null; env.packageList = []; api.check.mockReset(); api.confirmContent.mockReset(); env.kid = 14; env.kids = [14, 15]; env.confirm.mockReset(); go.mockReset(); events.clear(); store.clear();
   api.mine.mockReset().mockImplementation(async () => ok({ items: rows.map(story), totalCount: rows.length }));
   api.get.mockReset().mockImplementation(async (id: number) => ok(draftOf(rows.find((r) => r.id === id)!)));
   api.versions.mockReset().mockImplementation(async (id: number) => ok([{ versionId: id * 10, versionNo: 1, title: 'Thỏ con', content: `Nội dung ${id}`, sourceDeclaration: '', rightsDeclaration: '' }]));
@@ -202,5 +202,132 @@ describe('Tự viết của phụ huynh: chữ chưa lưu', () => {
     host.button('Bỏ truyện')!.onClick();
     await settle();
     expect(await manuscript()).toBe('Nội dung 6');
+  });
+});
+
+describe('Tự viết của phụ huynh: kiểm tra an toàn khi giao một bé', () => {
+  const warning = { source: 'GrayZone', code: 'GRAY_ZONE_WARNING', reason: 'Có chi tiết hơi đáng sợ', evidence: ['Thỏ con lạc trong rừng tối.'], occurredAtUtc: '2026-12-28T00:00:00Z' };
+  const checkOf = (extra: object = {}) => ({ checkId: 70, storyVersionId: 50, contextFingerprint: 'f', canPrepare: true, errors: [], warnings: [], coverage: 'Đã kiểm tra.', grayZoneStatus: 'Passed', assessmentWarnings: [], requiresParentAcknowledgement: false, ...extra });
+  const operation = (result: object) => ({ id: 70, storyVersionId: 50, kind: 'Check', createdAt: '', revokedAt: null, sourceIsCurrent: true, result });
+  const openConfirm = async (check: object) => {
+    rows = [{ id: 5, child: 14, version: 50 }];
+    api.workflow.mockResolvedValue(ok([operation(check)]));
+    api.confirmContent.mockResolvedValue(ok({ confirmationId: 71, storyVersionId: 50, checkId: 70, checklist: null }));
+    await open(5);
+    env.packages!.onBack!();
+    await settle();
+  };
+  const boxes = () => host.nodes().filter((n) => n.type === 'input' && n.props.type === 'checkbox').map((n) => n.props as { onChange: (e: { target: { checked: boolean } }) => void });
+  const tick = async (from: number, to?: number) => {
+    const count = boxes().slice(from, to).length;
+    for (let i = 0; i < count; i++) { boxes()[from + i].onChange({ target: { checked: true } }); host.render(); }
+    await settle();
+  };
+  const next = () => host.button('Xác nhận và tiếp tục')!;
+
+  it('nguy hiểm thấp: hiện lý do và câu trong truyện, phải tích đã đọc cảnh báo mới đi tiếp', async () => {
+    await openConfirm(checkOf({ grayZoneStatus: 'Warning', assessmentWarnings: [warning], requiresParentAcknowledgement: true }));
+    expect(host.text()).toContain('Có chi tiết hơi đáng sợ');
+    expect(host.text()).toContain('Thỏ con lạc trong rừng tối.');
+    expect(host.text()).not.toContain('không có lỗi');
+    expect(boxes()).toHaveLength(5);
+    await tick(1);
+    expect(next().disabled).toBe(true);
+    await tick(0, 1);
+    expect(next().disabled).toBe(false);
+    next().onClick();
+    await settle();
+    expect(api.confirmContent.mock.calls[0][1]).toMatchObject({ checkId: 70, acknowledgeAssessmentWarnings: true });
+  });
+
+  it('AI không kiểm tra được: báo rõ, cho kiểm tra lại hoặc tự xác nhận để đi tiếp', async () => {
+    await openConfirm(checkOf({ grayZoneStatus: 'Unavailable', requiresParentAcknowledgement: true, assessmentWarnings: [{ ...warning, code: 'GRAY_ZONE_SERVICE_FAILED', reason: '', evidence: [] }] }));
+    expect(host.text()).toContain('Không kiểm tra được');
+    expect(host.text()).not.toContain('GRAY_ZONE_SERVICE_FAILED');
+    expect(host.button('Kiểm tra lại')).toBeDefined();
+    await tick(0);
+    expect(next().disabled).toBe(false);
+  });
+
+  it('truyện an toàn: không đòi tích thêm', async () => {
+    await openConfirm(checkOf());
+    expect(host.text()).toContain('không có lỗi');
+    expect(boxes()).toHaveLength(4);
+    await tick(0);
+    next().onClick();
+    await settle();
+    expect(api.confirmContent.mock.calls[0][1].acknowledgeAssessmentWarnings).toBe(false);
+  });
+
+  it('nguy hiểm cao: không cho đi tiếp, chỉ ra câu cần sửa và không bảo chờ kiểm duyệt viên', async () => {
+    await openConfirm(checkOf({ canPrepare: false, errors: ['SAFETY_MODERATION_REQUIRED'], grayZoneStatus: 'Blocked', assessmentWarnings: [{ ...warning, code: 'MODERATION_HARD_BLOCK', reason: 'Có cảnh bạo lực' }] }));
+    expect(host.text()).toContain('Có cảnh bạo lực');
+    expect(host.text()).toContain('Thỏ con lạc trong rừng tối.');
+    expect(host.text()).not.toContain('kiểm duyệt viên');
+    expect(boxes()).toHaveLength(0);
+    expect(next().disabled).toBe(true);
+  });
+
+  it('vừa kiểm tra xong thì ở lại màn hình để đọc cảnh báo, không tự nhảy sang cách nhiều bé', async () => {
+    const result = checkOf({ grayZoneStatus: 'Warning', assessmentWarnings: [warning], requiresParentAcknowledgement: true });
+    api.check.mockImplementation(async () => { api.workflow.mockResolvedValue(ok([operation(result)])); return ok(result); });
+    rows = [{ id: 5, child: 14, version: 50 }];
+    await open(5);
+    env.packages!.onBack!();
+    await settle();
+    expect(api.check).toHaveBeenCalledTimes(1);
+    expect(host.text()).toContain('Có chi tiết hơi đáng sợ');
+    expect(next()).toBeDefined();
+  });
+
+  it('bản kiểm tra cũ chưa có trường cảnh báo vẫn dùng được', async () => {
+    await openConfirm({ checkId: 70, storyVersionId: 50, contextFingerprint: 'f', canPrepare: true, errors: [], warnings: [], coverage: 'x' });
+    await tick(0);
+    expect(next().disabled).toBe(false);
+  });
+});
+
+describe('Tự viết của phụ huynh: chuyển bước ở luồng nhiều bé', () => {
+  const pack = (extra: object = {}) => ({ packageId: 1, storyId: 5, storyVersionId: 50, childProfileId: 14, revision: 1, packageToken: 't', status: 'Review', confirmedAt: null, lastErrorCode: null,
+    components: { vocabulary: false, quiz: false, listening: false, images: false, narration: false }, componentStatus: { check: 'Completed' }, vocabularyCount: 0, quizCount: 0, listeningCount: 0,
+    check: { passed: true, backendPassed: true, errors: [], safetyScore: 90, safetyStatus: 'Warning', grayZoneStatus: 'Passed', requiresParentAcknowledgement: true,
+      warnings: [{ source: 'ContentSafety', code: 'CONTENT_SAFETY_LOW_RISK', reason: 'x', evidence: [], occurredAtUtc: '' }] }, ...extra });
+  const openMedia = async (list: unknown[]) => {
+    rows = [{ id: 5, child: 14, version: 50 }];
+    env.packageList = list;
+    await open(5);
+    env.edit!('pk-media');
+    await settle();
+    expect(env.packages!.view).toBe('media');
+  };
+
+  it('gói có cảnh báo mức thấp: từ bước tranh và giọng đọc bấm sang bước chốt và giao', async () => {
+    await openMedia([pack()]);
+    const button = host.button('Bước tiếp theo')!;
+    expect(button.disabled).toBe(false);
+    button.onClick();
+    await settle();
+    expect(env.packages!.view).toBe('send');
+    expect(host.button('Bước tiếp theo')).toBeUndefined();
+  });
+
+  it('một bé bị chặn, bé kia chỉ có cảnh báo: vẫn đi được từ bước học liệu tới bước chốt', async () => {
+    const blocked = pack({ packageId: 2, childProfileId: 15, status: 'Blocked', check: { ...pack().check, passed: false, errors: ['CONTENT_SAFETY_NOT_PASSED'], safetyStatus: 'Blocked' } });
+    rows = [{ id: 5, child: 14, version: 50 }];
+    env.packageList = [pack(), blocked];
+    await open(5);
+    expect(env.packages!.view).toBe('make');
+    for (const view of ['media', 'send']) {
+      const button = host.button('Bước tiếp theo')!;
+      expect(button.disabled).toBe(false);
+      button.onClick();
+      await settle();
+      expect(env.packages!.view).toBe(view);
+    }
+  });
+
+  it('gói bị chặn: chưa cho sang bước chốt', async () => {
+    await openMedia([pack({ status: 'Blocked', check: { ...pack().check, passed: false, errors: ['CONTENT_SAFETY_NOT_PASSED'], safetyStatus: 'Blocked' } })]);
+    expect(host.button('Bước tiếp theo')!.disabled).toBe(true);
   });
 });
