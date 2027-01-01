@@ -52,6 +52,7 @@ export default function ChildPickerHost() {
             ))}
           </div>
         )}
+        {req.onChooseGroup && <button className="btn btn-s" type="button" onClick={() => { close(null); req.onChooseGroup?.(); }}>Tạo truyện cho nhiều bé</button>}
       </div>
     </div>
   );

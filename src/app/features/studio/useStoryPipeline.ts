@@ -5,7 +5,7 @@ import { aiStoryCreationService as api } from "@/app/services/aiStoryCreationSer
 import { storyTrashService } from "@/app/services/storyTrashService";
 import type { MediaProgressDto, OutlineProgressDto } from "@/app/types/aiStory";
 import type { ApiResponse } from "@/app/types/auth";
-import { readStorySession, writeStorySession } from "@/app/features/story-workflow/storyStudioSession";
+import { readStorySession, writeFamilyAiStory, writeStorySession } from "@/app/features/story-workflow/storyStudioSession";
 import { useAIStoryInputFlow } from "@/app/features/story-workflow/useAIStoryInputFlow";
 import type { AIStoryInputFormValues } from "@/app/features/story-workflow/aiStoryInputFlowUtils";
 import { studioActions } from "./studioProgress";
@@ -17,14 +17,14 @@ import { loadSnapshot, snapshotStage, keepSnapshotPolling, needsOutlineEdit, pip
 import { loadResumeSnapshot } from '@/app/features/story-workflow/resumeStory';
 export { snapshotStage, type Stage, type StatusSnapshot } from '@/app/features/story-workflow/generationSnapshot';
 
-export function useStoryPipeline(userId: number, childId: number | null, approvedLocally: boolean, initialValues?: AIStoryInputFormValues | null, resumeStoryId?:number | null) {
+export function useStoryPipeline(userId: number, childId: number | null, approvedLocally: boolean, initialValues?: AIStoryInputFormValues | null, resumeStoryId?:number | null, familyChildIds?: number[]) {
   // Freeze the initial target: writing a newly submitted session must not restart its input flow.
   const [resumed] = useState(() => {
     if (initialValues) return null;
     const cached = childId !== null ? readStorySession(userId,childId) : null;
     return resumeStoryId ? cached?.storyId === resumeStoryId ? cached : {storyId:resumeStoryId,requestId:null} : cached;
   });
-  const inputFlow = useAIStoryInputFlow(resumed ? null : childId, undefined, undefined, initialValues);
+  const inputFlow = useAIStoryInputFlow(resumed ? null : childId, undefined, undefined, initialValues, resumed ? undefined : familyChildIds);
   const storyId = resumed?.storyId ?? inputFlow.progress?.storyId ?? null;
   const accepted = !!resumed || inputFlow.phase === "input_accepted" && storyId !== null;
 
@@ -32,6 +32,8 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
     if (childId !== null && resumed) writeStorySession(userId,childId,resumed);
     else if (inputFlow.progress && childId !== null) writeStorySession(userId, childId, { storyId: inputFlow.progress.storyId, requestId: inputFlow.progress.requestId });
   }, [inputFlow.progress, resumed, userId, childId]);
+  const familyStoryId = familyChildIds?.length ? storyId : null;
+  useEffect(() => { if (familyStoryId !== null) writeFamilyAiStory(userId, familyStoryId); }, [userId, familyStoryId]);
 
   const shouldContinue = useCallback((snap: StatusSnapshot) => keepSnapshotPolling(snap, approvedLocally), [approvedLocally]);
   const loadResumed = useCallback((id:number,signal:AbortSignal) => loadResumeSnapshot(id,resumed?.requestId ?? null,signal),[resumed]);
@@ -64,7 +66,8 @@ export function useStoryPipeline(userId: number, childId: number | null, approve
     if (how === "trash") return storyTrashService.move("parent", storyId);
     const r = await api.archiveStory(storyId, { reason: "supervisor_preference" });
     // 409: backend chỉ cho huỷ khi truyện đang ở bước duyệt nội dung.
-    if (!r.success && r.status === 409) return { ...r, message: "Truyện chưa huỷ được ở bước này. Bấm Thử lại để AI làm tiếp, hoặc huỷ khi truyện tới bước Duyệt." };
+    // Truyện chung đang giao cho bé thì giữ câu của backend: phụ huynh cần thu hồi quyền đọc trước.
+    if (!r.success && r.status === 409 && !r.errors?.includes("FAMILY_STORY_DELIVERED")) return { ...r, message: "Truyện chưa huỷ được ở bước này. Bấm Thử lại để AI làm tiếp, hoặc huỷ khi truyện tới bước Duyệt." };
     return r;
   };
 

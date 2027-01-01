@@ -73,12 +73,36 @@ export interface ParentPackagePreview {
 }
 export interface FinalizeResult { storyId: number; storyVersionId: number; contentHash: string; isFinalized: boolean }
 export interface PackageGrant { confirmationId: number; storyId: number; storyVersionId: number; childProfileId: number; preparationId: number | null; confirmedAt: string; parentStoryPackageId: number }
+export interface FamilyStorySuitability {
+  childProfileId: number;
+  age: number | null;
+  readingLevel: number | null;
+  issues: string[];
+  listeningTypes: string[];
+  listeningNote: string | null;
+}
+export interface FamilyAiStoryWorkspace {
+  storyId: number;
+  storyVersionId: number | null;
+  revisionToken: string;
+  title: string;
+  content: string | null;
+  isFinalized: boolean;
+  listeningRequired: boolean;
+  childProfileIds: number[];
+  suitability: FamilyStorySuitability[];
+  grants: B.ParentFamilyConfirmationDto[];
+}
 
 const root = (id: number) => `/parent/stories/${id}`;
 const op = () => crypto.randomUUID();
 
 /** Luồng 3b mới: một truyện tự viết, gói học liệu / media riêng cho từng bé, giao nhiều bé trong một lần. */
 export const parentPackageService = {
+  getFamilyAiWorkspace: (id: number, signal?: AbortSignal) =>
+    apiRequest<FamilyAiStoryWorkspace>(`${root(id)}/family-ai`, 'Chưa mở được truyện AI cho nhóm bé.', { signal }),
+  revokePackageGrant: (id: number, cmd: B.ParentFamilyRevokeRequest) =>
+    apiRequest<boolean>(`${root(id)}/package-grants/revoke`, 'Chưa thu hồi quyền đọc được.', { method: 'POST', body: cmd }),
   finalize: (id: number, cmd: B.CreatorVersionCommand) => apiRequest<FinalizeResult>(`${root(id)}/content/finalize`, 'Chưa chốt được nội dung.', { method: 'POST', body: cmd }),
   reopen: (id: number, cmd: B.CreatorVersionCommand) => apiRequest<FinalizeResult>(`${root(id)}/content/reopen`, 'Chưa mở lại được nội dung.', { method: 'POST', body: cmd }),
   create: (id: number, cmd: B.CreatorVersionCommand, recipients: { childProfileId: number; components: PackageComponents }[]) =>

@@ -12,6 +12,7 @@ export type ChooseChildOptions = {
   title: string;
   /** Lọc bé được chọn, ví dụ chỉ bé đang hoạt động. */
   filter?: (child: ChildProfile) => boolean;
+  onChooseGroup?: () => void;
 };
 export type ChooseChildRequest = ChooseChildOptions & { resolve: (child: ChildProfile | null) => void };
 

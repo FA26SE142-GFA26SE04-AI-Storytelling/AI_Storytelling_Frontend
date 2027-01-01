@@ -51,7 +51,8 @@ export function useAIStoryInputFlow(
   childProfileId: number | null,
   resumedStoryId?: number | null,
   resumedRequestId?: number | null,
-  initialValues?: AIStoryInputFormValues | null
+  initialValues?: AIStoryInputFormValues | null,
+  familyChildIds?: number[],
 ): UseAIStoryInputFlowResult {
   const [phase, setPhase] = useState<AIStoryInputFlowPhase>('loading_context');
   const [context, setContext] = useState<AIStoryInputContextDto | null>(null);
@@ -111,7 +112,7 @@ export function useAIStoryInputFlow(
     setIsPollingTimedOut(false);
     setConcurrencyLimitReached(false);
 
-    if (!childProfileId) {
+    if (!childProfileId && !familyChildIds?.length) {
       setPhase('editing_input');
       return;
     }
@@ -120,7 +121,10 @@ export function useAIStoryInputFlow(
     const controller = new AbortController();
     requestControllerRef.current = controller;
 
-    void aiStoryCreationService.getCreationContext(childProfileId, controller.signal).then(async (response) => {
+    const contextRequest = familyChildIds?.length
+      ? aiStoryCreationService.getFamilyCreationContext(familyChildIds, controller.signal)
+      : aiStoryCreationService.getCreationContext(childProfileId!, controller.signal);
+    void contextRequest.then(async (response) => {
       if (!mountedRef.current || flowVersion !== flowVersionRef.current || controller.signal.aborted) return;
       if (response.success && response.data) {
         setContext(response.data);
@@ -147,7 +151,7 @@ export function useAIStoryInputFlow(
     });
 
     return () => controller.abort();
-  }, [childProfileId, clearPolling, resumedStoryId, resumedRequestId, initial]);
+  }, [childProfileId, clearPolling, resumedStoryId, resumedRequestId, initial, familyChildIds]);
 
   const handleProgress = useCallback((nextProgress: AIStoryInputProgressDto) => {
     clearPolling();
@@ -225,7 +229,7 @@ export function useAIStoryInputFlow(
   }, []);
 
   const submit = useCallback(async () => {
-    if (submitLockRef.current || !childProfileId || !context || !values) return;
+    if (submitLockRef.current || (!childProfileId && !familyChildIds?.length) || !context || !values) return;
     if (!values.topic.trim() || !values.lesson.trim()) {
       setErrorMessage('Vui lòng nhập đầy đủ ý tưởng và bài học của câu chuyện.');
       return;
@@ -249,7 +253,7 @@ export function useAIStoryInputFlow(
     try {
       const controller = new AbortController();
       requestControllerRef.current = controller;
-      const request = buildSubmitRequest(childProfileId, values, context, idempotencyKey, existingStoryId);
+      const request = buildSubmitRequest(childProfileId ?? 0, values, context, idempotencyKey, existingStoryId);
       const response = await aiStoryCreationService.submitInput(request, controller.signal);
       if (!mountedRef.current || flowVersion !== flowVersionRef.current) return;
       if (response.data) {
@@ -266,7 +270,7 @@ export function useAIStoryInputFlow(
     } finally {
       if (flowVersion === flowVersionRef.current) submitLockRef.current = false;
     }
-  }, [beginTracking, childProfileId, clearPolling, context, progress?.storyId, values]);
+  }, [beginTracking, childProfileId, clearPolling, context, familyChildIds, progress?.storyId, values]);
 
   const retry = useCallback(async () => {
     if (

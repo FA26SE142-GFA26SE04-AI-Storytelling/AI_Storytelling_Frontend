@@ -36,6 +36,10 @@ export interface StoryDto {
   createdAt: string;
   updatedAt?: string | null;
   publishedAt?: string | null;
+  /** `GET /Story`: các bé của truyện AI viết chung cho nhóm; null/không có với truyện khác. */
+  familyChildProfileIds?: number[] | null;
+  /** `GET /Story`: số bé đang có quyền đọc truyện AI viết chung (đã giao, chưa thu hồi). */
+  deliveredChildCount?: number;
 }
 
 /** Theo `StoryFilterRequestDto` của backend. Backend chưa lọc được theo hồ sơ bé. */
@@ -59,6 +63,8 @@ export interface StoryStatusGroup {
   isPublished: boolean;
   source: string;
   count: number;
+  /** Truyện AI viết chung đã giao cho bé: trạng thái vẫn là chờ duyệt nhưng phụ huynh đã làm xong. */
+  delivered?: boolean;
 }
 
 export interface StorySummary {

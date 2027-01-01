@@ -57,7 +57,7 @@ type Suggest = (body: SuggestStoryElementsRequestDto) => Promise<{ success?: boo
  * `fillMissing` chạy lúc bấm gửi: ô nào còn trống thì nhờ AI gợi ý và điền vào để người dùng xem lại,
  * nên AI không bao giờ tự chọn nhân vật/bối cảnh ngầm. Trả true khi không còn ô trống (đi tiếp gửi được).
  */
-export function useElementSuggestion(values: SuggestFields | null, audience: Pick<SuggestStoryElementsRequestDto, 'childProfileId' | 'ageBand' | 'readingLevel'>,
+export function useElementSuggestion(values: SuggestFields | null, audience: Pick<SuggestStoryElementsRequestDto, 'childProfileId' | 'childProfileIds' | 'ageBand' | 'readingLevel'>,
   suggest: Suggest, apply: (next: { charactersText?: string; setting?: string }) => void) {
   // Các ô vẫn gõ được trong lúc chờ AI: ghép gợi ý vào nội dung mới nhất, không phải lúc bấm nút.
   const latest = useRef(values);

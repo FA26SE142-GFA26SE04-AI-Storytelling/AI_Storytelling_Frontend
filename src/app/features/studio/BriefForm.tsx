@@ -7,6 +7,7 @@ import InfoTip from "@/app/components/InfoTip";
 import GenerationOptions from "./GenerationOptions";
 import type { UseAIStoryInputFlowResult } from "@/app/features/story-workflow/useAIStoryInputFlow";
 import { childProfileService } from "@/app/services/childProfileService";
+import { paymentService } from "@/app/services/paymentService";
 import type { ContentCategory, TokenQuotaStatus } from "@/app/types/childProfile";
 import { copyrightHits, genreGroupsFor, GENRE_MAX_LENGTH, GENRE_MAX_PICKS, GENRE_SEPARATOR, GENRES, splitGenres } from "@/app/lib/storyRules";
 import { readingLevelInfo } from "@/app/lib/guardian";
@@ -271,7 +272,21 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
 
   useEffect(() => {
     if (!context) return;
-    void childProfileService.getTokenQuotaForChild(context.childProfileId).then((r) => setQuota(r.success ? r.data : null));
+    let alive = true;
+    const quotaChildId = context.childProfileId > 0
+      ? context.childProfileId
+      : (context.childProfileIds?.find((id) => id > 0) ?? 0);
+    if (quotaChildId > 0) {
+      void childProfileService.getTokenQuotaForChild(quotaChildId).then((r) => {
+        if (alive) setQuota(r.success ? r.data : null);
+      });
+    } else {
+      void paymentService.myQuota().then((r) => {
+        if (!alive) return;
+        setQuota(r.success && r.data ? { isUnlimited: false, scope: "Personal", remaining: r.data.totalRemaining } : null);
+      });
+    }
+    return () => { alive = false; };
   }, [context]);
 
   // Thể loại theo các chủ đề bé được phép (Cài đặt an toàn), chia nhóm; chưa tải được danh mục thì dùng danh sách dự phòng.
@@ -321,7 +336,8 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
   const learning = values?.outputMode === "learning";
   const charError = values ? characterError(values.charactersText, learning) : null;
   // Ô Nhân vật/Bối cảnh trống thì nhờ AI gợi ý để phụ huynh xem trước; không để AI chọn ngầm lúc viết truyện.
-  const suggestion = useElementSuggestion(values, { childProfileId: context?.childProfileId },
+  const family = Boolean(context?.childProfileIds?.length);
+  const suggestion = useElementSuggestion(values, family ? { childProfileIds: context?.childProfileIds ?? undefined } : { childProfileId: context?.childProfileId },
     aiStoryCreationService.suggestElements, (next) => updateValues(next));
   const invalidCount = Object.keys(fieldErrors).length + (charError ? 1 : 0);
 
@@ -393,7 +409,7 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
     <form ref={formRef} className="pb brief" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
       <div className="brief-head">
         <h3 className="display">{locked ? "Yêu cầu đã gửi" : `Truyện mới cho ${context.childNickname}`}</h3>
-        <span className="brief-tag" title="Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"><Lock aria-hidden />{context.age ? context.age : context.ageBand.replace("Age_", "").replace("_", "–")} tuổi</span>
+        <span className="brief-tag" title={family ? "Theo hồ sơ của tất cả bé đã chọn" : "Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"}><Lock aria-hidden />{family ? "Nhóm bé đã chọn" : `${context.age ?? context.ageBand.replace("Age_", "").replace("_", "–")} tuổi`}</span>
         <span className="brief-tag" title={levelMeta ? `${levelMeta.grade} — ${levelMeta.title}: câu thường ~${levelMeta.typicalWords} từ, ví dụ “${levelMeta.sample}”. Đổi trong Cài đặt an toàn` : "Lấy từ hồ sơ của bé, đổi trong Cài đặt an toàn"}>
           <Lock aria-hidden />Mức đọc {context.readingLevel}{levelMeta ? ` · Lớp ${levelMeta.level}` : ""}
         </span>
@@ -475,13 +491,13 @@ export default function BriefForm({ flow, locked }: { flow: UseAIStoryInputFlowR
           )}
 
           {modes.length > 1 && (
-            <div className="field"><span className="lbl" id="brief-mode">Kiểu truyện <InfoTip text={OUTPUT_MODE[values.outputMode].hint} /></span>
+            <div className="field"><span className="lbl" id="brief-mode">{family ? 'Tương tác khi nghe' : 'Kiểu truyện'} <InfoTip text={family ? 'Học liệu vẫn được tạo riêng cho từng bé. Nếu bắt buộc tương tác nghe, bản chung phải có chỗ đặt tương tác cho mọi tuổi đã chọn.' : OUTPUT_MODE[values.outputMode].hint} /></span>
               <div className="seg" role="group" aria-labelledby="brief-mode">{modes.map((m) => (
-                <button type="button" key={m} disabled={locked} aria-pressed={values.outputMode === m} className={values.outputMode === m ? "on" : ""} onClick={() => updateValues({ outputMode: m })}>{OUTPUT_MODE[m].label}</button>
+                <button type="button" key={m} disabled={locked} aria-pressed={values.outputMode === m} className={values.outputMode === m ? "on" : ""} onClick={() => updateValues({ outputMode: m })}>{family ? (m === 'learning' ? 'Bắt buộc cho cả nhóm' : 'Chọn sau cho từng bé') : OUTPUT_MODE[m].label}</button>
               ))}</div>
             </div>
           )}
-          <GenerationOptions mode={values.generationMode} quizCount={values.quizQuestionCount} hasQuiz={values.outputMode === "learning"} disabled={locked} onChange={updateValues} />
+          {!family && <GenerationOptions mode={values.generationMode} quizCount={values.quizQuestionCount} hasQuiz={values.outputMode === "learning"} disabled={locked} onChange={updateValues} />}
         </fieldset>
 
           {!locked && (

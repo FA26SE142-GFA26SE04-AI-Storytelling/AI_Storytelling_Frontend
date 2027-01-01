@@ -164,6 +164,29 @@ describe('packageReselect helpers', () => {
     expect(plan.needsFinalize).toBe(true);
     expect(plan.hasChanges).toBe(true);
   });
+
+  it('planPackageReselect skips inactive children even when their packages are stale so unaffected active children succeed', () => {
+    const activePkg = makePkg({ packageId: 1, childProfileId: 1, storyVersionId: 5, status: 'Review' });
+    const inactiveStalePkg = makePkg({ packageId: 2, childProfileId: 2, storyVersionId: 4, status: 'Stale' });
+
+    const plan = planPackageReselect({
+      livePackages: [activePkg, inactiveStalePkg],
+      drafts: {
+        1: { ...baseComponents, images: false },
+        2: { ...baseComponents },
+      },
+      addedPicks: {},
+      grants: [],
+      currentVersionId: 5,
+      active: true,
+      inactiveChildIds: new Set([2]),
+    });
+
+    expect(plan.toRevise.map((x) => x.pkg.childProfileId)).toEqual([1]);
+    expect(plan.toCreate).toEqual([]);
+    expect(plan.reused).toEqual([]);
+    expect(plan.hasChanges).toBe(true);
+  });
 });
 
 describe('executePackageReselect orchestration', () => {

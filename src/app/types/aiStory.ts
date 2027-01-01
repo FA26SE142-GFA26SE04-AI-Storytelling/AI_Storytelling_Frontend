@@ -4,6 +4,7 @@ export type { StoryOutputMode };
 
 export interface AIStoryInputContextDto {
   childProfileId: number;
+  childProfileIds?: number[] | null;
   childNickname: string;
   ageBand: string;
   age?: number | null;
@@ -64,6 +65,7 @@ export interface SuggestStoryElementsRequestDto {
   outputMode: string;
   /** Phụ huynh. */
   childProfileId?: number;
+  childProfileIds?: number[];
   /** Creator. */
   ageBand?: string;
   readingLevel?: number;
@@ -88,6 +90,7 @@ export interface SubmitAIStoryInputRequestDto extends AIStoryCreativeInputDto {
   generationMode?: GenerationMode;
   quizQuestionCount?: number;
   childProfileId: number;
+  childProfileIds?: number[];
   existingStoryId?: number;
   idempotencyKey: string;
 }
@@ -155,6 +158,7 @@ export interface StoryAiBudgetDto {
   retryAvailableAt?: string | null;
 }
 export interface OutlineProgressDto {
+  familyChildProfileIds?: number[] | null;
   storyId: number;
   /** Bé của truyện; null với truyện của Creator. Backend cũ chưa trả trường này. */
   childProfileId?: number | null;

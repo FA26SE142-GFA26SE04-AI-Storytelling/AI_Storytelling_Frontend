@@ -29,6 +29,8 @@ type Props = {
    * bản nháp vẫn nằm trong Thư viện nên chữ trong hộp xác nhận nói đúng như vậy.
    */
   localOnly?: boolean;
+  /** Ẩn nút Duyệt trên thanh (truyện AI nhóm bé duyệt & giao riêng cho từng bé trong phần gói). */
+  hideApprove?: boolean;
 };
 
 type Pending = "back" | "cancel" | null;
@@ -47,7 +49,7 @@ const WHAT_IS_LOST: Partial<Record<Stage, string>> = {
  * Luôn hiện để vị trí cố định; bước đầu và lúc AI đang chạy thì mờ và không bấm được (tooltip nói lý do).
  * Luôn hỏi lại trước khi huỷ.
  */
-export default function StudioControls({ storyId, stage, valuesKnown, onEditIdea, onRestart, onLeave, onStartNew, approve, failed = false, localOnly = false }: Props) {
+export default function StudioControls({ storyId, stage, valuesKnown, onEditIdea, onRestart, onLeave, onStartNew, approve, failed = false, localOnly = false, hideApprove = false }: Props) {
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -89,11 +91,13 @@ export default function StudioControls({ storyId, stage, valuesKnown, onEditIdea
       <button className="btn btn-g ss-icon ss-cancel" disabled={busy || !a.cancelWith} title={a.cancelWith ? cancelLabel : undefined} aria-label={cancelLabel} onClick={() => setPending("cancel")}>
         <X className="ic" />
       </button>
-      <span title={approveTip}>
-        <button className={`btn btn-ok ss-icon${approveReady ? " ss-approve" : ""}`} disabled={busy || !approveReady} aria-label={approveLabel} onClick={() => approve?.run()}>
-          <ApproveIcon className="ic" />
-        </button>
-      </span>
+      {!hideApprove && (
+        <span title={approveTip}>
+          <button className={`btn btn-ok ss-icon${approveReady ? " ss-approve" : ""}`} disabled={busy || !approveReady} aria-label={approveLabel} onClick={() => approve?.run()}>
+            <ApproveIcon className="ic" />
+          </button>
+        </span>
+      )}
 
       {pending && (
         <div ref={popRef} className="ss-confirm" role="alertdialog" aria-label="Xác nhận">

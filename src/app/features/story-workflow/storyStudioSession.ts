@@ -25,8 +25,8 @@ export function removeStorySession(userId: number, childId: number) {
   try { sessionStorage.removeItem(storySessionKey(userId, childId)); } catch { /* Optional browser storage. */ }
 }
 
-/** Bé thật của một truyện theo backend; childId null khi không xác định được (không có quyền, lỗi mạng). */
-export interface StoryOwner { storyId: number; childId: number | null }
+/** Bé thật của một truyện theo backend; childId null khi không xác định được (không có quyền, truyện đã xoá). */
+export interface StoryOwner { storyId: number; childId: number | null; familyChildIds?: number[] }
 export type StudioTarget =
   | { kind: 'loading' }
   | { kind: 'resume'; childId: number | null }
@@ -74,6 +74,21 @@ export function writeCreatorAiStory(userId: number, storyId: number | null) {
   try {
     if (storyId === null) sessionStorage.removeItem(creatorAiKey(userId));
     else sessionStorage.setItem(creatorAiKey(userId), String(storyId));
+  } catch { /* Optional browser storage. */ }
+}
+
+/** Truyện AI dùng chung cho nhiều bé phụ huynh đang làm: không thuộc bé nào nên nhớ theo tài khoản. null là quên (bắt đầu truyện mới). */
+const familyAiKey = (userId: number) => `${STORY_SESSION_PREFIX}family-ai:${userId}`;
+export function readFamilyAiStory(userId: number): number | null {
+  try {
+    const value = Number(sessionStorage.getItem(familyAiKey(userId)));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+export function writeFamilyAiStory(userId: number, storyId: number | null) {
+  try {
+    if (storyId === null) sessionStorage.removeItem(familyAiKey(userId));
+    else sessionStorage.setItem(familyAiKey(userId), String(storyId));
   } catch { /* Optional browser storage. */ }
 }
 

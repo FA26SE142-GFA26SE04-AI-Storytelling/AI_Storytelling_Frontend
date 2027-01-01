@@ -20,7 +20,7 @@ export type StoryCard = {
   raw: StoryDto;
   /** Truyện tự soạn (trang "Thủ công"): chỉ mở và sửa qua API /parent/stories. */
   family?: boolean;
-  /** Truyện tự soạn đã giao cho bé qua gói: trạng thái truyện vẫn là bản nháp nhưng bé đã đọc được. */
+  /** Truyện tự soạn hoặc truyện AI viết chung đã giao cho bé qua gói: trạng thái truyện chưa đổi nhưng bé đã đọc được. */
   deliveredCount?: number;
   /** Truyện của Creator đã duyệt, lấy từ GET /Story/community. */
   creator?: boolean;
@@ -108,6 +108,10 @@ export function statusBadge(status: string): [StoryTone, string] {
 
 const isAiSource = (source?: string | null) => /ai/i.test(source ?? "");
 
+/** Đã giao cho bé thì hiện "Đã giao cho n bé" như một truyện đã xong, không theo trạng thái soạn. */
+const deliveredBadge = (count = 0): Pick<StoryCard, "deliveredCount" | "tone" | "statusLabel"> | null =>
+  count > 0 ? { deliveredCount: count, tone: "ok", statusLabel: `Đã giao cho ${count} bé` } : null;
+
 export function toCard(s: StoryDto): StoryCard {
   const [tone, statusLabel] = STATUS[statusKey(s)] ?? ["draft", s.status || "Bản nháp"];
   const text = s.content ?? "";
@@ -124,6 +128,7 @@ export function toCard(s: StoryDto): StoryCard {
     cover: coverFor(s.coverImageUrl),
     createdAt: s.createdAt,
     raw: s,
+    ...deliveredBadge(s.deliveredChildCount),
   };
 }
 
@@ -135,11 +140,11 @@ export function countStories(groups: readonly StoryStatusGroup[]): StoryCounts {
   const counts = { ...EMPTY_STORY_COUNTS };
   for (const group of groups) {
     const key = statusKey(group);
-    const tone = STATUS[key]?.[0] ?? "draft";
+    const tone = group.delivered ? "ok" : STATUS[key]?.[0] ?? "draft";
     counts.total += group.count;
     if (isAiSource(group.source)) counts.ai += group.count;
     if (tone !== "flag") counts[tone] += group.count;
-    if (key === "content_review") counts.review += group.count;
+    if (key === "content_review" && !group.delivered) counts.review += group.count;
   }
   return counts;
 }
@@ -147,11 +152,7 @@ export function countStories(groups: readonly StoryStatusGroup[]): StoryCounts {
 /** Bản nháp tự soạn (GET /parent/stories) đổi sang thẻ truyện để hiện chung trong Thư viện. */
 export function familyToCard(d: { storyId: number; authorUserId: number; title: string; description: string; language: string; ageBand: string; genre: string; createdAt: string; updatedAt: string | null; source: string; status: string; coverImageUrl?: string | null; deliveredChildCount?: number; age?: number | null }): StoryCard {
   const card = toCard({ id: d.storyId, title: d.title, description: d.description, genre: d.genre, coverImageUrl: d.coverImageUrl, ageBand: d.ageBand, language: d.language, source: d.source || "Manual", status: d.status, isPublished: false, authorUserId: d.authorUserId, authorName: null, targetAge: d.age ?? null, createdAt: d.createdAt, updatedAt: d.updatedAt });
-  const delivered = d.deliveredChildCount ?? 0;
-  // Đã giao cho bé thì không còn là bản nháp: hiện "Đã giao cho n bé" như một truyện đã xong.
-  return delivered > 0
-    ? { ...card, family: true, fromAi: false, deliveredCount: delivered, tone: "ok", statusLabel: `Đã giao cho ${delivered} bé` }
-    : { ...card, family: true, fromAi: false };
+  return { ...card, family: true, fromAi: false, ...deliveredBadge(d.deliveredChildCount) };
 }
 
 /** Tách nội dung truyện thành các cảnh: theo đoạn, nếu chỉ có một đoạn thì gom mỗi 3 câu. */

@@ -34,6 +34,20 @@ describe('studio progress bar', () => {
     expect(studioProgress('brief', null, null, null, 'reading_media_only').steps).toHaveLength(7);
   });
 
+  it('omits base learning and single-child media/ready steps for family AI stories', () => {
+    const familyGenerating = studioProgress('generating', snap(generation('stable', 9)), null, null, 'learning', false, true);
+    expect(familyGenerating.steps).toEqual(['Ý tưởng', 'Kiểm tra an toàn', 'Dàn ý', 'Viết truyện', 'Duyệt']);
+    expect(familyGenerating.current).toBe(3);
+    expect(familyGenerating.caption).toBe('Đang hoàn tất nội dung truyện');
+
+    const familyReview = studioProgress('review', null, null, null, 'learning', false, true);
+    expect(familyReview.steps).toHaveLength(5);
+    expect(familyReview.current).toBe(4);
+    expect(familyReview.mode).toBe('you');
+    expect(familyReview.steps).not.toContain('Tranh & giọng đọc');
+    expect(familyReview.steps).not.toContain('Sẵn sàng');
+  });
+
   it('follows media progress until the story is ready', () => {
     expect(studioProgress('media', null, media({}))).toMatchObject({ current: 6, mode: 'run' });
     expect(studioProgress('media', null, media({ errorCode: 'x' }))).toMatchObject({ current: 6, mode: 'error' });

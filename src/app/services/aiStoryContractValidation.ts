@@ -6,6 +6,9 @@ export function validStoryPayload(path: string, value: unknown): boolean {
   if (path.endsWith('/input-warnings')) return Array.isArray(value);
   if (path.endsWith('/suggest-elements')) return !!data && Array.isArray(data.characters);
   if (path.startsWith('/ai-story-input/')) {
+    if (path === '/ai-story-input/family/context') return !!data && Array.isArray(data.childProfileIds) &&
+      data.childProfileIds.length >= 2 && data.childProfileIds.every(positiveId) && new Set(data.childProfileIds).size === data.childProfileIds.length &&
+      typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     if (path.endsWith('/context')) return !!data && positiveId(data.childProfileId) && typeof data.maximumLength === 'number' && Array.isArray(data.interests);
     return !!data && positiveId(data.storyId) && positiveId(data.requestId) &&
       ['pending_input', 'checking_input', 'input_accepted', 'input_blocked', 'input_check_failed'].includes(String(data.inputStatus));

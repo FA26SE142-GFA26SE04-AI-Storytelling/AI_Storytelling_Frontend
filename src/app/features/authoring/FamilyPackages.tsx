@@ -22,7 +22,6 @@ import {
   DEFAULT_PACKAGE_PARTS,
   executePackageReselect,
   planPackageReselect,
-  STALE_PACKAGE_STATUSES,
 } from './packageReselect';
 
 /** Nhóm tiến độ của Backend: check, vocabulary, quiz, listening, media (tranh + giọng đọc chung một nhóm). */
@@ -211,6 +210,7 @@ export default function FamilyPackages({
   kids,
   workflow,
   canWrite,
+  canRevoke,
   onReload,
   onBack,
   onList,
@@ -221,11 +221,14 @@ export default function FamilyPackages({
   defaultChildId = null,
   view = 'choose',
   onCreated,
+  familyAi,
 }: {
   /** Phần của khung hiện ở bước nào: chọn bé (bước 2), tạo học liệu (bước 3), tranh và giọng đọc (bước 4), chốt và giao (bước 5). */ view?: 'choose' | 'make' | 'media' | 'send';
   /** Gọi sau khi tạo gói thành công để workspace chuyển sang bước tạo học liệu. */ onCreated?: () => void;
   /** Bé đã chọn lúc bắt đầu soạn: được tích sẵn khi chưa có gói nào. */ defaultChildId?: number | null;
-  story: B.CreatorDraftDto; kids: ChildProfile[]; workflow: B.ParentOperationDto[]; canWrite: boolean;
+  story: Pick<B.CreatorDraftDto, 'storyId' | 'selectedVersionId' | 'revisionToken'>; kids: ChildProfile[]; workflow: B.ParentOperationDto[]; canWrite: boolean;
+  /** Cho phép thu hồi quyền đọc riêng với canWrite (tránh khoá nút thu hồi khi hồ sơ 1 bé thay đổi). */ canRevoke?: boolean;
+  familyAi?: { finalized: boolean; listeningRequired: boolean; grants: B.ParentFamilyConfirmationDto[] };
   /** Tải lại bản nháp (token mới, quyền đọc). */ onReload: () => Promise<void> | void;
   /** Chưa có gói nào thì cho quay về cách giao một bé. */ onBack?: () => void;
   /** Nhận danh sách gói mới nhất để hiện tiến độ ở cột trái. */ onList?: (list: ParentPackage[]) => void;
@@ -236,6 +239,7 @@ export default function FamilyPackages({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const storyId = story.storyId;
+  const allowRevoke = canRevoke ?? canWrite;
   const { list, retrying, reload } = usePackageList(storyId);
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<Record<number, PackageComponents | null>>({});
@@ -260,16 +264,41 @@ export default function FamilyPackages({
   const preview = previewId === null ? null : list?.find((p) => p.packageId === previewId) ?? null;
   // Truyện soạn cho một bé: tích sẵn bé đó (một lần) để giao một bé cũng đi theo gói và đọc bằng trang đọc thường của bé.
   const preselected = useRef(false);
+  const isFamilyAi = Boolean(familyAi);
+  const familyListeningRequired = Boolean(familyAi?.listeningRequired);
+  const familyDefaults = useMemo(() => isFamilyAi ? {
+    ...DEFAULT_PACKAGE_PARTS, images: false, narration: familyListeningRequired,
+    listening: familyListeningRequired, conversation: false,
+  } : null, [isFamilyAi, familyListeningRequired]);
+  const lockedParts = useMemo<Partial<Record<keyof PackageComponents, string>> | undefined>(() =>
+    familyListeningRequired
+      ? {
+          listening: 'Truyện nhóm bắt buộc tương tác khi nghe',
+          narration: 'Cần giọng đọc cho tương tác khi nghe',
+        }
+      : undefined,
+  [familyListeningRequired]);
+  const inactiveChildIds = useMemo(
+    () => new Set(live.map((p) => p.childProfileId).filter((id) => !kids.some((k) => k.id === id && k.status === 'Active'))),
+    [live, kids],
+  );
   useEffect(() => {
-    if (preselected.current || list === null || defaultChildId === null) return;
+    if (preselected.current || list === null || (defaultChildId === null && !familyDefaults)) return;
     preselected.current = true;
+    if (familyDefaults) {
+      setPick(Object.fromEntries(kids.filter(kid => kid.status === 'Active' && !list.some(pkg => pkg.childProfileId === kid.id && !STALE.includes(pkg.status)))
+        .map(kid => [kid.id, { ...familyDefaults }])));
+      return;
+    }
+    if (defaultChildId === null) return;
     if (list.length === 0 && kids.some((k) => k.id === defaultChildId && k.status === 'Active')) setPick((v) => (Object.keys(v).length ? v : { [defaultChildId]: { ...DEFAULT_PACKAGE_PARTS } }));
-  }, [list, defaultChildId, kids]);
+  }, [list, defaultChildId, kids, familyDefaults]);
   // Còn gói dùng được (chưa cũ, chưa huỷ) nghĩa là nội dung đang chốt.
-  const active = live.some((p) => !(STALE_PACKAGE_STATUSES as readonly string[]).includes(p.status));
+  const usable = live.filter((p) => !STALE.includes(p.status));
+  const active = familyAi?.finalized || usable.length > 0;
   const kidName = (id: number) => kids.find((k) => k.id === id)?.nickname ?? `Bé #${id}`;
   // Quyền đọc đang hiệu lực (giao bằng gói hoặc cách cũ), theo từng bé.
-  const grants = workflow.filter((o) => o.kind === 'FamilyConfirmation' && !o.revokedAt).map((o) => o.result as B.ParentFamilyConfirmationDto).filter(Boolean);
+  const grants = familyAi?.grants ?? workflow.filter((o) => o.kind === 'FamilyConfirmation' && !o.revokedAt).map((o) => o.result as B.ParentFamilyConfirmationDto).filter(Boolean);
   const grantOf = (childId: number) => grants.find((g) => g.childProfileId === childId) ?? null;
 
   useEffect(() => {
@@ -283,7 +312,15 @@ export default function FamilyPackages({
     if (list === null) return;
     if (!reselectInitialized.current) {
       reselectInitialized.current = true;
-      setReselectDrafts(buildInitialReselectDrafts(live));
+      const initial = buildInitialReselectDrafts(live);
+      if (familyListeningRequired) {
+        for (const p of live) {
+          if (!grants.some((g) => g.childProfileId === p.childProfileId)) {
+            initial[p.childProfileId] = { ...initial[p.childProfileId], narration: true, listening: true };
+          }
+        }
+      }
+      setReselectDrafts(initial);
       setReselectAdded({});
       setReselectError('');
       return;
@@ -293,13 +330,16 @@ export default function FamilyPackages({
       const next = { ...prev };
       for (const p of live) {
         if (!next[p.childProfileId]) {
-          next[p.childProfileId] = { ...p.components };
+          const base = { ...p.components };
+          next[p.childProfileId] = familyListeningRequired && !grants.some((g) => g.childProfileId === p.childProfileId)
+            ? { ...base, narration: true, listening: true }
+            : base;
           changed = true;
         }
       }
       return changed ? next : prev;
     });
-  }, [reselectMode, list, live]);
+  }, [reselectMode, list, live, familyListeningRequired, grants]);
   // Báo danh sách gói mới nhất lên để cột "Các bước" hiện tiến độ.
   useEffect(() => { if (list !== null) onList?.(list); }, [list, onList]);
   const bannerText = runningBannerText(live);
@@ -322,7 +362,8 @@ export default function FamilyPackages({
   // Bé chưa có gói còn dùng được (bỏ qua gói Đã huỷ / Đã cũ) thì được chọn để tạo gói.
   const eligible = kids.filter((k) => k.status === 'Active' && !live.some((p) => p.childProfileId === k.id && !STALE.includes(p.status)));
   const eligibleNewKids = eligible.filter((k) => !live.some((p) => p.childProfileId === k.id));
-  const picked = Object.entries(pick).filter(([, v]) => v).map(([id, v]) => ({ childProfileId: Number(id), components: v! }));
+  const picked = Object.entries(pick).filter(([id, v]) => v && (!familyAi || eligible.some(kid => kid.id === Number(id))))
+    .map(([id, v]) => ({ childProfileId: Number(id), components: v! }));
   const create = async () => {
     if (!picked.length) return;
     // Chốt nội dung trước (bản đã chốt thì Backend báo đã chốt, bỏ qua), rồi tạo gói cho các bé đã chọn.
@@ -339,6 +380,8 @@ export default function FamilyPackages({
     await onReload();
     if (created) { setPick({}); onCreated?.(); }
   };
+  const enforceFamilyParts = (parts: PackageComponents): PackageComponents =>
+    familyAi?.listeningRequired ? { ...parts, narration: true, listening: true } : parts;
   const submitReselect = async () => {
     if (lock || !canWrite) return;
     const plan = planPackageReselect({
@@ -348,6 +391,7 @@ export default function FamilyPackages({
       grants,
       currentVersionId: story.selectedVersionId ?? null,
       active,
+      inactiveChildIds,
     });
     if (!plan.hasChanges) {
       showToast('Giữ nguyên cấu hình gói hiện tại.', 'info');
@@ -357,9 +401,30 @@ export default function FamilyPackages({
     setBusy(true);
     setReselectError('');
     try {
+      const reselectDeps = familyAi ? {
+        getDraft: async (id: number) => {
+          const r = await svc.getFamilyAiWorkspace(id);
+          if (!r.success || !r.data) return { ...r, data: null };
+          return {
+            ...r,
+            data: {
+              story: {
+                storyId: r.data.storyId,
+                selectedVersionId: r.data.storyVersionId,
+                revisionToken: r.data.revisionToken,
+              },
+            } as B.ParentDraftDto,
+          };
+        },
+        finalizeContent: (id: number, c: B.CreatorVersionCommand) => svc.finalize(id, c),
+        createPackages: (id: number, c: B.CreatorVersionCommand, recipients: { childProfileId: number; components: PackageComponents }[]) =>
+          svc.create(id, c, recipients),
+        getPackage: (id: number, packageId: number) => svc.get(id, packageId),
+        revisePackage: (id: number, pkg: ParentPackage, components: PackageComponents) => svc.revise(id, pkg, components),
+      } : undefined;
       const result = await executePackageReselect(storyId, plan, () =>
         confirmDialog('Chốt nội dung để tạo gói? Sau khi chốt, muốn sửa nội dung phải mở lại và các gói cũ sẽ không dùng được nữa.'),
-      );
+      reselectDeps);
       if (!alive.current) return;
       if (result.status === 'error') {
         if (result.message) {
@@ -407,7 +472,8 @@ export default function FamilyPackages({
   const revoke = async (childId: number) => {
     const g = grantOf(childId);
     if (!g || !(await confirmDialog(`Thu hồi quyền đọc của ${kidName(childId)}? Các bé khác vẫn đọc được.`))) return;
-    if (await run(() => parentAuthoringService.revokeFamily(storyId, { ...cmd(), confirmationId: g.confirmationId } as B.ParentFamilyRevokeRequest), `Đã thu hồi quyền đọc của ${kidName(childId)}.`)) await onReload();
+    const request = { ...cmd(), confirmationId: g.confirmationId } as B.ParentFamilyRevokeRequest;
+    if (await run(() => familyAi ? svc.revokePackageGrant(storyId, request) : parentAuthoringService.revokeFamily(storyId, request), `Đã thu hồi quyền đọc của ${kidName(childId)}.`)) await onReload();
   };
 
   return <section className="pa-card fp" aria-label="Gói cho từng bé">
@@ -430,22 +496,26 @@ export default function FamilyPackages({
           addedPicks={reselectAdded}
           currentVersionId={story.selectedVersionId ?? null}
           canWrite={canWrite}
+          canRevoke={allowRevoke}
+          inactiveChildIds={inactiveChildIds}
+          lockedKeys={lockedParts}
+          listeningRequired={familyListeningRequired}
           busy={busy}
           lock={lock}
           error={reselectError}
           kidName={kidName}
           grantOf={grantOf}
           onDraftChange={(childId, next) =>
-            setReselectDrafts((prev) => ({ ...prev, [childId]: next }))
+            setReselectDrafts((prev) => ({ ...prev, [childId]: enforceFamilyParts(next) }))
           }
           onAddToggle={(childId, checked) =>
             setReselectAdded((prev) => ({
               ...prev,
-              [childId]: checked ? { ...DEFAULT_PACKAGE_PARTS } : null,
+              [childId]: checked ? { ...(familyDefaults ?? DEFAULT_PACKAGE_PARTS) } : null,
             }))
           }
           onAddedPartsChange={(childId, next) =>
-            setReselectAdded((prev) => ({ ...prev, [childId]: next }))
+            setReselectAdded((prev) => ({ ...prev, [childId]: enforceFamilyParts(next) }))
           }
           onRevoke={(childId) => void revoke(childId)}
           onCancel={() => {
@@ -459,8 +529,8 @@ export default function FamilyPackages({
           {view === 'choose' && eligible.length > 0 && canWrite && <div className="pa-step fp-new">
             <h4><PackagePlus className="ic" aria-hidden />{active ? 'Thêm bé nhận truyện' : 'Chọn bé nhận truyện'}</h4>
             {eligible.map((k) => <div className={`fp-kid${pick[k.id] ? ' on' : ''}`} key={k.id}>
-              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? { ...DEFAULT_PACKAGE_PARTS } : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
-              {pick[k.id] && <PartPicker value={pick[k.id]!} disabled={busy} onChange={(v) => setPick((p) => ({ ...p, [k.id]: v }))} />}
+              <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={!!pick[k.id]} disabled={busy} onChange={(e) => setPick((v) => ({ ...v, [k.id]: e.target.checked ? { ...(familyDefaults ?? DEFAULT_PACKAGE_PARTS) } : null }))} style={{ accentColor: 'var(--primary)' }} /><b>{k.nickname}</b></label>
+              {pick[k.id] && <PartPicker value={pick[k.id]!} disabled={busy} lockedKeys={lockedParts} onChange={(v) => setPick((p) => ({ ...p, [k.id]: familyListeningRequired ? { ...v, narration: true, listening: true } : v }))} />}
             </div>)}
             <div className="pa-actions">
               {onBack && !live.length && <button className="btn btn-s" disabled={lock} onClick={onBack} title="Quay về cách giao cho một bé (4 bước)"><User className="ic" />Chỉ giao cho một bé</button>}
@@ -468,7 +538,7 @@ export default function FamilyPackages({
             </div>
           </div>}
 
-          {view === 'choose' && live.length > 0 && <p className="sub">Đã có gói cho: {live.map((p) => kidName(p.childProfileId)).join(', ')}. Qua bước 3 để tạo học liệu.</p>}
+          {view === 'choose' && usable.length > 0 && <p className="sub">Đã có gói cho: {usable.map((p) => kidName(p.childProfileId)).join(', ')}. Qua bước 3 để tạo học liệu.</p>}
 
           {view !== 'choose' && live.map((p) => {
             const [tone, label] = headline(p);
@@ -501,12 +571,12 @@ export default function FamilyPackages({
                 {view !== 'make' && view !== 'media' && !STALE.includes(p.status) && <button className="btn btn-s" onClick={() => setPreviewId(p.packageId)}><Eye className="ic" />{RUNNING.includes(p.status) || p.status === 'Failed' ? 'Xem tiến độ và nội dung' : 'Xem trước'}</button>}
                 {view === 'send' && confirmReady && <button className="btn btn-ok" disabled={busy || !canWrite || (requiresAck && !acked)} onClick={async () => { if (await confirmDialog(`Chốt gói của ${kidName(p.childProfileId)}? Gói đã chốt không sửa được, chỉ tạo bản mới.`)) void onPackage(p, (f) => svc.confirm(storyId, f, f.packageToken === p.packageToken && acked), 'Đã chốt gói.'); }}><Check className="ic" />Chốt gói</button>}
                 {(view === 'make' || view === 'media') && p.status === 'Failed' && <button className="btn btn-s" disabled={busy || !canWrite} onClick={() => void onPackage(p, (f) => svc.retry(storyId, f), 'Đang thử lại phần bị lỗi.')}><RotateCcw className="ic" />Thử lại</button>}
-                {view === 'send' && grant && <button className="btn btn-no" disabled={busy || !canWrite} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
+                {view === 'send' && grant && <button className="btn btn-no" disabled={busy || !allowRevoke} onClick={() => void revoke(p.childProfileId)}><Undo2 className="ic" />Thu hồi quyền đọc</button>}
               </div>
             </article>;
           })}
 
-          {view === 'send' && live.some((p) => !STALE.includes(p.status) && p.components.images) && <CoverFrame storyId={storyId} packages={live.filter((p) => !STALE.includes(p.status) && p.components.images)} kidName={kidName} canWrite={canWrite} />}
+          {view === 'send' && !familyAi && live.some((p) => !STALE.includes(p.status) && p.components.images) && <CoverFrame storyId={storyId} packages={live.filter((p) => !STALE.includes(p.status) && p.components.images)} kidName={kidName} canWrite={canWrite} />}
 
           {view === 'send' && confirmed.length > 0 && <div className="pa-step fp-deliver">
             <h4><Send className="ic" aria-hidden />Giao truyện</h4>

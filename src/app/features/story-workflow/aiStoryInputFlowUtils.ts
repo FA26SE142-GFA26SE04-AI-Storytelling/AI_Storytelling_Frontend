@@ -260,7 +260,7 @@ export function buildSubmitRequest(
   return {
     ...buildCreativeInput(values, context),
     outputMode,
-    ...generationOptions(outputMode, values.generationMode, values.quizQuestionCount),
+    ...(context.childProfileIds?.length ? { childProfileIds: context.childProfileIds } : generationOptions(outputMode, values.generationMode, values.quizQuestionCount)),
     childProfileId,
     existingStoryId,
     idempotencyKey,
