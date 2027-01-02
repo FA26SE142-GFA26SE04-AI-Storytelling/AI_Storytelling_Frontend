@@ -17,6 +17,7 @@ export function roadmapItems(dto: B.ChildRoadmapDto): RoadmapItem[] {
 const WARNING_TEXT: Record<string, string> = {
   reading_level_differs: 'Mức đọc của truyện khác mức đọc của bé. Bé vẫn đọc được, bạn có thể đồng hành cùng bé.',
   reading_level_outside_range: 'Mức đọc của bé nằm ngoài khoảng mức đọc của lộ trình này.',
+  target_age_mismatch: 'Lộ trình này được soạn cho độ tuổi khác với tuổi của bé.',
 };
 export const roadmapWarningText = (w: string) => WARNING_TEXT[w] ?? w;
 const warningsOf = (childProfileId: number, list: string[], children: ChildRef[]) =>
