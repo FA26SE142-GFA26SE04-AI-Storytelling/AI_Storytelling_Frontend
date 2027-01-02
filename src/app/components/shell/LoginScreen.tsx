@@ -1,6 +1,6 @@
 "use client";
 
-import { authScreenHref, readAuthScreenMode, type AuthScreenMode } from "@/app/lib/authLocation";
+import { authScreenHref, readAuthLinkCredentials, readAuthScreenMode, type AuthScreenMode } from "@/app/lib/authLocation";
 import PasswordInput from "@/app/components/PasswordInput";
 import "@/app/styles/components/shell/login.css";
 import { useEffect, useState, type FormEvent } from "react";
@@ -69,16 +69,15 @@ export default function LoginScreen({ initialMode = "login", onHome, onKidCode }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
-    const syncFromUrl = () => {
+    const syncFromUrl = (fallbackToken?: string) => {
       const params = new URLSearchParams(window.location.search);
-      // Email đặt lại mật khẩu gắn email + mã vào fragment (#email=...&token=...) để không lộ qua log/referrer.
-      const hash = new URLSearchParams(window.location.hash.slice(1));
-      const hashToken = hash.get("token");
-      if (hashToken) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      // Email đặt lại mật khẩu và email mời nhân sự gắn email + mã vào fragment để không lộ qua log/referrer.
+      const link = readAuthLinkCredentials(params, window.location.hash);
+      if (link.fromHash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setMode(readAuthScreenMode(window.location.pathname, params, initialMode));
-      setF((cur) => ({ ...cur, email: params.get("email") ?? (hashToken ? hash.get("email") : null) ?? cur.email, token: params.get("token") ?? params.get("resetToken") ?? hashToken ?? "" }));
+      setF((cur) => ({ ...cur, email: link.email ?? cur.email, token: link.token ?? fallbackToken ?? cur.token }));
     };
-    const onPopState = () => { syncFromUrl(); setMsg(null); };
+    const onPopState = () => { syncFromUrl(""); setMsg(null); };
     syncFromUrl();
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
