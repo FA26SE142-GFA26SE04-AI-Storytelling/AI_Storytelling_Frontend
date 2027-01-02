@@ -6,6 +6,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import CreatorApplicantScreen from "@/app/components/shell/CreatorApplicantScreen";
 import Landing from "@/app/features/landing/Landing";
 import { appWorkspaceRoute, readWorkspaceLocation } from "@/app/lib/workspaceLocation";
+import { authRedirectFromHome } from "@/app/lib/authLocation";
 import { isStaffRole } from "@/app/types/auth";
 import { useClickRipple } from "@/app/lib/motion";
 
@@ -22,10 +23,9 @@ export default function HomePage() {
       router.replace(`/kid?code=${encodeURIComponent(kid)}`);
       return;
     }
-    const auth = params.get("auth");
-    if (auth || params.get("token") || params.get("resetToken")) {
-      const target = auth === "signup" ? "/register" : "/login";
-      router.replace(`${target}${window.location.search}`);
+    const authTarget = authRedirectFromHome(window.location.search, window.location.hash);
+    if (authTarget) {
+      router.replace(authTarget);
       return;
     }
     setCheckedQuery(true);
